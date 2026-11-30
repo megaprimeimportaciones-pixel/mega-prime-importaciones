@@ -302,6 +302,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
     <div class="brand-tag">Mega Prime Importaciones 2026</div>
     <h1>Calculadora de <span>materiales</span></h1>
     <p class="subtitle">Selecciona el tipo de instalación, la variante y el área para obtener los materiales necesarios.</p>
+    <button class="print-btn" id="nuevoCalculo" type="button">Nuevo cálculo</button>
   </header>
 
   <main class="workspace"><section class="panel">
@@ -473,14 +474,14 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 <p class="mpi45-intro">Cálculo por geometría, pendientes y largos comerciales. Las medidas son referenciales y deben verificarse con la ficha del producto y el plano. Los resultados no sustituyen el diseño de cubierta ni la instalación profesional.</p>
 <div class="roof-workflow">
 <section class="mpi45-card"><h3>01 · Proyecto y modelo</h3>
-<p id="mpi93RoofHelp" class="mpi45-small">Ingresa dimensiones verificadas del proyecto.</p><div><label class="mpi45-field">Nombre del proyecto<input id="r45Project" maxlength="100" value="Cubierta de vivienda"></label><select id="r45Model" hidden aria-label="Modelo comercial"><option value="espanola">Teja española PVC / ASA</option><option value="roma1050">Roma 1050 colonial</option><option value="cresta1080">Cresta Alta 1080</option><option value="t1130">Cresta Alta T1130</option></select></div>
+<p id="mpi93RoofHelp" class="mpi45-small">Ingresa dimensiones verificadas del proyecto.</p><div><label class="mpi45-field">Nombre del proyecto<input id="r45Project" maxlength="100" autocomplete="off"></label><select id="r45Model" hidden aria-label="Modelo comercial"><option value="espanola">Teja española PVC / ASA</option><option value="roma1050">Roma 1050 colonial</option><option value="cresta1080">Cresta Alta 1080</option><option value="t1130">Cresta Alta T1130</option></select></div>
 <div class="mpi45-grid"><label class="mpi45-field">Ancho total (m)<input id="r45Total" readonly></label><label class="mpi45-field">Ancho útil (m)<input id="r45Width" readonly></label><label class="mpi45-field">Traslape longitudinal (m)<input id="r45Lap" readonly></label></div>
 <div class="mpi45-spec" id="r45Sizes"></div>
 <div class="mpi48-technical" id="r48Technical" hidden>
  <div class="mpi48-technical-title">Datos comerciales pendientes de ficha técnica</div>
  <p id="r48TechnicalHint">Ingresa solo las longitudes comerciales verificadas para el modelo. Sin estos datos no se calculará el despiece.</p>
  <label class="mpi45-field">Largos disponibles (m), separados por punto y coma
-  <input type="text" id="r48Lengths" placeholder="Ejemplo ilustrativo: 3.000; 4.000; 5.000" autocomplete="off" inputmode="decimal" aria-describedby="r48LengthsHelp">
+  <input type="text" id="r48Lengths" autocomplete="off" inputmode="decimal" aria-describedby="r48LengthsHelp">
  </label>
  <small id="r48LengthsHelp">No se reutilizan los largos de la teja española/Roma. Verifica cada largo con el fabricante.</small>
  <div id="r48Lap1080Box" hidden><label class="mpi45-field">Traslape longitudinal confirmado — Cresta Alta 1080 (m)
@@ -491,12 +492,12 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
  </label><small>Se indicó «0,27 cm». Como los otros modelos usan traslapes en metros, esta diferencia debe verificarse. La calculadora no interpreta la unidad por su cuenta.</small></div>
  <div class="mpi48-caution" id="r48Caution">No hay largos comerciales confirmados. El cálculo se habilita cuando completes los datos técnicos.</div>
 </div>
-<div class="mpi45-grid two" style="margin-top:10px"><label class="mpi45-field">Reserva adicional (%)<input id="r45Reserve" max="50" min="0" step="0.5" type="number" value="5"></label><label class="mpi45-field">Fijaciones por m² (opcional)<input id="r45Density" max="100" min="0" placeholder="Según fabricante" step="0.1" type="number"></label></div>
+<div class="mpi45-grid two" style="margin-top:10px"><label class="mpi45-field">Reserva adicional (%)<input id="r45Reserve" max="50" min="0" step="0.5" type="number" placeholder="Sin reserva adicional"></label><label class="mpi45-field">Fijaciones por m² (opcional)<input id="r45Density" max="100" min="0" placeholder="Según fabricante" step="0.1" type="number"></label></div>
 <label class="mpi45-check"><input id="r45Joints" type="checkbox"><span>Permitir empalmes longitudinales (hasta 4 piezas por franja). <b>Solo activar si el sistema del fabricante permite estos empalmes y apoyos.</b></span></label>
 </section>
 <section class="mpi45-card"><h3>02 · Geometría de cubierta</h3>
 <p>Selecciona la distribución. Las dimensiones se ingresan en <b>proyección horizontal</b> e incluyen aleros. Cada faldón tiene su propia pendiente. Para tres aguas o geometrías asimétricas, edita las piezas individualmente.</p>
-<details class="roof-plan"><summary class="roof-toggle">Leer medidas desde un plano (opcional)</summary><label class="mpi45-field">Plano de referencia (JPG, PNG, WEBP o PDF)<input accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf" id="r45File" style="font-size:11px" type="file"></label>
+<details class="roof-plan" id="roofPlan" hidden><summary class="roof-toggle">Leer medidas desde un plano (opcional)</summary><label class="mpi45-field">Plano de referencia (JPG, PNG, WEBP o PDF)<input accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf" id="r45File" style="font-size:11px" type="file"></label>
 <div class="mpi45-plan-preview" id="r45FilePreview"><small>Adjunta un plano. La lectura y la revisión de cotas se realizan en tu navegador; ningún archivo se envía a un servicio de IA.</small></div>
 <section id="mpiPlanAi" aria-label="Lectura local de planos sin servicios de IA de pago">
 
@@ -522,7 +523,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 <div class="mpi45-actions"><button class="mpi45-btn primary" id="r45BuildHip" type="button">Construir 4 aguas</button></div><div class="mpi45-status" id="r45HipNote"></div>
 </div>
 <div id="r45Planes"></div>
-<div class="mpi45-actions"><button class="mpi45-btn" id="r45AddPlane" type="button">＋ Añadir agua</button><button class="mpi45-btn muted" id="r45Example" type="button">Cargar ejemplo ficticio</button></div>
+<div class="mpi45-actions"><button class="mpi45-btn" id="r45AddPlane" type="button">＋ Añadir agua</button></div>
 </section>
 <section class="mpi45-card mpi47-access-card"><details id="roofAccessories"><summary class="roof-toggle"><h3>03 · Accesorios compatibles para teja española y Roma</h3></summary>
 <p>Selecciona solamente los accesorios del sistema de tejas que vas a instalar. Calcula por <b>cantidad manual</b>, <b>tramos medidos / largo útil confirmado</b> o <b>rendimiento por m² confirmado</b>. Las planchas se calculan por separado en el despiece principal y no debes agregarlas aquí. Las casillas determinan cuáles entran a la cotización.</p>
@@ -1605,7 +1606,7 @@ function parseCommercialLengths(raw){
  const pieces=src.split(/[;\n]+/).map(x=>x.trim()).filter(Boolean);
  if(pieces.length>30)throw Error('Se permiten como máximo 30 largos comerciales.');
  const lengths=pieces.map(value=>{
-  if(!/^\d+(?:[.,]\d+)?$/.test(value))throw Error('Usa largos en metros separados por punto y coma, por ejemplo 3.000; 4.000.');
+  if(!/^\d+(?:[.,]\d+)?$/.test(value))throw Error('Ingresa los largos en metros y sepáralos con punto y coma.');
   const v=Number(value.replace(',','.'));
   if(!Number.isFinite(v)||v<.1||v>30)throw Error('Cada largo debe estar entre 0,10 y 30 m.');
   return v;
@@ -1829,7 +1830,6 @@ function init(){
  el('r45ReplaceOK').onclick=()=>setTemplate(el('r45Replace').dataset.template);
  el('r45AddPlane').onclick=()=>{addPlane();setManualMode();};el('r45AddAcc').onclick=()=>accRow({name:'Cumbrera'});
  el('r45BuildHip').onclick=buildHip;
- el('r45Example').onclick=()=>{if(el('r45Planes').children.length&&!confirm('¿Reemplazar las aguas actuales por un ejemplo ficticio?'))return;el('r45Planes').replaceChildren();setManualMode();[1,2].forEach(i=>addPlane({name:'Ejemplo agua '+i,shape:'rectangle',base:10,run:4,slope:25,unit:'pct'}));msg('Ejemplo de dos aguas: alero 10 m, recorrido horizontal 4 m, pendiente 25 %. No son datos de tu proyecto.');};
  el('r45Reviewed').addEventListener('change',()=>{if(!el('r45Reviewed').checked)invalidate();});
  el('r45Calculate').onclick=calculate;
  el('r45Print').onclick=()=>{if(ensure())window.print()};
@@ -2302,6 +2302,8 @@ form.onsubmit=async ev=>{
 };
 async function init(){
  const back=new URL(url);back.searchParams.delete('admin');$('mpiBack').href=back.href;
+ $('nuevoCalculo').addEventListener('click',()=>location.reload());
+ if(!hosted)$('roofPlan').hidden=false;
  if(admin){calc.hidden=true;$('mpiManager').hidden=false;form.hidden=true}
  if(web){calc.inert=true;$('mpiServiceStatus').hidden=false;$('mpiServiceStatus').textContent='Cargando la configuración publicada…'}
  try{
