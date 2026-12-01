@@ -153,7 +153,7 @@
         media.controls = true;
         media.playsInline = true;
         media.disablePictureInPicture = true;
-        media.preload = 'auto';
+        media.preload = 'none';
         playback = media;
       } else media.alt = post.title;
       stage.append(media);
@@ -175,7 +175,7 @@
       const audio = make('audio');
       audio.src = audioUrl;
       audio.controls = true;
-      audio.preload = 'auto';
+      audio.preload = 'none';
       audio.setAttribute('aria-label', 'Audio de este estado');
       details.append(audio);
       playback = audio;
