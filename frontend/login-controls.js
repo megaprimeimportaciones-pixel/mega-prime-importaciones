@@ -15,19 +15,30 @@
  pass.removeAttribute('data-lpignore');
  pass.removeAttribute('data-1p-ignore');
 
+ // Agrupar el campo y el control de visibilidad para que el ojo quede
+ // alineado junto a la contraseña en escritorio y móvil.
+ const wrap=document.createElement('div');
+ wrap.className='mp-password-field';
+ pass.parentNode.insertBefore(wrap,pass);
+ wrap.append(pass);
  const eye=document.createElement('button');
  eye.type='button';
- eye.textContent='◉ Mostrar';
+ eye.className='mp-password-toggle';
+ eye.textContent='◉';
  eye.setAttribute('aria-label','Mostrar contraseña');
  eye.setAttribute('aria-pressed','false');
- pass.after(eye);
+ eye.setAttribute('title','Mostrar contraseña');
+ wrap.append(eye);
  eye.addEventListener('click',()=>{
   const visible=pass.type==='password';
+  const start=pass.selectionStart,end=pass.selectionEnd;
   pass.type=visible?'text':'password';
-  eye.textContent=visible?'◉ Ocultar':'◉ Mostrar';
+  eye.textContent=visible?'◉':'◉';
   eye.setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña');
+  eye.setAttribute('title',visible?'Ocultar contraseña':'Mostrar contraseña');
   eye.setAttribute('aria-pressed',String(visible));
   pass.focus();
+  try{if(start!==null&&end!==null)pass.setSelectionRange(start,end)}catch{}
  });
 
  const logout=document.getElementById('headerLogout');
