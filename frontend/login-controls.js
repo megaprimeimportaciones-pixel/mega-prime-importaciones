@@ -9,7 +9,7 @@
  function reset(){accepted='';pendingInput=false;manual=false;pass.value='';pass.defaultValue='';pass.removeAttribute('value');pass.type='password';pass.readOnly=true;pass.autocomplete='off';pass.setAttribute('data-lpignore','true');pass.setAttribute('data-1p-ignore','true');allow.checked=false;appearance();eye.textContent='◉ Mostrar';eye.setAttribute('aria-label','Mostrar contraseña');eye.setAttribute('aria-pressed','false')}
  function enforce(){if(!allow.checked&&pass.value!==accepted)pass.value=accepted;appearance()}
  function unlock(e){if(!e.isTrusted||allow.checked)return;enforce();pass.readOnly=false}
- pass.addEventListener('pointerdown',unlock);pass.addEventListener('keydown',unlock);pass.addEventListener('paste',e=>{if(e.isTrusted){unlock(e);pendingInput=true}});pass.addEventListener('compositionstart',unlock);
+ pass.addEventListener('focus',unlock);pass.addEventListener('pointerdown',unlock);pass.addEventListener('keydown',unlock);pass.addEventListener('paste',e=>{if(e.isTrusted){unlock(e);pendingInput=true}});pass.addEventListener('compositionstart',unlock);
  pass.addEventListener('beforeinput',e=>{if(allow.checked)return;if(e.isTrusted&&e.inputType&&e.inputType!=='insertReplacementText'){enforce();pendingInput=true}else pendingInput=false});
  pass.addEventListener('input',e=>{if(allow.checked){appearance();return}if(e.isTrusted&&pendingInput){accepted=pass.value;manual=accepted.length>0}pendingInput=false;enforce()});
  pass.addEventListener('change',enforce);pass.addEventListener('blur',()=>{pendingInput=false;enforce()});
