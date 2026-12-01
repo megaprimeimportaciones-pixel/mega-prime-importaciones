@@ -25,3 +25,11 @@
   caret-color: #f4cf70 !important;
   opacity: 1 !important;
 }
+
+
+/* Password visibility control: aligned inline without changing the auth flow. */
+#login .mp-password-field{display:flex;align-items:stretch;gap:8px;width:100%;margin:12px 0}
+#login .mp-password-field>input{flex:1 1 auto;min-width:0;width:100%;margin:0}
+#login .mp-password-toggle{flex:0 0 48px;width:48px;min-width:48px;min-height:48px;margin:0;padding:8px;border:1px solid #b88f35;border-radius:10px;background:#e8b94e;color:#111;font-size:20px;line-height:1}
+#login .mp-password-toggle:focus-visible{outline:3px solid rgba(244,207,112,.45);outline-offset:2px}
+@media(max-width:480px){#login .mp-password-field{gap:6px}#login .mp-password-toggle{flex-basis:44px;width:44px;min-width:44px}}
