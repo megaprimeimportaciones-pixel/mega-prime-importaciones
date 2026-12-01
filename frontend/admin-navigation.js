@@ -105,6 +105,7 @@
   const initialButtons = Array.from(nav.querySelectorAll(':scope > button'));
   nav.replaceChildren();
   initialButtons.forEach(addButton);
+  nav.replaceChildren(...definitions.map(definition => groupNodes.get(definition.key).group));
 
   nav.classList.add('mp-admin-nav');
   nav.setAttribute('aria-label', 'Herramientas del panel administrativo');
