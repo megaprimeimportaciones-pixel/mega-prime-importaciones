@@ -26,3 +26,31 @@
 .mp-assistant-move-tools button{border:1px solid #8d793d;border-radius:12px;padding:4px 8px;background:#152c36;color:#fff3cb;font:600 11px/1.2 system-ui;cursor:pointer;min-height:25px}
 .mp-assistant-drag-handle{cursor:grab!important}.mp-assistant-drag-handle:active{cursor:grabbing!important}
 #mp-assistant-dock .mp-assistant-drag-handle,#mp-assistant-dock .mp-avatar-button,#mp-assistant-dock .mp-assistant-greeting{touch-action:none;user-select:none}
+
+/* Prime v2: panel compacto, accesible y sin cubrir innecesariamente la tienda. */
+#mp-assistant-dock{width:160px;right:18px;bottom:24px;z-index:1000}
+#mp-assistant-dock .mp-avatar-button{width:92px;height:92px}
+.mp-assistant-greeting{padding:11px 13px;font-size:12px}
+.mp-assistant-whatsapp{width:150px;min-height:40px;font-size:13px}
+#mp-chat:not([hidden]){position:fixed;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;width:min(360px,calc(100vw - 32px));max-height:min(72dvh,680px);padding:18px;border:1px solid rgba(227,185,79,.32);border-radius:20px;background:linear-gradient(155deg,#142b36,#09151d);color:#f5f1e9;box-shadow:0 24px 75px rgba(0,0,0,.55);z-index:1002}
+#mp-chat[hidden]{display:none!important}
+.mp-assistant-active #mp-chat:not([hidden]){left:auto;right:190px;bottom:24px;width:min(360px,calc(100vw - 32px));max-height:min(72dvh,680px)}
+#mp-chat h3{margin:0 42px 0 0;color:#f1d17a;font-size:20px;line-height:1.2}
+#mp-chat small{color:#9fb4be;font-size:11px}
+#mp-chat p{margin:3px 0;color:#d2dce1;font-size:13px;line-height:1.5}
+#mp-chat button:not(.mp-chat-close){min-height:40px;padding:10px 13px;border:1px solid rgba(227,185,79,.28);border-radius:10px;background:#1b3542;color:#f5e3ae;text-align:left;font-size:13px;font-weight:750}
+#mp-chat input,#mp-chat textarea{width:100%;min-width:0;min-height:42px;padding:11px 12px;border:1px solid #45616e;border-radius:10px;background:#07131a;color:#fff;font:inherit}
+#mp-chat textarea{min-height:86px;resize:vertical}
+#mp-chat form{display:grid;gap:9px;margin-top:4px}
+#mp-chat form label{display:flex;align-items:flex-start;gap:8px;color:#d7e0e4;font-size:12px}
+#mp-chat form input[type=checkbox]{width:auto;min-width:16px;min-height:16px;margin:2px 0}
+#mp-chat .mp-chat-close{position:sticky;top:0;align-self:flex-end;z-index:3;margin:0 0 -42px;padding:5px 9px!important;background:#203945!important;border:1px solid rgba(227,185,79,.35)!important;border-radius:50%;color:#f1d17a!important}
+.mp-conversation-open .mp-assistant-greeting{display:none}
+@media(max-width:600px){
+ #mp-assistant-dock{width:96px;right:12px;bottom:12px}
+ #mp-assistant-dock .mp-avatar-button{width:60px;height:60px}
+ .mp-assistant-whatsapp{width:96px;min-height:34px;padding:7px 8px;font-size:11px}
+ .mp-assistant-active #mp-chat:not([hidden]){left:10px;right:10px;bottom:10px;width:auto;max-height:min(78dvh,720px);border-radius:18px;z-index:1004}
+ .mp-conversation-open .mp-avatar-button,.mp-conversation-open .mp-assistant-whatsapp{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){#mp-assistant-dock *{animation:none!important;transition:none!important}}
