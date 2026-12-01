@@ -16,7 +16,7 @@
       key: 'content',
       title: 'Contenido y diseño',
       icon: '✦',
-      match: text => /(^|\b)contenido\b|editar chatbot|productos y categorias|activar\s*\/\s*desactivar apartados|visibilidad/.test(text)
+      match: text => /(^|\b)contenido\b|vista previa de tienda|editar chatbot|productos y categorias|activar\s*\/\s*desactivar apartados|visibilidad/.test(text)
     },
     {
       key: 'media',
