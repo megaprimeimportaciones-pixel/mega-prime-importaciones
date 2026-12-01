@@ -295,7 +295,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 .roof-plan[open] summary{margin-bottom:10px}
 #roofOutput .mpi45-quote-foot{margin-top:12px}
 @media print{.roof-workflow{display:block;margin:0}.roof-workflow>:not(#roofOutput){display:none!important}}
-</style></head>
+</style><style>.mpi-material-wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:7px;background:#087c4a;color:#fff;font-weight:750;font-size:13px;text-decoration:none;box-sizing:border-box}.mpi-material-wa svg{width:21px;height:21px;fill:currentColor;flex:none}#results .mpi-material-wa{margin:12px 0 0 8px;vertical-align:middle}@media(max-width:440px){#results .mpi-material-wa{margin-inline-start:0}}@media print{.mpi-material-wa{display:none!important}}</style></head>
 <body>
 <div class="container">
   <header>
@@ -540,7 +540,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 </section>
 <section class="mpi45-card" id="roofOutput" hidden><h3>Lista consolidada de materiales</h3>
 <div aria-live="polite" id="r45Result"><div class="mpi45-empty">Ingresa las aguas, revisa los datos y pulsa «Calcular plancha por plancha». Aquí aparecerá la lista consolidada.</div></div>
-<div class="mpi45-quote-foot"><p>Los precios y la disponibilidad se confirmarán al cotizar.</p><div class="mpi45-actions"><button class="mpi45-btn primary" id="r45Print" type="button">Guardar/Imprimir</button></div></div>
+<div class="mpi45-quote-foot"><p>Los precios y la disponibilidad se confirmarán al cotizar.</p><div class="mpi45-actions"><button class="mpi45-btn primary" id="r45Print" type="button">Guardar/Imprimir</button><a id="r45WhatsApp" class="mpi-material-wa" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19.11 17.44c-.27-.14-1.6-.79-1.85-.88-.25-.09-.43-.14-.61.14-.18.27-.7.88-.86 1.06-.16.18-.32.2-.59.07-.27-.14-1.14-.42-2.16-1.35-.8-.71-1.34-1.59-1.5-1.86-.16-.27-.02-.41.12-.54.12-.12.27-.32.41-.48.14-.16.18-.27.27-.45.09-.18.05-.34-.02-.48-.07-.14-.61-1.47-.84-2.02-.22-.53-.44-.45-.61-.46h-.52c-.18 0-.48.07-.73.34-.25.27-.95.93-.95 2.27 0 1.34.98 2.64 1.11 2.82.14.18 1.92 2.93 4.65 4.11.65.28 1.16.45 1.56.58.66.21 1.26.18 1.74.11.53-.08 1.6-.65 1.83-1.28.23-.63.23-1.17.16-1.28-.07-.11-.25-.18-.52-.32Z"></path><path d="M26.67 5.28A13.14 13.14 0 0 0 16.02.67C8.81.67 2.96 6.52 2.96 13.73c0 2.31.6 4.57 1.76 6.56L2.67 27.5l7.39-1.94a13.01 13.01 0 0 0 5.96 1.45h.01c7.21 0 13.06-5.86 13.06-13.07 0-3.49-1.36-6.77-3.42-8.66Zm-10.64 19.5h-.01c-1.95 0-3.87-.52-5.56-1.51l-.4-.24-4.39 1.15 1.17-4.28-.26-.44a10.78 10.78 0 0 1-1.66-5.72c0-5.96 4.85-10.81 10.82-10.81 2.89 0 5.6 1.12 7.64 3.16a10.74 10.74 0 0 1 3.16 7.65c0 5.96-4.85 10.81-10.81 10.81Z"></path></svg><span>Enviar cotización por WhatsApp</span></a></div></div>
 </section>
 </div>
   </section></section>
@@ -560,7 +560,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
       </thead>
       <tbody id="resBody"></tbody>
     </table>
-    <button class="print-btn" id="imprimir" disabled onclick="if(!this.disabled)window.print()">🖨 Imprimir / Guardar PDF</button>
+    <button class="print-btn" id="imprimir" disabled onclick="if(!this.disabled)window.print()">🖨 Imprimir / Guardar PDF</button><a id="materialWhatsApp" class="mpi-material-wa" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19.11 17.44c-.27-.14-1.6-.79-1.85-.88-.25-.09-.43-.14-.61.14-.18.27-.7.88-.86 1.06-.16.18-.32.2-.59.07-.27-.14-1.14-.42-2.16-1.35-.8-.71-1.34-1.59-1.5-1.86-.16-.27-.02-.41.12-.54.12-.12.27-.32.41-.48.14-.16.18-.27.27-.45.09-.18.05-.34-.02-.48-.07-.14-.61-1.47-.84-2.02-.22-.53-.44-.45-.61-.46h-.52c-.18 0-.48.07-.73.34-.25.27-.95.93-.95 2.27 0 1.34.98 2.64 1.11 2.82.14.18 1.92 2.93 4.65 4.11.65.28 1.16.45 1.56.58.66.21 1.26.18 1.74.11.53-.08 1.6-.65 1.83-1.28.23-.63.23-1.17.16-1.28-.07-.11-.25-.18-.52-.32Z"></path><path d="M26.67 5.28A13.14 13.14 0 0 0 16.02.67C8.81.67 2.96 6.52 2.96 13.73c0 2.31.6 4.57 1.76 6.56L2.67 27.5l7.39-1.94a13.01 13.01 0 0 0 5.96 1.45h.01c7.21 0 13.06-5.86 13.06-13.07 0-3.49-1.36-6.77-3.42-8.66Zm-10.64 19.5h-.01c-1.95 0-3.87-.52-5.56-1.51l-.4-.24-4.39 1.15 1.17-4.28-.26-.44a10.78 10.78 0 0 1-1.66-5.72c0-5.96 4.85-10.81 10.82-10.81 2.89 0 5.6 1.12 7.64 3.16a10.74 10.74 0 0 1 3.16 7.65c0 5.96-4.85 10.81-10.81 10.81Z"></path></svg><span>Enviar cotización por WhatsApp</span></a>
   </div>
 
   <footer>Mega Prime Importaciones 2026 — Calculadora de Material · Todos los derechos reservados</footer>
@@ -1306,7 +1306,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       return `<tr><td class="code-cell">${it.code}</td><td class="material-name">${mpiText(it.name)}</td>${qCell}</tr>`;
     }).join('');
 
-    get('pendiente').hidden=true;get('imprimir').disabled=false;
+    get('pendiente').hidden=true;get('imprimir').disabled=false;window.MP_materialWhatsAppSync?.();
     const res = document.getElementById('results');
     res.classList.remove('show'); void res.offsetWidth; res.classList.add('show');
     res.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1794,7 +1794,7 @@ function calculate(){
   for(const item of catalogItems){if(r.accessories.some(a=>a.name.trim().toLocaleLowerCase('es')===item.name.toLocaleLowerCase('es')))throw Error('El accesorio '+item.name+' aparece dos veces, en catálogo y tramos personalizados. Elimina una de las dos entradas.');}
   result=r;computedState=s;prepared={totals,missing,catalogItems,revision};updateCatalogView();render(r,s,totals,missing);
   msg('Cálculo actualizado. Confirma largos disponibles y revisa el despiece antes de cotizar.');
-  el('roofOutput').hidden=false;el('r45Print').disabled=false;
+  el('roofOutput').hidden=false;el('r45Print').disabled=false;window.MP_materialWhatsAppSync?.();
   el('roofOutput').scrollIntoView({block:'nearest'});
   return true;
  }catch(e){el('roofOutput').hidden=true;el('r45Print').disabled=true;result=computedState=prepared=null;msg(e.message,true);el('r45Result').innerHTML='<div class="mpi45-empty">'+esc(e.message)+'</div>';return false}
@@ -2300,6 +2300,51 @@ form.onsubmit=async ev=>{
    draft=config;message(web?'Configuración publicada. Los nuevos cálculos la cargarán al abrir la página.':'Cambios guardados en este navegador.');
  }catch(e){message(e.message)}finally{busy=false;$('mpiPublish').disabled=false}
 };
+
+ let publishedPhone='';
+ const quoteRows=[
+   {link:$('materialWhatsApp'),container:$('results'),title:()=>$('resTitle').innerText,
+    subtitle:()=>'Área: '+$('metaArea').innerText+' m²',data:()=>[...$('resBody').rows].map(row=>[row.cells[1],row.cells[2]])},
+   {link:$('r45WhatsApp'),container:$('roofOutput'),title:()=> 'Tejas y cubiertas',
+    subtitle:()=>$('r45Result').querySelector('caption')?.innerText||'',data:()=>[...$('r45Result').querySelectorAll('tbody tr')].map(row=>[row.cells[0],row.cells[2],row.cells[1]])}
+ ];
+ function quotePhone(){
+   let originPhone;
+   try{
+     if(window.parent!==window)originPhone=window.parent.MPI_CMS_ACTIVE?.whatsapp?.number??window.parent.MPI_CMS_DEFAULTS?.whatsapp?.number;
+   }catch{}
+   const number=String(originPhone??publishedPhone).replace(/\D/g,'');
+   return /^[1-9]\d{7,14}$/.test(number)?number:'';
+ }
+ function shareHref(quote){
+   const number=quotePhone(),rows=quote.data();
+   if(!number||!rows.length)return '';
+   const line=cells=>cells.map(cell=>cell?.innerText.trim().replace(/\s+/g,' ')).filter(Boolean).join(' · ');
+   const message=['Hola, quisiera una cotización de Mega Prime Importaciones.',quote.title(),quote.subtitle(),'','Materiales solicitados:',...rows.map(cells=>'• '+line(cells))].filter(Boolean);
+   return 'https://wa.me/'+number+'?text='+encodeURIComponent(message.join('\n'));
+ }
+ window.MP_materialWhatsAppSync=()=>{
+   for(const quote of quoteRows){
+     const href=shareHref(quote);
+     quote.link.hidden=!href;
+     if(href)quote.link.href=href;else quote.link.removeAttribute('href');
+   }
+ };
+ for(const quote of quoteRows)quote.link.addEventListener('click',event=>{
+   const active=quote.container.id==='results'?quote.container.classList.contains('show'):!quote.container.hidden;
+   const href=active&&shareHref(quote);
+   if(href)quote.link.href=href;else event.preventDefault();
+ });
+ async function loadQuotePhone(){
+   if(quotePhone())return;
+   try{
+     const auth=connection.publishableKey.startsWith('eyJ')?{Authorization:'Bearer '+connection.publishableKey}:{};
+     const live=await api('/rest/v1/rpc/public_content',{method:'POST',body:'{}',headers:auth});
+     publishedPhone=live?.config?.whatsapp?.number||'';
+   }catch{}
+   window.MP_materialWhatsAppSync();
+ }
+
 async function init(){
  const back=new URL(url);back.searchParams.delete('admin');$('mpiBack').href=back.href;
  $('nuevoCalculo').addEventListener('click',()=>location.reload());
@@ -2325,7 +2370,7 @@ async function init(){
    if(admin){
      $('mpiMode').textContent=web?'Configuración compartida de la web. Publica para aplicar los cambios.':'Modo local. Los cambios se guardan en este navegador.';
      $('mpiPublish').textContent=web?'Publicar en la web':'Guardar en este navegador';form.hidden=false;render();
-   }else apply(draft);
+   }else{apply(draft);if(web)void loadQuotePhone()}
    calc.inert=false;$('mpiServiceStatus').hidden=true;
  }catch(e){$('mpiServiceStatus').hidden=false;$('mpiServiceStatus').textContent=e.message+' Revisa la configuración y vuelve a cargar la página.';calc.inert=true}
 }
