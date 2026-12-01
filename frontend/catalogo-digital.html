@@ -837,7 +837,7 @@ if(window.parent===window && location.protocol.startsWith('http')){
   finally{busy=false}
  }
  synchronizeCatalog();
- setInterval(()=>{if(!document.hidden)synchronizeCatalog()},45000);
+ setInterval(()=>{if(!document.hidden)synchronizeCatalog()},300000);
  window.addEventListener('focus',synchronizeCatalog);
  window.addEventListener('storage',e=>{if(['mp_catalog_published','mp_visibility_published'].includes(e.key))synchronizeCatalog()});
 }
