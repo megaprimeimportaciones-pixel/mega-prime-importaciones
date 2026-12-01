@@ -607,7 +607,21 @@ window.addEventListener('message',function(event){
   const data=event.data;
   if(window.parent!==window && (event.source!==window.parent||event.origin!==location.origin))return;
   if(window.parent===window && event.isTrusted && event.origin!==location.origin)return;
- if(!data || data.type!=='MPI_CATALOG_SYNC' || !Array.isArray(data.products))return;
+ if(data?.type==='MPI_CMS_PREVIEW'&&data.config&&typeof data.config==='object'){
+   const conf=data.config;
+   const categories=(Array.isArray(conf.categories)?conf.categories:[]).filter(c=>c?.visible!==false&&String(c?.name||'').trim());
+   const allowed=new Set(categories.map(c=>c.name));
+   const products=(Array.isArray(conf.products)?conf.products:[]).filter(p=>p&&p.published!==false&&allowed.has(p.category)).map(p=>{
+    const v=p.presets?.[0]||{};
+    return {...p,id:Number(p.id),img:p.image||p.img,desc:[p.subtitle,p.description].filter(Boolean).join(' — '),
+      line1:[v.format,v.width&&'Ancho: '+v.width,v.length&&'Largo: '+v.length,v.thickness&&'Espesor: '+v.thickness].filter(Boolean).join(' · '),
+      line2:[v.label,v.model,v.unit].filter(Boolean).join(' · ')};
+   });
+   const bridge={type:'MPI_CATALOG_SYNC',products,categories,printConfig:conf.catalogPrint,colorPalette:conf.catalogColors,catalogFamilies:conf.catalogFamilies};
+   window.dispatchEvent(new MessageEvent('message',{data:bridge}));
+   return;
+  }
+  if(!data || data.type!=='MPI_CATALOG_SYNC' || !Array.isArray(data.products))return;
   for(const [name,hex]of Object.entries(data.colorPalette||{}))if(/^#[0-9a-f]{6}$/i.test(hex)&&!['__proto__','constructor','prototype'].includes(name))COLOR_MAP[name]=hex;
   const clean=data.products.slice(0,500).filter(p=>p&&Number.isInteger(p.id)&&p.id>0)
     .map(p=>({id:p.id,name:String(p.name||'Producto').slice(0,130),category:String(p.category||'Materiales').slice(0,75),
