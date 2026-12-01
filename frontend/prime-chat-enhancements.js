@@ -11,7 +11,7 @@
 
   const stopWords = new Set([
     'a','al','algo','algun','alguna','algunas','algunos','ante','con','como',
-    'cual','cuando','cuanto','de','del','desde','donde','el','ella','ellas',
+    'cual','cuando','cuanto','de','del','desde','el','ella','ellas',
     'ellos','en','es','esa','ese','eso','esta','este','esto','la','las','le',
     'les','lo','los','me','mi','mis','muy','o','para','por','puedo','pueden',
     'que','se','si','sobre','su','sus','te','tu','tus','un','una','unas',
