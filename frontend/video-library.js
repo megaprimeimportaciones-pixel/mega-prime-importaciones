@@ -24,7 +24,7 @@
   else if(v.media_kind==='image'){
    const open=make('button',null,'mp-library-photo');open.type='button';open.setAttribute('aria-label','Ver foto: '+v.title);open.setAttribute('aria-haspopup','dialog');
    const img=make('img');img.src=url(v.url);img.alt='';img.loading='lazy';open.append(img);open.onclick=()=>photoPreview(v);container.append(open);
-  }else{const player=make('video');player.src=url(v.url);player.controls=true;player.playsInline=true;player.disablePictureInPicture=true;player.preload='metadata';if(v.poster)player.poster=url(v.poster);player.setAttribute('aria-label',v.title);container.append(player)}
+  }else{const player=make('video');player.src=url(v.url);player.controls=true;player.playsInline=true;player.disablePictureInPicture=true;player.preload='none';if(v.poster)player.poster=url(v.poster);player.setAttribute('aria-label',v.title);container.append(player)}
  }
  const caption=value=>{const p=make('p');const text=String(value??'').trim();p.textContent=/^(?:Novedades, llegadas de materiales y proyectos en video\. Esta biblioteca es independiente de los estados\.|Explora nuestros videos por categor\u00eda y subcategor\u00eda\.)$/.test(text)?'':text;p.hidden=!p.textContent;return p};
  const settings=()=>({moreIcon:'▶',moreTitle:'Nuestros videos',moreDescription:'Explora nuestros videos por categoría y subcategoría.',moreButton:'Más videos →',guideEnabled:true,guideTitle:'Video de guía: llegada de materiales',guideDescription:'Ejemplo de visualización. Puedes reemplazarlo u ocultarlo desde el editor.',guideUrl:'uploads/videos/guia-videoteca.mp4',guideCategory:'Guía de visualización',guideSubcategory:'Video de ejemplo',...window.MPI_CMS_DEFAULTS?.videoLibrary,...window.MPI_CMS_ACTIVE?.videoLibrary});

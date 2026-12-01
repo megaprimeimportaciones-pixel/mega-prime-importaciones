@@ -55,23 +55,15 @@
       card.className = 'mp-story-card';
       const tile = make('span', null, 'mp-story-tile');
       const src = url(post.media);
-      if (src) {
-        const media = make(post.kind === 'video' ? 'video' : 'img');
-        if (media.tagName === 'VIDEO') {
-          const preview = new URL(src);
-          if (!preview.hash) preview.hash = 't=0.1';
-          media.src = preview.href;
-          media.muted = true;
-          media.playsInline = true;
-          media.preload = 'metadata';
-          media.disablePictureInPicture = true;
-          media.setAttribute('aria-hidden', 'true');
-        } else {
-          media.src = src;
-          media.alt = '';
-          media.loading = 'lazy';
-        }
+      if (src && post.kind !== 'video') {
+        const media = make('img');
+        media.src = src;
+        media.alt = '';
+        media.loading = 'lazy';
         tile.append(media);
+      } else if (post.kind === 'video') {
+        // Video cards use the play indicator below; the full MP4 loads only in the story player.
+        tile.classList.add('mp-story-tile-video');
       }
       if (!src || post.kind === 'video') {
         const symbol = make('span', post.kind === 'video' || url(post.external_url) ? '▶' : '◆', 'mp-story-tile-icon');
