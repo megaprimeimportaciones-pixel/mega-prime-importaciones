@@ -147,13 +147,3 @@
  .social-map-visual { justify-self:center; }
  .social-map-open { line-height:1.25; }
 }
-
-/* Misión y visión: sección corporativa de la portada original. */
-#mision-vision.mp-section{padding:20px 22px 28px;max-width:1240px}
-#mision-vision .mp-eyebrow{display:block;margin-bottom:7px}
-#mision-vision h2{font-size:24px;margin:6px 0 12px;color:#f4f2ed}
-#mision-vision .mp-mission-vision{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-#mision-vision .mp-purpose-card{padding:20px;border:1px solid #3b515b;border-radius:16px;background:#111e25}
-#mision-vision .mp-purpose-card h3{margin:0 0 8px;color:#e8b94e;font-size:22px}
-#mision-vision .mp-purpose-card p{margin:0;color:#b8c2c8;line-height:1.5}
-@media(max-width:650px){#mision-vision .mp-mission-vision{grid-template-columns:1fr}#mision-vision .mp-purpose-card{padding:16px}}

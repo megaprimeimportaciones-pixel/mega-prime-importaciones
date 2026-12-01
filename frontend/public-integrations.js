@@ -50,22 +50,6 @@
   updates.hidden=true;
   window.MP_refreshStories?.();
  }
- // Propósito institucional: se alimenta de los textos publicados en el CMS.
- document.getElementById('mision-vision')?.remove();
- const purposeData=c.company||{};
- if(purposeData.visible!==false&&(purposeData.mission||purposeData.vision)){
-  const purpose=section(host,purposeData.purposeTitle||'Misión y visión','mision-vision');
-  purpose.prepend(el('span','NUESTRA EMPRESA','mp-eyebrow'));
-  const grid=el('div',undefined,'mp-mission-vision');
-  for(const [key,fallback] of [['mission','Misión'],['vision','Visión']]){
-   const value=String(purposeData[key]||'').trim();
-   if(!value)continue;
-   const article=el('article',undefined,'mp-card mp-purpose-card');
-   article.append(el('h3',purposeData[key+'Title']||fallback),el('p',value));
-   grid.append(article);
-  }
-  purpose.append(grid);
- }
  whatsapp(c);chat(c.chatbot);
  }
  function whatsapp(c){const n=String(c.whatsapp?.number||'').replace(/\D/g,'');for(const a of document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],[data-mp-whatsapp]')){if(a.dataset.mpContactId||a.id==='quoteWhatsAppLink')continue;if(/^[1-9]\d{7,14}$/.test(n)){a.href='https://wa.me/'+n+'?text='+encodeURIComponent(c.whatsapp?.welcome||'Hola, quisiera información.');a.target='_blank';a.rel='noopener noreferrer';a.hidden=false}else{a.removeAttribute('href');a.hidden=true}}}
@@ -73,5 +57,5 @@
  if(window.MP_CONFIG.turnstileSiteKey){const load=()=>{widget=window.turnstile.render(captcha,{sitekey:MP_CONFIG.turnstileSiteKey})};if(window.turnstile)load();else{const script=el('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.onload=load;document.head.append(script)}}
  form.onsubmit=async e=>{e.preventDefault();try{const token=window.turnstile?.getResponse(widget);if(!token)throw Error('La consulta requiere la verificación antispam configurada por el administrador.');submit.disabled=true;await MP.request('/functions/v1/inquiry',{method:'POST',body:{...Object.fromEntries(new FormData(form)),consent:consent.checked,token,transcript:(window.MP_CHAT_LOG||[]).slice(-40)},auth:false});form.reset();status.textContent='Consulta registrada. El equipo revisará tu mensaje.';window.turnstile.reset(widget)}catch(e){status.textContent=e.message}finally{submit.disabled=false}};box.append(form);b.onclick=()=>{box.hidden=!box.hidden;b.setAttribute('aria-expanded',String(!box.hidden))};b.setAttribute('aria-expanded','false');document.body.append(b,box)}
  window.addEventListener('mpi:cms-updated',()=>{if(window.MPI_CMS_ACTIVE)render(MPI_CMS_ACTIVE)});
- window.addEventListener('DOMContentLoaded',()=>{if(location.protocol==='file:')window.MPI_APPLY_CMS?.(MPI_CMS_DEFAULTS);render(window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS);setInterval(async()=>{try{const data=await MP.request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false});if(data&&data.revision!==lastRev){lastRev=data.revision;window.MPI_APPLY_CMS?.(data.config)}}catch{}window.MP_refreshStories?.()},300000)});
+ window.addEventListener('DOMContentLoaded',()=>{if(location.protocol==='file:')window.MPI_APPLY_CMS?.(MPI_CMS_DEFAULTS);render(window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS);setInterval(async()=>{try{const data=await MP.request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false});if(data&&data.revision!==lastRev){lastRev=data.revision;window.MPI_APPLY_CMS?.(data.config)}}catch{}window.MP_refreshStories?.()},45000)});
 })();

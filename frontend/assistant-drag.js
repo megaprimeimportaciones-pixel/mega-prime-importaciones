@@ -9,7 +9,7 @@
   const place=(x,y)=>{const r=dock.getBoundingClientRect();point=MP_ASSISTANT_CLAMP(x,y,r.width,r.height);Object.assign(dock.style,{left:point.x+'px',top:point.y+'px',right:'auto',bottom:'auto'});positionChat()};
   const save=()=>{if(!point)return;try{localStorage.setItem(key,JSON.stringify({x:point.x/Math.max(1,innerWidth),y:point.y/Math.max(1,innerHeight)}))}catch{}};
   try{const p=JSON.parse(localStorage.getItem(key)||'null');if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))place(p.x*innerWidth,p.y*innerHeight)}catch{}
-  dock.addEventListener('pointerdown',e=>{if(e.button!==0||!e.target.closest('.mp-assistant-drag-handle'))return;const r=dock.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};});
+  dock.addEventListener('pointerdown',e=>{if(e.button!==0||!e.target.closest('.mp-assistant-drag-handle,.mp-avatar-button,.mp-assistant-greeting'))return;const r=dock.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};});
   const move=e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<6)return;if(!drag.moved)dock.setPointerCapture?.(e.pointerId);drag.moved=true;e.preventDefault();place(drag.left+dx,drag.top+dy)};
   const end=e=>{if(!drag||drag.id!==e.pointerId)return;suppress=drag.moved&&e.type!=='pointercancel';if(suppress)save();dock.releasePointerCapture?.(e.pointerId);drag=null};window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
   dock.addEventListener('click',e=>{if(!suppress)return;suppress=false;e.preventDefault();e.stopImmediatePropagation()},true);

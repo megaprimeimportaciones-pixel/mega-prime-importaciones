@@ -39,29 +39,12 @@ $('publish').onclick=run(async()=>{
  say('Publicado. Los otros dispositivos consultan cada 45 segundos.');
 });
 $('previewFrame').onload=()=>{preview();const doc=$('previewFrame').contentDocument;doc.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const text=e.target.textContent.trim();const p=leaves(draft).find(p=>typeof value(draft,p)==='string'&&value(draft,p).trim()===text);if(p){$('field').value=p;showField()}},true)};
-const previewFrame=$('previewFrame');
-if(previewFrame){
- const loadPreview=()=>{
-  if(!previewFrame.hasAttribute('src'))previewFrame.src=previewFrame.dataset.src||'index.html';
- };
- if('IntersectionObserver' in window){
-  const previewObserver=new IntersectionObserver(entries=>{
-   if(entries.some(entry=>entry.isIntersecting)){
-    loadPreview();
-    previewObserver.disconnect();
-   }
-  },{rootMargin:'250px'});
-  previewObserver.observe(previewFrame);
- }else{
-  document.querySelector('[data-tab="contentTab"]')?.addEventListener('click',loadPreview,{once:true});
- }
-}
 $('upload').onclick=run(async()=>{const f=$('file').files[0];if(!f)throw Error('Selecciona un archivo');const url=await MP.upload(f);$('mediaUrl').textContent=url;const el=document.createElement(f.type.startsWith('video/')?'video':'img');el.src=url;if(el.tagName==='VIDEO')el.controls=true;$('media').replaceChildren(el,button('Eliminar archivo',async()=>{const path=url.split('/object/public/media/')[1];await MP.request('/storage/v1/object/media',{method:'DELETE',body:{prefixes:[path]}});$('media').replaceChildren();$('mediaUrl').textContent='Archivo eliminado';}));$('postMedia').value=url;say('Archivo guardado. Puedes usar esta URL en el elemento seleccionado o en una publicación.')});
 async function posts(){if(window.MP_renderStates)return MP_renderStates();
  const rows=await MP.table('posts','?order=pinned.desc,created_at.desc');$('posts').replaceChildren();
  for(const p of rows){
   const a=card('posts',(p.pinned?'📌 ':'')+p.title,p.body+' · '+(p.published?'Publicado':'Borrador')+' · '+p.platform);
-  if(p.media){const m=document.createElement(p.kind==='video'?'video':'img');if(p.kind==='video'){m.preload='none';m.controls=true}else{m.loading='lazy'}m.src=p.media;a.append(m)}
+  if(p.media){const m=document.createElement(p.kind==='video'?'video':'img');m.src=p.media;if(p.kind==='video')m.controls=true;a.append(m)}
   if(p.external_url){const link=document.createElement('a');link.href=MP_SOCIAL.url(p.external_url);link.textContent='Abrir publicación original';link.target='_blank';link.rel='noopener noreferrer';a.append(link)}
   a.append(button('Editar',()=>{postId=p.id;$('postTitle').value=p.title;$('postBody').value=p.body;$('postMedia').value=p.media||'';$('postKind').value=p.kind||'image';$('postPublished').checked=p.published;$('postExpiry').value=p.expires_at?new Date(new Date(p.expires_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'';$('postExternal').value=p.external_url||'';$('postPlatform').value=p.platform||'web';$('postPinned').checked=p.pinned}),button(p.pinned?'Desanclar':'Anclar estado',async()=>{await MP.update('posts',p.id,{pinned:!p.pinned});await posts()}),button('Eliminar',async()=>{if(confirm('¿Eliminar esta publicación?')){await MP.remove('posts',p.id);await posts()}}));
  }
@@ -83,8 +66,8 @@ $('normalize').onclick=normalize;
 async function lists(){const rows=await MP.table('contact_lists','?order=created_at.desc');$('lists').replaceChildren();for(const l of rows){const a=card('lists',l.name,l.contacts.length+' contactos');a.append(button('Cargar',()=>{$('phones').value=l.contacts.join('\n');$('listName').value=l.name}),button('Eliminar',async()=>{if(confirm('¿Eliminar lista?')){await MP.remove('contact_lists',l.id);await lists()}}))}}
 $('saveContacts').onclick=run(async()=>{const {valid,invalid}=normalize();if(invalid.length||!valid.length||!$('consent').checked||!$('listName').value)throw Error('Revisa lista, nombre y autorización');await MP.insert('contact_lists',{name:$('listName').value,contacts:valid,consent_at:new Date().toISOString()});await lists()});
 $('exportContacts').onclick=()=>{const {valid}=normalize();download('contactos.csv','telefono\r\n'+valid.join('\r\n'),'text/csv')};
-for(const b of document.querySelectorAll('[data-tab]'))b.onclick=run(async()=>{for(const t of document.querySelectorAll('.tab'))t.hidden=t.id!==b.dataset.tab;if(b.dataset.tab==='storePreviewTab'){const frame=$('storePreviewFrame');if(frame&&!frame.hasAttribute('src')){frame.src=frame.dataset.src||'catalogo-digital.html';$('storePreviewLoading').hidden=true}}const fn={postsTab:posts,inquiriesTab:inquiries,usersTab:users,historyTab:loadHistory,contactsTab:lists}[b.dataset.tab];if(fn)await fn()});
-$('loginForm').onsubmit=async e=>{e.preventDefault();say('');const password=$('password').value;$('password').value='';$('password').type='password';window.dispatchEvent(new Event('mp:login-password-captured'));await run(async()=>{await MP.login($('email').value,password);await enter();if(member.role!==$('entry').value&&$('entry').value==='owner'){await MP.logout();throw Error('Esta cuenta no es administradora')}})()};
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=run(async()=>{for(const t of document.querySelectorAll('.tab'))t.hidden=t.id!==b.dataset.tab;const fn={postsTab:posts,inquiriesTab:inquiries,usersTab:users,historyTab:loadHistory,contactsTab:lists}[b.dataset.tab];if(fn)await fn()});
+$('loginForm').onsubmit=async e=>{e.preventDefault();const password=$('password').value;$('password').value='';$('password').type='password';window.dispatchEvent(new Event('mp:login-password-captured'));await run(async()=>{await MP.login($('email').value,password);await enter();if(member.role!==$('entry').value&&$('entry').value==='owner'){await MP.logout();throw Error('Esta cuenta no es administradora')}})()};
 $('recover').onclick=run(async()=>{if($('entry').value!=='owner')throw Error('Solicita al administrador que cambie tu contraseña');if(!$('email').value)throw Error('Introduce tu correo');await MP.recovery($('email').value);say('Si el correo está registrado, recibirá un enlace temporal.')});
 $('changePassword').onclick=run(async()=>{await MP.recovery(member.email);say('Enlace temporal enviado a tu correo. Ábrelo para cambiar la contraseña.')});
 $('setPassword').onclick=run(async()=>{const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(role!=='owner')throw Error('Solo el administrador puede cambiar contraseñas desde el panel');const password=$('newPassword').value;if(password.length<16)throw Error('Usa al menos 16 caracteres');await MP.request('/auth/v1/user',{method:'PUT',body:{password}});await MP.logout()});
