@@ -32,7 +32,9 @@
   const number=String(c.whatsapp?.number||'').replace(/\D/g,'');
   if(/^[1-9]\d{7,14}$/.test(number)){const wa=document.createElement('a');wa.className='mp-assistant-whatsapp';wa.href='https://wa.me/'+number+'?text='+encodeURIComponent(c.whatsapp?.welcome||'Hola');wa.target='_blank';wa.rel='noopener noreferrer';wa.textContent=a.whatsappLabel||'WhatsApp ↗';wa.setAttribute('aria-label','Contactar a Mega Prime Importaciones por WhatsApp');dock.append(wa)}
   const close=document.createElement('button');close.className='mp-chat-close';close.type='button';close.textContent='×';close.setAttribute('aria-label','Cerrar conversación');close.onclick=()=>{if(!box.hidden)b.click()};box.querySelector('.mp-chat-close')?.remove();box.prepend(close);
-  b.addEventListener('click',()=>{dock.classList.toggle('mp-conversation-open',!box.hidden);if(!box.hidden)box.querySelector('input')?.focus()});
+  if(b._mpAssistantToggleHandler)b.removeEventListener('click',b._mpAssistantToggleHandler);
+  b._mpAssistantToggleHandler=()=>{dock.classList.toggle('mp-conversation-open',!box.hidden);if(!box.hidden)box.querySelector('input')?.focus()};
+  b.addEventListener('click',b._mpAssistantToggleHandler);
   document.body.append(dock);document.documentElement.classList.add('mp-assistant-active');window.dispatchEvent(new Event('mp:assistant-mounted'));
  }
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',enhance);else enhance();

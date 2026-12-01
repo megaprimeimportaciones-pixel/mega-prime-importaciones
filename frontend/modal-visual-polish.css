@@ -527,3 +527,531 @@
     transition: none !important;
   }
 }
+
+
+/* V2 · Correcciones finales exclusivas para Prime y Mi carrito/cotización. */
+
+/* Prime: ancho adaptable, títulos que envuelven y formulario sin desbordes. */
+#mp-chat {
+  width: min(420px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(84dvh, 760px);
+  padding: 18px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c5a052 #12232c;
+  overflow-wrap: anywhere;
+}
+
+html.mp-assistant-active #mp-chat {
+  right: 252px;
+  width: min(420px, calc(100vw - 40px));
+  max-width: calc(100vw - 40px);
+  max-height: min(84dvh, 760px);
+}
+
+#mp-chat h3,
+#mp-chat p,
+#mp-chat small,
+#mp-chat label,
+#mp-chat button,
+#mp-chat input,
+#mp-chat textarea {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+}
+
+#mp-chat h3 {
+  margin: 0 44px 7px 0;
+  color: #f5d27a;
+  font-size: clamp(18px, 2.4vw, 21px);
+  line-height: 1.25;
+}
+
+#mp-chat small {
+  margin: 0 0 12px;
+  color: #a9c0ca;
+  font-size: 12px;
+}
+
+#mp-chat p {
+  margin: 10px 0;
+  line-height: 1.5;
+}
+
+#mp-chat #mp-chat-answer:empty {
+  display: none;
+}
+
+#mp-chat button:not(.mp-chat-close) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  max-width: 100%;
+  min-height: 42px;
+  margin: 5px 6px 5px 0;
+  padding: 10px 13px;
+  border: 1px solid #e6bd58;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #f0c65e, #dfad3c);
+  color: #111a20;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#mp-chat .mp-chat-close {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  margin: -4px -4px 3px 8px;
+  padding: 0 !important;
+  border: 1px solid #8e743e;
+  border-radius: 50%;
+  background: #203640 !important;
+  color: #f2c75e !important;
+  font-size: 25px !important;
+  line-height: 1 !important;
+}
+
+#mp-chat input:not([type="checkbox"]),
+#mp-chat textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  margin: 6px 0 10px;
+  padding: 11px 13px;
+  border: 1px solid #526d79;
+  border-radius: 10px;
+  background: #07151d;
+  color: #f5f8f9;
+  font: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+#mp-chat textarea {
+  min-height: 86px;
+  resize: vertical;
+}
+
+#mp-chat form {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 13px 0 0;
+  border-top: 1px solid #344e59;
+}
+
+#mp-chat form label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 3px 0 5px;
+  color: #dce5e8;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+#mp-chat form input[type="checkbox"] {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: #e8b94e;
+}
+
+#mp-chat form button {
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 10px 16px;
+}
+
+#mp-chat form p {
+  margin: 5px 0 0;
+  color: #c7d7dd;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+#mp-chat form > div,
+#mp-chat iframe {
+  max-width: 100%;
+}
+
+.mp-assistant-greeting,
+.mp-assistant-greeting strong,
+.mp-assistant-greeting span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (max-width: 760px) {
+  html.mp-assistant-active #mp-chat {
+    right: 12px;
+    bottom: 12px;
+    width: min(440px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: min(86dvh, 760px);
+    z-index: 1002;
+  }
+}
+
+@media (max-width: 600px) {
+  html.mp-assistant-active #mp-chat {
+    right: 12px;
+    bottom: 12px;
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+}
+
+/* Carrito: limitar el ancho, ajustar títulos y evitar scroll horizontal. */
+#cartModal.modal.open {
+  align-items: center !important;
+  justify-content: center;
+  overflow: hidden;
+  padding: 12px !important;
+}
+
+#cartModal.modal.open > .dialog.mpi78-cart-dialog {
+  width: min(calc(100vw - 24px), 1080px) !important;
+  max-width: 1080px !important;
+  max-height: min(92dvh, 880px) !important;
+  padding: 0 18px 14px !important;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #a58a4c #10212a;
+}
+
+#cartModal .mpi69-cart-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 15px 0 12px;
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: linear-gradient(180deg, #132832 0%, #132832 78%, rgba(19, 40, 50, .96) 100%);
+}
+
+#cartModal .mpi84-cart-titles,
+#cartModal .mpi80-summary,
+#cartModal .mpi80-saved,
+#cartModal .mpi78-quote-fields > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#cartModal .mpi84-cart-titles {
+  flex: 1 1 auto;
+}
+
+#cartModal .mpi69-cart-header h2,
+#cartModal .mpi78-cart-block h3,
+#cartModal .quote-history-heading h3,
+#cartModal .mp-quote-contact h3 {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+#cartModal .mpi69-cart-header h2 {
+  font-size: clamp(22px, 2.5vw, 32px);
+  letter-spacing: -.45px;
+}
+
+#cartModal .mpi84-head-hint,
+#cartModal .quote-history-wrap small,
+#cartModal .mpi78-cart-alert,
+#cartModal .mpi78-quote-note,
+#cartModal .mp-quote-contact label {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+#cartModal .mpi78-cart-close-icon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+}
+
+#cartModal .mpi78-quote-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 10px 0 12px;
+}
+
+#cartModal .mpi78-quote-fields input,
+#cartModal .quote-history-wrap input,
+#cartModal .quote-history-wrap select,
+#cartModal .mpi85-paper-choice select,
+#cartModal .mp-quote-contact input:not([type="checkbox"]) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#cartModal .mpi80-content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+  align-items: start;
+  gap: 16px;
+}
+
+#cartModal .mpi78-cart-list {
+  max-height: min(34dvh, 280px);
+  min-height: 90px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #6b8590 #102631;
+}
+
+#cartModal .mpi78-cart-list .cart-item {
+  grid-template-columns: minmax(0, 1fr) minmax(85px, auto);
+  gap: 10px;
+  min-width: 0;
+}
+
+#cartModal .mpi78-cart-list .cart-item > div {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+#cartModal .quote-history-wrap {
+  height: auto;
+  min-width: 0;
+  padding: 14px;
+}
+
+#cartModal .quote-history-heading {
+  align-items: flex-start;
+  min-width: 0;
+}
+
+#cartModal .quote-history-heading h3 {
+  font-size: clamp(15px, 1.8vw, 17px);
+}
+
+#cartModal .quote-history-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#cartModal .quote-history-actions button {
+  min-width: 0;
+  width: 100%;
+  padding: 9px 7px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+#cartModal .mpi85-paper-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#cartModal .mpi85-paper-choice label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#cartModal .mpi85-paper-choice select {
+  max-width: 100%;
+  min-width: 0;
+}
+
+#cartModal .mpi85-paper-note {
+  display: none !important;
+}
+
+#cartModal .mp-quote-contact {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#cartModal .mp-quote-contact h3 {
+  font-size: clamp(17px, 2vw, 19px);
+}
+
+#cartModal .mp-quote-contact label {
+  display: block;
+  min-width: 0;
+}
+
+#cartModal .mp-quote-contact label:has(#quoteConsent) {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+#cartModal .mpi78-modal-actions {
+  position: sticky;
+  bottom: -14px;
+  z-index: 9;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, .96fr) auto;
+  align-items: stretch;
+  gap: 10px;
+  margin: 14px -18px -14px;
+  padding: 12px 18px 15px;
+  background: #0f202b;
+  border-top: 1px solid #3c5762;
+  box-shadow: 0 -12px 30px rgba(13, 25, 38, .62);
+}
+
+#cartModal .mpi78-modal-actions > * {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+#cartModal .mpi78-modal-actions .mpi78-action-close {
+  min-width: 92px;
+  width: auto;
+}
+
+@media (max-width: 980px) {
+  #cartModal .mpi80-content-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  #cartModal .mpi78-modal-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #cartModal .mpi78-modal-actions .mpi78-action-close {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  #cartModal.modal.open {
+    padding: 8px !important;
+  }
+
+  #cartModal.modal.open > .dialog.mpi78-cart-dialog {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    padding: 0 12px 12px !important;
+    border-radius: 14px !important;
+  }
+
+  #cartModal .mpi69-cart-header {
+    gap: 8px;
+    margin-bottom: 9px;
+    padding: 12px 0 10px;
+  }
+
+  #cartModal .mpi69-cart-header h2 {
+    font-size: clamp(20px, 5vw, 27px);
+  }
+
+  #cartModal .mpi78-quote-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 8px 0 10px;
+  }
+
+  #cartModal .mpi78-cart-list {
+    max-height: min(28dvh, 190px);
+    min-height: 64px;
+  }
+
+  #cartModal .mpi78-cart-list .cart-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #cartModal .mpi78-cart-list .cart-item > div:last-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 100%;
+    text-align: left;
+  }
+
+  #cartModal .quote-history-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #cartModal .mpi85-paper-choice {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #cartModal .mpi78-modal-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px -12px -12px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  #cartModal .mpi78-modal-actions .mpi78-action-main {
+    grid-column: 1 / -1;
+  }
+
+  #cartModal .mpi78-modal-actions .mpi78-action-close {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  #cartModal .mpi78-modal-actions > * {
+    min-height: 46px;
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #mp-chat button,
+  #cartModal .mpi78-modal-actions > * {
+    transition: none !important;
+  }
+}
