@@ -61,7 +61,7 @@ async function posts(){if(window.MP_renderStates)return MP_renderStates();
  const rows=await MP.table('posts','?order=pinned.desc,created_at.desc');$('posts').replaceChildren();
  for(const p of rows){
   const a=card('posts',(p.pinned?'📌 ':'')+p.title,p.body+' · '+(p.published?'Publicado':'Borrador')+' · '+p.platform);
-  if(p.media){const m=document.createElement(p.kind==='video'?'video':'img');m.src=p.media;if(p.kind==='video')m.controls=true;a.append(m)}
+  if(p.media){const m=document.createElement(p.kind==='video'?'video':'img');if(p.kind==='video'){m.preload='none';m.controls=true}else{m.loading='lazy'}m.src=p.media;a.append(m)}
   if(p.external_url){const link=document.createElement('a');link.href=MP_SOCIAL.url(p.external_url);link.textContent='Abrir publicación original';link.target='_blank';link.rel='noopener noreferrer';a.append(link)}
   a.append(button('Editar',()=>{postId=p.id;$('postTitle').value=p.title;$('postBody').value=p.body;$('postMedia').value=p.media||'';$('postKind').value=p.kind||'image';$('postPublished').checked=p.published;$('postExpiry').value=p.expires_at?new Date(new Date(p.expires_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'';$('postExternal').value=p.external_url||'';$('postPlatform').value=p.platform||'web';$('postPinned').checked=p.pinned}),button(p.pinned?'Desanclar':'Anclar estado',async()=>{await MP.update('posts',p.id,{pinned:!p.pinned});await posts()}),button('Eliminar',async()=>{if(confirm('¿Eliminar esta publicación?')){await MP.remove('posts',p.id);await posts()}}));
  }
