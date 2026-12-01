@@ -8,11 +8,18 @@
  pass.readOnly=false;
  pass.disabled=false;
  pass.autocomplete='current-password';
+ pass.classList.add('mp-password-manual');
+ pass.style.setProperty('color','#fff','important');
+ pass.style.setProperty('-webkit-text-fill-color','#fff','important');
+ pass.style.setProperty('caret-color','#e8b94e','important');
+ pass.style.setProperty('pointer-events','auto','important');
  pass.removeAttribute('data-lpignore');
  pass.removeAttribute('data-1p-ignore');
  email.readOnly=false;
  email.disabled=false;
  email.autocomplete='username';
+ email.style.setProperty('color','#fff','important');
+ email.style.setProperty('pointer-events','auto','important');
 
  const wrap=document.createElement('div');
  wrap.className='mp-password-control';
