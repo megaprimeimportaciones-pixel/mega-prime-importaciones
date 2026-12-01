@@ -599,7 +599,12 @@ function closeModal(){document.getElementById('modal').classList.remove('open')}
 document.getElementById('searchInput').addEventListener('input',e=>{search=e.target.value.trim().toLowerCase();renderProducts()});
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.getElementById('ctaWhatsapp').href='#solicitar-cotizacion-catalogo';
-renderHero();renderProducts();
+function applyRouteFilters(){
+ const params=new URLSearchParams(location.search),q=params.get('q')||'',category=params.get('category')||'';
+ if(q){search=q.toLocaleLowerCase('es');const field=document.getElementById('searchInput');if(field)field.value=q}
+ if(category){const found=categories.find(c=>c.key.toLocaleLowerCase('es')===category.toLocaleLowerCase('es'));if(found){currentCategory=found.key;currentSub='Todos'}}
+}
+applyRouteFilters();renderHero();renderProducts();
 setInterval(()=>{heroIndex=(heroIndex+1)%heroProducts.length;renderHero()},6000);
 
 // V53: entrada desde el catálogo incrustado a las fichas y cotizaciones de la tienda.
@@ -641,7 +646,7 @@ window.addEventListener('message',function(event){
   MPI_BOOK_SETTINGS={...(data.printConfig||{})};products=clean;heroProducts=clean.slice(0,Math.min(6,clean.length));heroIndex=0;currentCategory='Todos';currentSub='Todos';
  if(Array.isArray(data.categories))applyPublishedCategories(data.categories);
   document.getElementById('heroImage').removeAttribute('src');
-  if(heroProducts.length)renderHero();renderProducts();
+  applyRouteFilters();if(heroProducts.length)renderHero();renderProducts();
   if(document.getElementById('mpiBookPreview')?.classList.contains('open'))buildBooklet();
 });
 document.addEventListener('click',function(event){
@@ -650,9 +655,21 @@ document.addEventListener('click',function(event){
   event.preventDefault();
   const suffix=link.getAttribute('href').replace('#solicitar-cotizacion-','');
   if(window.parent && window.parent!==window){
-    if(suffix==='catalogo') window.parent.postMessage({type:'MPI_CATALOG_CART'},'*');
-    else window.parent.postMessage({type:'MPI_CATALOG_QUOTE',id:Number(suffix)},'*');
-  }else alert('Para cotizar, utiliza el carrito de la tienda principal y configura el WhatsApp oficial.');
+    if(suffix==='catalogo') window.parent.postMessage({type:'MPI_CATALOG_CART'},location.origin);
+    else window.parent.postMessage({type:'MPI_CATALOG_QUOTE',id:Number(suffix)},location.origin);
+  }else{
+    try{
+      const item=products.find(p=>Number(p.id)===Number(suffix));
+      if(suffix!=='catalogo'&&item){
+        const key='mpi_store_cart_v1',saved=JSON.parse(localStorage.getItem(key)||'[]');
+        const existing=saved.find(p=>Number(p.id)===Number(item.id));
+        if(existing)existing.qty=(Number(existing.qty)||1)+1;
+        else saved.push({id:Number(item.id),name:item.name,category:item.category,image:item.img,description:item.desc,qty:1});
+        localStorage.setItem(key,JSON.stringify(saved));
+      }
+      location.href='./index.html?cart=1#cotizar';
+    }catch(error){alert('No se pudo preparar la cotización. Intenta nuevamente.')}
+  }
 });
 if(window.parent && window.parent!==window){window.parent.postMessage({type:'MPI_CATALOG_READY'},'*')}
 
