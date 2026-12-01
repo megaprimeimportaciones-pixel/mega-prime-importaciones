@@ -39,6 +39,23 @@ $('publish').onclick=run(async()=>{
  say('Publicado. Los otros dispositivos consultan cada 45 segundos.');
 });
 $('previewFrame').onload=()=>{preview();const doc=$('previewFrame').contentDocument;doc.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const text=e.target.textContent.trim();const p=leaves(draft).find(p=>typeof value(draft,p)==='string'&&value(draft,p).trim()===text);if(p){$('field').value=p;showField()}},true)};
+const previewFrame=$('previewFrame');
+if(previewFrame){
+ const loadPreview=()=>{
+  if(!previewFrame.hasAttribute('src'))previewFrame.src=previewFrame.dataset.src||'index.html';
+ };
+ if('IntersectionObserver' in window){
+  const previewObserver=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting)){
+    loadPreview();
+    previewObserver.disconnect();
+   }
+  },{rootMargin:'250px'});
+  previewObserver.observe(previewFrame);
+ }else{
+  document.querySelector('[data-tab="contentTab"]')?.addEventListener('click',loadPreview,{once:true});
+ }
+}
 $('upload').onclick=run(async()=>{const f=$('file').files[0];if(!f)throw Error('Selecciona un archivo');const url=await MP.upload(f);$('mediaUrl').textContent=url;const el=document.createElement(f.type.startsWith('video/')?'video':'img');el.src=url;if(el.tagName==='VIDEO')el.controls=true;$('media').replaceChildren(el,button('Eliminar archivo',async()=>{const path=url.split('/object/public/media/')[1];await MP.request('/storage/v1/object/media',{method:'DELETE',body:{prefixes:[path]}});$('media').replaceChildren();$('mediaUrl').textContent='Archivo eliminado';}));$('postMedia').value=url;say('Archivo guardado. Puedes usar esta URL en el elemento seleccionado o en una publicación.')});
 async function posts(){if(window.MP_renderStates)return MP_renderStates();
  const rows=await MP.table('posts','?order=pinned.desc,created_at.desc');$('posts').replaceChildren();
