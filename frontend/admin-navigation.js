@@ -191,26 +191,33 @@
   window.addEventListener('mp:permissions', refresh);
   window.addEventListener('mp:draft-changed', refresh);
 
+  // Observe only inserted nodes. Watching "hidden" here creates a feedback loop:
+  // refresh() changes group.hidden, which triggers this observer and calls refresh again.
+  // Permission changes already emit mp:permissions / mp:draft-changed.
   const observer = new MutationObserver(records => {
     let addedButton = false;
     for (const record of records) {
-      if (record.type === 'childList') {
-        for (const node of record.addedNodes) {
-          if (node instanceof HTMLElement && node.tagName === 'BUTTON' && node.parentElement === nav) {
-            addButton(node);
+      if (record.type !== 'childList') continue;
+      for (const node of record.addedNodes) {
+        if (!(node instanceof HTMLElement)) continue;
+        if (node.matches('button') && !node.dataset.mpAdminGroup) {
+          addButton(node);
+          addedButton = true;
+        }
+        for (const button of node.querySelectorAll?.('button') || []) {
+          if (!button.dataset.mpAdminGroup) {
+            addButton(button);
             addedButton = true;
           }
         }
       }
     }
-    if (addedButton || records.some(record => record.type === 'attributes')) refresh();
+    if (addedButton) refresh();
   });
 
   observer.observe(nav, {
     childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['hidden']
+    subtree: true
   });
 
   refresh();
