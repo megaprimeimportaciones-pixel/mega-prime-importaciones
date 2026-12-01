@@ -50,6 +50,22 @@
   updates.hidden=true;
   window.MP_refreshStories?.();
  }
+ // Propósito institucional: se alimenta de los textos publicados en el CMS.
+ document.getElementById('mision-vision')?.remove();
+ const purposeData=c.company||{};
+ if(purposeData.visible!==false&&(purposeData.mission||purposeData.vision)){
+  const purpose=section(host,purposeData.purposeTitle||'Misión y visión','mision-vision');
+  purpose.prepend(el('span','NUESTRA EMPRESA','mp-eyebrow'));
+  const grid=el('div',undefined,'mp-mission-vision');
+  for(const [key,fallback] of [['mission','Misión'],['vision','Visión']]){
+   const value=String(purposeData[key]||'').trim();
+   if(!value)continue;
+   const article=el('article',undefined,'mp-card mp-purpose-card');
+   article.append(el('h3',purposeData[key+'Title']||fallback),el('p',value));
+   grid.append(article);
+  }
+  purpose.append(grid);
+ }
  whatsapp(c);chat(c.chatbot);
  }
  function whatsapp(c){const n=String(c.whatsapp?.number||'').replace(/\D/g,'');for(const a of document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],[data-mp-whatsapp]')){if(a.dataset.mpContactId||a.id==='quoteWhatsAppLink')continue;if(/^[1-9]\d{7,14}$/.test(n)){a.href='https://wa.me/'+n+'?text='+encodeURIComponent(c.whatsapp?.welcome||'Hola, quisiera información.');a.target='_blank';a.rel='noopener noreferrer';a.hidden=false}else{a.removeAttribute('href');a.hidden=true}}}
