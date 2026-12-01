@@ -17,6 +17,7 @@ Object.assign(window.MPI_CMS_DEFAULTS,{
 Object.assign(window.MPI_CMS_DEFAULTS.chatbot,{bubbleTitle:'',bubbleText:'¿En qué puedo ayudarte?',bubbleHint:'Haz clic para conversar conmigo.',whatsappLabel:'WhatsApp ↗'});
 
 Object.assign(window.MPI_CMS_DEFAULTS.company,{missionTitle:'Misión',visionTitle:'Visión',purposeTitle:'Misión y visión',showPurposeNav:true});
+for(const section of [window.MPI_CMS_DEFAULTS.company,window.MPI_CMS_DEFAULTS.supplier])Object.assign(section,{technicalText:'',technicalUrl:''});
 Object.assign(window.MPI_CMS_DEFAULTS.updates,{showStorySubtitle:false,storySubtitle:''});
 
 window.MPI_CMS_DEFAULTS.visibility={search:true,cart:true,digitalCatalog:true,chatbot:true,sections:{}};

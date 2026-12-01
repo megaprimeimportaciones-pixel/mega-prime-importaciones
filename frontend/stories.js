@@ -1,30 +1,296 @@
-(()=>{
- let items=[],index=0,dialog,body,status,player,pauseButton,soundButton,progress,progressTimer;
- const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
- async function load(){try{items=(await MP.table('posts','?published=eq.true&order=pinned.desc,created_at.desc&limit=40')).filter(p=>!p.expires_at||Date.parse(p.expires_at)>Date.now())}catch{items=[]}const badge=document.querySelector('.mp-story-count');if(badge)badge.textContent=items.length?String(items.length):'+';document.querySelector('.mp-story-circle')?.classList.toggle('has-stories',items.length>0)}
- function controls(){if(!player)return;pauseButton.textContent=player.paused?'▶ Continuar estados':'Ⅱ Pausar estados';soundButton.hidden=!player.media;soundButton.textContent=player.media?.muted?'🔊 Activar sonido':'Sonido activado'}
- function finish(){dialog.close();document.getElementById('inicio')?.scrollIntoView({behavior:'smooth',block:'start'})}
- function next(){if(index+1>=items.length){finish();return}index++;show()}
- function show(){
-  player.stop();body.replaceChildren();status.textContent=items.length?(index+1)+' / '+items.length:'';progress.value=0;
-  if(!items.length){body.append(make('h2','Estados de Mega Prime Importaciones'),make('p','Aquí aparecerán las fotos, videos y novedades que publique nuestro equipo.'));pauseButton.hidden=soundButton.hidden=true;return}
-  pauseButton.hidden=false;const p=items[index];body.append(make('h2',p.title));let playback=null;
-  if(p.media&&p.media.startsWith('https://')){const media=make(p.kind==='video'?'video':'img',undefined,'mp-story-media');media.src=p.media;if(p.kind==='video'){media.controls=true;media.playsInline=true;media.preload='auto';playback=media}else media.alt=p.title;body.append(media)}
-  if(p.external_url&&p.external_url.startsWith('https://')){const external=make('div');window.MP_SOCIAL?.renderEmbed(external,p.external_url);const a=make('a','Ver publicación original ↗','btn');a.href=p.external_url;a.target='_blank';a.rel='noopener noreferrer';body.append(external,a)}
-  if(p.kind==='image'&&p.audio_url&&p.audio_url.startsWith('https://')){const audio=make('audio');audio.controls=true;audio.preload='auto';audio.src=p.audio_url;audio.setAttribute('aria-label','Audio de este estado');body.append(audio);playback=audio}
-  body.append(make('p',p.body));window.MP_storyReactions?.(body,p.id);window.MP_storyComments?.(body,p.id);
-  body.onfocusin=e=>{if(['INPUT','TEXTAREA'].includes(e.target.tagName))player.pause()};
-  player.start(playback,p.external_url?12000:7000);if(document.hidden)player.pause();
- }
- function createDialog(){if(dialog)return;dialog=make('dialog',undefined,'mp-stories-dialog');dialog.setAttribute('aria-label','Visor de estados');const top=make('div',undefined,'mp-stories-top');status=make('span');const close=make('button','×');close.setAttribute('aria-label','Cerrar estados');close.onclick=()=>dialog.close();top.append(status,close);body=make('div',undefined,'mp-stories-body');progress=make('progress');progress.max=1;progress.setAttribute('aria-label','Avance del estado');const nav=make('div',undefined,'mp-stories-nav');pauseButton=make('button','Ⅱ Pausar estados');soundButton=make('button','Activar sonido');player=new MPStoryPlayback(next,controls);pauseButton.onclick=()=>player.paused?player.resume():player.pause();soundButton.onclick=()=>player.sound();nav.append(pauseButton,soundButton);for(const [text,step]of [['← Anterior',-1],['Siguiente →',1]]){const b=make('button',text);b.onclick=()=>{if(!items.length)return;if(step===1)next();else{index=Math.max(0,index-1);show()}};nav.append(b)}dialog.append(top,progress,body,nav);dialog.addEventListener('close',()=>{player.stop();clearInterval(progressTimer)});document.body.append(dialog)}
- function mount(){
-  document.getElementById('mp-home-stories')?.remove();const c=window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS;if(c.updates?.showStories===false)return;const target=document.querySelector('#inicio .hero-copy')||document.querySelector('#inicio');if(!target)return;
-  const row=make('div',undefined,'mp-home-stories');row.id='mp-home-stories';const button=make('button',undefined,'mp-story-circle');button.setAttribute('aria-label','Ver estados, fotos y videos');const logo=make('img');logo.src=c.branding?.logoEmblem||'mpi_emblema_leon_cubierta.webp';logo.alt='';const badge=make('span','+','mp-story-count');button.append(logo,badge);button.onclick=async()=>{createDialog();await load();index=0;dialog.showModal();show();clearInterval(progressTimer);progressTimer=setInterval(()=>progress.value=player.progress,200)};
-  const text=make('div');text.append(make('strong',c.updates?.storyLabel??'Nuestros estados'));if(c.updates?.showStorySubtitle===true&&c.updates?.storySubtitle)text.append(make('small',c.updates.storySubtitle));row.append(button,text);const heading=target.querySelector('h1');heading?heading.before(row):target.prepend(row);load();
- }
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog?.open)player.pause()});
- if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',mount);else mount();window.addEventListener('mpi:cms-updated',mount);setInterval(()=>{if(!dialog?.open)load()},45000);
- if(document.getElementById('postsTab')){
-  let opened=false;window.addEventListener('mp:draft-changed',()=>{if(!opened&&new URLSearchParams(location.search).get('section')==='posts'&&!$('workspace').hidden){opened=true;document.querySelector('[data-tab="postsTab"]').click()}});
- }
+(() => {
+  const pageSize = 5;
+  let items = [], listPage = 0, index = 0, loadPromise, failed = false;
+  let dialog, body, stage, details, status, player, pauseButton, soundButton, progress, timer, returnFocus;
+
+  function make(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+
+  function url(value) {
+    try {
+      const candidate = new URL(value);
+      if (candidate.protocol === 'https:' && !candidate.username && !candidate.password) return candidate.href;
+    } catch {}
+    return '';
+  }
+
+  function button(text, action, label) {
+    const control = make('button', text);
+    control.type = 'button';
+    if (label) control.setAttribute('aria-label', label);
+    control.onclick = action;
+    return control;
+  }
+
+  function renderGrid() {
+    const badge = document.querySelector('.mp-story-count');
+    if (badge) badge.textContent = items.length ? String(items.length) : '+';
+    document.querySelector('.mp-story-circle')?.classList.toggle('has-stories', items.length > 0);
+    const host = document.getElementById('novedades');
+    if (!host) return;
+    host.hidden = !items.length && !failed;
+    const lastPage = Math.max(0, Math.ceil(items.length / pageSize) - 1);
+    listPage = Math.min(listPage, lastPage);
+    const offset = listPage * pageSize;
+    const rows = items.slice(offset, offset + pageSize);
+    const signature = JSON.stringify([failed, listPage, items.length, rows]);
+    if (host.dataset.postsSignature === signature) return;
+    host.dataset.postsSignature = signature;
+    host.querySelector('.mp-story-list')?.remove();
+    if (host.hidden) return;
+    const list = make('div', null, 'mp-story-list');
+    host.append(list);
+    if (!rows.length) {
+      list.append(make('p', 'No se pudieron cargar las novedades. Vuelve a intentarlo en un momento.'));
+      return;
+    }
+    const grid = make('div', null, 'mp-story-grid');
+    list.append(grid);
+    for (const post of rows) {
+      const card = button('', () => open(post.id), 'Ver estado: ' + post.title);
+      card.className = 'mp-story-card';
+      const tile = make('span', null, 'mp-story-tile');
+      const src = url(post.media);
+      if (src) {
+        const media = make(post.kind === 'video' ? 'video' : 'img');
+        if (media.tagName === 'VIDEO') {
+          const preview = new URL(src);
+          if (!preview.hash) preview.hash = 't=0.1';
+          media.src = preview.href;
+          media.muted = true;
+          media.playsInline = true;
+          media.preload = 'metadata';
+          media.disablePictureInPicture = true;
+          media.setAttribute('aria-hidden', 'true');
+        } else {
+          media.src = src;
+          media.alt = '';
+          media.loading = 'lazy';
+        }
+        tile.append(media);
+      }
+      if (!src || post.kind === 'video') {
+        const symbol = make('span', post.kind === 'video' || url(post.external_url) ? '▶' : '◆', 'mp-story-tile-icon');
+        symbol.setAttribute('aria-hidden', 'true');
+        tile.append(symbol);
+      }
+      const title = make('strong', post.title);
+      if (post.pinned) title.prepend('📌 ');
+      card.append(tile, title);
+      if (post.body) card.append(make('span', post.body, 'mp-story-excerpt'));
+      grid.append(card);
+    }
+    if (lastPage > 0) {
+      const controls = make('nav', null, 'mp-story-pages');
+      controls.setAttribute('aria-label', 'Páginas de novedades y estados');
+      function move(step) {
+        listPage += step;
+        renderGrid();
+        const buttons = host.querySelectorAll('.mp-story-pages button:not(:disabled)');
+        buttons[step > 0 ? buttons.length - 1 : 0]?.focus({preventScroll:true});
+      }
+      const previous = button('←', () => move(-1), 'Ver estados anteriores');
+      const next = button('→', () => move(1), 'Ver más estados');
+      const range = make('span', (offset + 1) + '–' + (offset + rows.length) + ' de ' + items.length);
+      range.setAttribute('aria-live', 'polite');
+      previous.disabled = listPage === 0;
+      next.disabled = listPage === lastPage;
+      controls.append(previous, range, next);
+      list.append(controls);
+    }
+  }
+
+  function refresh() {
+    if (!document.getElementById('inicio') || dialog?.open) return;
+    if (loadPromise) return loadPromise;
+    loadPromise = (async () => {
+      try {
+        const rows = await MP.table('posts', '?published=eq.true&order=pinned.desc,created_at.desc,id.asc&limit=40');
+        items = rows.filter(post => !post.expires_at || Date.parse(post.expires_at) > Date.now());
+        failed = false;
+      } catch { failed = true; }
+      finally { loadPromise = null; }
+      renderGrid();
+    })();
+    return loadPromise;
+  }
+  window.MP_refreshStories = refresh;
+
+  function updateControls() {
+    pauseButton.textContent = player.paused ? '▶ Continuar' : 'Ⅱ Pausar';
+    soundButton.hidden = !player.media;
+    soundButton.textContent = player.media?.muted ? 'Activar sonido' : 'Sonido activado';
+  }
+
+  function next() {
+    if (index + 1 < items.length) {
+      index++;
+      show();
+    } else dialog.close();
+  }
+
+  function show() {
+    player.stop();
+    stage.replaceChildren();
+    details.replaceChildren();
+    details.scrollTop = 0;
+    progress.value = 0;
+    status.textContent = items.length ? (index + 1) + ' / ' + items.length : 'Estados';
+    pauseButton.hidden = !items.length;
+    soundButton.hidden = true;
+    dialog.querySelector('.mp-story-previous').disabled = index === 0;
+    dialog.querySelector('.mp-story-next').disabled = !items.length;
+    const post = items[index];
+    if (!post) {
+      details.append(make('h2', 'Estados de Mega Prime Importaciones'), make('p', failed ? 'No se pudieron cargar los estados.' : 'Todavía no hay estados publicados.'));
+      body.classList.add('mp-story-text-only');
+      return;
+    }
+    details.append(make('h2', post.title));
+    if (post.body) details.append(make('p', post.body, 'mp-story-description'));
+    let playback = null;
+    const src = url(post.media);
+    if (src) {
+      const media = make(post.kind === 'video' ? 'video' : 'img', null, 'mp-story-media');
+      media.src = src;
+      if (media.tagName === 'VIDEO') {
+        media.controls = true;
+        media.playsInline = true;
+        media.disablePictureInPicture = true;
+        media.preload = 'auto';
+        playback = media;
+      } else media.alt = post.title;
+      stage.append(media);
+    }
+    const source = url(post.external_url);
+    if (source) {
+      const link = make('a', 'Ver publicación original ↗', 'mp-story-sheet');
+      link.href = source;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      details.append(link);
+      if (!src) {
+        const embed = make('div', null, 'mp-story-embed');
+        if (window.MP_SOCIAL?.renderEmbed(embed, source)) stage.append(embed);
+      }
+    }
+    const audioUrl = url(post.audio_url);
+    if (post.kind === 'image' && audioUrl) {
+      const audio = make('audio');
+      audio.src = audioUrl;
+      audio.controls = true;
+      audio.preload = 'auto';
+      audio.setAttribute('aria-label', 'Audio de este estado');
+      details.append(audio);
+      playback = audio;
+    }
+    const sheet = url(post.sheet_url);
+    if (sheet) {
+      const link = make('a', 'Ver ficha técnica ↗', 'mp-story-sheet');
+      link.href = sheet;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      details.append(link);
+    }
+    body.classList.toggle('mp-story-text-only', !stage.childElementCount);
+    window.MP_storyReactions?.(details, post.id);
+    window.MP_storyComments?.(details, post.id);
+    player.start(playback, source ? 15000 : 12000);
+    if (document.hidden) player.pause();
+  }
+
+  function createDialog() {
+    if (dialog) return;
+    dialog = make('dialog', null, 'mp-stories-dialog');
+    dialog.setAttribute('aria-label', 'Visor de estados');
+    const top = make('header', null, 'mp-stories-top');
+    status = make('span', null, 'mp-stories-position');
+    status.setAttribute('aria-live', 'polite');
+    progress = make('progress');
+    progress.max = 1;
+    progress.setAttribute('aria-label', 'Avance del estado');
+    top.append(status, progress, button('×', () => dialog.close(), 'Cerrar estados'));
+    body = make('div', null, 'mp-stories-body');
+    stage = make('div', null, 'mp-stories-stage');
+    details = make('div', null, 'mp-stories-details');
+    details.setAttribute('role', 'region');
+    details.setAttribute('aria-label', 'Detalles y comentarios del estado');
+    details.tabIndex = 0;
+    details.addEventListener('focusin', event => {
+      if (event.target.matches('input, textarea, form button')) player.pause();
+    });
+    details.addEventListener('scroll', () => { if (!player.media) player.pause(); });
+    body.append(stage, details);
+    const nav = make('nav', null, 'mp-stories-nav');
+    nav.setAttribute('aria-label', 'Navegación del visor');
+    pauseButton = button('Ⅱ Pausar', () => player.paused ? player.resume() : player.pause());
+    soundButton = button('Activar sonido', () => player.sound());
+    const previous = button('← Anterior', () => { if (index > 0) { index--; show(); } });
+    previous.className = 'mp-story-previous';
+    const following = button('Siguiente →', next);
+    following.className = 'mp-story-next';
+    nav.append(previous, pauseButton, soundButton, following);
+    player = new MPStoryPlayback(next, updateControls);
+    dialog.append(top, body, nav);
+    dialog.addEventListener('close', () => {
+      player.stop();
+      clearInterval(timer);
+      stage.replaceChildren();
+      details.replaceChildren();
+      returnFocus?.focus({preventScroll:true});
+      refresh();
+    });
+    document.body.append(dialog);
+  }
+
+  async function open(id) {
+    await refresh();
+    if (dialog?.open) return;
+    returnFocus = document.activeElement;
+    createDialog();
+    index = Math.max(0, items.findIndex(post => post.id === id));
+    dialog.showModal();
+    show();
+    timer = setInterval(() => { progress.value = player.progress; }, 200);
+  }
+
+  function mount() {
+    document.getElementById('mp-home-stories')?.remove();
+    const config = window.MPI_CMS_ACTIVE || window.MPI_CMS_DEFAULTS;
+    const host = document.querySelector('#inicio .hero-copy') || document.getElementById('inicio');
+    if (!host || config.updates?.showStories === false) return;
+    const row = make('div', null, 'mp-home-stories');
+    row.id = 'mp-home-stories';
+    const trigger = button('', () => open(), 'Ver estados, fotos y videos');
+    trigger.className = 'mp-story-circle';
+    const logo = make('img');
+    logo.src = config.branding?.logoEmblem || 'mpi_emblema_leon_cubierta.webp';
+    logo.alt = '';
+    trigger.append(logo, make('span', '+', 'mp-story-count'));
+    const text = make('div');
+    text.append(make('strong', config.updates?.storyLabel ?? 'Nuestros estados'));
+    if (config.updates?.showStorySubtitle && config.updates?.storySubtitle) text.append(make('small', config.updates.storySubtitle));
+    row.append(trigger, text);
+    const heading = host.querySelector('h1');
+    if (heading) heading.before(row); else host.prepend(row);
+    renderGrid();
+    refresh();
+  }
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden && dialog?.open) player.pause(); });
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', mount); else mount();
+  window.addEventListener('mpi:cms-updated', mount);
+  if (document.getElementById('postsTab')) {
+    let opened = false;
+    window.addEventListener('mp:draft-changed', () => {
+      if (!opened && new URLSearchParams(location.search).get('section') === 'posts' && !$('workspace').hidden) {
+        opened = true;
+        document.querySelector('[data-tab="postsTab"]').click();
+      }
+    });
+  }
 })();

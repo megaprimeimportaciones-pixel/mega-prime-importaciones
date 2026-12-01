@@ -22,6 +22,11 @@ header{position:sticky;top:0;z-index:110;background:#080d11;align-items:center}#
 .mp-video-main-grid>.mp-video-card:only-child{grid-column:1/-1;width:min(100%,339px);justify-self:center;box-sizing:border-box}
 .mp-video-main-grid .mp-video-card h3{font-size:16px;margin:8px 0 4px}
 .mp-video-main-grid .mp-video-card p{font-size:13px;line-height:1.45}
+.mp-library-photo{display:block;width:100%;padding:0;border:0;border-radius:8px;overflow:hidden;background:#081116;cursor:pointer}
+.mp-library-photo img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.mp-library-sheet{display:inline-block;margin-top:6px;color:#f0cc6e;font-weight:750;text-decoration:underline}
+#cartModal #quoteWhatsAppLink{text-decoration:none}
+#cartModal #quoteWhatsAppLink[hidden]{display:none}
 .mp-video-main-grid .mp-social-embed{display:block;height:auto;aspect-ratio:16/9}
 .mp-video-more-actions{display:flex;justify-content:flex-end;margin-top:8px}
 .mp-video-stage .mp-video-more{min-height:44px;padding:6px 12px;font-size:12px}
