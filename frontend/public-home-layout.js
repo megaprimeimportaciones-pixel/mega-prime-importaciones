@@ -185,7 +185,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
  const locationMapStyle=make('style');
  locationMapStyle.id='mpi-location-map-space-v1';
  locationMapStyle.textContent=`
- /* Ajuste puntual de UBICACIÓN: mapa más ancho, alineado bajo su título y sin aumentar la altura del pie. */
+ /* Ajuste puntual UBICACIÓN v2: mapa más ancho, bajo el título, 82 px de alto; altura del pie conservada. */
  footer.corp-footer .mpi-location-reference{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;grid-template-rows:auto auto!important;gap:5px 9px!important;align-items:start!important}
  footer.corp-footer .mpi-location-top-row,footer.corp-footer .mpi-location-body-row{display:contents!important}
  footer.corp-footer .mpi-location-heading{grid-column:1!important;grid-row:1!important;margin:0!important}
