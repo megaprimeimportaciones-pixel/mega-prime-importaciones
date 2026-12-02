@@ -1343,44 +1343,10 @@ img,video,svg{max-width:100%}
 #cartModal .mpi85-paper-choice{margin-top:12px!important}
 #cartModal .mpi78-modal-actions{position:sticky;bottom:-18px;z-index:11;background:#10212a;padding:10px 0 2px;border-top:1px solid #425763}
 @media(max-width:620px){#cartModal.modal.open{padding: max(10px,env(safe-area-inset-top)) 8px 10px!important}#cartModal .mpi78-cart-dialog{width:100%!important;max-height:calc(100dvh - max(20px,env(safe-area-inset-top) + 10px))!important;padding:12px!important}#cartModal .mpi69-cart-header{padding-top:6px!important}}
-</style><style id="mpi-header-tagline-permanent">
-/* Identidad corporativa única: emblema, nombre y eslogan, sin segundo wordmark. */
-#mpi85StickyHeader .mpi-header-brand{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important;max-width:100%!important;flex:0 1 auto!important;text-decoration:none!important}
-#mpi85StickyHeader .mpi-header-brand .mpi-brand-emblem{display:block!important;flex:0 0 auto!important;object-fit:contain!important}
-#mpi85StickyHeader .mpi-header-brand-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important;min-width:0!important;max-width:100%!important}
-#mpi85StickyHeader .mpi-header-name{display:block!important;white-space:nowrap!important;font-size:clamp(20px,2.05vw,32px)!important;line-height:1.02!important;font-weight:900!important;letter-spacing:-.045em!important}
-#mpi85StickyHeader .mpi-header-name .mpi-brand-white{color:#f7f7f4!important}
-#mpi85StickyHeader .mpi-header-name .mpi-brand-prime{color:#e8b94e!important}
-#mpi85StickyHeader .mpi-header-tagline{display:block!important;white-space:nowrap!important;text-align:left!important;width:100%!important;font-size:clamp(8px,.72vw,10px)!important;line-height:1.15!important;font-weight:900!important;letter-spacing:clamp(.55px,.08vw,1px)!important;text-transform:uppercase!important;margin:0!important}
-#mpi85StickyHeader .mpi-header-tagline .mpi-tagline-gold{color:#e8b94e!important}
-#mpi85StickyHeader .mpi-header-tagline .mpi-tagline-dot{color:#fff!important}
-@media(max-width:760px){
- #mpi85StickyHeader .mpi-header-brand{gap:6px!important}
- #mpi85StickyHeader .mpi-header-name{font-size:clamp(16px,4.25vw,25px)!important;letter-spacing:-.04em!important}
- #mpi85StickyHeader .mpi-header-tagline{font-size:clamp(7px,1.7vw,9px)!important;letter-spacing:.4px!important}
-}
-@media(max-width:380px){
- #mpi85StickyHeader .mpi-header-brand{gap:4px!important}
- #mpi85StickyHeader .mpi-header-name{font-size:clamp(14px,4.1vw,18px)!important}
- #mpi85StickyHeader .mpi-header-tagline{font-size:7px!important;letter-spacing:.2px!important}
-}
 </style>
-<style id="mpi-brand-align-and-footer-v2">
-#mpi85StickyHeader .mpi-header-brand-copy{align-items:center!important;text-align:center!important}
-#mpi85StickyHeader .mpi-header-tagline{display:flex!important;justify-content:center!important;align-items:center!important;flex-wrap:wrap!important;width:100%!important;text-align:center!important}
-#mpi85StickyHeader .mpi-header-tagline .mpi-tagline-gold{color:#e8b94e!important}
-#mpi85StickyHeader .mpi-header-tagline .mpi-tagline-dot{color:#fff!important}
-.mpi-footer-lockup{align-items:center!important}
-.mpi-footer-wordmark-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:min(235px,calc(100% - 75px));max-width:100%;min-width:0}
-.mpi-footer-wordmark-wrap .mpi-footer-wordmark{display:none!important}
-.mpi-footer-brand-title{display:block;width:100%;font-size:clamp(17px,1.45vw,22px);font-weight:900;line-height:1.08;letter-spacing:-.025em;text-align:center;white-space:normal}
-.mpi-footer-brand-main{color:#f7f7f4}
-.mpi-footer-brand-accent{color:#e8b94e}
-.mpi-footer-tagline{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px 5px;width:100%;font-size:clamp(8px,.72vw,10px);font-weight:900;letter-spacing:1px;line-height:1.25;text-align:center;text-transform:uppercase}
-.mpi-footer-tagline .mpi-tagline-gold{color:#e8b94e}
-.mpi-footer-tagline .mpi-tagline-dot{color:#fff}
-@media(max-width:600px){.mpi-footer-wordmark-wrap{width:min(218px,calc(100% - 64px))}.mpi-footer-tagline{font-size:8px;letter-spacing:.75px}}
-</style></head><body>
+<link rel="stylesheet" href="brand-identity.css?v=20261202-brand-3">
+<script src="brand-identity.js?v=20261202-brand-3"></script>
+</head><body>
 <div id="mpi81-publication-gate" role="status" aria-live="polite" hidden><div class="mpi81-gate-card"><h2>Mega Prime Importaciones</h2><p id="mpi81-gate-message">Cargando catálogo publicado…</p></div></div>
 <div class="top"><div class="wrap"><span>Construyendo un mejor futuro para Ecuador</span><span>Precios y disponibilidad sujetos a confirmación</span></div></div>
 <div class="mpi85-sticky-shell" id="mpi85StickyHeader">
@@ -2523,8 +2489,7 @@ function applyProductsCms(c){
  if(typeof applyManagedCatalog==='function')applyManagedCatalog(mapped);
  window.mpiSetHeroFeatured?.(c.hero?.featuredIds?.length?c.hero.featuredIds:active.filter(p=>p.featured).map(p=>p.id));window.MPI_SET_CAROUSEL?.(c.catalog.autoCarousel!==false,c.catalog.autoSeconds);
 }
-function mpiFooterTaglineNode(value){const line=document.createElement('span');line.className='mpi-footer-tagline';const words=String(value||'CALIDAD · CONFIANZA · DURABILIDAD').toLocaleUpperCase('es').split(/[·•]/).map(x=>x.trim()).filter(Boolean);words.forEach((word,i)=>{if(i){const dot=document.createElement('span');dot.className='mpi-tagline-dot';dot.textContent=' · ';line.append(dot)}const item=document.createElement('span');item.className='mpi-tagline-gold';item.textContent=word;line.append(item)});return line}
-function applyFooter(c){const footerLockup=document.querySelector('.mpi-footer-lockup'),footerWordmark=footerLockup?.querySelector('.mpi-footer-wordmark');if(footerLockup&&footerWordmark){let wrap=footerLockup.querySelector('.mpi-footer-wordmark-wrap');if(!wrap){wrap=document.createElement('span');wrap.className='mpi-footer-wordmark-wrap';footerWordmark.replaceWith(wrap);wrap.append(footerWordmark)}footerWordmark.style.display='none';let title=wrap.querySelector('.mpi-footer-brand-title');if(!title){title=document.createElement('span');title.className='mpi-footer-brand-title';const main=document.createElement('span');main.className='mpi-footer-brand-main';main.textContent='Mega ';const accent=document.createElement('span');accent.className='mpi-footer-brand-accent';accent.textContent='Prime';const end=document.createElement('span');end.className='mpi-footer-brand-main';end.textContent=' Importaciones';title.append(main,accent,end);wrap.append(title)}const previous=wrap.querySelector('.mpi-footer-tagline');const fresh=mpiFooterTaglineNode(c.branding?.tagline||'CALIDAD · CONFIANZA · DURABILIDAD');if(previous)previous.replaceWith(fresh);else wrap.append(fresh)}const f=c.footer||{},host=document.querySelector('.corp-columns');if(!host)return;
+function applyFooter(c){window.MPI_BRAND?.renderFooter(c);const f=c.footer||{},host=document.querySelector('.corp-columns');if(!host)return;
  const keys=['brand','imports','location','support'];
  if(!window.MPI_footerNodes){window.MPI_footerNodes=Object.fromEntries(keys.map((k,i)=>[k,host.children[i]]))}
  const refs=window.MPI_footerNodes;const columns=keys.map(k=>refs[k]);if(columns.some(c=>!c))return;
@@ -2620,26 +2585,7 @@ function applyTechnicalNotes(c){
  note.textContent=!entry?'No hay ficha administrada para este modelo. Utiliza las dimensiones del motor y verifica la fuente.':entry.verified===true?'Ficha técnica verificada en el administrador: '+entry.name+' · ancho útil '+entry.usefulWidth+' m · fuente: '+entry.source+'. Las medidas confirmadas se aplican al motor geométrico V93 al seleccionar el modelo.':'Ficha administrativa NO confirmada: '+entry.name+'. Los cálculos continúan usando los datos propios del motor; verifica medidas con el fabricante.';}
  if(!anchor.dataset.mpi75Listening){anchor.addEventListener('change',update);anchor.dataset.mpi75Listening='1'}update();
 }
-function renderHeaderBrand(config){
- const brand=document.querySelector('.mpi-header-brand');
- if(!brand)return;
- const emblem=brand.querySelector('.mpi-brand-emblem');
- let copy=brand.querySelector('#mpiHeaderBrandCopy');
- if(!copy){copy=document.createElement('span');copy.className='mpi-header-brand-copy';copy.id='mpiHeaderBrandCopy';}
- // Retirar cualquier wordmark antiguo o texto duplicado y conservar solo el emblema y un bloque de marca.
- for(const child of [...brand.children])if(child!==emblem&&child!==copy)child.remove();
- if(!copy.isConnected)brand.append(copy);
- const name=String(config?.branding?.name??'Mega Prime Importaciones').trim()||'Mega Prime Importaciones';
- const tagline=String(config?.branding?.tagline??'CALIDAD · CONFIANZA · DURABILIDAD').trim();
- const nameNode=document.createElement('span');nameNode.className='mpi-header-name';nameNode.id='mpiHeaderName';
- const parts=name.split(/(\bPRIME\b)/i);
- for(const part of parts){if(!part)continue;const node=document.createElement(part.toUpperCase()==='PRIME'?'span':'span');node.className=part.toUpperCase()==='PRIME'?'mpi-brand-prime':'mpi-brand-white';node.textContent=part.toUpperCase();nameNode.append(node)}
- const taglineNode=document.createElement('span');taglineNode.className='mpi-header-tagline';taglineNode.id='mpiHeaderTagline';taglineNode.hidden=!tagline;
- const words=tagline.split(/\s*[·•]\s*/).filter(Boolean);
- words.forEach((word,index)=>{if(index){const dot=document.createElement('span');dot.className='mpi-tagline-dot';dot.textContent=' · ';taglineNode.append(dot)}const item=document.createElement('span');item.className='mpi-tagline-gold';item.textContent=word.toUpperCase();taglineNode.append(item)});
- copy.replaceChildren(nameNode,taglineNode);
- brand.setAttribute('aria-label',name+' — '+tagline);
-}
+function renderHeaderBrand(config){window.MPI_BRAND?.renderHeader(config)}
 function applyCore(c){
  setColors(c);applyLayoutV68(c);
  document.title=c.seo.title||document.title;let rmeta=$('meta[name="robots"]');if(!rmeta){rmeta=el('meta');rmeta.name='robots';document.head.append(rmeta)}rmeta.content=c.seo.indexable===true?'index,follow':'noindex,nofollow';let meta=$('meta[name="description"]');if(!meta){meta=el('meta');meta.name='description';document.head.append(meta)}meta.content=c.seo.description||'';
@@ -4332,7 +4278,7 @@ if('ResizeObserver' in window)new ResizeObserver(schedule).observe(shell);
 measure();
 })();
 </script>
-<script src="integrations-defaults.js?v=127"></script><link rel="stylesheet" href="public-integrations.css?v=130"><link rel="stylesheet" href="interaction-refinements.css?v=94.1"><script src="public-integrations.js?v=2026.12.02.2"></script><link rel="stylesheet" href="effects.css?v=94.1"><script src="effects.js?v=94.1"></script><link rel="stylesheet" href="animated-chatbot.css?v=124"><script src="animated-chatbot.js?v=125"></script><script src="prime-chat-enhancements.js?v=4"></script><link rel="stylesheet" href="stories.css?v=134"><script src="story-playback.js?v=99"></script><script src="stories.js?v=134"></script><link rel="stylesheet" href="workspace-features.css?v=129"><link rel="stylesheet" href="modal-visual-polish.css?v=3"><link rel="stylesheet" href="assistant-chat-layout.css?v=2"><script src="video-library.js?v=131"></script><script src="chat-workspace.js?v=102"></script><script src="story-reactions.js?v=99"></script><script src="story-comments.js?v=99"></script><script src="calculator-access.js?v=120"></script><script src="vendor/qrcodegen.js"></script><script src="share-qr.js?v=101"></script><script src="visibility-controls.js?v=121"></script><script src="quote-messages.js?v=2026.12.02.1"></script><script src="product-family-browser.js?v=131"></script><script src="public-home-layout.js?v=132"></script><script src="assistant-drag.js?v=124"></script><script src="client-calculator.js?v=134"></script>
+<script src="integrations-defaults.js?v=127"></script><link rel="stylesheet" href="public-integrations.css?v=130"><link rel="stylesheet" href="interaction-refinements.css?v=94.1"><script src="public-integrations.js?v=20261202-brand-3"></script><link rel="stylesheet" href="effects.css?v=94.1"><script src="effects.js?v=94.1"></script><link rel="stylesheet" href="animated-chatbot.css?v=124"><script src="animated-chatbot.js?v=125"></script><script src="prime-chat-enhancements.js?v=4"></script><link rel="stylesheet" href="stories.css?v=134"><script src="story-playback.js?v=99"></script><script src="stories.js?v=134"></script><link rel="stylesheet" href="workspace-features.css?v=129"><link rel="stylesheet" href="modal-visual-polish.css?v=3"><link rel="stylesheet" href="assistant-chat-layout.css?v=2"><script src="video-library.js?v=131"></script><script src="chat-workspace.js?v=102"></script><script src="story-reactions.js?v=99"></script><script src="story-comments.js?v=99"></script><script src="calculator-access.js?v=120"></script><script src="vendor/qrcodegen.js"></script><script src="share-qr.js?v=101"></script><script src="visibility-controls.js?v=121"></script><script src="quote-messages.js?v=2026.12.02.1"></script><script src="product-family-browser.js?v=131"></script><script src="public-home-layout.js?v=20261202-brand-3"></script><script src="assistant-drag.js?v=124"></script><script src="client-calculator.js?v=134"></script>
 <style id="mpi-global-floating-and-cart-close-fix">
 #mpi62QuoteQuick,#mpi65BackTop{display:none!important;visibility:hidden!important;pointer-events:none!important}
 #cartModal .mpi78-cart-close-icon{position:sticky;top:0;z-index:30;pointer-events:auto;touch-action:manipulation;cursor:pointer}

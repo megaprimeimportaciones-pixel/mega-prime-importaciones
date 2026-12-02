@@ -33,7 +33,7 @@
   return trigger;
  }
  function render(c){c={...window.MPI_CMS_DEFAULTS,...c};
- for(const [selector,url]of [['#mpiHeaderWordmark',c.branding?.logoWordmark],['.mpi-footer-wordmark',c.branding?.footerLogoWordmark||c.branding?.logoWordmark]]){const img=document.querySelector(selector);if(!img)continue;img.alt=c.branding?.name||'Mega Prime Importaciones';let text=img.parentElement.querySelector('.mp-official-name');if(!url){img.style.display='none';if(!text){text=el('span',undefined,'mp-official-name');img.after(text)}text.replaceChildren();for(const part of (c.branding?.name||'Mega Prime Importaciones').split(/(\bPrime\b)/i)){const word=el('span',part);word.style.color=/^Prime$/i.test(part)?'#e8b94e':'#f6f6f2';text.append(word)}text.style.cssText='font-size:clamp(16px,2vw,25px);font-weight:800;letter-spacing:.2px;text-transform:none;color:inherit;white-space:normal;line-height:1.15'}else text?.remove()}
+ window.MPI_BRAND?.render(c);
  document.querySelector('#experiencia #contacto')?.remove();
  let host=document.getElementById('mp-integrations');if(!host){host=el('div');host.id='mp-integrations';const footer=document.querySelector('footer');footer?footer.before(host):document.body.append(host)}host.replaceChildren();
  if(c.company?.visible){const a=c.company,s=section(host,a.title,'empresa'),grid=el('div',undefined,'mp-split'),left=el('div');left.append(el('span',a.eyebrow,'mp-eyebrow'),el('p',a.body));const link=el('a',a.button,'btn');link.href=safeURL(a.url)||'#catalogo';left.append(link);grid.append(left,materialPhoto(a));s.append(grid)}
