@@ -85,9 +85,24 @@ assert(publicHTML.includes('function renderHeaderBrand(config)'),'El encabezado 
 assert(readFileSync(new URL('brand-identity.js',base),'utf8').includes("v.name.split(/(\\bPRIME\\b)/)"),'PRIME debe resaltarse desde el nombre editable en el renderizador común.');
 assert(readFileSync(new URL('brand-identity.js',base),'utf8').includes("tagline.split(/\\s*[·•]\\s*/)"),'El eslogan compartido debe dividirse en palabras y separadores.');
 assert(publicHTML.includes('window.MPI_RENDER_HEADER_BRAND=renderHeaderBrand;renderHeaderBrand(c);'),'La tienda debe aplicar la marca desde la configuración publicada.');
+const experienceHTML=publicHTML.slice(publicHTML.indexOf('id="experiencia"'),publicHTML.indexOf('id="resenas"'));
+assert.equal((experienceHTML.match(/openCart\\(/g)||[]).length,0,'La sección de experiencia no debe repetir el acceso a cotización.');
+assert.equal((publicHTML.match(/id="cartModal"/g)||[]).length,1,'La tienda debe conservar una sola ventana central de cotización.');
+assert(experienceHTML.includes('02 · Calcula tus materiales')&&experienceHTML.includes('03 · Prepara tu cotización'),'La experiencia debe mostrar los tres pasos sin botones duplicados.');
+const distributorHTML=publicHTML.slice(publicHTML.indexOf('id="distribuidores"'),publicHTML.indexOf('id="resenas"'));
+assert(!distributorHTML.includes('openCart('),'Distribuidores no debe duplicar el botón Cotizar del encabezado.');
+const footerContact=publicHTML.slice(publicHTML.indexOf('Asesoría y cotizaciones'),publicHTML.indexOf('CALIDAD Y SOPORTE'));
+assert(!footerContact.includes('openCart('),'El pie de página no debe repetir la ventana de cotización.');
 const publicHome=readFileSync(new URL('public-home-layout.js',base),'utf8');
 assert(publicHome.includes('window.MPI_RENDER_HEADER_BRAND(config())'),'El módulo de portada debe reutilizar el mismo renderizador.');
 assert(!publicHome.includes("tagline.textContent='CALIDAD · CONFIANZA · DURABILIDAD'"),'El módulo de portada no debe sobrescribir el eslogan con un valor fijo.');
+assert(publicHome.includes('#experiencia #contacto,#mp-integrations #contacto{display:none!important}'),'El contacto con QR no debe duplicar el botón global de WhatsApp.');
+assert(!publicHome.includes('MP_QR.canvasFor'),'La portada no debe generar un QR repetido para el mismo WhatsApp.');
+assert(!publicHome.includes('openCart('),'La tarjeta de calculadora no debe volver a abrir una segunda cotización.');
+const publicIntegrations=readFileSync(new URL('public-integrations.js',base),'utf8');
+assert(!publicIntegrations.includes('const contactList=window.MP_CONTACTS'),'La integración pública no debe crear otra tarjeta de teléfonos/QR.');
+assert(!publicIntegrations.includes("data-mpWhatsappPurpose='advisory'"),'No debe duplicarse el acceso comercial general a WhatsApp.');
+
 const sharedCMS=readFileSync(new URL('cms_shared.js',base),'utf8');
 assert(sharedCMS.includes('"tagline":"CALIDAD · CONFIANZA · DURABILIDAD"'),'El valor predeterminado del CMS debe conservar el eslogan corporativo.');
 
