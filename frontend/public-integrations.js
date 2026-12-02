@@ -70,6 +70,11 @@
 
   const header=el('div',undefined,'mp-chat-header');
   header.append(el('h3',a.name),el('small','Asistente de preguntas frecuentes'));
+  const close=el('button','×','mp-chat-close');
+  close.type='button';
+  close.setAttribute('aria-label','Cerrar asistente Prime');
+  close.setAttribute('title','Cerrar');
+  header.append(close);
 
   const layout=el('div',undefined,'mp-chat-layout');
   const faqPanel=el('section',undefined,'mp-chat-faq');
@@ -169,10 +174,21 @@
 
   layout.append(faqPanel,form);
   box.append(header,layout);
-  b.onclick=()=>{
-    box.hidden=!box.hidden;
-    b.setAttribute('aria-expanded',String(!box.hidden));
+  const setChatOpen=open=>{
+    box.hidden=!open;
+    if(open){box.removeAttribute('hidden');box.style.removeProperty('display')}
+    else{box.setAttribute('hidden','');box.style.setProperty('display','none','important')}
+    b.setAttribute('aria-expanded',String(!!open));
+    document.getElementById('mp-assistant-dock')?.classList.toggle('mp-conversation-open',!!open);
   };
+  b.onclick=()=>setChatOpen(box.hidden);
+  close.addEventListener('click',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    setChatOpen(false);
+    b.focus({preventScroll:true});
+  });
+  box.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();setChatOpen(false);b.focus({preventScroll:true})}});
   b.setAttribute('aria-expanded','false');
   document.body.append(b,box);
 }
