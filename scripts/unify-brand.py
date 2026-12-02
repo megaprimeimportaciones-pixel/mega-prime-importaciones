@@ -50,7 +50,9 @@ if "setText(name,'CALIDAD · CONFIANZA · DURABILIDAD');" in s:
     pattern=r" style\.textContent\+=`\n/\* Identidad del encabezado gestionada por el CMS: no insertar wordmarks alternativos\. \*/.*?`;\n"
     s,n=re.subn(pattern,'',s,flags=re.S)
     if n!=1:raise RuntimeError('No se localizó el bloque de estilos de marca antiguo')
-    p.write_text(s)
+# El encabezado de ubicación puede estar dentro del bloque de mapa tras la primera actualización.
+s=s.replace('locationCol.insertBefore(map,heading||locationCol.firstChild)','locationCol.insertBefore(map,heading?.parentNode===locationCol?heading:locationCol.firstChild)')
+p.write_text(s)
 
 for relative in ['frontend/public-integrations.js','public-integrations.js']:
     p=ROOT/relative
