@@ -2617,10 +2617,10 @@ function renderHeaderBrand(config){
  const name=String(config?.branding?.name??'Mega Prime Importaciones').trim()||'Mega Prime Importaciones';
  const tagline=String(config?.branding?.tagline??'CALIDAD · CONFIANZA · DURABILIDAD').trim();
  const nameNode=document.createElement('span');nameNode.className='mpi-header-name';nameNode.id='mpiHeaderName';
- const parts=name.split(/(\\bPRIME\\b)/i);
+ const parts=name.split(/(\bPRIME\b)/i);
  for(const part of parts){if(!part)continue;const node=document.createElement(part.toUpperCase()==='PRIME'?'span':'span');node.className=part.toUpperCase()==='PRIME'?'mpi-brand-prime':'mpi-brand-white';node.textContent=part.toUpperCase();nameNode.append(node)}
  const taglineNode=document.createElement('span');taglineNode.className='mpi-header-tagline';taglineNode.id='mpiHeaderTagline';taglineNode.hidden=!tagline;
- const words=tagline.split(/\\s*[·•]\\s*/).filter(Boolean);
+ const words=tagline.split(/\s*[·•]\s*/).filter(Boolean);
  words.forEach((word,index)=>{if(index){const dot=document.createElement('span');dot.className='mpi-tagline-dot';dot.textContent=' · ';taglineNode.append(dot)}const item=document.createElement('span');item.className='mpi-tagline-gold';item.textContent=word.toUpperCase();taglineNode.append(item)});
  copy.replaceChildren(nameNode,taglineNode);
  brand.setAttribute('aria-label',name+' — '+tagline);
