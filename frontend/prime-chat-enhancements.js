@@ -164,15 +164,6 @@
       search.setAttribute('aria-label', 'Consultar preguntas frecuentes');
       search.onclick = searchNow;
     }
-    if (ask) {
-      ask.addEventListener('keydown', event => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          searchNow();
-        }
-      });
-    }
-
     if (form && typeof form.onsubmit === 'function') {
       const originalSubmit = form.onsubmit;
       form.onsubmit = function(event) {
