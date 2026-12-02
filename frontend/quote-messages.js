@@ -9,7 +9,8 @@
  const label=document.createElement('span');label.textContent='Enviar cotización por WhatsApp';link.append(label);
  if(oldButton){oldButton.before(link);oldButton.remove()}
  const style=document.createElement('style');style.textContent=`
- #cartModal .mpi80-content-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px;align-items:start}
+ #cartModal .mpi78-cart-dialog{display:flex;flex-direction:column;width:min(96vw,1100px);max-width:1100px;max-height:92dvh;overflow:hidden}
+ #cartModal .mpi80-content-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px;align-items:start;flex:1;min-height:0;overflow:auto;padding:0 2px 2px}
  #cartModal .mpi80-summary,#cartModal .mpi80-contact-column{min-width:0}
  #cartModal .mp-quote-contact{margin:0;padding:12px}
  #cartModal .mp-quote-contact h3{font-size:15px}
@@ -19,8 +20,10 @@
  #cartModal .mp-quote-consent{margin:8px 0 3px}
  #cartModal .mpi78-cart-list{max-height:clamp(100px,24vh,190px);overflow:auto}
  #cartModal .mpi78-modal-actions{position:sticky;bottom:0;z-index:12;background:#10212a;padding:8px 0 0;margin-top:8px}
- #cartModal .mpi78-quote-note{font-size:10px;margin:5px 0}
- @media(max-width:760px){#cartModal .mpi80-content-grid{grid-template-columns:minmax(0,1fr);overflow-y:auto;max-height:calc(90dvh - 190px)}#cartModal .mp-quote-contact{padding:11px}#cartModal .mp-quote-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ #cartModal .mpi78-quote-note{font-size:10px;margin:5px 0;flex:none}
+ #cartModal .mpi78-modal-actions{flex:none}
+ #cartModal .mpi69-cart-header,#cartModal .mpi78-quote-fields,#cartModal .mpi78-cart-divider{flex:none}
+ @media(max-width:760px){#cartModal .mpi78-cart-dialog{width:min(96vw,680px);max-height:92dvh}#cartModal .mpi80-content-grid{grid-template-columns:minmax(0,1fr);overflow-y:auto;max-height:calc(90dvh - 190px)}#cartModal .mp-quote-contact{padding:11px}#cartModal .mp-quote-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media(max-width:480px){#cartModal .mp-quote-fields{grid-template-columns:minmax(0,1fr)}}
  `;
  #cartModal .mp-quote-contact{margin:12px 0 0;padding:14px;border:1px solid #536773;border-radius:10px;background:#101d25;color:#f4f7f8}
