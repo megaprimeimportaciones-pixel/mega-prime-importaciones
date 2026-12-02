@@ -3,6 +3,13 @@ if(new URLSearchParams(location.search).get('entry')==='owner')$('entry').value=
 let current={},draft={},revision=0,member,postId=null;
 const say=s=>$('message').textContent=s;
 const run=fn=>async()=>{try{await fn()}catch(e){say(e.message)}};
+function setDefaultPostExpiry(){
+ const input=$('postExpiry');
+ if(!input || input.value || postId) return;
+ input.value=new Date(Date.now()+7*24*60*60*1000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+setDefaultPostExpiry();
+
 const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=run(fn);return b};
 function card(host,title,body){const a=document.createElement('article'),h=document.createElement('strong'),p=document.createElement('p');h.textContent=title;p.textContent=body;a.append(h,p);$(host).append(a);return a}
 function download(name,data,type='application/json'){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -52,9 +59,9 @@ async function posts(){if(window.MP_renderStates)return MP_renderStates();
 $('savePost').onclick=run(async()=>{
  const media=$('postMedia').value;if(media&&!/^https:\/\//.test(media))throw Error('La URL debe usar HTTPS');
  const data={title:$('postTitle').value,body:$('postBody').value,media:media||null,kind:$('postKind').value,published:$('postPublished').checked,expires_at:$('postExpiry').value?new Date($('postExpiry').value).toISOString():null,external_url:MP_SOCIAL.url($('postExternal').value)||null,platform:$('postPlatform').value,pinned:$('postPinned').checked};
- if(!data.title.trim())throw Error('Falta el título');postId?await MP.update('posts',postId,data):await MP.insert('posts',data);postId=null;await posts();say('Publicación guardada')
+ if(!data.title.trim())throw Error('Falta el título');if(data.published&&data.expires_at&&Date.parse(data.expires_at)<=Date.now())data.expires_at=new Date(Date.now()+7*24*60*60*1000).toISOString();postId?await MP.update('posts',postId,data):await MP.insert('posts',data);postId=null;$('cancelPost').click();await posts();say('Publicación guardada')
 });
-$('cancelPost').onclick=()=>{postId=null;for(const id of ['postTitle','postBody','postMedia','postExpiry','postExternal'])$(id).value='';$('postPlatform').value='web';$('postPinned').checked=false;$('postSocialPreview').replaceChildren()};
+$('cancelPost').onclick=()=>{postId=null;for(const id of ['postTitle','postBody','postMedia','postExpiry','postExternal'])$(id).value='';$('postPlatform').value='web';$('postPinned').checked=false;$('postSocialPreview').replaceChildren();setDefaultPostExpiry()};
 async function inquiries(){if(window.MP_renderInbox)return MP_renderInbox();const rows=await MP.table('inquiries','?order=created_at.desc');$('inquiries').replaceChildren();for(const p of rows){const a=card('inquiries',p.name+' · '+p.status,p.contact+' · '+p.question);for(const s of ['pendiente','en proceso','resuelta'])a.append(button(s,async()=>{await MP.update('inquiries',p.id,{status:s});await inquiries()}))}}
 async function users(){if(window.MP_renderUsers)return MP_renderUsers();const rows=await MP.table('members','?order=created_at');$('users').replaceChildren();for(const u of rows){const a=card('users',(u.display_name?u.display_name+' · ':'')+u.email,u.role+' · '+(u.active?'Activo':'Suspendido'));if(u.role==='owner')continue;const act=async(action,extra={})=>{await MP.manage({action,id:u.id,...extra});await users();say('Cuenta actualizada')};a.append(button('Cambiar nombre',async()=>{const name=prompt('Nombre del integrante (conserva mayúsculas y minúsculas)',u.display_name||'');if(name!==null)await act('update',{display_name:name})}),button(u.active?'Suspender':'Activar',()=>act('update',{active:!u.active})),button('Modificar correo',async()=>{const email=prompt('Correo nuevo',u.email);if(email)await act('update',{email})}),button('Revocar accesos',()=>act('revoke')),button('Enviar recuperación',()=>act('reset')),button('Eliminar usuario',async()=>{if(confirm('¿Eliminar definitivamente '+u.email+'?'))await act('delete')}))}}
 $('invite').onclick=run(async()=>{await MP.manage({action:'invite',email:$('inviteEmail').value,display_name:$('inviteName').value});await users();say('Invitación enviada. El editor establece su propia contraseña.')});
