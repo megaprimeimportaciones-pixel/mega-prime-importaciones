@@ -124,6 +124,33 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
 @media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:14px!important}footer.corp-footer .corp-columns>div:nth-child(3){border-left:0!important;padding-left:0!important}footer.corp-footer .corp-columns>div:nth-child(2){border-left:1px solid rgba(220,174,52,.58)!important}}
 @media(max-width:600px){footer.corp-footer>.wrap{padding:0 18px!important}footer.corp-footer .corp-columns{grid-template-columns:1fr!important;gap:12px!important;padding:15px 0 10px!important}footer.corp-footer .corp-columns>div{padding:0!important;border-left:0!important}footer.corp-footer .corp-columns>div+div{border-left:0!important;border-top:1px solid rgba(220,174,52,.45)!important;padding-top:11px!important}footer.corp-footer .mpi-location-lower{grid-template-columns:1fr 1fr}footer.corp-footer .corp-footnote{display:flex!important;gap:10px;flex-wrap:wrap}}
 `;
+ style.textContent+=`
+/* Footer compacto: optimizar altura sin retirar contenido ni cambiar columnas */
+footer.corp-footer .corp-columns{padding:11px 0 9px!important}
+footer.corp-footer .corp-columns>div{padding-top:0!important;padding-bottom:0!important}
+footer.corp-footer .corp-heading{font-size:10px!important;line-height:1.15!important;margin:0 0 5px!important}
+footer.corp-footer .corp-body{font-size:10px!important;line-height:1.25!important;margin:0 0 4px!important}
+footer.corp-footer .corp-list{font-size:10px!important;line-height:1.2!important;gap:3px!important}
+footer.corp-footer .corp-list li{line-height:1.2!important}
+footer.corp-footer .corp-tag{font-size:8px!important;padding:4px 6px!important;margin:2px auto 4px!important}
+footer.corp-footer .mpi-footer-social-heading{font-size:10px!important;line-height:1.1!important;margin:6px auto 4px!important}
+footer.corp-footer .mpi-footer-social-links{gap:9px!important}
+footer.corp-footer .mpi-footer-social-links a{width:30px!important;height:30px!important;border-radius:9px!important}
+footer.corp-footer .mpi-footer-social-links svg{width:16px!important;height:16px!important}
+footer.corp-footer .mpi-footer-brand{margin-bottom:4px!important}
+footer.corp-footer .mpi-footer-lockup{margin-bottom:4px!important}
+footer.corp-footer .mp-footer-name{font-size:15px!important;line-height:1.1!important}
+footer.corp-footer .mpi-location-reference{gap:5px 9px!important}
+footer.corp-footer .mpi-location-top-row,footer.corp-footer .mpi-location-body-row{gap:8px!important}
+footer.corp-footer .mpi-location-mini-map{max-width:120px!important;height:68px!important}
+footer.corp-footer .mpi-location-address{font-size:9px!important;line-height:1.2!important}
+footer.corp-footer .mpi-location-subtitle{font-size:9px!important;margin:0 0 2px!important}
+footer.corp-footer .mpi-location-hours,footer.corp-footer .mpi-location-arrival{font-size:9px!important;line-height:1.2!important}
+footer.corp-footer .corp-pending,footer.corp-footer .corp-muted{font-size:9px!important;line-height:1.2!important;margin:2px 0!important}
+footer.corp-footer .corp-footnote{padding:5px 0 6px!important;font-size:8px!important;line-height:1.15!important}
+@media(max-width:900px){footer.corp-footer .corp-columns{row-gap:10px!important}}
+@media(max-width:600px){footer.corp-footer .corp-columns{gap:9px!important;padding:10px 0 7px!important}footer.corp-footer .corp-columns>div+div{padding-top:8px!important}footer.corp-footer .mpi-location-mini-map{max-width:112px!important;height:64px!important}footer.corp-footer .corp-heading{margin-bottom:4px!important}}
+`;
  document.head.append(style);
 
 
