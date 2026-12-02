@@ -93,10 +93,16 @@ const distributorHTML=publicHTML.slice(publicHTML.indexOf('id="distribuidores"')
 assert(!distributorHTML.includes('openCart('),'Distribuidores no debe duplicar el botón Cotizar del encabezado.');
 const footerContact=publicHTML.slice(publicHTML.indexOf('Asesoría y cotizaciones'),publicHTML.indexOf('CALIDAD Y SOPORTE'));
 assert(!footerContact.includes('openCart('),'El pie de página no debe repetir la ventana de cotización.');
+const featureRenderer=publicHTML.slice(publicHTML.indexOf('function applyFeatures(c)'),publicHTML.indexOf('function applyBenefits(c)'));
+assert(featureRenderer.includes('(s.cards||[]).forEach(item=>'),'El CMS debe renderizar los tres pasos de experiencia.');
+assert(!featureRenderer.includes(".filter(item=>!['calculator','calculadora'].includes(item.action))"),'La tarjeta de calculadora no debe excluirse del bloque de experiencia.');
 const publicHome=readFileSync(new URL('public-home-layout.js',base),'utf8');
 assert(publicHome.includes('window.MPI_RENDER_HEADER_BRAND(config())'),'El módulo de portada debe reutilizar el mismo renderizador.');
 assert(!publicHome.includes("tagline.textContent='CALIDAD · CONFIANZA · DURABILIDAD'"),'El módulo de portada no debe sobrescribir el eslogan con un valor fijo.');
 assert(publicHome.includes('#experiencia #contacto,#mp-integrations #contacto{display:none!important}'),'El contacto con QR no debe duplicar el botón global de WhatsApp.');
+assert(publicHome.includes('#experiencia .feature-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important'),'La experiencia debe mostrar tres columnas en escritorio.');
+assert(publicHome.includes('@media(max-width:820px){#experiencia .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}'),'La experiencia debe adaptarse a tabletas.');
+
 assert(!publicHome.includes('MP_QR.canvasFor'),'La portada no debe generar un QR repetido para el mismo WhatsApp.');
 assert(!publicHome.includes('openCart('),'La tarjeta de calculadora no debe volver a abrir una segunda cotización.');
 const publicIntegrations=readFileSync(new URL('public-integrations.js',base),'utf8');
