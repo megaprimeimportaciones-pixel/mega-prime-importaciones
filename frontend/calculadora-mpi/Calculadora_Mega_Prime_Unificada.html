@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html data-mpi-deploy="supabase" lang="es">
 <head>
-  <script src="../config.js?v=2026.12.01"></script>
+  <script src="../config.js?v=2026.12.02"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Calculadora de Material Mega Prime Importaciones 2026</title>
@@ -2358,7 +2358,12 @@ form.onsubmit=async ev=>{
  function quotePhone(){
    let originPhone;
    try{
-     if(window.parent!==window)originPhone=window.parent.MPI_CMS_ACTIVE?.whatsapp?.number??window.parent.MPI_CMS_DEFAULTS?.whatsapp?.number;
+     if(window.parent!==window){
+       const parentConfig=window.parent.MPI_CMS_ACTIVE||window.parent.MPI_CMS_DEFAULTS;
+       originPhone=typeof window.parent.MP_getDepartmentPhone==='function'
+         ?window.parent.MP_getDepartmentPhone(parentConfig,'quote')
+         :parentConfig?.whatsapp?.number;
+     }
    }catch{}
    const number=String(originPhone??publishedPhone).replace(/\D/g,'');
    return /^[1-9]\d{7,14}$/.test(number)?number:'';
@@ -2387,7 +2392,7 @@ form.onsubmit=async ev=>{
    try{
      const auth=connection.publishableKey.startsWith('eyJ')?{Authorization:'Bearer '+connection.publishableKey}:{};
      const live=await api('/rest/v1/rpc/public_content',{method:'POST',body:'{}',headers:auth});
-     publishedPhone=live?.config?.whatsapp?.number||'';
+     publishedPhone=window.MP_getDepartmentPhone?.(live?.config,'quote')||live?.config?.whatsapp?.number||'';
    }catch{}
    window.MP_materialWhatsAppSync();
  }
