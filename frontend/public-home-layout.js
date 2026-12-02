@@ -5,6 +5,15 @@
  const config=()=>window.MPI_CMS_ACTIVE||window.MPI_CMS_DEFAULTS||{};
  const style=make('style');style.textContent=`#calculadora[hidden]{display:none!important}#experiencia .feature-grid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:stretch}#experiencia #contacto{margin:0;padding:22px;border:1px solid #33474f;border-radius:14px;background:#14242c;min-width:0}#experiencia #contacto h2{font-size:22px;line-height:1.2;margin:0 0 16px}#experiencia #contacto .mp-cards{display:flex;flex-direction:column;gap:10px}#experiencia #contacto .mp-card{padding:12px;font-size:13px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}#experiencia #contacto .mp-contact-qr{display:block;width:160px;height:160px;max-width:100%;padding:8px;border-radius:8px;background:white}#experiencia #contacto>a{font-size:12px;overflow-wrap:anywhere;display:block;margin-top:10px}#calculadora .mp-public-calc-card{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:26px;border:1px solid #a78a3c;border-radius:16px;background:#14242c}#calculadora h2{margin:0 0 12px}#calculadora .mp-public-calc-buttons{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}#calculadora p{max-width:760px;line-height:1.5}#calculadora .mp-public-calc-note{font-size:12px;color:#b8c7cf}@media(max-width:650px){#calculadora .mp-public-calc-card{display:block;padding:18px}}`;
  style.textContent+=`
+/* Tres pasos visibles, del mismo ancho y altura, con acciones alineadas. */
+#experiencia .feature-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;align-items:stretch!important;width:100%!important}
+#experiencia .feature-card{display:flex!important;flex-direction:column!important;align-items:flex-start!important;min-width:0!important;min-height:190px!important;height:100%!important;padding:18px 20px!important;box-sizing:border-box!important}
+#experiencia .feature-card .symbol{font-size:24px!important;line-height:1!important;margin-bottom:2px!important}
+#experiencia .feature-card h3{font-size:16px!important;line-height:1.25!important;margin:8px 0!important}
+#experiencia .feature-card p{font-size:13px!important;line-height:1.45!important;margin:0 0 14px!important;flex:1 1 auto!important}
+#experiencia .feature-card .outline,#experiencia .feature-card .btn{margin-top:auto!important;align-self:flex-start!important}
+@media(max-width:820px){#experiencia .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:560px){#experiencia .feature-grid{grid-template-columns:1fr!important}#experiencia .feature-card{min-height:0!important}}
 /* Acceso comercial único: el contacto general se conserva en el CMS, pero no se repite como tarjeta/QR. */
 #experiencia #contacto,#mp-integrations #contacto{display:none!important}
 #experiencia .feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
