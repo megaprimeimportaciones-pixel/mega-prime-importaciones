@@ -5,6 +5,14 @@
  const config=()=>window.MPI_CMS_ACTIVE||window.MPI_CMS_DEFAULTS||{};
  const style=make('style');style.textContent=`#calculadora[hidden]{display:none!important}#experiencia .feature-grid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:stretch}#experiencia #contacto{margin:0;padding:22px;border:1px solid #33474f;border-radius:14px;background:#14242c;min-width:0}#experiencia #contacto h2{font-size:22px;line-height:1.2;margin:0 0 16px}#experiencia #contacto .mp-cards{display:flex;flex-direction:column;gap:10px}#experiencia #contacto .mp-card{padding:12px;font-size:13px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}#experiencia #contacto .mp-contact-qr{display:block;width:160px;height:160px;max-width:100%;padding:8px;border-radius:8px;background:white}#experiencia #contacto>a{font-size:12px;overflow-wrap:anywhere;display:block;margin-top:10px}#calculadora .mp-public-calc-card{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:26px;border:1px solid #a78a3c;border-radius:16px;background:#14242c}#calculadora h2{margin:0 0 12px}#calculadora .mp-public-calc-buttons{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}#calculadora p{max-width:760px;line-height:1.5}#calculadora .mp-public-calc-note{font-size:12px;color:#b8c7cf}@media(max-width:650px){#calculadora .mp-public-calc-card{display:block;padding:18px}}`;
  style.textContent+=`
+/* Mini mapa compacto junto a la dirección, manteniendo la altura del pie */
+footer.corp-footer .mpi-location-address-row{display:grid;grid-template-columns:112px minmax(0,1fr);gap:9px;align-items:start;margin:0 0 7px}
+footer.corp-footer .mpi-location-mini-map{display:block;width:112px;height:76px;border:1px solid rgba(220,174,52,.5);border-radius:9px;overflow:hidden;background:#e9e5d9}
+footer.corp-footer .mpi-location-mini-map iframe{display:block;width:100%;height:100%;border:0}
+footer.corp-footer .mpi-location-address{margin:0!important;font-size:10px;line-height:1.35}
+@media(max-width:600px){footer.corp-footer .mpi-location-address-row{grid-template-columns:96px minmax(0,1fr);gap:8px}footer.corp-footer .mpi-location-mini-map{width:96px;height:70px}}
+`;
+ style.textContent+=`
 /* Altura compacta: espacio y tipografía reducidos, sin cortar textos ni opiniones. */
 #resenas.reviews-section{padding:14px 0 12px!important}#resenas .reviews-eyebrow{font-size:9px}#resenas h2{font-size:clamp(21px,2vw,27px);line-height:1.1;margin:4px 0}#resenas .reviews-heading{gap:8px}#resenas .reviews-heading p{font-size:12px;line-height:1.3;margin:3px 0;max-width:760px}#resenas .reviews-grid{gap:10px;margin:10px 0 7px}#resenas .review-card{min-height:0!important;padding:10px 12px!important}#resenas .review-stars{font-size:13px;line-height:1}#resenas .review-card h3{font-size:13px;line-height:1.2;margin:6px 0 4px}#resenas .review-card p,#resenas .review-card blockquote{font-size:12px;line-height:1.3;margin:4px 0}#resenas .review-person{padding-top:6px;font-size:11px}#resenas .reviews-disclaimer{font-size:10px;line-height:1.25}#resenas .reviews-actions .btn{font-size:11px;padding:8px 12px}
 footer.corp-footer{padding-top:8px!important}footer.corp-footer .corp-columns{padding-top:10px!important;padding-bottom:10px!important;gap:16px!important;grid-template-columns:minmax(240px,1.2fr) repeat(3,minmax(0,1fr))!important}footer.corp-footer .corp-heading{font-size:11px;line-height:1.2;margin:0 0 6px}footer.corp-footer .corp-body,footer.corp-footer .corp-list{font-size:11px;line-height:1.25;margin-bottom:4px}footer.corp-footer .corp-list{gap:4px}footer.corp-footer .corp-muted,footer.corp-footer .corp-pending{font-size:10px;line-height:1.25;margin:3px 0}footer.corp-footer .corp-tag{font-size:9px;padding:3px 5px;margin:3px 0}footer.corp-footer .corp-contact button{font-size:10px;padding:4px 7px;margin-top:3px}footer.corp-footer .corp-footnote{font-size:10px;padding:6px 0;gap:8px}footer.corp-footer .corp-legal-note{font-size:9px;padding-bottom:6px}footer.corp-footer .mpi-footer-brand{min-height:0;margin-bottom:5px}footer.corp-footer .mpi-footer-emblem{width:40px;height:40px}footer.corp-footer .mpi-footer-wordmark{display:none!important}footer.corp-footer .mpi-footer-lockup{gap:7px;flex-wrap:nowrap}footer.corp-footer .mp-footer-name{font-size:clamp(13px,1.35vw,19px)!important;white-space:nowrap!important;line-height:1.1!important;font-weight:800;letter-spacing:0!important}#mision-vision.mp-section{padding:20px 22px;max-width:1240px}#mision-vision h2{font-size:24px;margin:6px 0 12px}#mision-vision .mp-mission-vision article{padding:14px}#mision-vision .mp-mission-vision p{font-size:13px;line-height:1.45}
@@ -144,6 +152,15 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
    locationBlock.dataset.signature=signature;
    locationBlock.replaceChildren();
    const addressNode=make('p',address,'mpi-location-address');
+   const addressRow=make('div',undefined,'mpi-location-address-row');
+   const miniMap=make('div',undefined,'mpi-location-mini-map');
+   if(loc.embedUrl){
+    const frame=make('iframe');frame.src=loc.embedUrl;frame.title='Mapa de ubicación de Mega Prime Importaciones';frame.loading='lazy';frame.referrerPolicy='no-referrer-when-downgrade';frame.setAttribute('aria-label','Mapa de ubicación');miniMap.append(frame);
+   }else{
+    miniMap.style.cssText='display:flex;align-items:center;justify-content:center;color:#b88718;font-size:10px;font-weight:700';
+    miniMap.textContent='Mapa de ubicación';
+   }
+   addressRow.append(miniMap,addressNode);
    const lower=make('div',undefined,'mpi-location-lower');
    const hoursBox=make('div'),arrivalBox=make('div');
    const clock='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -153,7 +170,7 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
    arrivalBox.append(make('div','CÓMO LLEGAR','mpi-location-subtitle'));
    arrivalBox.querySelector('.mpi-location-subtitle').insertAdjacentHTML('afterbegin',clock);
    arrivalBox.append(make('div',arrival,'mpi-location-arrival'));
-   lower.append(hoursBox,arrivalBox);locationBlock.append(addressNode,lower);
+   lower.append(hoursBox,arrivalBox);locationBlock.append(addressRow,lower);
   }
   const zone=footer.querySelector('.social-zone'),grid=zone?.querySelector('.social-grid');
   let social=brand.querySelector('.mpi-footer-social-links');
