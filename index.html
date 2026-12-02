@@ -3971,7 +3971,7 @@ window.MPI49_ENGINE=(function(){
 <div id="mpiDigitalViewer" class="mpi-digital-viewer" role="dialog" aria-modal="true" aria-label="Catálogo digital de Mega Prime Importaciones" aria-hidden="true">
   <div class="mpi-digital-viewer-head">
     <div><b>Mega Prime Importaciones · CATÁLOGO DIGITAL</b><span>Explora productos, colores, fichas y solicita cotizaciones.</span></div>
-    <button id="mpiDigitalClose" type="button">✕ CERRAR CATÁLOGO</button>
+    <button id="mpiDigitalClose" type="button">↩ VOLVER A LA TIENDA</button>
   </div>
   <iframe id="mpiDigitalFrame" title="Catálogo digital interactivo" loading="lazy" sandbox="allow-scripts allow-modals allow-downloads" referrerpolicy="no-referrer"></iframe>
 </div>
@@ -4044,17 +4044,17 @@ async function loadCatalog(){
 window.openDigitalCatalog=function(){
  if(window.MP_isVisible&&!MP_isVisible('digitalCatalog'))return;
  previousFocus=document.activeElement;
- overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');
+ overlay.style.display='flex';overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');
  document.body.classList.add('mpi-digital-locked');
  closeButton.focus({preventScroll:true});
  loadCatalog();if(loaded)sync();
 };
 window.closeDigitalCatalog=function(){
- overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');
+ overlay.classList.remove('open');overlay.style.display='none';overlay.setAttribute('aria-hidden','true');
  document.body.classList.remove('mpi-digital-locked');
  try{previousFocus?.focus({preventScroll:true})}catch(e){}
 };
-closeButton.addEventListener('click',window.closeDigitalCatalog);
+closeButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();window.closeDigitalCatalog()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open')){e.preventDefault();window.closeDigitalCatalog()}});
 window.addEventListener('message',e=>{
  if(e.source!==frame.contentWindow||!e.data||typeof e.data!=='object')return;
