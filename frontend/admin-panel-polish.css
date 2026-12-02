@@ -1,0 +1,592 @@
+/* Mega Prime Importaciones · refinamiento visual exclusivo del panel administrativo.
+   Este archivo se carga únicamente desde panel.html. */
+
+:root {
+  color-scheme: dark;
+  --mpi-admin-bg: #071118;
+  --mpi-admin-surface: #101e27;
+  --mpi-admin-surface-raised: #142833;
+  --mpi-admin-border: #304753;
+  --mpi-admin-border-soft: rgba(164, 190, 202, .16);
+  --mpi-admin-text: #f3f6f7;
+  --mpi-admin-muted: #aebfc7;
+  --mpi-admin-gold: #e9bd50;
+  --mpi-admin-gold-bright: #f2cb69;
+  --mpi-admin-shadow: 0 16px 40px rgba(0, 0, 0, .22);
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(34, 70, 84, .28), transparent 55%),
+    var(--mpi-admin-bg);
+  color: var(--mpi-admin-text);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+body > header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 76px;
+  padding: 14px clamp(16px, 4vw, 64px);
+  background: rgba(5, 13, 18, .96);
+  border-bottom: 1px solid var(--mpi-admin-border);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .14);
+}
+
+body > header > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -.2px;
+}
+
+body > header > span {
+  color: #d8e2e6;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: .02em;
+}
+
+body > header #headerLogout {
+  min-height: 42px;
+  margin: 0;
+  padding: 9px 17px;
+  border: 1px solid rgba(233, 189, 80, .38);
+  border-radius: 10px;
+  background: var(--mpi-admin-gold);
+  color: #12191d;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+body > main {
+  width: min(100% - 32px, 1600px);
+  max-width: 1600px;
+  padding: 22px 0 48px;
+}
+
+#message {
+  margin: 0 0 14px;
+  padding: 0;
+  color: #f5d78f;
+  font-size: 13px;
+}
+
+#message:not(:empty) {
+  padding: 11px 14px;
+  border: 1px solid rgba(233, 189, 80, .28);
+  border-radius: 10px;
+  background: rgba(233, 189, 80, .08);
+}
+
+/* Login y recuperación */
+#login,
+#recovery {
+  width: min(100%, 520px);
+  margin: clamp(24px, 5vh, 54px) auto;
+  padding: clamp(22px, 3vw, 32px);
+  border: 1px solid var(--mpi-admin-border);
+  border-radius: 18px;
+  background: linear-gradient(155deg, #142630, #0e1b23);
+  box-shadow: var(--mpi-admin-shadow);
+}
+
+#login h1,
+#recovery h2 {
+  margin: 0 0 8px;
+  color: var(--mpi-admin-gold-bright);
+  font-size: clamp(23px, 3vw, 29px);
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+#login > p {
+  margin: 0 0 20px;
+  color: var(--mpi-admin-muted);
+  font-size: 14px;
+}
+
+#login form {
+  display: grid;
+  gap: 7px;
+}
+
+#login label,
+#recovery label {
+  color: #dce5e9;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#login input,
+#login select,
+#recovery input,
+#workspace input:not([type="checkbox"]):not([type="file"]),
+#workspace select,
+#workspace textarea {
+  min-height: 45px;
+  padding: 10px 13px;
+  border: 1px solid #455e6a;
+  border-radius: 10px;
+  background: #08151d;
+  color: var(--mpi-admin-text);
+  font: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+#login input:focus,
+#login select:focus,
+#recovery input:focus,
+#workspace input:focus,
+#workspace select:focus,
+#workspace textarea:focus {
+  outline: none;
+  border-color: var(--mpi-admin-gold);
+  box-shadow: 0 0 0 3px rgba(233, 189, 80, .14);
+}
+
+#login button,
+#recovery button {
+  min-height: 44px;
+  margin: 5px 6px 0 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+#login button[type="submit"],
+#recovery button {
+  background: var(--mpi-admin-gold);
+  color: #10171b;
+}
+
+/* Campo de contraseña: alineación coherente del control Mostrar/Ocultar */
+#loginForm .mp-password-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+#loginForm .mp-password-control input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+}
+
+#loginForm .mp-password-control button {
+  min-width: 124px;
+  min-height: 48px;
+  margin: 0;
+  padding: 9px 14px;
+  border: 1px solid rgba(233, 189, 80, .4);
+  border-radius: 10px;
+  background: var(--mpi-admin-gold);
+  color: #10171b;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#loginForm label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--mpi-admin-muted);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+
+#loginForm label:has(input[type="checkbox"]) input {
+  flex: 0 0 auto;
+  width: 16px;
+  min-height: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--mpi-admin-gold);
+}
+
+/* Sesión activa: tarjeta compacta y fácil de identificar */
+#currentEditor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 16px 20px;
+  border: 1px solid var(--mpi-admin-border);
+  border-left: 3px solid var(--mpi-admin-gold);
+  border-radius: 14px;
+  background: linear-gradient(110deg, #132630, #101d25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+}
+
+#currentEditor strong {
+  display: block;
+  min-width: 0;
+  color: #f5f7f8;
+  font-size: 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+#currentEditor p {
+  margin: 3px 0 0;
+  color: var(--mpi-admin-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Navegación administrativa agrupada por función */
+#workspace > nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+  align-items: stretch;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 14px;
+  border: 1px solid var(--mpi-admin-border);
+  border-radius: 16px;
+  background: rgba(12, 25, 33, .82);
+  box-shadow: var(--mpi-admin-shadow);
+}
+
+#workspace .mpi-admin-nav-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--mpi-admin-border-soft);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(24, 45, 56, .84), rgba(15, 31, 40, .9));
+}
+
+#workspace .mpi-admin-nav-title {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 3px;
+  color: #d5b96f;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+#workspace .mpi-admin-nav-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(213, 185, 111, .2);
+}
+
+#workspace .mpi-admin-nav-group > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(161, 187, 198, .13);
+  border-radius: 9px;
+  background: #223742;
+  color: #edf2f4;
+  font-size: 12px;
+  font-weight: 720;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+
+#workspace .mpi-admin-nav-group > button:hover {
+  border-color: rgba(233, 189, 80, .38);
+  background: #2a4653;
+  transform: translateY(-1px);
+}
+
+#workspace .mpi-admin-nav-group > button.is-current {
+  border-color: rgba(233, 189, 80, .55);
+  background: linear-gradient(145deg, #edc45e, #dfad3d);
+  color: #11191e;
+  box-shadow: 0 5px 14px rgba(233, 189, 80, .12);
+}
+
+#workspace .mpi-admin-nav-group > button:focus-visible,
+#workspace .tab button:focus-visible,
+#login button:focus-visible,
+#recovery button:focus-visible {
+  outline: 3px solid rgba(242, 203, 105, .72);
+  outline-offset: 2px;
+}
+
+#workspace .mpi-admin-nav-group > button#logout {
+  border-color: rgba(233, 189, 80, .45);
+  background: rgba(233, 189, 80, .12);
+  color: #f4d17d;
+}
+
+#workspace .mpi-admin-nav-group > button#logout:hover {
+  background: rgba(233, 189, 80, .2);
+}
+
+/* Área de trabajo */
+#workspace > section.tab {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: clamp(18px, 2.2vw, 28px);
+  border: 1px solid var(--mpi-admin-border);
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(17, 31, 40, .98), rgba(12, 24, 32, .99));
+  box-shadow: var(--mpi-admin-shadow);
+}
+
+#workspace .tab > h1 {
+  margin: 0 0 10px;
+  color: var(--mpi-admin-gold-bright);
+  font-size: clamp(23px, 2.5vw, 30px);
+  font-weight: 850;
+  letter-spacing: -.55px;
+  line-height: 1.2;
+}
+
+#workspace .tab > p {
+  color: #c1cfd5;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#workspace #revision {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin: 2px 0 12px;
+  padding: 4px 10px;
+  border: 1px solid rgba(233, 189, 80, .22);
+  border-radius: 999px;
+  background: rgba(233, 189, 80, .08);
+  color: #f0d38c;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+#workspace #publish {
+  min-height: 46px;
+  margin: 4px 8px 10px 0;
+  padding: 11px 20px;
+  border: 1px solid rgba(255, 224, 151, .28);
+  border-radius: 10px;
+  background: linear-gradient(145deg, #f0c85f, #dfad3d);
+  color: #11191e;
+  font-size: 13px;
+  font-weight: 850;
+  box-shadow: 0 7px 18px rgba(233, 189, 80, .13);
+}
+
+#workspace .editor {
+  gap: 18px;
+}
+
+#workspace .editor iframe {
+  min-width: 0;
+  border: 1px solid var(--mpi-admin-border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+#workspace .tab article {
+  border-bottom-color: rgba(164, 190, 202, .18);
+}
+
+#workspace .tab label:has(input[type="password"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px 9px;
+  min-width: 0;
+  color: #dce5e9;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#workspace .tab label:has(input[type="password"]) input {
+  grid-column: 1;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+}
+
+#workspace .tab label:has(input[type="password"]) button {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 116px;
+  min-height: 45px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(233, 189, 80, .34);
+  border-radius: 9px;
+  background: var(--mpi-admin-gold);
+  color: #11191e;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#workspace input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  accent-color: var(--mpi-admin-gold);
+}
+
+#workspace input[type="file"] {
+  max-width: 100%;
+  min-height: 42px;
+  padding: 7px;
+  border-radius: 9px;
+  color: var(--mpi-admin-muted);
+  font-size: 12px;
+}
+
+#workspace textarea {
+  min-height: 105px;
+  resize: vertical;
+}
+
+#workspace .tab button {
+  border-radius: 9px;
+}
+
+#workspace .tab details {
+  border: 1px solid var(--mpi-admin-border-soft);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+#workspace .tab details > summary {
+  color: #e8ca7b;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+#workspace .tab details[open] > summary {
+  margin-bottom: 10px;
+}
+
+#workspace .tab [hidden] {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  body > header {
+    min-height: 66px;
+    padding: 12px 16px;
+  }
+
+  body > main {
+    width: min(100% - 24px, 1600px);
+    padding-top: 14px;
+  }
+
+  #workspace > nav {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+    gap: 9px;
+  }
+
+  #currentEditor {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+    padding: 13px 15px;
+  }
+}
+
+@media (max-width: 560px) {
+  body > header {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  body > header > a {
+    font-size: 15px;
+  }
+
+  body > header > span {
+    order: 3;
+    flex: 0 0 100%;
+    font-size: 12px;
+  }
+
+  body > header #headerLogout {
+    min-height: 38px;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  #workspace > section.tab {
+    padding: 15px 13px;
+    border-radius: 13px;
+  }
+
+  #workspace .mpi-admin-nav-group {
+    padding: 9px;
+    gap: 6px;
+  }
+
+  #workspace .mpi-admin-nav-group > button {
+    flex: 1 1 145px;
+    min-height: 42px;
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+
+  #loginForm .mp-password-control {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #loginForm .mp-password-control button {
+    width: 100%;
+  }
+
+  #workspace .tab label:has(input[type="password"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #workspace .tab label:has(input[type="password"]) input,
+  #workspace .tab label:has(input[type="password"]) button {
+    grid-column: 1;
+  }
+
+  #workspace .tab label:has(input[type="password"]) button {
+    grid-row: auto;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #workspace .mpi-admin-nav-group > button {
+    transition: none !important;
+  }
+}
