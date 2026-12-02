@@ -263,6 +263,8 @@
     const config = window.MPI_CMS_ACTIVE || window.MPI_CMS_DEFAULTS;
     const host = document.querySelector('#inicio .hero-copy') || document.getElementById('inicio');
     if (!host || config.updates?.showStories === false) return;
+    // Retirar el kicker de marca duplicado y usar ese espacio para el acceso a estados.
+    host.querySelector('.mpi-hero-kicker')?.remove();
     const row = make('div', null, 'mp-home-stories');
     row.id = 'mp-home-stories';
     const trigger = button('', () => open(), 'Ver estados, fotos y videos');
@@ -271,12 +273,13 @@
     logo.src = config.branding?.logoEmblem || 'mpi_emblema_leon_cubierta.webp';
     logo.alt = '';
     trigger.append(logo, make('span', '+', 'mp-story-count'));
-    const text = make('div');
+    const text = make('div', null, 'mp-home-stories-copy');
     text.append(make('strong', config.updates?.storyLabel ?? 'Nuestros estados'));
     if (config.updates?.showStorySubtitle && config.updates?.storySubtitle) text.append(make('small', config.updates.storySubtitle));
-    row.append(trigger, text);
     const heading = host.querySelector('h1');
-    if (heading) heading.before(row); else host.prepend(row);
+    row.append(trigger, text);
+    if (heading) { text.append(heading); heading.classList.add('mp-home-stories-heading'); }
+    host.prepend(row);
     renderGrid();
     refresh();
   }

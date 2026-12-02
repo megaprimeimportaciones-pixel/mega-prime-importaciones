@@ -9,36 +9,26 @@
  const label=document.createElement('span');label.textContent='Enviar cotización por WhatsApp';link.append(label);
  if(oldButton){oldButton.before(link);oldButton.remove()}
  const style=document.createElement('style');style.textContent=`
- #cartModal .mpi78-cart-dialog{display:flex;flex-direction:column;width:min(92vw,980px)!important;max-width:980px!important;max-height:92dvh;overflow:hidden}
- #cartModal .mpi80-content-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px;align-items:start;flex:1;min-height:0;overflow:auto;padding:0 2px 2px}
+ #cartModal .mpi78-cart-dialog{display:flex;flex-direction:column;width:min(15cm,92vw)!important;max-width:15cm!important;max-height:92dvh;overflow:hidden}
+ #cartModal .mpi80-content-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:10px;align-items:start;flex:1;min-height:0;overflow:auto;padding:0 2px 2px}
  #cartModal .mpi80-summary,#cartModal .mpi80-contact-column{min-width:0}
- #cartModal .mp-quote-contact{margin:0;padding:12px}
- #cartModal .mp-quote-contact h3{font-size:15px}
- #cartModal .mp-quote-help{font-size:11px;margin-bottom:8px}
- #cartModal .mp-quote-fields{gap:8px 10px}
- #cartModal .mp-quote-fields input{min-height:36px;padding:7px 9px}
- #cartModal .mp-quote-consent{margin:8px 0 3px}
- #cartModal .mpi78-cart-list{max-height:clamp(100px,24vh,190px);overflow:auto}
- #cartModal .mpi78-modal-actions{position:sticky;bottom:0;z-index:12;background:#10212a;padding:8px 0 0;margin-top:8px}
- #cartModal .mpi78-quote-note{font-size:10px;margin:5px 0;flex:none}
- #cartModal .mpi78-modal-actions{flex:none}
- #cartModal .mpi69-cart-header,#cartModal .mpi78-quote-fields,#cartModal .mpi78-cart-divider{flex:none}
- @media(max-width:760px){#cartModal .mpi78-cart-dialog{width:min(94vw,680px)!important;max-width:680px!important;max-height:92dvh}#cartModal .mpi80-content-grid{grid-template-columns:minmax(0,1fr);overflow-y:auto;max-height:calc(90dvh - 190px)}#cartModal .mp-quote-contact{padding:11px}#cartModal .mp-quote-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
- @media(max-width:480px){#cartModal .mp-quote-fields{grid-template-columns:minmax(0,1fr)}}
- `;
- #cartModal .mp-quote-contact{margin:12px 0 0;padding:14px;border:1px solid #536773;border-radius:10px;background:#101d25;color:#f4f7f8}
- #cartModal .mp-quote-contact h3{margin:0 0 5px;font-size:16px;color:#f0cb72}
- #cartModal .mp-quote-help{margin:0 0 10px;color:#c4d0d5;font-size:12px;line-height:1.45}
- #cartModal .mp-quote-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}
+ #cartModal .mp-quote-contact{margin:0;padding:10px;border:1px solid #536773;border-radius:10px;background:#101d25;color:#f4f7f8}
+ #cartModal .mp-quote-contact h3{margin:0 0 5px;font-size:15px;color:#f0cb72}
+ #cartModal .mp-quote-help{margin:0 0 8px;color:#c4d0d5;font-size:12px;line-height:1.4}
+ #cartModal .mp-quote-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
  #cartModal .mp-quote-fields label{display:block;min-width:0;margin:0;color:#edf2f4;font-size:12px;font-weight:650}
  #cartModal .mp-quote-fields label span{color:#f0cb72}
  #cartModal .mp-quote-fields label small{color:#b8c8cf;font-weight:400}
- #cartModal .mp-quote-fields input{display:block;width:100%;min-width:0;min-height:38px;margin-top:4px;padding:8px 10px;border:1px solid #607580;border-radius:7px;background:#08151d;color:#fff;font:inherit;font-size:13px;box-sizing:border-box}
- #cartModal .mp-quote-consent{display:flex;align-items:flex-start;gap:8px;margin:11px 0 5px;color:#dce6e9;font-size:11px;line-height:1.45}
+ #cartModal .mp-quote-fields input{display:block;width:100%;min-width:0;min-height:36px;margin-top:4px;padding:7px 9px;border:1px solid #607580;border-radius:7px;background:#08151d;color:#fff;font:inherit;font-size:13px;box-sizing:border-box}
+ #cartModal .mp-quote-consent{display:flex;align-items:flex-start;gap:7px;margin:8px 0 3px;color:#dce6e9;font-size:11px;line-height:1.4}
  #cartModal .mp-quote-consent input{flex:0 0 auto;width:16px;height:16px;margin:1px 0 0;accent-color:#e8b94e}
- #cartModal #quoteSendStatus{margin:7px 0 0;padding:8px 10px;border-radius:7px;background:#332b1b;color:#ffe2a1;font-size:12px;line-height:1.45}
+ #cartModal #quoteSendStatus{margin:7px 0 0;padding:8px 10px;border-radius:7px;background:#332b1b;color:#ffe2a1;font-size:12px;line-height:1.4}
  #cartModal #quoteSendStatus:empty{display:none}
- @media(max-width:620px){#cartModal .mp-quote-fields{grid-template-columns:minmax(0,1fr)}}
+ #cartModal .mpi78-modal-actions{position:sticky;bottom:0;z-index:12;background:#10212a;padding:8px 0 0;margin-top:8px}
+ #cartModal .mpi78-quote-note{font-size:10px;margin:5px 0;flex:none}
+ #cartModal .mpi78-modal-actions,#cartModal .mpi69-cart-header,#cartModal .mpi78-quote-fields,#cartModal .mpi78-cart-divider{flex:none}
+ @media(max-width:760px){#cartModal .mpi78-cart-dialog{width:min(15cm,94vw)!important;max-width:15cm!important;max-height:92dvh}#cartModal .mpi80-content-grid{grid-template-columns:minmax(0,1fr);overflow-y:auto;max-height:calc(90dvh - 190px)}#cartModal .mp-quote-contact{padding:11px}#cartModal .mp-quote-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:480px){#cartModal .mpi78-cart-dialog{width:94vw!important;max-width:94vw!important}#cartModal .mp-quote-fields{grid-template-columns:minmax(0,1fr)}}
  `;document.head.append(style);
  const byId=id=>document.getElementById(id);
  const phone=()=>{const config=window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS,w=config.whatsapp||{},route=window.MP_CONTACTS?.route(config,'quote');return String(route?.number||w.number||'').replace(/\D/g,'')};
