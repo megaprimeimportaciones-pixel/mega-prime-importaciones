@@ -39,3 +39,14 @@ header{position:sticky;top:0;z-index:110;background:#080d11;align-items:center}#
 .mp-video-dialog-filters{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.mp-video-dialog-filters select,.mp-video-dialog-filters input{flex:1;min-width:160px;max-width:100%;padding:10px;border:1px solid #56717e;border-radius:8px;background:#08151b;color:white}.mp-video-card small{display:block;color:#efc96a;padding-top:8px}
 
 .mp-video-admin-modes{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.mp-video-admin-modes [aria-pressed=true]{background:#f0c359;color:#10212a;border-color:#f0c359}.mp-video-admin-browser{padding:16px;border:1px solid #4e6370;border-radius:12px;background:#10212a}.mp-video-admin-browser label{display:inline-flex;flex-direction:column;gap:5px;min-width:190px;margin:6px 10px 6px 0}.mp-video-admin-browser h2{margin-top:0}.mp-video-admin-browser input,.mp-video-admin-browser select{max-width:100%}
+
+/* Videoteca principal: cuatro ventanas en una fila, administrables desde el CMS. */
+.mp-video-stage{width:100%!important;max-width:none!important;margin-inline:0!important}
+.mp-video-main-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important;width:100%!important;align-items:stretch!important}
+.mp-video-main-grid>.mp-video-card{width:auto!important;max-width:none!important;min-width:0!important;grid-column:auto!important;justify-self:stretch!important;padding:10px!important;box-sizing:border-box!important}
+.mp-video-main-grid>.mp-video-card:only-child{width:auto!important;grid-column:auto!important;justify-self:stretch!important}
+.mp-video-main-grid>.mp-video-card video,.mp-video-main-grid>.mp-video-card .mp-social-embed{display:block;width:100%!important;max-width:100%!important;aspect-ratio:16/9!important;height:auto!important;max-height:none!important;object-fit:cover}
+.mp-video-main-grid .mp-video-card h3{font-size:15px!important;line-height:1.25!important;margin:8px 0 4px!important}
+.mp-video-main-grid .mp-video-card p{font-size:12px!important;line-height:1.35!important}
+@media(max-width:1000px){.mp-video-main-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:560px){.mp-video-main-grid{grid-template-columns:1fr!important;gap:12px!important}}
