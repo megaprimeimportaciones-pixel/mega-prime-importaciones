@@ -2628,15 +2628,18 @@ function applyCore(c){
  text('.top .wrap span:first-child',c.header.topLeft);text('.top .wrap span:last-child',c.header.topRight);
  const search=$('#searchInput');if(search)search.placeholder=c.header.search;
  const nav=$('.nav .wrap');if(nav){nav.replaceChildren();(c.header.nav||[]).filter(n=>n.visible!==false&&n.action!=='cart').forEach(n=>nav.append(navLink(n)))}
- const emblem=$('.mpi-brand-emblem'),wordmark=$('#mpiHeaderWordmark');if(emblem&&safeImg(c.branding.logoEmblem))emblem.src=photo(safeImg(c.branding.logoEmblem));if(wordmark&&safeImg(c.branding.logoWordmark))wordmark.src=photo(safeImg(c.branding.logoWordmark));if(wordmark){const altText=$('.mpi-cms-wordmark-text');if(altText)altText.remove();wordmark.style.display='';wordmark.hidden=false;}
+ const emblem=$('.mpi-brand-emblem'),wordmark=$('#mpiHeaderWordmark'),tagline=$('#mpiHeaderTagline');if(emblem&&safeImg(c.branding.logoEmblem))emblem.src=photo(safeImg(c.branding.logoEmblem));if(wordmark&&safeImg(c.branding.logoWordmark))wordmark.src=photo(safeImg(c.branding.logoWordmark));if(wordmark){const altText=$('.mpi-cms-wordmark-text');if(altText)altText.remove();wordmark.style.display='';wordmark.hidden=false;}if(tagline){const taglineText=String(c.branding?.tagline??'CALIDAD · CONFIANZA · DURABILIDAD');tagline.textContent=taglineText;tagline.hidden=!taglineText.trim();}
  if(safeImg(c.branding.browserIcon)){let fav=$('link[rel~="icon"]');if(!fav){fav=el('link');fav.rel='icon';document.head.append(fav)}fav.href=photo(safeImg(c.branding.browserIcon))}
  const kicker=$('.hero-kicker');if(kicker){for(const node of [...kicker.childNodes])if(node.nodeType===Node.TEXT_NODE)node.textContent=' '+c.hero.eyebrow;}
  const hh=$('.hero-copy h1');if(hh){
-  // Titular aprobado: no permitir que una publicación CMS parcial o vacía lo oculte.
-  const approvedFirst='IDEAS PARA',approvedAccent='CONSTRUIR.',approvedLast='CUBIERTAS Y ACABADOS.';
-  hh.replaceChildren(document.createTextNode(approvedFirst),el('br'),el('span','gold',approvedAccent),el('br'),document.createTextNode('CUBIERTAS Y '),el('span','gold','ACABADOS.'));
+  // El CMS es la fuente de verdad: el administrador puede cambiar cada parte del título.
+  const first=String(c.hero?.first??'IDEAS PARA');
+  const accent=String(c.hero?.accent??'CONSTRUIR.');
+  const last=String(c.hero?.last??'CUBIERTAS Y ACABADOS.').trim();
+  const lastWords=last.split(/\s+/).filter(Boolean),finalWord=lastWords.pop()||'';
+  hh.replaceChildren(document.createTextNode(first),el('br'),el('span','gold',accent),el('br'),document.createTextNode(lastWords.length?lastWords.join(' ')+' ':''),el('span','gold',finalWord));
   hh.hidden=false;hh.style.display='block';hh.style.visibility='visible';
-  hh.setAttribute('aria-label',approvedFirst+' '+approvedAccent+' '+approvedLast);
+  hh.setAttribute('aria-label',[first,accent,last].filter(Boolean).join(' '));
   let approvedStyle=$('#mpi-approved-hero-title-style');
   if(!approvedStyle){approvedStyle=el('style');approvedStyle.id='mpi-approved-hero-title-style';document.head.append(approvedStyle)}
   approvedStyle.textContent='#inicio .hero-copy h1{display:block!important;visibility:visible!important;opacity:1!important;font-size:clamp(38px,4.2vw,70px)!important;line-height:1.02!important;letter-spacing:-.045em!important;max-width:100%!important;margin:18px 0 22px!important}#inicio .hero-copy h1 .gold{color:var(--gold)!important}@media(max-width:850px){#inicio .hero-copy h1{font-size:clamp(34px,6vw,54px)!important;line-height:1.05!important;margin:14px 0 18px!important}}@media(max-width:600px){#inicio .hero-copy h1{font-size:clamp(31px,8.4vw,43px)!important;line-height:1.08!important;margin:12px 0 16px!important}}';
