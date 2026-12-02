@@ -303,6 +303,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
     <h1>Calculadora de <span>materiales</span></h1>
     <p class="subtitle">Selecciona el tipo de instalación, la variante y el área para obtener los materiales necesarios.</p>
     <button class="print-btn" id="nuevoCalculo" type="button">Nuevo cálculo</button>
+    <a id="mpiAdminReturn" class="print-btn" href="#" hidden style="display:inline-block;text-decoration:none;margin-left:10px">← Volver a administrar calculadora</a>
   </header>
 
   <main class="workspace"><section class="panel">
@@ -2346,7 +2347,12 @@ form.onsubmit=async ev=>{
  }
 
 async function init(){
- const back=new URL(url);back.searchParams.delete('admin');$('mpiBack').href=back.href;
+ const back=new URL(url);back.searchParams.delete('admin');back.searchParams.set('fromAdmin','1');$('mpiBack').href=back.href;
+ const adminReturn=$('mpiAdminReturn');
+ if(adminReturn&&url.searchParams.has('fromAdmin')&&typeof adminBridge==='function'){
+   const target=new URL(url);target.searchParams.delete('fromAdmin');target.searchParams.set('admin','');
+   adminReturn.href=target.href;adminReturn.hidden=false;
+ }
  $('nuevoCalculo').addEventListener('click',()=>location.reload());
  if(!hosted)$('roofPlan').hidden=false;
  if(admin){calc.hidden=true;$('mpiManager').hidden=false;form.hidden=true}
