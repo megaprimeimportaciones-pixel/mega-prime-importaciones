@@ -58,6 +58,11 @@ for(const file of ['index.html','catalogo-digital.html']){
  for(const [i,s]of scripts.entries())new vm.Script(s[2],{filename:file+' inline '+i});
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
+assert(panel.includes('cms_shared.js?v=116'),'El administrador debe cargar el CMS compartido actualizado.');
+assert(panel.includes('content-forms.js?v=130'),'El administrador debe cargar el editor de marca actualizado.');
+const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
+assert(contentForms.includes('Eslogan debajo del nombre comercial (los puntos separadores se muestran en blanco)'));
+assert(contentForms.includes('Imagen alternativa del nombre (no se usa en el encabezado principal)'));
 assert(panel.includes('catalog-manager.js?v=120'));
 const catalogManager=readFileSync(new URL('catalog-manager.js',base),'utf8');
 assert(catalogManager.includes('Auditoría de fotografías y fichas'));
