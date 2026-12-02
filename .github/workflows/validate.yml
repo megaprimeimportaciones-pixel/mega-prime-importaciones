@@ -1,12 +1,27 @@
 name: Validar Mega Prime
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'backend/**'
+      - 'tests/**'
+      - 'panel.html'
+      - 'panel.js'
+      - 'content-forms.js'
+      - 'cms_shared.js'
+      - '.github/workflows/validate.yml'
   pull_request:
     branches: [main]
     paths:
       - 'frontend/**'
       - 'backend/**'
       - 'tests/**'
+      - 'panel.html'
+      - 'panel.js'
+      - 'content-forms.js'
+      - 'cms_shared.js'
       - '.github/workflows/validate.yml'
   workflow_dispatch:
 
