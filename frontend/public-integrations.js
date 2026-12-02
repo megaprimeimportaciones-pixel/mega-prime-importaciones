@@ -53,9 +53,129 @@
  whatsapp(c);chat(c.chatbot);
  }
  function whatsapp(c){const n=String(c.whatsapp?.number||'').replace(/\D/g,'');for(const a of document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],[data-mp-whatsapp]')){if(a.dataset.mpContactId||a.id==='quoteWhatsAppLink')continue;if(/^[1-9]\d{7,14}$/.test(n)){a.href='https://wa.me/'+n+'?text='+encodeURIComponent(c.whatsapp?.welcome||'Hola, quisiera información.');a.target='_blank';a.rel='noopener noreferrer';a.hidden=false}else{a.removeAttribute('href');a.hidden=true}}}
- function chat(a){document.getElementById('mp-chat-toggle')?.remove();document.getElementById('mp-chat')?.remove();if(!a?.visible)return;const b=el('button',a.name+' · ¿Te ayudamos?','mp-chat-toggle '+(['bounce','pulse'].includes(a.animation)?a.animation:''));b.id='mp-chat-toggle';if(/^#[0-9a-f]{6}$/i.test(a.color))b.style.setProperty('--mp-chat-color',a.color);if(a.image){const i=image(a.image);b.prepend(i)}const box=el('aside',undefined,'mp-chat');box.id='mp-chat';box.hidden=true;box.setAttribute('aria-label','Asistente de preguntas frecuentes');box.append(el('h3',a.name),el('small','Asistente de preguntas frecuentes'),el('p',a.greeting));const response=el('p');response.id='mp-chat-answer';for(const f of a.faq||[]){const q=el('button',f.question);q.onclick=()=>response.textContent=f.answer;box.append(q)}box.append(response);const ask=el('input');ask.placeholder='Escribe una pregunta';ask.setAttribute('aria-label','Tu pregunta');const search=el('button','Consultar');search.type='button';ask.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.click()}};search.onclick=()=>{const found=MP_matchFaq(a.faq||[],ask.value);response.textContent=found?.answer??a.fallback};box.append(ask,search,el('p',a.fallback));const form=el('form');for(const [name,placeholder]of [['name','Tu nombre'],['contact','Correo o teléfono'],['question','Consulta para el equipo']]){const input=el(name==='question'?'textarea':'input');input.name=name;input.placeholder=placeholder;input.required=true;input.maxLength=name==='question'?2000:190;input.setAttribute('aria-label',placeholder);form.append(input)}const label=el('label'),consent=el('input');consent.type='checkbox';consent.name='consent';consent.required=true;label.append(consent,document.createTextNode(' Autorizo al equipo a contactarme por esta consulta.'));form.append(label);const captcha=el('div');form.append(captcha);const submit=el('button','Enviar al equipo');form.append(submit);const status=el('p');form.append(status);let widget;
- if(window.MP_CONFIG.turnstileSiteKey){const load=()=>{widget=window.turnstile.render(captcha,{sitekey:MP_CONFIG.turnstileSiteKey})};if(window.turnstile)load();else{const script=el('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.onload=load;document.head.append(script)}}
- form.onsubmit=async e=>{e.preventDefault();try{const token=window.turnstile?.getResponse(widget);if(!token)throw Error('La consulta requiere la verificación antispam configurada por el administrador.');submit.disabled=true;await MP.request('/functions/v1/inquiry',{method:'POST',body:{...Object.fromEntries(new FormData(form)),consent:consent.checked,token,transcript:(window.MP_CHAT_LOG||[]).slice(-40)},auth:false});form.reset();status.textContent='Consulta registrada. El equipo revisará tu mensaje.';window.turnstile.reset(widget)}catch(e){status.textContent=e.message}finally{submit.disabled=false}};box.append(form);b.onclick=()=>{box.hidden=!box.hidden;b.setAttribute('aria-expanded',String(!box.hidden))};b.setAttribute('aria-expanded','false');document.body.append(b,box)}
+ function chat(a){
+  document.getElementById('mp-chat-toggle')?.remove();
+  document.getElementById('mp-chat')?.remove();
+  if(!a?.visible)return;
+
+  const b=el('button',a.name+' · ¿Te ayudamos?','mp-chat-toggle '+(['bounce','pulse'].includes(a.animation)?a.animation:''));
+  b.id='mp-chat-toggle';
+  if(/^#[0-9a-f]{6}$/i.test(a.color))b.style.setProperty('--mp-chat-color',a.color);
+  if(a.image){const i=image(a.image);b.prepend(i)}
+
+  const box=el('aside',undefined,'mp-chat');
+  box.id='mp-chat';
+  box.hidden=true;
+  box.setAttribute('aria-label','Asistente de preguntas frecuentes');
+
+  const header=el('div',undefined,'mp-chat-header');
+  header.append(el('h3',a.name),el('small','Asistente de preguntas frecuentes'));
+
+  const layout=el('div',undefined,'mp-chat-layout');
+  const faqPanel=el('section',undefined,'mp-chat-faq');
+  faqPanel.append(el('p',a.greeting));
+
+  const questions=el('div',undefined,'mp-chat-quick-questions');
+  const response=el('p');
+  response.id='mp-chat-answer';
+  for(const f of a.faq||[]){
+    const q=el('button',f.question);
+    q.type='button';
+    q.onclick=()=>response.textContent=f.answer;
+    questions.append(q);
+  }
+
+  const ask=el('input');
+  ask.placeholder='Escribe una pregunta';
+  ask.setAttribute('aria-label','Tu pregunta');
+  const search=el('button','Consultar');
+  search.type='button';
+  ask.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.click()}};
+  search.onclick=()=>{
+    const found=MP_matchFaq(a.faq||[],ask.value);
+    response.textContent=found?.answer??a.fallback;
+  };
+  const searchRow=el('div',undefined,'mp-chat-search');
+  searchRow.append(ask,search);
+  faqPanel.append(questions,response,searchRow);
+
+  const form=el('form',undefined,'mp-chat-contact-form');
+  form.append(el('h4','Enviar una consulta al equipo'));
+  for(const [name,placeholder]of [['name','Tu nombre'],['contact','Correo o teléfono'],['question','Consulta para el equipo']]){
+    const input=el(name==='question'?'textarea':'input');
+    input.name=name;
+    input.placeholder=placeholder;
+    input.required=true;
+    input.maxLength=name==='question'?2000:190;
+    input.setAttribute('aria-label',placeholder);
+    form.append(input);
+  }
+
+  const label=el('label'),consent=el('input');
+  consent.type='checkbox';
+  consent.name='consent';
+  consent.required=true;
+  label.append(consent,document.createTextNode(' Autorizo al equipo a contactarme por esta consulta.'));
+  form.append(label);
+
+  const captcha=el('div',undefined,'mp-chat-captcha');
+  form.append(captcha);
+  const submit=el('button','Enviar al equipo');
+  submit.type='submit';
+  form.append(submit);
+  const status=el('p');
+  status.className='mp-chat-form-status';
+  status.setAttribute('role','status');
+  status.setAttribute('aria-live','polite');
+  form.append(status);
+
+  let widget;
+  if(window.MP_CONFIG.turnstileSiteKey){
+    const load=()=>{widget=window.turnstile.render(captcha,{sitekey:MP_CONFIG.turnstileSiteKey})};
+    if(window.turnstile)load();
+    else{
+      const script=el('script');
+      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.onload=load;
+      document.head.append(script);
+    }
+  }
+
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    try{
+      const token=window.turnstile?.getResponse(widget);
+      if(!token)throw Error('La consulta requiere la verificación antispam configurada por el administrador.');
+      submit.disabled=true;
+      await MP.request('/functions/v1/inquiry',{
+        method:'POST',
+        body:{
+          ...Object.fromEntries(new FormData(form)),
+          consent:consent.checked,
+          token,
+          transcript:(window.MP_CHAT_LOG||[]).slice(-40)
+        },
+        auth:false
+      });
+      form.reset();
+      status.textContent='Consulta registrada. El equipo revisará tu mensaje.';
+      window.turnstile.reset(widget);
+    }catch(e){
+      status.textContent=e.message;
+    }finally{
+      submit.disabled=false;
+    }
+  };
+
+  layout.append(faqPanel,form);
+  box.append(header,layout);
+  b.onclick=()=>{
+    box.hidden=!box.hidden;
+    b.setAttribute('aria-expanded',String(!box.hidden));
+  };
+  b.setAttribute('aria-expanded','false');
+  document.body.append(b,box);
+}
  window.addEventListener('mpi:cms-updated',()=>{if(window.MPI_CMS_ACTIVE)render(MPI_CMS_ACTIVE)});
  window.addEventListener('DOMContentLoaded',()=>{if(location.protocol==='file:')window.MPI_APPLY_CMS?.(MPI_CMS_DEFAULTS);render(window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS);setInterval(async()=>{try{const data=await MP.request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false});if(data&&data.revision!==lastRev){lastRev=data.revision;window.MPI_APPLY_CMS?.(data.config)}}catch{}window.MP_refreshStories?.()},45000)});
 })();

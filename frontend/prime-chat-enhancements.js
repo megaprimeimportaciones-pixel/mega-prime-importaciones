@@ -97,8 +97,7 @@
     const faq = Array.isArray(chatbot.faq) ? chatbot.faq : [];
     const response = box.querySelector('#mp-chat-answer');
     const ask = box.querySelector('input[aria-label="Tu pregunta"]');
-    const search = [...box.querySelectorAll(':scope > button')]
-      .find(button => button.textContent.trim() === 'Consultar');
+    const search = box.querySelector('.mp-chat-search button');
     const form = box.querySelector('form');
     const teamQuestion = form?.querySelector('textarea[name="question"]');
 
@@ -110,10 +109,6 @@
     }
 
     const fallbackText = String(chatbot.fallback || 'No encontré una respuesta en las preguntas frecuentes. Puedes enviar tu consulta al equipo.').trim();
-    const fallbackNode = [...box.querySelectorAll(':scope > p')]
-      .find(node => node.textContent.trim() === fallbackText);
-    fallbackNode?.remove();
-
     if (ask) {
       ask.type = 'search';
       ask.maxLength = 240;
@@ -122,8 +117,7 @@
       ask.setAttribute('aria-describedby', 'mp-chat-answer');
     }
 
-    const quickButtons = [...box.querySelectorAll(':scope > button')]
-      .filter(button => button !== search && !button.classList.contains('mp-chat-close'));
+    const quickButtons = [...box.querySelectorAll('.mp-chat-quick-questions > button')];
     quickButtons.forEach(button => {
       button.addEventListener('click', () => {
         const question = button.textContent.trim();
