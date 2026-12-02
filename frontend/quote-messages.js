@@ -2,13 +2,30 @@
  const root=document.getElementById('cartModal');if(!root)return;
  const section=document.createElement('section');section.className='mp-quote-contact';
  section.innerHTML='<h3>Datos obligatorios para preparar tu proforma</h3><p class="mp-quote-help">Completa tus datos para que Mega Prime Importaciones pueda revisar la solicitud y devolverte la proforma. El correo electrónico es opcional.</p><div class="mp-quote-fields"><label>Nombre completo o razón social <span>*</span><input id="quoteSender" maxlength="190" autocomplete="name" required></label><label>Cédula o RUC <span>*</span><input id="quoteIdentification" maxlength="13" inputmode="numeric" autocomplete="off" placeholder="10 o 13 dígitos" required></label><label>WhatsApp de contacto <span>*</span><input id="quoteContact" maxlength="16" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXX o +5939XXXXXXXX" required></label><label>Correo electrónico <small>(opcional)</small><input id="quoteEmail" maxlength="190" type="email" autocomplete="email" placeholder="nombre@correo.com"></label></div><label class="mp-quote-consent"><input type="checkbox" id="quoteConsent" required>Autorizo a Mega Prime Importaciones a utilizar estos datos para gestionar esta solicitud y contactarme sobre la proforma.</label><p id="quoteSendStatus" role="status" aria-live="polite"></p>';
- const dialog=root.querySelector('.dialog')||root.firstElementChild;(root.querySelector('.mpi80-summary')||dialog).append(section);
+ const dialog=root.querySelector('.dialog')||root.firstElementChild;const contentGrid=root.querySelector('.mpi80-content-grid');if(contentGrid){contentGrid.append(section);section.classList.add('mpi80-contact-column')}else{(root.querySelector('.mpi80-summary')||dialog).append(section)}
  const oldButton=root.querySelector('[onclick="sendQuoteWhatsApp()"]');
  const link=document.createElement('a');link.id='quoteWhatsAppLink';link.className='cart-whatsapp-btn mpi78-action-main';link.target='_blank';link.rel='noopener noreferrer';
  const icon=oldButton?.querySelector('svg');if(icon)link.append(icon);
  const label=document.createElement('span');label.textContent='Enviar cotización por WhatsApp';link.append(label);
  if(oldButton){oldButton.before(link);oldButton.remove()}
  const style=document.createElement('style');style.textContent=`
+ #cartModal .mpi78-cart-dialog{display:flex;flex-direction:column;width:min(96vw,1100px);max-width:1100px;max-height:92dvh;overflow:hidden}
+ #cartModal .mpi80-content-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px;align-items:start;flex:1;min-height:0;overflow:auto;padding:0 2px 2px}
+ #cartModal .mpi80-summary,#cartModal .mpi80-contact-column{min-width:0}
+ #cartModal .mp-quote-contact{margin:0;padding:12px}
+ #cartModal .mp-quote-contact h3{font-size:15px}
+ #cartModal .mp-quote-help{font-size:11px;margin-bottom:8px}
+ #cartModal .mp-quote-fields{gap:8px 10px}
+ #cartModal .mp-quote-fields input{min-height:36px;padding:7px 9px}
+ #cartModal .mp-quote-consent{margin:8px 0 3px}
+ #cartModal .mpi78-cart-list{max-height:clamp(100px,24vh,190px);overflow:auto}
+ #cartModal .mpi78-modal-actions{position:sticky;bottom:0;z-index:12;background:#10212a;padding:8px 0 0;margin-top:8px}
+ #cartModal .mpi78-quote-note{font-size:10px;margin:5px 0;flex:none}
+ #cartModal .mpi78-modal-actions{flex:none}
+ #cartModal .mpi69-cart-header,#cartModal .mpi78-quote-fields,#cartModal .mpi78-cart-divider{flex:none}
+ @media(max-width:760px){#cartModal .mpi78-cart-dialog{width:min(96vw,680px);max-height:92dvh}#cartModal .mpi80-content-grid{grid-template-columns:minmax(0,1fr);overflow-y:auto;max-height:calc(90dvh - 190px)}#cartModal .mp-quote-contact{padding:11px}#cartModal .mp-quote-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:480px){#cartModal .mp-quote-fields{grid-template-columns:minmax(0,1fr)}}
+ `;
  #cartModal .mp-quote-contact{margin:12px 0 0;padding:14px;border:1px solid #536773;border-radius:10px;background:#101d25;color:#f4f7f8}
  #cartModal .mp-quote-contact h3{margin:0 0 5px;font-size:16px;color:#f0cb72}
  #cartModal .mp-quote-help{margin:0 0 10px;color:#c4d0d5;font-size:12px;line-height:1.45}
