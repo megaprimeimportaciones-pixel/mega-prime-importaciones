@@ -1365,7 +1365,22 @@ img,video,svg{max-width:100%}
  #mpi85StickyHeader .mpi-header-tagline{font-size:7px!important;letter-spacing:.2px!important}
 }
 </style>
-</head><body>
+<style id="mpi-brand-align-and-footer-v2">
+#mpi85StickyHeader .mpi-header-brand-copy{align-items:center!important;text-align:center!important}
+#mpi85StickyHeader .mpi-header-tagline{display:flex!important;justify-content:center!important;align-items:center!important;flex-wrap:wrap!important;width:100%!important;text-align:center!important}
+#mpi85StickyHeader .mpi-header-tagline .mpi-tagline-gold{color:#e8b94e!important}
+#mpi85StickyHeader .mpi-header-tagline .mpi-tagline-dot{color:#fff!important}
+.mpi-footer-lockup{align-items:center!important}
+.mpi-footer-wordmark-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:min(235px,calc(100% - 75px));max-width:100%;min-width:0}
+.mpi-footer-wordmark-wrap .mpi-footer-wordmark{display:none!important}
+.mpi-footer-brand-title{display:block;width:100%;font-size:clamp(17px,1.45vw,22px);font-weight:900;line-height:1.08;letter-spacing:-.025em;text-align:center;white-space:normal}
+.mpi-footer-brand-main{color:#f7f7f4}
+.mpi-footer-brand-accent{color:#e8b94e}
+.mpi-footer-tagline{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px 5px;width:100%;font-size:clamp(8px,.72vw,10px);font-weight:900;letter-spacing:1px;line-height:1.25;text-align:center;text-transform:uppercase}
+.mpi-footer-tagline .mpi-tagline-gold{color:#e8b94e}
+.mpi-footer-tagline .mpi-tagline-dot{color:#fff}
+@media(max-width:600px){.mpi-footer-wordmark-wrap{width:min(218px,calc(100% - 64px))}.mpi-footer-tagline{font-size:8px;letter-spacing:.75px}}
+</style></head><body>
 <div id="mpi81-publication-gate" role="status" aria-live="polite" hidden><div class="mpi81-gate-card"><h2>Mega Prime Importaciones</h2><p id="mpi81-gate-message">Cargando catálogo publicado…</p></div></div>
 <div class="top"><div class="wrap"><span>Construyendo un mejor futuro para Ecuador</span><span>Precios y disponibilidad sujetos a confirmación</span></div></div>
 <div class="mpi85-sticky-shell" id="mpi85StickyHeader">
@@ -2508,7 +2523,8 @@ function applyProductsCms(c){
  if(typeof applyManagedCatalog==='function')applyManagedCatalog(mapped);
  window.mpiSetHeroFeatured?.(c.hero?.featuredIds?.length?c.hero.featuredIds:active.filter(p=>p.featured).map(p=>p.id));window.MPI_SET_CAROUSEL?.(c.catalog.autoCarousel!==false,c.catalog.autoSeconds);
 }
-function applyFooter(c){const f=c.footer||{},host=document.querySelector('.corp-columns');if(!host)return;
+function mpiFooterTaglineNode(value){const line=document.createElement('span');line.className='mpi-footer-tagline';const words=String(value||'CALIDAD · CONFIANZA · DURABILIDAD').toLocaleUpperCase('es').split(/[·•]/).map(x=>x.trim()).filter(Boolean);words.forEach((word,i)=>{if(i){const dot=document.createElement('span');dot.className='mpi-tagline-dot';dot.textContent=' · ';line.append(dot)}const item=document.createElement('span');item.className='mpi-tagline-gold';item.textContent=word;line.append(item)});return line}
+function applyFooter(c){const footerLockup=document.querySelector('.mpi-footer-lockup'),footerWordmark=footerLockup?.querySelector('.mpi-footer-wordmark');if(footerLockup&&footerWordmark){let wrap=footerLockup.querySelector('.mpi-footer-wordmark-wrap');if(!wrap){wrap=document.createElement('span');wrap.className='mpi-footer-wordmark-wrap';footerWordmark.replaceWith(wrap);wrap.append(footerWordmark)}footerWordmark.style.display='none';let title=wrap.querySelector('.mpi-footer-brand-title');if(!title){title=document.createElement('span');title.className='mpi-footer-brand-title';const main=document.createElement('span');main.className='mpi-footer-brand-main';main.textContent='Mega ';const accent=document.createElement('span');accent.className='mpi-footer-brand-accent';accent.textContent='Prime';const end=document.createElement('span');end.className='mpi-footer-brand-main';end.textContent=' Importaciones';title.append(main,accent,end);wrap.append(title)}const previous=wrap.querySelector('.mpi-footer-tagline');const fresh=mpiFooterTaglineNode(c.branding?.tagline||'CALIDAD · CONFIANZA · DURABILIDAD');if(previous)previous.replaceWith(fresh);else wrap.append(fresh)}const f=c.footer||{},host=document.querySelector('.corp-columns');if(!host)return;
  const keys=['brand','imports','location','support'];
  if(!window.MPI_footerNodes){window.MPI_footerNodes=Object.fromEntries(keys.map((k,i)=>[k,host.children[i]]))}
  const refs=window.MPI_footerNodes;const columns=keys.map(k=>refs[k]);if(columns.some(c=>!c))return;
