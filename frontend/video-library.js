@@ -41,7 +41,7 @@
   category.onchange=()=>{page=0;updateSub();draw()};search.oninput=sub.onchange=()=>{page=0;draw()};updateSub();filters.append(category,sub,search);dialog.append(close,title,caption(group.description),filters,cards,pages);draw();if(!dialog.open)dialog.showModal();}
 
  async function refresh(){if(!host||refreshing)return;refreshing=true;const target=host;try{const rows=[];let offset=0;while(true){const chunk=await MP.table('videos','?published=eq.true&order=sort_order.asc,created_at.desc&limit=100&offset='+offset);rows.push(...chunk);if(chunk.length<100)break;offset+=100}if(target!==host)return;const current=JSON.stringify(rows);if(current===signature)return;signature=current;pause(grid);grid.replaceChildren();
-   const main=rows.filter(v=>v.featured===true).slice(0,2);
+   const mainLimit=Math.max(1,Math.min(4,Math.round(Number(settings().mainVideosLimit)||4)));const main=rows.filter(v=>v.featured===true).slice(0,mainLimit);
    const library=rows.length?rows.filter(v=>!main.includes(v)):guide();
    const stage=make('div',undefined,'mp-video-stage');
    if(main.length){
