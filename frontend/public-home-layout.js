@@ -287,11 +287,9 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
   // Se conserva la configuración del CMS, pero no se duplica como tarjeta/QR dentro de la experiencia.
   if(contact)contact.remove();
   if(!experience)return;
-  let calculator=document.getElementById('calculadora');if(!calculator){calculator=make('section',undefined,'section wrap');calculator.id='calculadora'}experience.before(calculator);
-  const hidden=c.visibility?.sections?.calculadora===false||c.sections?.some(s=>s.key==='calculadora'&&s.visible===false);calculator.hidden=!!hidden;
-  calculator.replaceChildren();const card=make('div',undefined,'mp-public-calc-card'),content=make('div'),settings=c.calculator||{},title=make('h2');title.append(document.createTextNode((settings.title||'Calcula los materiales')+' '),make('span',settings.accent||'para tu proyecto','gold'));content.append(title,make('p',settings.description||'Introduce las medidas de tu proyecto y prepara una cotización con las cantidades calculadas.'));
-  const actions=make('div',undefined,'mp-public-calc-buttons'),open=make('button',settings.button||'ABRIR CALCULADORA →','btn');open.type='button';open.onclick=()=>window.openCalculator?.();actions.append(open);content.append(actions);if(settings.note)content.append(make('p',settings.note,'mp-public-calc-note'));card.append(content);calculator.append(card);
-  const nav=document.querySelector('.nav .wrap');if(nav){let link=nav.querySelector('[data-mp-public-calculator]')||nav.querySelector('a[href="#calculadora"]');const configured=(c.header?.nav||[]).find(n=>n.action==='calculator'||n.target==='calculadora');if(!link){link=make('a');link.dataset.mpPublicCalculator='1';link.href='#calculadora';nav.append(link)}link.textContent=configured?.label||'CALCULADORA';link.hidden=!!hidden||configured?.visible===false;link.onclick=e=>{e.preventDefault();window.openCalculator?.()}}
+  // La calculadora se abre desde el paso 02 de la experiencia. No se duplica como banner superior.
+  document.getElementById('calculadora')?.remove();
+  document.querySelectorAll('.nav .wrap [data-mp-public-calculator]').forEach(link=>link.remove());
  }
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',render);else render();window.addEventListener('mpi:cms-updated',render);
  const footerObserver=new MutationObserver(()=>{applyExactFooterReference()});
