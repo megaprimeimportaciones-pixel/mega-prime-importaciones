@@ -4263,4 +4263,27 @@ if('ResizeObserver' in window)new ResizeObserver(schedule).observe(shell);
 measure();
 })();
 </script>
-<script src="integrations-defaults.js?v=127"></script><link rel="stylesheet" href="public-integrations.css?v=130"><link rel="stylesheet" href="interaction-refinements.css?v=94.1"><script src="public-integrations.js?v=2026.12.01"></script><link rel="stylesheet" href="effects.css?v=94.1"><script src="effects.js?v=94.1"></script><link rel="stylesheet" href="animated-chatbot.css?v=122"><script src="animated-chatbot.js?v=123"></script><script src="prime-chat-enhancements.js?v=4"></script><link rel="stylesheet" href="stories.css?v=132"><script src="story-playback.js?v=99"></script><script src="stories.js?v=132"></script><link rel="stylesheet" href="workspace-features.css?v=129"><link rel="stylesheet" href="modal-visual-polish.css?v=3"><link rel="stylesheet" href="assistant-chat-layout.css?v=1"><script src="video-library.js?v=131"></script><script src="chat-workspace.js?v=102"></script><script src="story-reactions.js?v=99"></script><script src="story-comments.js?v=99"></script><script src="calculator-access.js?v=120"></script><script src="vendor/qrcodegen.js"></script><script src="share-qr.js?v=101"></script><script src="visibility-controls.js?v=121"></script><script src="quote-messages.js?v=2026.12.01"></script><script src="product-family-browser.js?v=131"></script><script src="public-home-layout.js?v=130"></script><script src="assistant-drag.js?v=124"></script><script src="client-calculator.js?v=134"></script></body></html>
+<script src="integrations-defaults.js?v=127"></script><link rel="stylesheet" href="public-integrations.css?v=130"><link rel="stylesheet" href="interaction-refinements.css?v=94.1"><script src="public-integrations.js?v=2026.12.01"></script><link rel="stylesheet" href="effects.css?v=94.1"><script src="effects.js?v=94.1"></script><link rel="stylesheet" href="animated-chatbot.css?v=122"><script src="animated-chatbot.js?v=123"></script><script src="prime-chat-enhancements.js?v=4"></script><link rel="stylesheet" href="stories.css?v=132"><script src="story-playback.js?v=99"></script><script src="stories.js?v=132"></script><link rel="stylesheet" href="workspace-features.css?v=129"><link rel="stylesheet" href="modal-visual-polish.css?v=3"><link rel="stylesheet" href="assistant-chat-layout.css?v=1"><script src="video-library.js?v=131"></script><script src="chat-workspace.js?v=102"></script><script src="story-reactions.js?v=99"></script><script src="story-comments.js?v=99"></script><script src="calculator-access.js?v=120"></script><script src="vendor/qrcodegen.js"></script><script src="share-qr.js?v=101"></script><script src="visibility-controls.js?v=121"></script><script src="quote-messages.js?v=2026.12.01"></script><script src="product-family-browser.js?v=131"></script><script src="public-home-layout.js?v=130"></script><script src="assistant-drag.js?v=124"></script><script src="client-calculator.js?v=134"></script>
+<style id="mpi-global-floating-and-cart-close-fix">
+#mpi62QuoteQuick,#mpi65BackTop{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#cartModal .mpi78-cart-close-icon{position:sticky;top:0;z-index:30;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#cartModal .mpi69-cart-header{z-index:29}
+</style>
+<script id="mpi-global-cart-close-fix">
+(()=>{'use strict';
+function closeCart(event){
+ const button=event.target?.closest?.('#cartModal .mpi78-cart-close-icon, #cartModal .mpi78-action-close');
+ if(!button)return;
+ const modal=document.getElementById('cartModal');if(!modal)return;
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation?.();
+ modal.classList.remove('open');document.body.style.overflow='';document.documentElement.classList.remove('modal-open');
+}
+document.addEventListener('click',closeCart,true);
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape')return;
+ const modal=document.getElementById('cartModal');
+ if(modal?.classList.contains('open')){modal.classList.remove('open');document.body.style.overflow='';document.documentElement.classList.remove('modal-open')}
+},true);
+})();
+</script>
+</body></html>
