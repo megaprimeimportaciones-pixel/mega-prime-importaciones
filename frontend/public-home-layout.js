@@ -5,6 +5,12 @@
  const config=()=>window.MPI_CMS_ACTIVE||window.MPI_CMS_DEFAULTS||{};
  const style=make('style');style.textContent=`#calculadora[hidden]{display:none!important}#experiencia .feature-grid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:stretch}#experiencia #contacto{margin:0;padding:22px;border:1px solid #33474f;border-radius:14px;background:#14242c;min-width:0}#experiencia #contacto h2{font-size:22px;line-height:1.2;margin:0 0 16px}#experiencia #contacto .mp-cards{display:flex;flex-direction:column;gap:10px}#experiencia #contacto .mp-card{padding:12px;font-size:13px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}#experiencia #contacto .mp-contact-qr{display:block;width:160px;height:160px;max-width:100%;padding:8px;border-radius:8px;background:white}#experiencia #contacto>a{font-size:12px;overflow-wrap:anywhere;display:block;margin-top:10px}#calculadora .mp-public-calc-card{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:26px;border:1px solid #a78a3c;border-radius:16px;background:#14242c}#calculadora h2{margin:0 0 12px}#calculadora .mp-public-calc-buttons{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}#calculadora p{max-width:760px;line-height:1.5}#calculadora .mp-public-calc-note{font-size:12px;color:#b8c7cf}@media(max-width:650px){#calculadora .mp-public-calc-card{display:block;padding:18px}}`;
  style.textContent+=`
+/* Acceso comercial único: el contacto general se conserva en el CMS, pero no se repite como tarjeta/QR. */
+#experiencia #contacto,#mp-integrations #contacto{display:none!important}
+#experiencia .feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+#experiencia .feature-card{min-width:0}
+@media(max-width:820px){#experiencia .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:560px){#experiencia .feature-grid{grid-template-columns:1fr!important}}
 /* Mini mapa compacto junto a la dirección, manteniendo la altura del pie */
 /* Reorganización de la columna de ubicación: mapa arriba, dirección debajo y datos en dos bloques */
 /* Distribución final en dos columnas: ubicación/cómo llegar arriba; mapa-dirección/horarios debajo */
@@ -267,13 +273,15 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
   // Reutilizar el mismo renderizador del CMS: nunca crear un segundo nombre ni un eslogan fijo.
   if(typeof window.MPI_RENDER_HEADER_BRAND==='function')window.MPI_RENDER_HEADER_BRAND(config());
   window.MPI_BRAND?.renderFooter(c);
-  const grid=experience?.querySelector('.feature-grid'),contact=document.getElementById('contacto');
-  if(grid&&contact){contact.classList.add('feature-card');grid.append(contact);for(const link of contact.querySelectorAll('a[data-mp-contact-id]')){if(link.querySelector('.mp-contact-qr')||!window.MP_QR)continue;try{const image=make('img');image.className='mp-contact-qr';image.src=MP_QR.canvasFor(link.href).toDataURL('image/png');image.alt='Escanea para escribir a '+link.textContent;image.width=image.height=180;link.append(image)}catch{}}}
+  const contact=document.getElementById('contacto');
+  // El contacto general ya está cubierto por el botón flotante global de WhatsApp y los datos del pie.
+  // Se conserva la configuración del CMS, pero no se duplica como tarjeta/QR dentro de la experiencia.
+  if(contact)contact.remove();
   if(!experience)return;
   let calculator=document.getElementById('calculadora');if(!calculator){calculator=make('section',undefined,'section wrap');calculator.id='calculadora'}experience.before(calculator);
   const hidden=c.visibility?.sections?.calculadora===false||c.sections?.some(s=>s.key==='calculadora'&&s.visible===false);calculator.hidden=!!hidden;
   calculator.replaceChildren();const card=make('div',undefined,'mp-public-calc-card'),content=make('div'),settings=c.calculator||{},title=make('h2');title.append(document.createTextNode((settings.title||'Calcula los materiales')+' '),make('span',settings.accent||'para tu proyecto','gold'));content.append(title,make('p',settings.description||'Introduce las medidas de tu proyecto y prepara una cotización con las cantidades calculadas.'));
-  const actions=make('div',undefined,'mp-public-calc-buttons'),open=make('button',settings.button||'ABRIR CALCULADORA →','btn');open.type='button';open.onclick=()=>window.openCalculator?.();actions.append(open);const quote=make('button',c.experience?.cards?.find(v=>['cart','cotizar'].includes(v.action))?.button||'VER MI COTIZACIÓN →','outline');quote.type='button';quote.onclick=()=>window.openCart?.();if(c.visibility?.cart!==false)actions.append(quote);content.append(actions);if(settings.note)content.append(make('p',settings.note,'mp-public-calc-note'));card.append(content);calculator.append(card);
+  const actions=make('div',undefined,'mp-public-calc-buttons'),open=make('button',settings.button||'ABRIR CALCULADORA →','btn');open.type='button';open.onclick=()=>window.openCalculator?.();actions.append(open);content.append(actions);if(settings.note)content.append(make('p',settings.note,'mp-public-calc-note'));card.append(content);calculator.append(card);
   const nav=document.querySelector('.nav .wrap');if(nav){let link=nav.querySelector('[data-mp-public-calculator]')||nav.querySelector('a[href="#calculadora"]');const configured=(c.header?.nav||[]).find(n=>n.action==='calculator'||n.target==='calculadora');if(!link){link=make('a');link.dataset.mpPublicCalculator='1';link.href='#calculadora';nav.append(link)}link.textContent=configured?.label||'CALCULADORA';link.hidden=!!hidden||configured?.visible===false;link.onclick=e=>{e.preventDefault();window.openCalculator?.()}}
  }
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',render);else render();window.addEventListener('mpi:cms-updated',render);
