@@ -56,12 +56,12 @@ if(document.getElementById('contentTab')){
  details.id='mpContactEditor';
  details.className='mp-contact-settings';
  details.dataset.permission='edit_content';
- details.innerHTML='<summary>WhatsApp y correo comercial</summary><p>Edita los números existentes o escribe otro en una fila vacía. El número principal se usa en los botones generales. Para retirar un número, borra su campo y guarda los cambios.</p><label>Correo comercial<input id="businessEmail" type="email"></label><label>Mensaje inicial<textarea id="whatsappWelcome"></textarea></label><fieldset id="contactRows" aria-label="Números de WhatsApp"></fieldset><button type="button">Guardar y publicar</button><p class="mp-contact-status" role="status" aria-live="polite"></p>';
+ details.innerHTML='<summary>WhatsApp y correo comercial</summary><p>Registra varios números y asigna cuál atenderá cada tipo de solicitud. Los cambios se aplican en la tienda y en las cotizaciones al guardar y publicar.</p><label>Correo comercial<input id="businessEmail" type="email"></label><label>Mensaje inicial<textarea id="whatsappWelcome"></textarea></label><fieldset id="contactRows" aria-label="Números de WhatsApp"></fieldset><div class="mp-contact-routing"><label>WhatsApp para cotizaciones<select id="quoteContactRoute"></select></label><label>WhatsApp para consultas y asesoría<select id="advisoryContactRoute"></select></label></div><button type="button">Guardar y publicar</button><p class="mp-contact-status" role="status" aria-live="polite"></p>';
  panel.insertBefore(details,panel.querySelector('.editor'));
- const host=$('contactRows'), email=$('businessEmail'), welcome=$('whatsappWelcome');
+ const host=$('contactRows'), email=$('businessEmail'), welcome=$('whatsappWelcome'),quoteSelect=$('quoteContactRoute'),advisorySelect=$('advisoryContactRoute');
  const save=details.querySelector(':scope > button'),status=details.querySelector('.mp-contact-status');
  const contactData=config=>({whatsapp:config?.whatsapp,email:config?.footer?.email});
- let rows=[],primary='',source='',dirty=false,busy=false;
+ let rows=[],primary='',quoteRoute='',advisoryRoute='',source='',dirty=false,busy=false;
 
  function tell(message,error=false){
   status.textContent=message;
@@ -121,10 +121,15 @@ if(document.getElementById('contentTab')){
    updateQr();
    host.append(item);
   });
+  const enabled=rows.filter(row=>row.number.trim()&&row.enabled);
+  const fillRoute=(select,chosen)=>{select.replaceChildren();const fallback=document.createElement('option');fallback.value='';fallback.textContent='Usar WhatsApp principal';select.append(fallback);enabled.forEach(row=>{const option=document.createElement('option');option.value=row.id;option.textContent=(row.label||'WhatsApp')+' · '+row.number;select.append(option)});select.value=enabled.some(row=>row.id===chosen)?chosen:''};
+  fillRoute(quoteSelect,quoteRoute);fillRoute(advisorySelect,advisoryRoute);
  }
  function loadContacts(){
   rows=MP_CONTACTS.list(current);
   primary=MP_CONTACTS.primary(current,rows);
+  quoteRoute=current.whatsapp?.routes?.quoteId||primary;
+  advisoryRoute=current.whatsapp?.routes?.advisoryId||primary;
   while(rows.length<5)rows.push({id:crypto.randomUUID(),label:'',number:'',enabled:true});
   email.value=current.footer?.email||'';
   welcome.value=current.whatsapp?.welcome||'';
@@ -142,11 +147,13 @@ if(document.getElementById('contentTab')){
   details.scrollIntoView({behavior:'smooth',block:'start'});
  };
  email.oninput=welcome.oninput=changed;
+ quoteSelect.onchange=()=>{quoteRoute=quoteSelect.value;changed()};
+ advisorySelect.onchange=()=>{advisoryRoute=advisorySelect.value;changed()};
  save.onclick=async()=>{
   if(busy||!dirty)return;
   if(!MP_can('edit_content')){tell('Tu cuenta no tiene permiso para publicar contactos.',true);return}
   busy=true;
-  save.disabled=host.disabled=email.disabled=welcome.disabled=true;
+  save.disabled=host.disabled=email.disabled=welcome.disabled=quoteSelect.disabled=advisorySelect.disabled=true;
   tell('Publicando los números de WhatsApp…');
   const account=MP.session?.user?.id;
   try{
@@ -159,6 +166,10 @@ if(document.getElementById('contentTab')){
    if(source!==JSON.stringify(contactData(latest.config)))throw Error('Los contactos cambiaron en otra sesión. Recarga el panel para revisar la versión publicada.');
    if(account!==MP.session?.user?.id)throw Error('Vuelve a iniciar sesión para publicar.');
    const payload=MP_CONTACTS.apply({...latest.config},contacts,main?.id||'');
+   const enabledIds=new Set(contacts.filter(row=>row.enabled).map(row=>row.id));
+   const quoteId=quoteRoute&&enabledIds.has(quoteRoute)?quoteRoute:(main?.id||'');
+   const advisoryId=advisoryRoute&&enabledIds.has(advisoryRoute)?advisoryRoute:(main?.id||'');
+   payload.whatsapp.routes={quoteId,advisoryId};
    payload.whatsapp.welcome=welcome.value;
    payload.footer.email=address;
    const previous=current;
@@ -171,7 +182,7 @@ if(document.getElementById('contentTab')){
    preview();
    tell('Contactos guardados y publicados en la página principal.');
   }catch(error){tell(error.message||'No se pudieron publicar los contactos.',true)}
-  finally{busy=false;save.disabled=host.disabled=email.disabled=welcome.disabled=false}
+  finally{busy=false;save.disabled=host.disabled=email.disabled=welcome.disabled=quoteSelect.disabled=advisorySelect.disabled=false}
  };
  details.addEventListener('toggle',sync);
  window.addEventListener('mp:draft-changed',sync);
