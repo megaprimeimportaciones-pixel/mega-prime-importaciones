@@ -58,6 +58,14 @@ for(const file of ['index.html','catalogo-digital.html']){
  for(const [i,s]of scripts.entries())new vm.Script(s[2],{filename:file+' inline '+i});
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
+assert(panel.includes('catalog-manager.js?v=120'));
+const catalogManager=readFileSync(new URL('catalog-manager.js',base),'utf8');
+assert(catalogManager.includes('Auditoría de fotografías y fichas'));
+assert(catalogManager.includes('Modelos con texto DEMO / ficticio'));
+assert(catalogManager.includes('Presentaciones por confirmar'));
+assert(catalogManager.includes('No modifica, oculta ni elimina productos.'));
+assert(catalogManager.includes('Revisar ficha'));
+
 assert(panel.includes('config.js?v=2026.12.02'));
 assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.02'));
 const standaloneCalc=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
