@@ -75,6 +75,17 @@ assert(standaloneCalc.includes("MP_getDepartmentPhone(parentConfig,'quote')"));
 assert(standaloneCalc.includes("MP_getDepartmentPhone?.(live?.config,'quote')"));
 const publicHTML=readFileSync(new URL('index.html',base),'utf8');assert(publicHTML.includes('animated-chatbot.js'));assert(publicHTML.includes('animated-chatbot.css'));
 assert(publicHTML.includes('stories.js'));assert(!publicHTML.includes('ENTORNO DE PRUEBAS · DATOS FICTICIOS · NO REALIZAR COMPRAS'));assert.equal(sandbox.MPI_CMS_DEFAULTS.header.topVisible,false);
+assert(!publicHTML.includes('id="mpiHeaderWordmark"'),'El wordmark gráfico antiguo no debe duplicar el nombre comercial.');
+assert(publicHTML.includes('function renderHeaderBrand(config)'),'El encabezado debe renderizarse desde la configuración CMS.');
+assert(publicHTML.includes('name.split(/(\\bPRIME\\b)/i)'),'PRIME debe resaltarse desde el nombre editable.');
+assert(publicHTML.includes('tagline.split(/\\s*[·•]\\s*/)'),'El eslogan debe dividirse en partes editables.');
+assert(publicHTML.includes('window.MPI_RENDER_HEADER_BRAND=renderHeaderBrand;renderHeaderBrand(c);'),'La tienda debe aplicar la marca desde la configuración publicada.');
+const publicHome=readFileSync(new URL('public-home-layout.js',base),'utf8');
+assert(publicHome.includes('window.MPI_RENDER_HEADER_BRAND(config())'),'El módulo de portada debe reutilizar el mismo renderizador.');
+assert(!publicHome.includes("tagline.textContent='CALIDAD · CONFIANZA · DURABILIDAD'"),'El módulo de portada no debe sobrescribir el eslogan con un valor fijo.');
+const sharedCMS=readFileSync(new URL('cms_shared.js',base),'utf8');
+assert(sharedCMS.includes('"tagline":"CALIDAD · CONFIANZA · DURABILIDAD"'),'El valor predeterminado del CMS debe conservar el eslogan corporativo.');
+
 for(const product of sandbox.MPI_CMS_DEFAULTS.products){assert(product.image.startsWith('uploads/media/'));assert(readFileSync(new URL(product.image,base)).length>1000)}
 const botCSS=readFileSync(new URL('animated-chatbot.css',base),'utf8');assert(botCSS.includes('prefers-reduced-motion'));assert(botCSS.includes('@keyframes mp-robot-wave'));
 for(const name of ['manage-users','inquiry','recovery']){const ts=readFileSync(new URL('../backend/supabase/functions/'+name+'/index.ts',base),'utf8');new vm.Script(stripTypeScriptTypes(ts).replace(/^import .*;\s*$/gm,''),{filename:name+'.ts'});}
