@@ -1,0 +1,35 @@
+/* Registro central de módulos Mega Prime · panel publicado */
+(()=> {
+ const tab=document.getElementById('modulesTab');
+ if(!tab)return;
+ const host=document.getElementById('moduleRegistryList');
+ const status=document.getElementById('moduleRegistryStatus');
+ const say=(message,error=false)=>{status.textContent=message;status.className=error?'error':'note'};
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+ const action=(label,fn,disabled=false)=>{const b=el('button','',label);b.type='button';b.disabled=disabled;b.addEventListener('click',async()=>{b.disabled=true;try{await fn()}catch(e){say(e.message||'No se pudo guardar el módulo.',true)}finally{b.disabled=false}});return b};
+ async function patch(key,values){await MP.request('/rest/v1/module_registry?module_key=eq.'+encodeURIComponent(key),{method:'PATCH',body:values,headers:{Prefer:'return=minimal'}})}
+ async function load(){
+  if(!MP.session)throw Error('Inicia sesión como propietario para administrar los módulos.');
+  const rows=await MP.table('module_registry','?select=module_key,title,description,category,enabled,sort_order,config,is_core&order=sort_order.asc,module_key.asc');
+  host.replaceChildren();
+  if(!rows.length){say('El registro está vacío. No se modificó ningún módulo.',true);return}
+  rows.forEach((item,index)=>{
+   const card=el('article','module-registry-card'),head=el('div','module-registry-head');
+   head.append(el('h3','',item.title),el('span',item.enabled?'module-state is-on':'module-state is-off',item.enabled?'Habilitado':'Deshabilitado'));
+   const desc=el('p','',item.description);
+   const meta=el('p','module-registry-meta','Clave: '+item.module_key+' · Categoría: '+item.category+' · Orden: '+item.sort_order+(item.is_core?' · Esencial':''));
+   const controls=el('div','module-registry-actions');
+   controls.append(action(item.enabled?'Desactivar':'Activar',async()=>{if(item.is_core)throw Error('Este módulo es esencial y no se puede desactivar.');await patch(item.module_key,{enabled:!item.enabled,updated_at:new Date().toISOString()});await load();say('Estado guardado en el registro central.')},item.is_core));
+   controls.append(action('Subir',async()=>{if(index===0)return;const other=rows[index-1];await patch(item.module_key,{sort_order:other.sort_order});await patch(other.module_key,{sort_order:item.sort_order});await load();say('Orden actualizado.')},index===0));
+   controls.append(action('Bajar',async()=>{if(index===rows.length-1)return;const other=rows[index+1];await patch(item.module_key,{sort_order:other.sort_order});await patch(other.module_key,{sort_order:item.sort_order});await load();say('Orden actualizado.')},index===rows.length-1));
+   controls.append(action('Editar configuración',async()=>{const raw=prompt('Configuración JSON del módulo '+item.title,JSON.stringify(item.config||{},null,2));if(raw===null)return;let config;try{config=JSON.parse(raw)}catch{throw Error('El JSON no es válido. No se guardó ningún cambio.')}if(!config||Array.isArray(config)||typeof config!=='object')throw Error('La configuración debe ser un objeto JSON.');await patch(item.module_key,{config,updated_at:new Date().toISOString()});await load();say('Configuración guardada.')}));
+   card.append(head,desc,meta,controls);host.append(card);
+  });
+  say(rows.length+' módulos registrados. Los cambios se guardan en Supabase.');
+ }
+ document.querySelector('[data-tab="modulesTab"]')?.addEventListener('click',()=>{load().catch(e=>say(e.message,true))});
+ window.MPI_renderModuleRegistry=load;
+ const style=document.createElement('style');
+ style.textContent='#modulesTab .module-registry-card{background:#111a20;border:1px solid #334048;border-radius:10px;padding:16px;margin:12px 0}#modulesTab .module-registry-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}#modulesTab .module-registry-head h3{margin:0;color:#f6f6f2}#modulesTab .module-state{font-size:11px;font-weight:800;padding:5px 9px;border-radius:20px}#modulesTab .module-state.is-on{color:#b8e5c5;background:#163c2b}#modulesTab .module-state.is-off{color:#f1c2bd;background:#49201f}#modulesTab .module-registry-meta{font-size:12px;color:#aab8bf}#modulesTab .module-registry-actions{display:flex;flex-wrap:wrap;gap:8px}#modulesTab .module-registry-actions button{font-size:12px;padding:8px 10px}#modulesTab button:disabled{opacity:.45;cursor:not-allowed}';
+ document.head.append(style);
+})();
