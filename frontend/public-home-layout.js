@@ -185,19 +185,19 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
  const locationMapStyle=make('style');
  locationMapStyle.id='mpi-location-map-space-v1';
  locationMapStyle.textContent=`
- /* Ajuste puntual UBICACIÓN v2: mapa más ancho, bajo el título, 82 px de alto; altura del pie conservada. */
- footer.corp-footer .mpi-location-reference{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;grid-template-rows:auto auto!important;gap:5px 9px!important;align-items:start!important}
- footer.corp-footer .mpi-location-top-row,footer.corp-footer .mpi-location-body-row{display:contents!important}
- footer.corp-footer .mpi-location-heading{grid-column:1!important;grid-row:1!important;margin:0!important}
- footer.corp-footer .mpi-location-top-row>.mpi-location-lower>div,footer.corp-footer .mpi-location-top-row>div:nth-child(2){grid-column:2!important;grid-row:1!important;min-width:0!important}
- footer.corp-footer .mpi-location-map-address{grid-column:1!important;grid-row:2!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;width:100%!important;min-width:0!important}
- footer.corp-footer .mpi-location-body-row>.mpi-location-lower,footer.corp-footer .mpi-location-body-row>div:nth-child(2){grid-column:2!important;grid-row:2!important;min-width:0!important}
- footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map{display:block!important;width:100%!important;max-width:none!important;height:82px!important;max-height:82px!important;flex:none!important;box-sizing:border-box!important;margin:0!important}
- footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map iframe{width:100%!important;height:100%!important;display:block!important}
+ /* UBICACIÓN v3: columna izquierda autónoma para mapa y dirección; derecha para llegada y horarios. */
+ footer.corp-footer .mpi-location-reference{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;gap:7px 10px!important;align-items:start!important}
+ footer.corp-footer .mpi-location-left{grid-column:1!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;min-width:0!important}
+ footer.corp-footer .mpi-location-right{grid-column:2!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;min-width:0!important}
+ footer.corp-footer .mpi-location-heading{margin:0!important;line-height:1.2!important}
+ footer.corp-footer .mpi-location-map-address{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;width:100%!important;min-width:0!important}
+ footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map{position:relative!important;display:block!important;width:100%!important;max-width:none!important;height:82px!important;min-height:82px!important;max-height:82px!important;flex:none!important;box-sizing:border-box!important;margin:0!important;overflow:hidden!important}
+ footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;border:0!important}
  footer.corp-footer .mpi-location-map-address>.mpi-location-address{width:100%!important;max-width:100%!important;margin:0!important}
+ footer.corp-footer .mpi-location-right .mpi-location-subtitle{margin:0 0 2px!important}
  @media(max-width:600px){
   footer.corp-footer .mpi-location-reference{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:5px 8px!important}
-  footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map{height:64px!important;max-height:64px!important}
+  footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map{height:64px!important;min-height:64px!important;max-height:64px!important}
  }
  `;
  document.head.append(locationMapStyle);
@@ -270,7 +270,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
    arrivalBox.append(make('div','CÓMO LLEGAR','mpi-location-subtitle'));
    arrivalBox.querySelector('.mpi-location-subtitle').insertAdjacentHTML('afterbegin',clock);
    arrivalBox.append(make('div',arrival,'mpi-location-arrival'));
-   const topRow=make('div',undefined,'mpi-location-top-row'),bodyRow=make('div',undefined,'mpi-location-body-row'),mapAddress=make('div',undefined,'mpi-location-map-address');mapAddress.append(miniMap,addressNode);topRow.append(locationTitle,arrivalBox);bodyRow.append(mapAddress,hoursBox);locationBlock.append(topRow,bodyRow);
+   const mapAddress=make('div',undefined,'mpi-location-map-address');mapAddress.append(miniMap,addressNode);const leftColumn=make('div',undefined,'mpi-location-left');leftColumn.append(locationTitle,mapAddress);const rightColumn=make('div',undefined,'mpi-location-right');rightColumn.append(arrivalBox,hoursBox);locationBlock.append(leftColumn,rightColumn);
   }
   const zone=footer.querySelector('.social-zone'),grid=zone?.querySelector('.social-grid');
   let social=brand.querySelector('.mpi-footer-social-links');
