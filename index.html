@@ -1433,7 +1433,7 @@ img,video,svg{max-width:100%}
 .mpi-brand-tagline-dot{color:#fff;font-weight:900}
 .mpi-footer-lockup{align-items:center}
 .mpi-footer-wordmark-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;max-width:100%;gap:4px}
-.mpi-footer-wordmark-wrap .mpi-footer-wordmark{width:min(235px,100%)}
+.mpi-footer-wordmark-wrap .mpi-footer-wordmark{display:none!important}.mpi-footer-brand-title{display:block;width:100%;font-size:clamp(17px,1.45vw,22px);font-weight:900;line-height:1.08;letter-spacing:-.025em;text-align:center;white-space:normal}.mpi-footer-brand-main{color:#f6f6f2}.mpi-footer-brand-accent{color:var(--gold)}
 .mpi-footer-tagline{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 5px;width:100%;font-size:clamp(8px,.72vw,10px);font-weight:850;letter-spacing:1px;line-height:1.25;text-align:center}
 @media(max-width:600px){.mpi-footer-wordmark-wrap .mpi-footer-wordmark{width:min(218px,100%)}.mpi-footer-tagline{font-size:8px;letter-spacing:.75px}}
 </style>
@@ -2593,7 +2593,7 @@ function applyProductsCms(c){
 function mpiBrandTaglineNode(value){const line=el('span','mpi-brand-tagline');const parts=String(value||'CALIDAD · CONFIANZA · DURABILIDAD').toLocaleUpperCase('es').split('·').map(x=>x.trim()).filter(Boolean);parts.forEach((part,i)=>{if(i)line.append(el('span','mpi-brand-tagline-dot','·'));line.append(el('span','mpi-brand-tagline-word',part))});return line}
 function applyFooter(c){const f=c.footer||{},host=document.querySelector('.corp-columns');if(!host)return;
  const footerLockup=document.querySelector('.mpi-footer-lockup'),footerWordmark=footerLockup?.querySelector('.mpi-footer-wordmark');
- if(footerLockup&&footerWordmark){let wrap=footerLockup.querySelector('.mpi-footer-wordmark-wrap');if(!wrap){wrap=el('span','mpi-footer-wordmark-wrap');footerWordmark.replaceWith(wrap);wrap.append(footerWordmark)}let tagline=wrap.querySelector('.mpi-footer-tagline');if(!tagline){tagline=mpiBrandTaglineNode(c.branding?.tagline||'CALIDAD · CONFIANZA · DURABILIDAD');tagline.classList.add('mpi-footer-tagline');wrap.append(tagline)}else{const next=mpiBrandTaglineNode(c.branding?.tagline||'CALIDAD · CONFIANZA · DURABILIDAD');next.classList.add('mpi-footer-tagline');tagline.replaceWith(next)}}
+ if(footerLockup&&footerWordmark){let wrap=footerLockup.querySelector('.mpi-footer-wordmark-wrap');if(!wrap){wrap=el('span','mpi-footer-wordmark-wrap');footerWordmark.replaceWith(wrap);wrap.append(footerWordmark)}footerWordmark.style.display='none';let title=wrap.querySelector('.mpi-footer-brand-title');if(!title){title=el('span','mpi-footer-brand-title');title.append(el('span','mpi-footer-brand-main','Mega '),el('span','mpi-footer-brand-accent','Prime'),el('span','mpi-footer-brand-main',' Importaciones'));wrap.append(title)}let tagline=wrap.querySelector('.mpi-footer-tagline');const fresh=mpiBrandTaglineNode(c.branding?.tagline||'CALIDAD · CONFIANZA · DURABILIDAD');fresh.classList.add('mpi-footer-tagline');if(tagline)tagline.replaceWith(fresh);else wrap.append(fresh)}
  const keys=['brand','imports','location','support'];
  if(!window.MPI_footerNodes){window.MPI_footerNodes=Object.fromEntries(keys.map((k,i)=>[k,host.children[i]]))}
  const refs=window.MPI_footerNodes;const columns=keys.map(k=>refs[k]);if(columns.some(c=>!c))return;
