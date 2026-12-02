@@ -49,6 +49,9 @@ for(const file of ['index.html','catalogo-digital.html']){
  for(const [i,s]of scripts.entries())new vm.Script(s[2],{filename:file+' inline '+i});
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
+assert(panel.includes('config.js?v=2026.12.01'));
+assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.01'));
+assert(readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8').includes('../config.js?v=2026.12.01'));
 const publicHTML=readFileSync(new URL('index.html',base),'utf8');assert(publicHTML.includes('animated-chatbot.js'));assert(publicHTML.includes('animated-chatbot.css'));
 assert(publicHTML.includes('stories.js'));assert(!publicHTML.includes('ENTORNO DE PRUEBAS · DATOS FICTICIOS · NO REALIZAR COMPRAS'));assert.equal(sandbox.MPI_CMS_DEFAULTS.header.topVisible,false);
 for(const product of sandbox.MPI_CMS_DEFAULTS.products){assert(product.image.startsWith('uploads/media/'));assert(readFileSync(new URL(product.image,base)).length>1000)}
