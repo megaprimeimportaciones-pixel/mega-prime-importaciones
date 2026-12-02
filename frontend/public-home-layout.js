@@ -102,6 +102,12 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
 
 
  style.textContent+=`
+/* Centrar cinta comercial y llamada a redes respecto a la columna de marca */
+footer.corp-footer .corp-columns>div:first-child{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important}
+footer.corp-footer .corp-columns>div:first-child .corp-tag{display:inline-flex!important;align-self:center!important;justify-content:center!important;text-align:center!important;margin-left:auto!important;margin-right:auto!important}
+footer.corp-footer .mpi-footer-social-heading{width:100%!important;text-align:center!important;margin:10px auto 7px!important}
+footer.corp-footer .mpi-footer-social-links{width:100%!important;display:flex!important;justify-content:center!important;align-items:center!important;margin-left:auto!important;margin-right:auto!important}
+footer.corp-footer .mpi-footer-brand,footer.corp-footer .mpi-footer-lockup{width:100%!important;text-align:center!important;justify-content:center!important;align-items:center!important}
 footer.corp-footer .mpi-footer-social-heading{margin:10px 0 7px;color:#e8b431;font-size:11px;font-weight:900;letter-spacing:1.25px;line-height:1.2;text-transform:uppercase}
 footer.corp-footer .mpi-footer-social-links{margin-top:0!important}
 footer.corp-footer .mpi-footer-social-links a{transition:transform .18s ease,background .18s ease}
