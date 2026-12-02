@@ -18,7 +18,7 @@
   if(!settingsFrame){
    settingsFrame=document.createElement('iframe');
    settingsFrame.title='Administrar calculadora de materiales';
-   settingsFrame.src='calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&admin&v=4';
+   settingsFrame.src='calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&admin&v=5';
    settingsFrame.style.cssText='width:100%;height:85vh';
    settingsTab.append(settingsFrame);
   }
