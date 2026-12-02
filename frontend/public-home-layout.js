@@ -21,7 +21,7 @@ style.textContent+=`
 #resenas .reviews-heading p{font-size:13px!important;line-height:1.4!important;color:#4d5961!important;margin:4px 0 0!important;max-width:760px}
 #resenas .reviews-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;margin:15px 0 10px!important}
 #resenas .review-card{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:12px;align-content:center;min-height:84px!important;padding:14px 16px!important;border:1px solid #e8dfcc!important;border-radius:10px!important;background:#fffdfa!important;box-shadow:0 3px 12px rgba(16,24,32,.06)!important}
-#resenas .review-card:before{content:'“';grid-column:1;grid-row:1/4;display:flex;align-items:center;justify-content:center;color:#d99e16;font-size:34px;font-weight:900;border-right:1px solid #ead7a9;padding-right:10px}
+#resenas .review-card:before{content:none!important}#resenas .review-card{grid-template-columns:42px minmax(0,1fr)!important;column-gap:12px!important}#resenas .mpi-review-bubble{grid-column:1;grid-row:1/4;display:flex;align-items:center;justify-content:center;border-right:1px solid #ead7a9;padding-right:10px}#resenas .mpi-review-bubble svg{width:25px;height:25px;stroke:#d99e16;fill:none;stroke-width:1.8}
 #resenas .review-stars{grid-column:2;color:#d99e16!important;font-size:13px!important;margin:0 0 3px!important}
 #resenas .review-card h3{grid-column:2;color:#17212a!important;font-size:13px!important;line-height:1.25!important;margin:0 0 3px!important}
 #resenas .review-card p,#resenas .review-card blockquote{grid-column:2;color:#46515a!important;font-size:12px!important;line-height:1.35!important;margin:0!important}
@@ -46,11 +46,139 @@ footer.corp-footer .mpi-footer-map-icon span{font-size:10px;line-height:1.25;col
 @media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}footer.corp-footer .corp-columns>div:nth-child(3){border-left:0;padding-left:0}}
 @media(max-width:600px){#resenas.reviews-section{padding:23px 0 18px!important}#resenas .reviews-heading{align-items:flex-start;flex-direction:column}#resenas .reviews-grid{grid-template-columns:1fr!important;gap:9px!important}#resenas .review-card{min-height:72px!important}footer.corp-footer .corp-columns{grid-template-columns:1fr!important;gap:13px!important;padding:17px 0!important}footer.corp-footer .corp-columns>div+div{border-left:0;border-top:1px solid rgba(221,174,57,.45);padding:13px 0 0!important}footer.corp-footer .mpi-footer-map-icon{max-width:100%}}
 `;
+
+/* Footer exact reference layout: reviews above, one compact four-column footer. */
+style.textContent+=`
+/* The separate social/map strip is intentionally folded into the corporate footer. */
+footer.corp-footer .social-zone{display:none!important;height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+footer.corp-footer{position:relative!important;background:#020a10!important;border-top:4px solid #d9ad4b!important;padding:0!important;color:#d6dde1!important}footer.corp-footer:before{content:'';position:absolute;left:0;top:-4px;width:34px;height:28px;background:#d9ad4b;clip-path:polygon(0 0,100% 0,0 100%);z-index:1}
+footer.corp-footer>.wrap{max-width:none!important;width:100%!important;padding:0 clamp(22px,3.4vw,50px)!important}
+footer.corp-footer .corp-columns{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.08fr) minmax(0,1.05fr)!important;gap:0!important;border:0!important;padding:18px 0 14px!important}
+footer.corp-footer .corp-columns>div{min-width:0!important;padding:0 20px!important}
+footer.corp-footer .corp-columns>div:first-child{padding-left:0!important}
+footer.corp-footer .corp-columns>div+div{border-left:1px solid rgba(220,174,52,.58)!important}
+footer.corp-footer .corp-heading{font-size:11px!important;line-height:1.25!important;letter-spacing:.35px!important;color:#fff!important;margin:0 0 8px!important}
+footer.corp-footer .corp-body{font-size:11px!important;line-height:1.38!important;color:#cbd3d7!important;margin:0 0 7px!important}
+footer.corp-footer .corp-list{display:grid!important;gap:5px!important;font-size:11px!important;line-height:1.32!important;color:#d0d7da!important}
+footer.corp-footer .corp-list li{margin:0!important;padding:0!important}
+footer.corp-footer .corp-list a{color:#d0d7da!important;text-decoration:none!important}
+footer.corp-footer .corp-list a:before{content:'✓';color:#e8b431;font-weight:900;margin-right:6px}
+footer.corp-footer .corp-tag{font-size:9px!important;line-height:1.2!important;padding:5px 7px!important;margin:4px 0 6px!important;border-radius:4px!important;background:#e8b431!important;color:#111!important}
+footer.corp-footer .corp-muted,footer.corp-footer .corp-pending{font-size:10px!important;line-height:1.3!important;margin:4px 0!important}
+footer.corp-footer .corp-pending{color:#e8b431!important;font-weight:700!important}
+footer.corp-footer .mpi-footer-lockup{display:flex!important;align-items:center!important;gap:0!important;text-decoration:none!important;margin:0 0 7px!important}
+footer.corp-footer .mpi-footer-emblem,footer.corp-footer .mpi-footer-wordmark{display:none!important}
+footer.corp-footer .mp-footer-name{display:inline-block!important;color:#f6f7f7!important;font-size:16px!important;font-weight:850!important;line-height:1.15!important;white-space:normal!important;letter-spacing:0!important}
+footer.corp-footer .corp-columns>div:first-child .corp-body:nth-of-type(2),
+footer.corp-footer .corp-columns>div:first-child .corp-muted{display:none!important}
+footer.corp-footer .mpi-footer-social-links{display:flex;align-items:center;gap:13px;margin-top:9px}
+footer.corp-footer .mpi-footer-social-links a{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:#dca62a;color:#061019;text-decoration:none}
+footer.corp-footer .mpi-footer-social-links svg{width:19px;height:19px;fill:currentColor}
+footer.corp-footer .mpi-footer-social-links a span{font-size:0}
+footer.corp-footer .mpi-location-heading{display:flex;align-items:center;gap:7px}
+footer.corp-footer .mpi-location-heading svg{width:15px;height:18px;flex:none;fill:#e7b331}
+footer.corp-footer .mpi-location-address{font-size:10px;line-height:1.35;color:#d0d7da;margin:0 0 7px}
+footer.corp-footer .mpi-location-lower{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+footer.corp-footer .mpi-location-subtitle{display:flex;align-items:center;gap:6px;color:#fff;font-weight:800;font-size:10px;margin:0 0 3px}
+footer.corp-footer .mpi-location-subtitle svg{width:13px;height:13px;stroke:#e7b331;fill:none;stroke-width:2}
+footer.corp-footer .mpi-location-hours,footer.corp-footer .mpi-location-arrival{font-size:10px;line-height:1.3;color:#d0d7da;white-space:pre-line}
+footer.corp-footer .corp-columns>div:nth-child(3) .corp-list{display:none!important}
+footer.corp-footer .corp-columns>div:nth-child(4) .corp-list li{position:relative;padding-left:13px!important}
+footer.corp-footer .corp-columns>div:nth-child(4) .corp-list a:before{display:none}
+footer.corp-footer .corp-columns>div:nth-child(4) .corp-list li:before{content:'✓';position:absolute;left:0;top:0;color:#e8b431;font-weight:900}
+footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px!important;margin:0!important;font-size:9px!important;line-height:1.2!important;color:#9ba8ae!important}
+@media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:14px!important}footer.corp-footer .corp-columns>div:nth-child(3){border-left:0!important;padding-left:0!important}footer.corp-footer .corp-columns>div:nth-child(2){border-left:1px solid rgba(220,174,52,.58)!important}}
+@media(max-width:600px){footer.corp-footer>.wrap{padding:0 18px!important}footer.corp-footer .corp-columns{grid-template-columns:1fr!important;gap:12px!important;padding:15px 0 10px!important}footer.corp-footer .corp-columns>div{padding:0!important;border-left:0!important}footer.corp-footer .corp-columns>div+div{border-left:0!important;border-top:1px solid rgba(220,174,52,.45)!important;padding-top:11px!important}footer.corp-footer .mpi-location-lower{grid-template-columns:1fr 1fr}footer.corp-footer .corp-footnote{display:flex!important;gap:10px;flex-wrap:wrap}}
+`;
  document.head.append(style);
+
+
+ function applyExactFooterReference(){
+  const footer=document.querySelector('footer.corp-footer');
+  const cols=footer?.querySelector('.corp-columns');
+  if(!footer||!cols||cols.children.length<4)return;
+  const [brand,imports,location,support]=[...cols.children];
+  const setText=(node,value)=>{if(node&&node.textContent!==value)node.textContent=value};
+  const lockup=brand.querySelector('.mpi-footer-lockup');
+  if(lockup){
+   let name=lockup.querySelector('.mp-footer-name');
+   if(!name){name=make('span',undefined,'mp-footer-name');lockup.append(name)}
+   setText(name,config().branding?.name||'Mega Prime Importaciones');
+  }
+  const oldMap=location.querySelector('.mpi-footer-map-icon');if(oldMap)oldMap.remove();
+  const reviewCards=document.querySelectorAll('#reviewsGrid .review-placeholder');
+  const reviewTitles=['Ejemplo de reseña','Ejemplo de experiencia','Ejemplo de proyecto'];
+  reviewCards.forEach((card,index)=>{
+   const title=card.querySelector('h3'),paragraph=card.querySelector('p');
+   setText(title,reviewTitles[index]||'Ejemplo de experiencia');
+   setText(paragraph,'Reseña pendiente de autorización y publicación.');
+   if(!card.querySelector('.mpi-review-bubble'))card.insertAdjacentHTML('afterbegin','<span class="mpi-review-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9.3 9.3 0 0 1-4-.9L3 21l1.7-4.2A8.4 8.4 0 1 1 20.5 11.5Z"/><circle cx="8.5" cy="11.5" r=".7" fill="#d99e16"/><circle cx="12" cy="11.5" r=".7" fill="#d99e16"/><circle cx="15.5" cy="11.5" r=".7" fill="#d99e16"/></svg></span>');
+  });
+  const desc=brand.querySelector('.corp-body');
+  setText(desc,config().footer?.description||'Cubiertas, acabados y materiales para transformar tu proyecto.');
+  const tag=brand.querySelector('.corp-tag');
+  setText(tag,'IMPORTACIÓN · ASESORÍA · SOLUCIONES');
+  const company=brand.querySelectorAll('.corp-body')[1];if(company&&!company.hidden)company.hidden=true;
+  const disclaimer=brand.querySelector('.corp-muted');if(disclaimer&&!disclaimer.hidden)disclaimer.hidden=true;
+  setText(imports.querySelector('.corp-heading'),'LÍNEAS DE PRODUCTOS');
+  imports.querySelectorAll('.corp-list li').forEach(li=>{const a=li.querySelector('a');if(a&&/Herramientas de instalación/i.test(a.textContent))setText(a,'Herramientas y accesorios')});
+  setText(support.querySelector('.corp-heading'),'CALIDAD Y SOPORTE');
+  setText(support.querySelector('.corp-pending'),'Asesoría y acompañamiento en tu proyecto');
+  support.querySelectorAll('.corp-list li').forEach(li=>{if(/^✓\\s*/.test(li.textContent))setText(li,li.textContent.replace(/^✓\\s*/,''))});
+  const locationTitle=location.querySelector('.corp-heading');
+  if(locationTitle&&!locationTitle.classList.contains('mpi-location-heading')){
+   locationTitle.classList.add('mpi-location-heading');
+   locationTitle.replaceChildren();
+   locationTitle.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8a7.2 7.2 0 0 0-7.2 7.2c0 5.2 7.2 13.2 7.2 13.2S19.2 14.2 19.2 9A7.2 7.2 0 0 0 12 1.8Zm0 10.1a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8Z"/></svg>');
+   locationTitle.append(document.createTextNode('UBICACIÓN'));
+  }
+  const footerData=config().footer||{};
+  const loc=window.MP_LOCATION?.resolve(config().location||{})||{};
+  const address=loc.address||footerData.location||footerData.address||'Dirección por confirmar';
+  const hours=loc.hours&&loc.hours!=='Horario por confirmar'?loc.hours:(footerData.hours||'Horario por confirmar');
+  const arrival=loc.arrival||'Consulta cómo llegar con nuestro equipo';
+  let locationBlock=location.querySelector('.mpi-location-reference');
+  if(!locationBlock){locationBlock=make('div',undefined,'mpi-location-reference');location.append(locationBlock)}
+  const signature=[address,hours,arrival].join('|');
+  if(locationBlock.dataset.signature!==signature){
+   locationBlock.dataset.signature=signature;
+   locationBlock.replaceChildren();
+   const addressNode=make('p',address,'mpi-location-address');
+   const lower=make('div',undefined,'mpi-location-lower');
+   const hoursBox=make('div'),arrivalBox=make('div');
+   const clock='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+   hoursBox.append(make('div','HORARIOS','mpi-location-subtitle'));
+   hoursBox.querySelector('.mpi-location-subtitle').insertAdjacentHTML('afterbegin',clock);
+   hoursBox.append(make('div',hours,'mpi-location-hours'));
+   arrivalBox.append(make('div','CÓMO LLEGAR','mpi-location-subtitle'));
+   arrivalBox.querySelector('.mpi-location-subtitle').insertAdjacentHTML('afterbegin',clock);
+   arrivalBox.append(make('div',arrival,'mpi-location-arrival'));
+   lower.append(hoursBox,arrivalBox);locationBlock.append(addressNode,lower);
+  }
+  const zone=footer.querySelector('.social-zone'),grid=zone?.querySelector('.social-grid');
+  let social=brand.querySelector('.mpi-footer-social-links');
+  if(!social){social=make('div',undefined,'mpi-footer-social-links');social.setAttribute('aria-label','Redes sociales');brand.append(social)}
+  if(grid){
+   const links=[...grid.querySelectorAll('a.social-item')];
+   const sig=links.map(a=>a.href).join('|');
+   if(social.dataset.signature!==sig){
+    social.dataset.signature=sig;social.replaceChildren();
+    links.forEach(link=>{
+     const a=link.cloneNode(true);a.removeAttribute('class');a.setAttribute('aria-label',link.textContent.trim());
+     const span=a.querySelector('span:last-child');if(span)span.remove();
+     a.querySelectorAll('svg').forEach(svg=>svg.setAttribute('fill','currentColor'));
+     social.append(a);
+    });
+   }
+  }
+  if(zone&&!zone.hidden)zone.hidden=true;
+ }
+
  function render(){const c=config(),experience=document.getElementById('experiencia'),footer=document.querySelector('footer.corp-footer'),reviews=document.getElementById('resenas');
   const reviewForm=document.getElementById('reviewForm');if(reviewForm&&!reviewForm.querySelector('[data-mp-review-back]')){const back=make('button','\u2190 Volver','btn');back.type='button';back.setAttribute('data-mp-review-back','1');back.onclick=()=>{reviewForm.classList.remove('open');const trigger=reviews?.querySelector('.reviews-actions button');trigger?.setAttribute('aria-expanded','false');trigger?.focus({preventScroll:true});reviews?.scrollIntoView({behavior:'smooth',block:'start'})};reviewForm.prepend(back);const bottom=make('button','Cerrar y volver','outline');bottom.type='button';bottom.onclick=back.onclick;reviewForm.append(bottom)}
   if(footer&&reviews)footer.before(reviews);const purpose=document.getElementById('mision-vision');if(purpose&&reviews)reviews.before(purpose);else if(footer&&purpose)footer.before(purpose);
   if(footer){const cols=footer.querySelector('.corp-columns');const locationCol=cols?.children?.[2];if(locationCol&&!locationCol.querySelector('.mpi-footer-map-icon')){const map=make('div',undefined,'mpi-footer-map-icon');map.setAttribute('aria-label','Icono ilustrativo de ubicación');map.innerHTML='<svg viewBox="0 0 96 72" role="img" aria-hidden="true"><rect x="1" y="1" width="94" height="70" rx="7" fill="#f4f0e5"/><path d="M4 18 28 4l18 16 22-15 24 13M4 52l22-14 19 17 22-17 25 13M19 4l-3 64M51 4l-4 64M79 4l-4 64" stroke="#d7d1c3" stroke-width="3" fill="none"/><path d="M48 14c-10 0-17 7-17 16 0 12 17 29 17 29s17-17 17-29c0-9-7-16-17-16Z" fill="#e5ad25"/><circle cx="48" cy="30" r="6" fill="#fff"/></svg><span>Ubicación<br>Ambato · Ecuador</span>';const heading=locationCol.querySelector('.corp-heading');locationCol.insertBefore(map,heading||locationCol.firstChild)}}
+  applyExactFooterReference();
   if(footer){const lockup=footer.querySelector('.mpi-footer-lockup');if(lockup){let name=lockup.querySelector('.mp-footer-name')||lockup.querySelector('.mp-official-name');if(!name){name=make('span',undefined,'mp-footer-name');lockup.append(name)}name.classList.add('mp-footer-name');name.textContent=c.branding?.name||'Mega Prime Importaciones'}}
   const grid=experience?.querySelector('.feature-grid'),contact=document.getElementById('contacto');
   if(grid&&contact){contact.classList.add('feature-card');grid.append(contact);for(const link of contact.querySelectorAll('a[data-mp-contact-id]')){if(link.querySelector('.mp-contact-qr')||!window.MP_QR)continue;try{const image=make('img');image.className='mp-contact-qr';image.src=MP_QR.canvasFor(link.href).toDataURL('image/png');image.alt='Escanea para escribir a '+link.textContent;image.width=image.height=180;link.append(image)}catch{}}}
@@ -62,4 +190,8 @@ footer.corp-footer .mpi-footer-map-icon span{font-size:10px;line-height:1.25;col
   const nav=document.querySelector('.nav .wrap');if(nav){let link=nav.querySelector('[data-mp-public-calculator]')||nav.querySelector('a[href="#calculadora"]');const configured=(c.header?.nav||[]).find(n=>n.action==='calculator'||n.target==='calculadora');if(!link){link=make('a');link.dataset.mpPublicCalculator='1';link.href='#calculadora';nav.append(link)}link.textContent=configured?.label||'CALCULADORA';link.hidden=!!hidden||configured?.visible===false;link.onclick=e=>{e.preventDefault();window.openCalculator?.()}}
  }
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',render);else render();window.addEventListener('mpi:cms-updated',render);
+ const footerObserver=new MutationObserver(()=>{applyExactFooterReference()});
+ const observeFooter=()=>{const footer=document.querySelector('footer.corp-footer');if(footer)footerObserver.observe(footer,{subtree:true,childList:true,characterData:true})};
+ observeFooter();window.addEventListener('mpi:cms-updated',observeFooter);
+
 })();
