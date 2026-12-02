@@ -8,7 +8,7 @@ vm.createContext(sandbox);
 for(const file of readdirSync(base).filter(f=>f.endsWith('.js')))new vm.Script(readFileSync(new URL(file,base),'utf8'),{filename:file});
 for(const f of ['config.js','calc-rules.js','cms_shared.js','integrations-defaults.js','client.js'])vm.runInContext(readFileSync(new URL(f,base),'utf8'),sandbox,{filename:f});
 sandbox.MP_CONFIG.url='https://example.test';sandbox.MP_CONFIG.anonKey='public-test';
-assert.equal(sandbox.escapeText('<script>alert(1)</script> & \'"'), '&lt;script&gt;alert(1)&lt;/script&gt; &amp; &#39;&quot;');
+assert.equal(sandbox.escapeText("<script>alert(1)</script> & " + String.fromCharCode(39,34)), "&lt;script&gt;alert(1)&lt;/script&gt; &amp; &#39;&quot;");
 assert.equal(sandbox.escapeText(null), '');
 assert.equal(sandbox.escapeText('Mega Prime'), 'Mega Prime');
 assert(sandbox.MPI_cleanConfig(sandbox.MPI_CMS_DEFAULTS).location);
