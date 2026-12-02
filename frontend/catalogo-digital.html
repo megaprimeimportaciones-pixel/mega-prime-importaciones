@@ -365,6 +365,30 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f0c4
 }
 </style>
 
+
+<style id="mpi-catalog-print-cover-final">
+/* Portada comercial y barra de impresión: solo afecta al catálogo A4/A5. */
+.mpi-book-bar{display:grid;grid-template-columns:minmax(205px,.85fr) minmax(360px,1.65fr) auto;align-items:center;gap:16px;padding:12px 18px;min-height:78px}
+.mpi-book-heading{min-width:0;flex:initial}
+.mpi-book-heading strong{font-size:16px;line-height:1.25;letter-spacing:.01em}
+.mpi-book-heading small{display:block;line-height:1.45;margin-top:4px}
+.mpi-book-controls{display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));align-items:end;gap:10px;min-width:0;flex:initial}
+.mpi-book-controls label{min-width:0;flex:initial}
+.mpi-book-controls select{width:100%;min-width:0}
+.mpi-book-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0}
+.mpi-book-actions button{white-space:nowrap;padding:11px 14px}
+.mpi-book-actions button:not(:nth-child(2)){font-size:12px}
+.mpi-book-cover{background:linear-gradient(145deg,#fff 0%,#fff 68%,#f3eee3 100%)}
+.mpi-book-cover-main{gap:5mm!important}
+.mpi-book-cover-title{max-width:150mm;line-height:1.02;letter-spacing:-1.5px}
+.mpi-book-cover-photo{object-fit:contain!important;background:#faf9f6!important;border:1px solid #eee!important}
+.mpi-book-cover-footer{align-items:flex-end;line-height:1.45}
+@media(max-width:1050px){.mpi-book-bar{grid-template-columns:minmax(190px,1fr) minmax(300px,1.5fr)}.mpi-book-actions{grid-column:1/-1;justify-content:flex-end}}
+@media(max-width:700px){.mpi-book-bar{grid-template-columns:minmax(0,1fr);gap:10px;padding:12px}.mpi-book-controls{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.mpi-book-controls label{font-size:10px}.mpi-book-actions{grid-column:auto;justify-content:flex-start;flex-wrap:wrap}.mpi-book-actions button{flex:1 1 auto}.mpi-book-heading strong{font-size:15px}.mpi-book-cover-title{letter-spacing:-.7px}}
+@media(max-width:390px){.mpi-book-controls{grid-template-columns:1fr}}
+@media print{.mpi-book-bar{display:none!important}.mpi-book-cover-photo{object-fit:contain!important}}
+</style>
+
 </head>
 <body>
 <header class="topbar">
@@ -717,8 +741,8 @@ function mpiBookCategoryIndex(){
 function mpiBookCover(main,count){
  const coverImage=mpiCatalogPhoto(mpiSetting('coverImage',''))||mpiCatalogPhoto(main?.img)||'';
  return `<section class="mpi-book-page mpi-book-cover"><div class="mpi-book-head"><div class="mpi-book-wordmark">${mpiSafe(mpiSetting('company','Mega Prime Importaciones'))}</div><div class="mpi-book-num">Página 1 de ${Math.ceil(count/(mpiBookPaper()==='A5'?1:2))+1}</div></div>
- <div class="mpi-book-cover-main"><div class="mpi-book-cover-kicker">${mpiSafe(mpiSetting('coverKicker','CATÁLOGO DIGITAL · 2026'))}</div><h1 class="mpi-book-cover-title">${mpiSafe(mpiSetting('coverTitle','Soluciones para'))}<br><em>${mpiSafe(mpiSetting('coverAccent','construir'))}</em> ${mpiSafe(mpiSetting('coverEnd','mejor.'))}</h1><div class="mpi-book-cover-subtitle">${mpiSafe(mpiSetting('coverSubtitle','Cubiertas, acabados, herramientas, accesorios y maquinarias para proyectos residenciales, comerciales e industriales.'))}</div><span class="mpi-book-cover-pill">${count} productos publicados</span>${MPI_BOOK_SETTINGS.showCoverIndex===false?'':mpiBookCategoryIndex()}${coverImage?`<img class="mpi-book-cover-photo" src="${mpiSafe(coverImage)}" alt="Producto del catálogo">`:''}</div>
- <div class="mpi-book-cover-footer"><strong>${mpiSafe(mpiSetting('coverFooter','Mega Prime Importaciones · ECUADOR'))}</strong><span>${mpiSafe(mpiSetting('coverDisclaimer','Catálogo sujeto a confirmación de fichas y disponibilidad'))}</span></div></section>`;
+ <div class="mpi-book-cover-main"><div class="mpi-book-cover-kicker">${mpiSafe(mpiSetting('coverKicker','CATÁLOGO COMERCIAL · 2026'))}</div><h1 class="mpi-book-cover-title">${mpiSafe(mpiSetting('coverTitle','Nuestro catálogo'))}<br><em>${mpiSafe(mpiSetting('coverAccent','de productos'))}</em> ${mpiSafe(mpiSetting('coverEnd',''))}</h1><div class="mpi-book-cover-subtitle">${mpiSafe(mpiSetting('coverSubtitle','Explora nuestras líneas de cubiertas, acabados, herramientas, maquinarias y accesorios. Encuentra información visual y técnica para conocer nuestros productos y preparar tu cotización.'))}</div><span class="mpi-book-cover-pill">${count} productos publicados</span>${MPI_BOOK_SETTINGS.showCoverIndex===false?'':mpiBookCategoryIndex()}${coverImage?`<img class="mpi-book-cover-photo" src="${mpiSafe(coverImage)}" alt="Producto del catálogo">`:''}</div>
+ <div class="mpi-book-cover-footer"><strong>${mpiSafe(mpiSetting('coverFooter','CUBIERTAS · ACABADOS · HERRAMIENTAS · MAQUINARIAS · ECUADOR'))}</strong><span>${mpiSafe(mpiSetting('coverDisclaimer','Productos y especificaciones sujetos a disponibilidad y confirmación comercial.'))}</span></div></section>`;
 }
 function mpiPrintSummary(value,maxLength){
  const s=mpiText(value).replace(/\s+/g,' ').trim();
