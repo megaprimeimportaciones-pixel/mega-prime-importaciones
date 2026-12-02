@@ -105,7 +105,8 @@ assert(!publicHome.includes("tagline.textContent='CALIDAD · CONFIANZA · DURABI
 assert(publicHome.includes('#experiencia #contacto,#mp-integrations #contacto{display:none!important}'),'El contacto con QR no debe duplicar el botón global de WhatsApp.');
 assert(publicHome.includes('#experiencia .feature-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important'),'La experiencia debe mostrar tres columnas en escritorio.');
 assert(publicHome.includes("locationMapStyle.id='mpi-location-map-space-v1'"),'El mapa de ubicación debe tener un ajuste visual independiente.');
-assert(publicHome.includes('width:100%!important;max-width:none!important;height:98px!important'),'El mapa debe aprovechar el ancho libre de su columna sin ampliar el pie completo.');
+assert(publicHome.includes('width:100%!important;max-width:none!important;height:82px!important;max-height:82px!important'),'El mapa debe aprovechar el ancho libre manteniendo una altura compacta.');
+assert(publicHome.includes('mpi-location-top-row,footer.corp-footer .mpi-location-body-row{display:contents!important}'),'El mapa debe alinearse bajo UBICACIÓN sin quedar desplazado por el texto de la otra columna.');
 
 assert(publicHome.includes('@media(max-width:820px){#experiencia .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}'),'La experiencia debe adaptarse a tabletas.');
 
