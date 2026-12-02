@@ -1055,3 +1055,18 @@ html.mp-assistant-active #mp-chat {
     transition: none !important;
   }
 }
+
+
+/* V3 · Evitar que el asistente flotante se superponga al carrito. */
+#cartModal.modal.open ~ #mp-assistant-dock,
+#cartModal.modal.open ~ #mp-chat {
+  z-index: 49 !important;
+}
+
+@media (max-width: 760px) {
+  .mp-conversation-open .mp-avatar-button,
+  .mp-conversation-open .mp-assistant-whatsapp,
+  .mp-conversation-open .mp-assistant-move-tools {
+    visibility: hidden;
+  }
+}
