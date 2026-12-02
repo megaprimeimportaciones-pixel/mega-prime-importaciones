@@ -2609,7 +2609,7 @@ function applyCore(c){
  applyBenefits(c);applyFeatures(c);applyReviews(c);applySocial(c);applyFooter(c);applySections(c);applyCustomBlocks(c);applyTechnicalNotes(c);
 }
 let lastPublished=null;
-function apply(config){try{const c=window.MPI_cleanConfig(config);window.MPI_CMS_ACTIVE=c;applyCore(c);window.MPI_APPLY_SHOP_OPTIONS?.(c);renderCategoriesCms(c);applyProductsCms(c);if(typeof renderProducts==='function')renderProducts();window.dispatchEvent(new Event('mpi:products-updated'));window.dispatchEvent(new Event('mpi:cms-updated'));return true}catch(err){console.error('Configuración CMS inválida:',err);return false}}
+function apply(config){try{const c=window.MPI_cleanConfig(config);window.MPI_CMS_ACTIVE=c;applyCore(c);window.MPI_APPLY_SHOP_OPTIONS?.(c);renderCategoriesCms(c);applyProductsCms(c);if(typeof renderProducts==='function')renderProducts();window.dispatchEvent(new Event('mpi:products-updated'));window.dispatchEvent(new Event('mpi:cms-updated'));return true}catch(err){window.MPI_LAST_CMS_ERROR=err;console.error('Configuración CMS inválida:',err);return false}}
 window.MPI_APPLY_CMS=apply;
 const mpi81IsServer=location.protocol==='http:'||location.protocol==='https:';
 let mpi81PreviewApplied=false;
@@ -2625,13 +2625,13 @@ if(mpi81IsServer&&window.parent===window){
   if(busy)return;
   busy=true;
   try{
-   const response=await fetch('./api/site.php',{credentials:'same-origin',cache:'no-store'});
-   if(!response.ok)throw Error('Contenido temporalmente no disponible');
-   const data=await response.json();
+   if(!window.MP?.request)throw Error('No se pudo iniciar la conexión con Supabase.');
+   const data=await MP.request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false});
+   if(!data?.config)throw Error('Supabase no devolvió una publicación válida.');
    if(ready&&data?.revision!=null&&data.revision===revision)return;
-   if(!data?.config||!apply(data.config))throw Error('Publicación no disponible');
+   if(!apply(data.config))throw Error('No se pudo aplicar la configuración publicada: '+String(window.MPI_LAST_CMS_ERROR?.message||'revisa la estructura de contenido'));
    revision=data.revision;ready=true;mpi81PublicReady();
-  }catch{if(!ready)mpi81PublicUnavailable('El catálogo no se pudo actualizar. Intenta nuevamente más tarde.')}
+  }catch(error){console.error('No se pudo actualizar el catálogo público:',error);if(!ready)mpi81PublicUnavailable('El catálogo no se pudo actualizar. '+String(error?.message||'Intenta nuevamente más tarde.'))}
   finally{busy=false}
  }
  refreshPublished();
