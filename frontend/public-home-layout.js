@@ -101,6 +101,13 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
  document.head.append(style);
 
 
+ style.textContent+=`
+footer.corp-footer .mpi-footer-social-heading{margin:10px 0 7px;color:#e8b431;font-size:11px;font-weight:900;letter-spacing:1.25px;line-height:1.2;text-transform:uppercase}
+footer.corp-footer .mpi-footer-social-links{margin-top:0!important}
+footer.corp-footer .mpi-footer-social-links a{transition:transform .18s ease,background .18s ease}
+footer.corp-footer .mpi-footer-social-links a:hover{transform:translateY(-2px);background:#f0c34d}
+footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:none!important}
+`;
  function applyExactFooterReference(){
   const footer=document.querySelector('footer.corp-footer');
   const cols=footer?.querySelector('.corp-columns');
@@ -123,11 +130,16 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
    if(!card.querySelector('.mpi-review-bubble'))card.insertAdjacentHTML('afterbegin','<span class="mpi-review-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9.3 9.3 0 0 1-4-.9L3 21l1.7-4.2A8.4 8.4 0 1 1 20.5 11.5Z"/><circle cx="8.5" cy="11.5" r=".7" fill="#d99e16"/><circle cx="12" cy="11.5" r=".7" fill="#d99e16"/><circle cx="15.5" cy="11.5" r=".7" fill="#d99e16"/></svg></span>');
   });
   const desc=brand.querySelector('.corp-body');
-  setText(desc,config().footer?.description||'Cubiertas, acabados y materiales para transformar tu proyecto.');
+  setText(desc,'Cubiertas, acabados y materiales para transformar tu proyecto.');
   const tag=brand.querySelector('.corp-tag');
   setText(tag,'IMPORTACIÓN · ASESORÍA · SOLUCIONES');
-  const company=brand.querySelectorAll('.corp-body')[1];if(company&&!company.hidden)company.hidden=true;
-  const disclaimer=brand.querySelector('.corp-muted');if(disclaimer&&!disclaimer.hidden)disclaimer.hidden=true;
+  // Un solo nombre comercial; retirar líneas duplicadas del bloque de marca.
+  brand.querySelectorAll('.corp-brand-title,.corp-brand-sub,.corp-body').forEach(node=>{if(node!==desc)node.hidden=true});
+  const disclaimer=brand.querySelector('.corp-muted');if(disclaimer)disclaimer.hidden=true;
+  brand.querySelectorAll('*').forEach(node=>{
+   if(node===brand||node.closest('.mpi-footer-lockup')||node.classList.contains('mp-footer-name'))return;
+   if(node.children.length===0&&/^(mega prime importaciones|empresa:\\s*mega prime importaciones(?:\\s*·\\s*ecuador)?)$/i.test((node.textContent||'').trim()))node.hidden=true;
+  });
   setText(imports.querySelector('.corp-heading'),'LÍNEAS DE PRODUCTOS');
   imports.querySelectorAll('.corp-list li').forEach(li=>{const a=li.querySelector('a');if(a&&/Herramientas de instalación/i.test(a.textContent))setText(a,'Herramientas y accesorios')});
   setText(support.querySelector('.corp-heading'),'CALIDAD Y SOPORTE');
@@ -175,6 +187,8 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
   const zone=footer.querySelector('.social-zone'),grid=zone?.querySelector('.social-grid');
   let social=brand.querySelector('.mpi-footer-social-links');
   if(!social){social=make('div',undefined,'mpi-footer-social-links');social.setAttribute('aria-label','Redes sociales');brand.append(social)}
+  let socialHeading=brand.querySelector('.mpi-footer-social-heading');
+  if(!socialHeading){socialHeading=make('div','SÍGUENOS EN NUESTRAS REDES','mpi-footer-social-heading');brand.insertBefore(socialHeading,social)}
   if(grid){
    const links=[...grid.querySelectorAll('a.social-item')];
    const sig=links.map(a=>a.href).join('|');
