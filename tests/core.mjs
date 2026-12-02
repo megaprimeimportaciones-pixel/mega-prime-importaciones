@@ -97,6 +97,9 @@ const featureRenderer=publicHTML.slice(publicHTML.indexOf('function applyFeature
 assert(featureRenderer.includes('(s.cards||[]).forEach(item=>'),'El CMS debe renderizar los tres pasos de experiencia.');
 assert(!featureRenderer.includes(".filter(item=>!['calculator','calculadora'].includes(item.action))"),'La tarjeta de calculadora no debe excluirse del bloque de experiencia.');
 const publicHome=readFileSync(new URL('public-home-layout.js',base),'utf8');
+assert(!publicHome.includes('mp-public-calc-card'),'No debe generarse el banner superior de calculadora duplicado.');
+assert(publicHome.includes("document.getElementById('calculadora')?.remove()"),'El banner anterior de calculadora debe retirarse del DOM.');
+assert(publicHTML.includes("else if(action==='calculator')openCalculator()"),'El paso 02 debe conservar el acceso funcional a la calculadora.');
 assert(publicHome.includes('window.MPI_RENDER_HEADER_BRAND(config())'),'El módulo de portada debe reutilizar el mismo renderizador.');
 assert(!publicHome.includes("tagline.textContent='CALIDAD · CONFIANZA · DURABILIDAD'"),'El módulo de portada no debe sobrescribir el eslogan con un valor fijo.');
 assert(publicHome.includes('#experiencia #contacto,#mp-integrations #contacto{display:none!important}'),'El contacto con QR no debe duplicar el botón global de WhatsApp.');
