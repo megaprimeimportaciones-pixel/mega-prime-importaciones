@@ -86,7 +86,7 @@ assert(readFileSync(new URL('brand-identity.js',base),'utf8').includes("v.name.s
 assert(readFileSync(new URL('brand-identity.js',base),'utf8').includes("tagline.split(/\\s*[·•]\\s*/)"),'El eslogan compartido debe dividirse en palabras y separadores.');
 assert(publicHTML.includes('window.MPI_RENDER_HEADER_BRAND=renderHeaderBrand;renderHeaderBrand(c);'),'La tienda debe aplicar la marca desde la configuración publicada.');
 const experienceHTML=publicHTML.slice(publicHTML.indexOf('id="experiencia"'),publicHTML.indexOf('id="resenas"'));
-assert.equal((experienceHTML.match(/openCart\\(/g)||[]).length,0,'La sección de experiencia no debe repetir el acceso a cotización.');
+assert.equal(experienceHTML.split('openCart(').length-1,0,'La sección de experiencia no debe repetir el acceso a cotización.');
 assert.equal((publicHTML.match(/id="cartModal"/g)||[]).length,1,'La tienda debe conservar una sola ventana central de cotización.');
 assert(experienceHTML.includes('02 · Calcula tus materiales')&&experienceHTML.includes('03 · Prepara tu cotización'),'La experiencia debe mostrar los tres pasos sin botones duplicados.');
 const distributorHTML=publicHTML.slice(publicHTML.indexOf('id="distribuidores"'),publicHTML.indexOf('id="resenas"'));
