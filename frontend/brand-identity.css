@@ -1,0 +1,18 @@
+/* Solo marca de cabecera y pie. No altera portada, catálogo, columnas ni herramientas. */
+#mpi85StickyHeader .mpi-header-brand{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important;max-width:100%!important;flex:0 1 auto!important;text-decoration:none!important}
+#mpi85StickyHeader .mpi-header-brand .mpi-brand-emblem{display:block!important;flex:0 0 auto!important;object-fit:contain!important}
+#mpi85StickyHeader .mpi-header-brand-copy{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;width:max-content!important;max-width:100%!important;text-align:center!important}
+#mpi85StickyHeader .mpi-header-name{display:block!important;white-space:nowrap!important;font-size:clamp(20px,2.05vw,32px)!important;line-height:1.02!important;font-weight:900!important;letter-spacing:-.045em!important;text-transform:uppercase!important}
+#mpi85StickyHeader .mpi-header-tagline{display:block!important;white-space:nowrap!important;text-align:center!important;width:100%!important;font-size:clamp(8px,.72vw,10px)!important;line-height:1.15!important;font-weight:900!important;letter-spacing:clamp(.55px,.08vw,1px)!important;text-transform:uppercase!important;margin:0!important}
+footer.corp-footer .mpi-footer-lockup{container-type:inline-size;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important}
+footer.corp-footer .mpi-footer-brand-copy{display:inline-flex!important;flex-direction:column!important;align-items:center!important;gap:4px!important;width:fit-content!important;max-width:100%!important;min-width:0!important;text-align:center!important}
+footer.corp-footer .mpi-footer-name{display:block!important;width:100%!important;font-size:14px;font-weight:900!important;letter-spacing:-.045em!important;line-height:1.15!important;white-space:nowrap!important;text-align:center!important;text-transform:uppercase!important}
+footer.corp-footer .mpi-footer-tagline{display:block!important;width:100%!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.05px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important;text-transform:uppercase!important;margin:2px 0 0!important}
+#mpi85StickyHeader .mpi-brand-name .mpi-brand-white,footer.corp-footer .mpi-brand-name .mpi-brand-white{color:#fff!important}
+#mpi85StickyHeader .mpi-brand-name .mpi-brand-prime,footer.corp-footer .mpi-brand-name .mpi-brand-prime{color:#e8b94e!important}
+#mpi85StickyHeader .mpi-brand-tagline .mpi-tagline-gold,footer.corp-footer .mpi-brand-tagline .mpi-tagline-gold{color:#e8b94e!important}
+#mpi85StickyHeader .mpi-brand-tagline .mpi-tagline-dot,footer.corp-footer .mpi-brand-tagline .mpi-tagline-dot{color:#fff!important}
+#mpi85StickyHeader .mpi-brand-tagline[hidden],footer.corp-footer .mpi-brand-tagline[hidden]{display:none!important}
+@media(max-width:760px){#mpi85StickyHeader .mpi-header-brand{gap:6px!important}#mpi85StickyHeader .mpi-header-name{font-size:clamp(16px,4.25vw,25px)!important;letter-spacing:-.04em!important}#mpi85StickyHeader .mpi-header-tagline{font-size:clamp(7px,1.7vw,9px)!important;letter-spacing:.4px!important}}
+@media(max-width:380px){#mpi85StickyHeader .mpi-header-brand{gap:4px!important}#mpi85StickyHeader .mpi-header-name{font-size:clamp(14px,4.1vw,18px)!important}#mpi85StickyHeader .mpi-header-tagline{font-size:7px!important;letter-spacing:.2px!important}}
+@supports(font-size:1cqw){footer.corp-footer .mpi-footer-name{font-size:clamp(12px,6.5cqw,25px)!important}}
