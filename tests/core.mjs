@@ -11,6 +11,15 @@ sandbox.MP_CONFIG.url='https://example.test';sandbox.MP_CONFIG.anonKey='public-t
 assert.equal(sandbox.escapeText("<script>alert(1)</script> & " + String.fromCharCode(39,34)), "&lt;script&gt;alert(1)&lt;/script&gt; &amp; &#39;&quot;");
 assert.equal(sandbox.escapeText(null), '');
 assert.equal(sandbox.escapeText('Mega Prime'), 'Mega Prime');
+const routedConfig={whatsapp:{number:'593963796222',primaryId:'main',numbers:[
+ {id:'main',number:'+593963796222',enabled:true},
+ {id:'quotes',number:'+593987654321',enabled:true},
+ {id:'inactive',number:'+593987654322',enabled:false}
+],routes:{quoteId:'quotes',salesId:'inactive'}}};
+assert.equal(sandbox.MP_getDepartmentPhone(routedConfig,'quote'),'593987654321');
+assert.equal(sandbox.MP_getDepartmentPhone(routedConfig,'sales'),'593963796222');
+assert.equal(sandbox.MP_getDepartmentPhone(routedConfig,'general'),'593963796222');
+assert.equal(sandbox.MP_getDepartmentPhone({whatsapp:{number:'593963796222'}},'quote'),'593963796222');
 assert(sandbox.MPI_cleanConfig(sandbox.MPI_CMS_DEFAULTS).location);
 assert.equal(sandbox.MPI_cleanConfig(sandbox.MPI_CMS_DEFAULTS).chatbot.name,'Prime');
 assert.equal(sandbox.MPI_CMS_DEFAULTS.branding.name,'Mega Prime Importaciones');
@@ -51,7 +60,10 @@ for(const file of ['index.html','catalogo-digital.html']){
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
 assert(panel.includes('config.js?v=2026.12.01'));
 assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.01'));
-assert(readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8').includes('../config.js?v=2026.12.01'));
+const standaloneCalc=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
+assert(standaloneCalc.includes('../config.js?v=2026.12.02'));
+assert(standaloneCalc.includes("MP_getDepartmentPhone(parentConfig,'quote')"));
+assert(standaloneCalc.includes("MP_getDepartmentPhone?.(live?.config,'quote')"));
 const publicHTML=readFileSync(new URL('index.html',base),'utf8');assert(publicHTML.includes('animated-chatbot.js'));assert(publicHTML.includes('animated-chatbot.css'));
 assert(publicHTML.includes('stories.js'));assert(!publicHTML.includes('ENTORNO DE PRUEBAS · DATOS FICTICIOS · NO REALIZAR COMPRAS'));assert.equal(sandbox.MPI_CMS_DEFAULTS.header.topVisible,false);
 for(const product of sandbox.MPI_CMS_DEFAULTS.products){assert(product.image.startsWith('uploads/media/'));assert(readFileSync(new URL(product.image,base)).length>1000)}
