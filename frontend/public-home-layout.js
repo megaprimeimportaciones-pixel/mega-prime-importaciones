@@ -11,10 +11,46 @@ footer.corp-footer{padding-top:8px!important}footer.corp-footer .corp-columns{pa
 @media(max-width:1050px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media(max-width:600px){footer.corp-footer .corp-columns{grid-template-columns:1fr!important;gap:14px!important}footer.corp-footer .mp-footer-name{font-size:clamp(12px,4vw,18px)!important}#resenas .reviews-grid{grid-template-columns:1fr}#mision-vision h2{font-size:22px}}`;
  style.textContent+=`
 #experiencia{padding-top:24px;padding-bottom:24px}#experiencia .feature-grid{gap:14px}#experiencia .feature-card{padding:14px 16px;min-height:0}#experiencia .feature-card .symbol{font-size:20px;line-height:1}#experiencia .feature-card h3{font-size:14px;line-height:1.2;margin:6px 0}#experiencia .feature-card p{font-size:12px;line-height:1.4;margin:7px 0 10px}#experiencia .feature-card .outline{font-size:11px;padding:8px 12px}#experiencia #contacto{padding:12px 14px}#experiencia #contacto h2{font-size:17px;line-height:1.2;margin:0 0 7px}#experiencia #contacto .mp-card{display:grid;grid-template-columns:minmax(0,1fr) 96px;align-items:center;gap:10px;padding:7px 9px;text-align:left;font-size:11px}#experiencia #contacto .mp-contact-qr{width:96px;height:96px;padding:4px;margin:0;grid-column:2;grid-row:1}#experiencia #contacto>a{font-size:10px;margin-top:5px}#experiencia #contacto .mp-cards{gap:7px}@media(max-width:600px){#experiencia .feature-card{padding:14px}#experiencia #contacto .mp-card{grid-template-columns:minmax(0,1fr) 108px}#experiencia #contacto .mp-contact-qr{width:108px;height:108px}}`;
+
+/* MPI footer/reviews approved reference layout · isolated visual enhancement */
+style.textContent+=`
+#resenas.reviews-section{background:#f7f6f2!important;color:#101820!important;padding:30px 0 24px!important}
+#resenas .reviews-eyebrow{display:block;color:#b88718!important;font-size:10px!important;font-weight:900;letter-spacing:1.7px!important}
+#resenas h2{font-size:clamp(23px,2.6vw,32px)!important;line-height:1.14!important;margin:5px 0 6px!important;color:#101820!important}
+#resenas .reviews-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#resenas .reviews-heading p{font-size:13px!important;line-height:1.4!important;color:#4d5961!important;margin:4px 0 0!important;max-width:760px}
+#resenas .reviews-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;margin:15px 0 10px!important}
+#resenas .review-card{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:12px;align-content:center;min-height:84px!important;padding:14px 16px!important;border:1px solid #e8dfcc!important;border-radius:10px!important;background:#fffdfa!important;box-shadow:0 3px 12px rgba(16,24,32,.06)!important}
+#resenas .review-card:before{content:'“';grid-column:1;grid-row:1/4;display:flex;align-items:center;justify-content:center;color:#d99e16;font-size:34px;font-weight:900;border-right:1px solid #ead7a9;padding-right:10px}
+#resenas .review-stars{grid-column:2;color:#d99e16!important;font-size:13px!important;margin:0 0 3px!important}
+#resenas .review-card h3{grid-column:2;color:#17212a!important;font-size:13px!important;line-height:1.25!important;margin:0 0 3px!important}
+#resenas .review-card p,#resenas .review-card blockquote{grid-column:2;color:#46515a!important;font-size:12px!important;line-height:1.35!important;margin:0!important}
+#resenas .review-placeholder{border-style:solid!important;background:#fffdfa!important}
+#resenas .reviews-actions .btn{font-size:11px!important;padding:9px 13px!important;white-space:nowrap}
+footer.corp-footer{background:linear-gradient(180deg,#071722 0%,#02080d 100%)!important;border-top:4px solid #d9ad4b!important;padding-top:0!important}
+footer.corp-footer .corp-columns{border-top:0!important;grid-template-columns:minmax(210px,1.2fr) repeat(3,minmax(0,1fr))!important;gap:clamp(14px,2vw,30px)!important;padding:22px 0 20px!important}
+footer.corp-footer .corp-columns>div{min-width:0}
+footer.corp-footer .corp-columns>div+div{border-left:1px solid rgba(221,174,57,.65);padding-left:clamp(12px,2vw,28px)}
+footer.corp-footer .corp-heading{font-size:12px!important;letter-spacing:.45px!important;margin:0 0 9px!important;color:#fff!important}
+footer.corp-footer .corp-body,footer.corp-footer .corp-list{font-size:12px!important;line-height:1.45!important}
+footer.corp-footer .corp-list{gap:6px!important}
+footer.corp-footer .corp-muted,footer.corp-footer .corp-pending{font-size:11px!important;line-height:1.4!important}
+footer.corp-footer .mpi-footer-brand{margin-bottom:9px!important}
+footer.corp-footer .mp-footer-name{font-size:clamp(14px,1.5vw,20px)!important;white-space:normal!important}
+footer.corp-footer .mpi-footer-emblem{width:48px!important;height:48px!important}
+footer.corp-footer .mpi-footer-wordmark{display:block!important}
+footer.corp-footer .mpi-footer-lockup{gap:9px!important;flex-wrap:wrap!important}
+footer.corp-footer .mpi-footer-map-icon{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:7px 9px;border:1px solid rgba(226,184,83,.35);border-radius:8px;background:rgba(255,255,255,.035);max-width:230px}
+footer.corp-footer .mpi-footer-map-icon svg{width:48px;height:38px;flex:none}
+footer.corp-footer .mpi-footer-map-icon span{font-size:10px;line-height:1.25;color:#d8e0e4}
+@media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}footer.corp-footer .corp-columns>div:nth-child(3){border-left:0;padding-left:0}}
+@media(max-width:600px){#resenas.reviews-section{padding:23px 0 18px!important}#resenas .reviews-heading{align-items:flex-start;flex-direction:column}#resenas .reviews-grid{grid-template-columns:1fr!important;gap:9px!important}#resenas .review-card{min-height:72px!important}footer.corp-footer .corp-columns{grid-template-columns:1fr!important;gap:13px!important;padding:17px 0!important}footer.corp-footer .corp-columns>div+div{border-left:0;border-top:1px solid rgba(221,174,57,.45);padding:13px 0 0!important}footer.corp-footer .mpi-footer-map-icon{max-width:100%}}
+`;
  document.head.append(style);
  function render(){const c=config(),experience=document.getElementById('experiencia'),footer=document.querySelector('footer.corp-footer'),reviews=document.getElementById('resenas');
   const reviewForm=document.getElementById('reviewForm');if(reviewForm&&!reviewForm.querySelector('[data-mp-review-back]')){const back=make('button','\u2190 Volver','btn');back.type='button';back.setAttribute('data-mp-review-back','1');back.onclick=()=>{reviewForm.classList.remove('open');const trigger=reviews?.querySelector('.reviews-actions button');trigger?.setAttribute('aria-expanded','false');trigger?.focus({preventScroll:true});reviews?.scrollIntoView({behavior:'smooth',block:'start'})};reviewForm.prepend(back);const bottom=make('button','Cerrar y volver','outline');bottom.type='button';bottom.onclick=back.onclick;reviewForm.append(bottom)}
   if(footer&&reviews)footer.before(reviews);const purpose=document.getElementById('mision-vision');if(purpose&&reviews)reviews.before(purpose);else if(footer&&purpose)footer.before(purpose);
+  if(footer){const cols=footer.querySelector('.corp-columns');const locationCol=cols?.children?.[2];if(locationCol&&!locationCol.querySelector('.mpi-footer-map-icon')){const map=make('div',undefined,'mpi-footer-map-icon');map.setAttribute('aria-label','Icono ilustrativo de ubicación');map.innerHTML='<svg viewBox="0 0 96 72" role="img" aria-hidden="true"><rect x="1" y="1" width="94" height="70" rx="7" fill="#f4f0e5"/><path d="M4 18 28 4l18 16 22-15 24 13M4 52l22-14 19 17 22-17 25 13M19 4l-3 64M51 4l-4 64M79 4l-4 64" stroke="#d7d1c3" stroke-width="3" fill="none"/><path d="M48 14c-10 0-17 7-17 16 0 12 17 29 17 29s17-17 17-29c0-9-7-16-17-16Z" fill="#e5ad25"/><circle cx="48" cy="30" r="6" fill="#fff"/></svg><span>Ubicación<br>Ambato · Ecuador</span>';const heading=locationCol.querySelector('.corp-heading');locationCol.insertBefore(map,heading||locationCol.firstChild)}}
   if(footer){const lockup=footer.querySelector('.mpi-footer-lockup');if(lockup){let name=lockup.querySelector('.mp-footer-name')||lockup.querySelector('.mp-official-name');if(!name){name=make('span',undefined,'mp-footer-name');lockup.append(name)}name.classList.add('mp-footer-name');name.textContent=c.branding?.name||'Mega Prime Importaciones'}}
   const grid=experience?.querySelector('.feature-grid'),contact=document.getElementById('contacto');
   if(grid&&contact){contact.classList.add('feature-card');grid.append(contact);for(const link of contact.querySelectorAll('a[data-mp-contact-id]')){if(link.querySelector('.mp-contact-qr')||!window.MP_QR)continue;try{const image=make('img');image.className='mp-contact-qr';image.src=MP_QR.canvasFor(link.href).toDataURL('image/png');image.alt='Escanea para escribir a '+link.textContent;image.width=image.height=180;link.append(image)}catch{}}}
