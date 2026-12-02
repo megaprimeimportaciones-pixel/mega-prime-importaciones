@@ -259,26 +259,39 @@
   }
 
   function mount() {
-    document.getElementById('mp-home-stories')?.remove();
     const config = window.MPI_CMS_ACTIVE || window.MPI_CMS_DEFAULTS;
     const host = document.querySelector('#inicio .hero-copy') || document.getElementById('inicio');
+    const previousRow = document.getElementById('mp-home-stories');
+    // El título principal vive visualmente dentro de la fila de estados. Antes se
+    // eliminaba esa fila en cada mpi:cms-updated y con ella también el propio h1.
+    // Recuperarlo ANTES de retirar el contenedor hace que el montaje sea idempotente.
+    const previousHeading = previousRow?.querySelector('h1.mp-home-stories-heading');
+    if (previousHeading && host) {
+      previousHeading.classList.remove('mp-home-stories-heading');
+      host.insertBefore(previousHeading, previousRow);
+    }
+    previousRow?.remove();
     if (!host || config.updates?.showStories === false) return;
-    // Retirar el kicker de marca duplicado y usar ese espacio para el acceso a estados.
     host.querySelector('.mpi-hero-kicker')?.remove();
     const row = make('div', null, 'mp-home-stories');
     row.id = 'mp-home-stories';
+    const side = make('div', null, 'mp-home-stories-side');
+    side.append(make('strong', config.updates?.storyLabel ?? 'Nuestros estados'));
+    if (config.updates?.showStorySubtitle && config.updates?.storySubtitle) side.append(make('small', config.updates.storySubtitle));
     const trigger = button('', () => open(), 'Ver estados, fotos y videos');
     trigger.className = 'mp-story-circle';
     const logo = make('img');
     logo.src = config.branding?.logoEmblem || 'mpi_emblema_leon_cubierta.webp';
     logo.alt = '';
     trigger.append(logo, make('span', '+', 'mp-story-count'));
-    const text = make('div', null, 'mp-home-stories-copy');
-    text.append(make('strong', config.updates?.storyLabel ?? 'Nuestros estados'));
-    if (config.updates?.showStorySubtitle && config.updates?.storySubtitle) text.append(make('small', config.updates.storySubtitle));
-    const heading = host.querySelector('h1');
-    row.append(trigger, text);
-    if (heading) { text.append(heading); heading.classList.add('mp-home-stories-heading'); }
+    side.append(trigger);
+    const copy = make('div', null, 'mp-home-stories-copy');
+    const heading = host.querySelector('h1:not(.mp-home-stories-heading)');
+    if (heading) {
+      copy.append(heading);
+      heading.classList.add('mp-home-stories-heading');
+    }
+    row.append(side, copy);
     host.prepend(row);
     renderGrid();
     refresh();
