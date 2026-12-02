@@ -65,6 +65,7 @@ assert(catalogManager.includes('Modelos con texto DEMO / ficticio'));
 assert(catalogManager.includes('Presentaciones por confirmar'));
 assert(catalogManager.includes('No modifica, oculta ni elimina productos.'));
 assert(catalogManager.includes('Revisar ficha'));
+assert(!catalogManager.includes('toolbar.append(mode,filter,groupFilter,search,add,addCategory,addFamily,examples,'));
 
 assert(panel.includes('config.js?v=2026.12.02'));
 assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.02'));
