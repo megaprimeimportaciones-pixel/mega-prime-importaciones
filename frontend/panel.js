@@ -4,10 +4,22 @@ let current={},draft={},revision=0,member,postId=null;
 const say=s=>$('message').textContent=s;
 const run=fn=>async()=>{try{await fn()}catch(e){say(e.message)}};
 function setDefaultPostExpiry(){
- const input=$('postExpiry');
- if(!input || input.value || postId) return;
+ const input=$('postExpiry'),preset=$('postExpiryPreset');
+ if(!input||postId)return;
+ if(preset)preset.value='7';
  input.value=new Date(Date.now()+7*24*60*60*1000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
+function applyPostExpiryPreset(){
+ const preset=$('postExpiryPreset')?.value,input=$('postExpiry');
+ if(!input)return;
+ if(preset==='permanent'){input.value='';return}
+ if(['1','3','7'].includes(preset)){
+  const days=Number(preset);
+  input.value=new Date(Date.now()+days*24*60*60*1000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+ }
+}
+$('postExpiryPreset').onchange=applyPostExpiryPreset;
+$('postExpiry').onchange=()=>{if($('postExpiryPreset').value!=='permanent')$('postExpiryPreset').value='custom'};
 setDefaultPostExpiry();
 
 const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=run(fn);return b};
@@ -53,7 +65,7 @@ async function posts(){if(window.MP_renderStates)return MP_renderStates();
   const a=card('posts',(p.pinned?'📌 ':'')+p.title,p.body+' · '+(p.published?'Publicado':'Borrador')+' · '+p.platform);
   if(p.media){const m=document.createElement(p.kind==='video'?'video':'img');m.src=p.media;if(p.kind==='video')m.controls=true;a.append(m)}
   if(p.external_url){const link=document.createElement('a');link.href=MP_SOCIAL.url(p.external_url);link.textContent='Abrir publicación original';link.target='_blank';link.rel='noopener noreferrer';a.append(link)}
-  a.append(button('Editar',()=>{postId=p.id;$('postTitle').value=p.title;$('postBody').value=p.body;$('postMedia').value=p.media||'';$('postKind').value=p.kind||'image';$('postPublished').checked=p.published;$('postExpiry').value=p.expires_at?new Date(new Date(p.expires_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'';$('postExternal').value=p.external_url||'';$('postPlatform').value=p.platform||'web';$('postPinned').checked=p.pinned}),button(p.pinned?'Desanclar':'Anclar estado',async()=>{await MP.update('posts',p.id,{pinned:!p.pinned});await posts()}),button('Eliminar',async()=>{if(confirm('¿Eliminar esta publicación?')){await MP.remove('posts',p.id);await posts()}}));
+  a.append(button('Editar',()=>{postId=p.id;$('postTitle').value=p.title;$('postBody').value=p.body;$('postMedia').value=p.media||'';$('postKind').value=p.kind||'image';$('postPublished').checked=p.published;$('postExpiry').value=p.expires_at?new Date(new Date(p.expires_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'';$('postExpiryPreset').value=p.expires_at?'custom':'permanent';$('postExternal').value=p.external_url||'';$('postPlatform').value=p.platform||'web';$('postPinned').checked=p.pinned}),button(p.pinned?'Desanclar':'Anclar estado',async()=>{await MP.update('posts',p.id,{pinned:!p.pinned});await posts()}),button('Eliminar',async()=>{if(confirm('¿Eliminar esta publicación?')){await MP.remove('posts',p.id);await posts()}}));
  }
 }
 $('savePost').onclick=run(async()=>{
