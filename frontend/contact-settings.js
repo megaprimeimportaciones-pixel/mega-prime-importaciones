@@ -1,5 +1,5 @@
 'use strict';
-// El principal alimenta los botones generales. Cada contacto activo tiene su propio enlace.
+// El número marcado como Principal se utiliza automáticamente en los botones de la tienda, las cotizaciones y los enlaces comerciales. Al guardar y publicar, el cambio se aplica en toda la web sin editar archivos HTML. Cada contacto activo conserva su propio enlace.
 window.MP_CONTACTS={
  normalize(raw){
   let number=String(raw??'').trim().replace(/[\s().-]/g,'').replace(/^00/,'+');
