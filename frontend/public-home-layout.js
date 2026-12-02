@@ -124,6 +124,7 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
   imports.querySelectorAll('.corp-list li').forEach(li=>{const a=li.querySelector('a');if(a&&/Herramientas de instalación/i.test(a.textContent))setText(a,'Herramientas y accesorios')});
   setText(support.querySelector('.corp-heading'),'CALIDAD Y SOPORTE');
   setText(support.querySelector('.corp-pending'),'Asesoría y acompañamiento en tu proyecto');
+  support.querySelectorAll('.corp-list li').forEach(li=>{if(/^✓\\s*/.test(li.textContent))setText(li,li.textContent.replace(/^✓\\s*/,''))});
   const locationTitle=location.querySelector('.corp-heading');
   if(locationTitle&&!locationTitle.classList.contains('mpi-location-heading')){
    locationTitle.classList.add('mpi-location-heading');
