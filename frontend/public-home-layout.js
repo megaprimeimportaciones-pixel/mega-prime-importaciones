@@ -21,7 +21,7 @@ style.textContent+=`
 #resenas .reviews-heading p{font-size:13px!important;line-height:1.4!important;color:#4d5961!important;margin:4px 0 0!important;max-width:760px}
 #resenas .reviews-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;margin:15px 0 10px!important}
 #resenas .review-card{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:12px;align-content:center;min-height:84px!important;padding:14px 16px!important;border:1px solid #e8dfcc!important;border-radius:10px!important;background:#fffdfa!important;box-shadow:0 3px 12px rgba(16,24,32,.06)!important}
-#resenas .review-card:before{content:'“';grid-column:1;grid-row:1/4;display:flex;align-items:center;justify-content:center;color:#d99e16;font-size:34px;font-weight:900;border-right:1px solid #ead7a9;padding-right:10px}
+#resenas .review-card:before{content:none!important}#resenas .review-card{grid-template-columns:42px minmax(0,1fr)!important;column-gap:12px!important}#resenas .mpi-review-bubble{grid-column:1;grid-row:1/4;display:flex;align-items:center;justify-content:center;border-right:1px solid #ead7a9;padding-right:10px}#resenas .mpi-review-bubble svg{width:25px;height:25px;stroke:#d99e16;fill:none;stroke-width:1.8}
 #resenas .review-stars{grid-column:2;color:#d99e16!important;font-size:13px!important;margin:0 0 3px!important}
 #resenas .review-card h3{grid-column:2;color:#17212a!important;font-size:13px!important;line-height:1.25!important;margin:0 0 3px!important}
 #resenas .review-card p,#resenas .review-card blockquote{grid-column:2;color:#46515a!important;font-size:12px!important;line-height:1.35!important;margin:0!important}
@@ -51,7 +51,7 @@ footer.corp-footer .mpi-footer-map-icon span{font-size:10px;line-height:1.25;col
 style.textContent+=`
 /* The separate social/map strip is intentionally folded into the corporate footer. */
 footer.corp-footer .social-zone{display:none!important;height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
-footer.corp-footer{background:#020a10!important;border-top:4px solid #d9ad4b!important;padding:0!important;color:#d6dde1!important}
+footer.corp-footer{position:relative!important;background:#020a10!important;border-top:4px solid #d9ad4b!important;padding:0!important;color:#d6dde1!important}footer.corp-footer:before{content:'';position:absolute;left:0;top:-4px;width:34px;height:28px;background:#d9ad4b;clip-path:polygon(0 0,100% 0,0 100%);z-index:1}
 footer.corp-footer>.wrap{max-width:none!important;width:100%!important;padding:0 clamp(22px,3.4vw,50px)!important}
 footer.corp-footer .corp-columns{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.08fr) minmax(0,1.05fr)!important;gap:0!important;border:0!important;padding:18px 0 14px!important}
 footer.corp-footer .corp-columns>div{min-width:0!important;padding:0 20px!important}
@@ -105,6 +105,15 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
    if(!name){name=make('span',undefined,'mp-footer-name');lockup.append(name)}
    setText(name,config().branding?.name||'Mega Prime Importaciones');
   }
+  const oldMap=location.querySelector('.mpi-footer-map-icon');if(oldMap)oldMap.remove();
+  const reviewCards=document.querySelectorAll('#reviewsGrid .review-placeholder');
+  const reviewTitles=['Ejemplo de reseña','Ejemplo de experiencia','Ejemplo de proyecto'];
+  reviewCards.forEach((card,index)=>{
+   const title=card.querySelector('h3'),paragraph=card.querySelector('p');
+   setText(title,reviewTitles[index]||'Ejemplo de experiencia');
+   setText(paragraph,'Reseña pendiente de autorización y publicación.');
+   if(!card.querySelector('.mpi-review-bubble'))card.insertAdjacentHTML('afterbegin','<span class="mpi-review-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9.3 9.3 0 0 1-4-.9L3 21l1.7-4.2A8.4 8.4 0 1 1 20.5 11.5Z"/><circle cx="8.5" cy="11.5" r=".7" fill="#d99e16"/><circle cx="12" cy="11.5" r=".7" fill="#d99e16"/><circle cx="15.5" cy="11.5" r=".7" fill="#d99e16"/></svg></span>');
+  });
   const desc=brand.querySelector('.corp-body');
   setText(desc,config().footer?.description||'Cubiertas, acabados y materiales para transformar tu proyecto.');
   const tag=brand.querySelector('.corp-tag');
@@ -112,7 +121,7 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
   const company=brand.querySelectorAll('.corp-body')[1];if(company&&!company.hidden)company.hidden=true;
   const disclaimer=brand.querySelector('.corp-muted');if(disclaimer&&!disclaimer.hidden)disclaimer.hidden=true;
   setText(imports.querySelector('.corp-heading'),'LÍNEAS DE PRODUCTOS');
-  imports.querySelectorAll('.corp-list li').forEach(li=>{if(/Herramientas de instalación/i.test(li.textContent))setText(li,'Herramientas y accesorios')});
+  imports.querySelectorAll('.corp-list li').forEach(li=>{const a=li.querySelector('a');if(a&&/Herramientas de instalación/i.test(a.textContent))setText(a,'Herramientas y accesorios')});
   setText(support.querySelector('.corp-heading'),'CALIDAD Y SOPORTE');
   setText(support.querySelector('.corp-pending'),'Asesoría y acompañamiento en tu proyecto');
   const locationTitle=location.querySelector('.corp-heading');
