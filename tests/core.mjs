@@ -3,11 +3,14 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {stripTypeScriptTypes} from 'node:module';
 const base=new URL('../frontend/',import.meta.url),store=new Map();
-const sandbox={window:null,sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},console,URL,Blob,Response,crypto,location:{href:'https://example.test/',origin:'https://example.test'},fetch:async()=>new Response(JSON.stringify({access_token:'test',refresh_token:'refresh',user:{id:'u1'}}))};sandbox.window=sandbox;
+const sandbox={window:null,document:{documentElement:{dataset:{}},getElementById:()=>null},sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},console,URL,Blob,Response,crypto,location:{href:'https://example.test/',origin:'https://example.test'},fetch:async()=>new Response(JSON.stringify({access_token:'test',refresh_token:'refresh',user:{id:'u1'}}))};sandbox.window=sandbox;
 vm.createContext(sandbox);
 for(const file of readdirSync(base).filter(f=>f.endsWith('.js')))new vm.Script(readFileSync(new URL(file,base),'utf8'),{filename:file});
 for(const f of ['config.js','calc-rules.js','cms_shared.js','integrations-defaults.js','client.js'])vm.runInContext(readFileSync(new URL(f,base),'utf8'),sandbox,{filename:f});
 sandbox.MP_CONFIG.url='https://example.test';sandbox.MP_CONFIG.anonKey='public-test';
+assert.equal(sandbox.escapeText("<script>alert(1)</script> & " + String.fromCharCode(39,34)), "&lt;script&gt;alert(1)&lt;/script&gt; &amp; &#39;&quot;");
+assert.equal(sandbox.escapeText(null), '');
+assert.equal(sandbox.escapeText('Mega Prime'), 'Mega Prime');
 assert(sandbox.MPI_cleanConfig(sandbox.MPI_CMS_DEFAULTS).location);
 assert.equal(sandbox.MPI_cleanConfig(sandbox.MPI_CMS_DEFAULTS).chatbot.name,'Prime');
 assert.equal(sandbox.MPI_CMS_DEFAULTS.branding.name,'Mega Prime Importaciones');
@@ -18,6 +21,11 @@ const phones=JSON.parse(JSON.stringify(sandbox.MPI_CMS_DEFAULTS));
 const savedDefaults=sandbox.MPI_CMS_DEFAULTS;delete sandbox.MPI_CMS_DEFAULTS.location;const incoming={...JSON.parse(JSON.stringify(savedDefaults)),location:{visible:true,title:'Ubicación personalizada'}};assert.equal(sandbox.MPI_cleanConfig(incoming).location.title,'Ubicación personalizada');sandbox.MPI_CMS_DEFAULTS.location={visible:true,title:'Ubicación personalizada'};
 sandbox.MP_CONTACTS.apply(phones,[{id:'a',label:'Ventas',number:'0963796222',enabled:true},{id:'b',label:'Oficina',number:'+593987654321',enabled:true},{id:'c',label:'Soporte',number:'+593987654322',enabled:true},{id:'d',label:'Bodega',number:'+593987654323',enabled:true}],'b');
 assert.equal(phones.whatsapp.numbers.length,4);assert.equal(phones.whatsapp.number,'593987654321');
+phones.whatsapp.routes={salesId:'a',quoteId:'b',generalId:'c'};
+assert.equal(sandbox.MP_CONTACTS.route(phones,'sales').id,'a');
+assert.equal(sandbox.MP_CONTACTS.route(phones,'quote').id,'b');
+assert.equal(sandbox.MP_CONTACTS.route(phones,'general').id,'c');
+assert.equal(sandbox.MP_CONTACTS.route(phones,'advisory').id,'b');
 assert.throws(()=>sandbox.MP_CONTACTS.apply(phones,[{id:'a',number:'+593987654321',enabled:true},{id:'b',number:'+593987654321',enabled:true}],'a'),/repitas/);
 assert.throws(()=>sandbox.MP_SOCIAL.url('javascript:alert(1)'),/HTTPS/);
 assert.equal(sandbox.MP_SOCIAL.embed('https://www.tiktok.com/@cuenta/video/6718335390845095173').src,'https://www.tiktok.com/player/v1/6718335390845095173?description=1&autoplay=0');
@@ -25,7 +33,7 @@ assert.equal(sandbox.MP_SOCIAL.embed('https://tiktok.com.evil.test/@x/video/1234
 assert.equal(sandbox.MP_SOCIAL.url(''), '');
 await sandbox.MP.login('test@example.test','synthetic-password');assert.equal(sandbox.MP.session.user.id,'u1');assert(store.has('mp_session_v1'));
 await assert.rejects(()=>sandbox.MP.upload({type:'text/html',size:50}),/Admite/);
-await assert.rejects(()=>sandbox.MP.upload({type:'video/mp4',size:60*1024*1024}),/Admite/);
+await assert.rejects(()=>sandbox.MP.upload({type:'video/mp4',size:60*1024*1024}),/video supera 25 MB/);
 let upload=false;sandbox.fetch=async(path,options)=>{upload=options.method==='POST'&&path.includes('/storage/v1/object/media/u1/');return new Response('{}')};
 await sandbox.MP.upload(Object.assign(new Blob(['test'],{type:'image/png'}),{}));assert(upload);
 vm.runInContext(readFileSync(new URL('vendor/xlsx.full.min.js',base),'utf8'),sandbox);
@@ -41,6 +49,9 @@ for(const file of ['index.html','catalogo-digital.html']){
  for(const [i,s]of scripts.entries())new vm.Script(s[2],{filename:file+' inline '+i});
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
+assert(panel.includes('config.js?v=2026.12.01'));
+assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.01'));
+assert(readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8').includes('../config.js?v=2026.12.01'));
 const publicHTML=readFileSync(new URL('index.html',base),'utf8');assert(publicHTML.includes('animated-chatbot.js'));assert(publicHTML.includes('animated-chatbot.css'));
 assert(publicHTML.includes('stories.js'));assert(!publicHTML.includes('ENTORNO DE PRUEBAS · DATOS FICTICIOS · NO REALIZAR COMPRAS'));assert.equal(sandbox.MPI_CMS_DEFAULTS.header.topVisible,false);
 for(const product of sandbox.MPI_CMS_DEFAULTS.products){assert(product.image.startsWith('uploads/media/'));assert(readFileSync(new URL(product.image,base)).length>1000)}

@@ -24,7 +24,7 @@
  @media(max-width:620px){#cartModal .mp-quote-fields{grid-template-columns:minmax(0,1fr)}}
  `;document.head.append(style);
  const byId=id=>document.getElementById(id);
- const phone=()=>{const w=(window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS).whatsapp||{},rows=Array.isArray(w.numbers)?w.numbers:[],route=rows.find(row=>row.id===w.routes?.quoteId&&row.enabled!==false&&String(row.number||'').trim());return String(route?.number||w.number||'').replace(/\D/g,'')};
+ const phone=()=>{const config=window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS,w=config.whatsapp||{},route=window.MP_CONTACTS?.route(config,'quote');return String(route?.number||w.number||'').replace(/\D/g,'')};
  const digits=value=>String(value||'').replace(/\D/g,'');
  function customer(show=true){
   const data={name:byId('quoteSender').value.trim(),identification:digits(byId('quoteIdentification').value),contact:digits(byId('quoteContact').value),email:byId('quoteEmail').value.trim()};
