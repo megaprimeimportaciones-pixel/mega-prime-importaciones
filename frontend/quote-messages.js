@@ -19,7 +19,7 @@
  #cartModal .mp-quote-fields input{display:block;width:100%;min-width:0;min-height:38px;margin-top:4px;padding:8px 10px;border:1px solid #607580;border-radius:7px;background:#08151d;color:#fff;font:inherit;font-size:13px;box-sizing:border-box}
  #cartModal .mp-quote-consent{display:flex;align-items:flex-start;gap:8px;margin:11px 0 5px;color:#dce6e9;font-size:11px;line-height:1.45}
  #cartModal .mp-quote-consent input{flex:0 0 auto;width:16px;height:16px;margin:1px 0 0;accent-color:#e8b94e}
- #cartModal #quoteSendStatus{margin:7px 0 0;color:#f0cb72;font-size:12px;line-height:1.45}
+ #cartModal #quoteSendStatus{margin:7px 0 0;padding:8px 10px;border-radius:7px;background:#332b1b;color:#ffe2a1;font-size:12px;line-height:1.45}
  #cartModal #quoteSendStatus:empty{display:none}
  @media(max-width:620px){#cartModal .mp-quote-fields{grid-template-columns:minmax(0,1fr)}}
  `;document.head.append(style);
@@ -55,8 +55,8 @@
   if(!customer(true))return;
   if(!prepareLink()){byId('quoteSendStatus').textContent='No se pudo preparar el envío. Revisa el número comercial de Mega Prime Importaciones.';return}
   byId('quoteSendStatus').textContent='Se abrirá WhatsApp de Mega Prime Importaciones. Revisa el mensaje y pulsa Enviar para completar tu solicitud.';
-  const popup=window.open(link.href,'_blank','noopener,noreferrer');
-  if(!popup)window.location.href=link.href;
+  const popup=window.open(link.href,'_blank');
+  if(popup)popup.opener=null;else window.location.href=link.href;
  });
  window.addEventListener('mpi:cms-updated',syncLink);
  const oldOpen=window.openCart;window.openCart=function(){oldOpen();syncLink()};
