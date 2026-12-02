@@ -88,6 +88,11 @@ if(document.getElementById('contentTab')){
   wrapper.append(field,document.createTextNode(' '+label));
   return wrapper;
  }
+ function refreshRouteOptions(){
+  const enabled=rows.filter(row=>row.number.trim()&&row.enabled);
+  const fillRoute=(select,chosen)=>{const previous=select.value||chosen;select.replaceChildren();const fallback=document.createElement('option');fallback.value='';fallback.textContent='Usar WhatsApp principal';select.append(fallback);enabled.forEach(row=>{const option=document.createElement('option');option.value=row.id;option.textContent=(row.label||'WhatsApp')+' · '+row.number;select.append(option)});select.value=enabled.some(row=>row.id===previous)?previous:''};
+  fillRoute(quoteSelect,quoteRoute);fillRoute(advisorySelect,advisoryRoute);
+ }
  function draw(){
   host.replaceChildren();
   rows.forEach((row,index)=>{
@@ -98,8 +103,8 @@ if(document.getElementById('contentTab')){
    const label=input('Nombre de WhatsApp '+n,row.label,'text',value=>row.label=value);
    label.placeholder='Nombre del contacto';
    const number=input('Número de WhatsApp '+n,row.number,'tel',value=>row.number=value);
-   number.placeholder='+593';
-   const active=toggle('Activo','checkbox',row.enabled,checked=>row.enabled=checked);
+   number.placeholder='+593';number.addEventListener('input',refreshRouteOptions);
+   const active=toggle('Activo','checkbox',row.enabled,checked=>{row.enabled=checked;refreshRouteOptions()});
    const main=toggle('Principal','radio',row.id===primary,()=>primary=row.id);
    const options=document.createElement('div');
    options.className='mp-contact-options';
@@ -121,9 +126,7 @@ if(document.getElementById('contentTab')){
    updateQr();
    host.append(item);
   });
-  const enabled=rows.filter(row=>row.number.trim()&&row.enabled);
-  const fillRoute=(select,chosen)=>{select.replaceChildren();const fallback=document.createElement('option');fallback.value='';fallback.textContent='Usar WhatsApp principal';select.append(fallback);enabled.forEach(row=>{const option=document.createElement('option');option.value=row.id;option.textContent=(row.label||'WhatsApp')+' · '+row.number;select.append(option)});select.value=enabled.some(row=>row.id===chosen)?chosen:''};
-  fillRoute(quoteSelect,quoteRoute);fillRoute(advisorySelect,advisoryRoute);
+  refreshRouteOptions();
  }
  function loadContacts(){
   rows=MP_CONTACTS.list(current);
