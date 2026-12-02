@@ -28,8 +28,8 @@ window.MP_getDepartmentPhone = window.MP_getDepartmentPhone || function(config, 
   || rows.find(row => row?.id === primaryId && row.enabled !== false && String(row.number || '').trim())
   || rows.find(row => row?.enabled !== false && String(row.number || '').trim());
  const raw = selected?.number || whatsapp.number || '';
- const number = String(raw).replace(/\\D/g, '');
- return /^[1-9]\\d{7,14}$/.test(number) ? number : '';
+ const number = String(raw).replace(/\D/g, '');
+ return /^[1-9]\d{7,14}$/.test(number) ? number : '';
 };
 
 // Solo datos públicos. Nunca pegar una clave service_role ni una contraseña aquí.
