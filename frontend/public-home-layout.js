@@ -168,16 +168,17 @@ footer.corp-footer .mpi-footer-social-links a:hover{transform:translateY(-2px);b
 footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:none!important}
 `;
  style.textContent+=`
-/* Mensaje de marca único debajo del logotipo del encabezado y del pie */
-.mpi-header-brand{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;row-gap:1px;align-items:center}
-.mpi-header-brand .mpi-brand-emblem{grid-column:1;grid-row:1/3;align-self:center}
-.mpi-header-brand .mpi-brand-wordmark{grid-column:2;grid-row:1;align-self:end;max-width:100%}
-.mpi-header-tagline{grid-column:2;grid-row:2;display:block;width:100%;text-align:center;color:#e8b431;font-size:clamp(8px,1vw,10px);font-weight:900;letter-spacing:1.1px;line-height:1.2;text-transform:uppercase;margin-top:3px}
-.mpi-header-brand .mpi-brand-wordmark{justify-self:center;margin-left:auto;margin-right:auto}
+/* Identidad del encabezado gestionada por el CMS: no insertar wordmarks alternativos. */
+.mpi-header-brand{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important;max-width:100%!important}
+.mpi-header-brand-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important;min-width:0!important}
+.mpi-header-name{display:block!important;white-space:nowrap!important;font-size:clamp(20px,2.05vw,32px)!important;line-height:1.02!important;font-weight:900!important;letter-spacing:-.045em!important}
+.mpi-header-name .mpi-brand-white{color:#f7f7f4!important}.mpi-header-name .mpi-brand-prime{color:#e8b94e!important}
+.mpi-header-tagline{display:block!important;white-space:nowrap!important;text-align:left!important;width:100%!important;font-size:clamp(8px,.72vw,10px)!important;line-height:1.15!important;font-weight:900!important;letter-spacing:clamp(.55px,.08vw,1px)!important;text-transform:uppercase!important;margin:0!important}
+.mpi-header-tagline .mpi-tagline-gold{color:#e8b94e!important}.mpi-header-tagline .mpi-tagline-dot{color:#fff!important}
 footer.corp-footer .mpi-footer-brand{text-align:center!important}
 footer.corp-footer .mpi-footer-lockup{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important}
 footer.corp-footer .mp-footer-name{display:block!important;width:100%;text-align:center!important;color:#e8b431!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.05px!important;line-height:1.25!important;white-space:normal!important;margin:2px auto 0!important}
-@media(max-width:600px){.mpi-header-tagline{font-size:8px;letter-spacing:.7px}}
+@media(max-width:760px){.mpi-header-name{font-size:clamp(16px,4.25vw,25px)!important}.mpi-header-tagline{font-size:clamp(7px,1.7vw,9px)!important;letter-spacing:.4px!important}}@media(max-width:380px){.mpi-header-name{font-size:clamp(14px,4.1vw,18px)!important}.mpi-header-tagline{font-size:7px!important;letter-spacing:.2px!important}}
 `;
  function applyExactFooterReference(){
   const footer=document.querySelector('footer.corp-footer');
@@ -281,13 +282,8 @@ footer.corp-footer .mp-footer-name{display:block!important;width:100%;text-align
   if(footer&&reviews)footer.before(reviews);const purpose=document.getElementById('mision-vision');if(purpose&&reviews)reviews.before(purpose);else if(footer&&purpose)footer.before(purpose);
   if(footer){const cols=footer.querySelector('.corp-columns');const locationCol=cols?.children?.[2];if(locationCol&&!locationCol.querySelector('.mpi-footer-map-icon')){const map=make('div',undefined,'mpi-footer-map-icon');map.setAttribute('aria-label','Icono ilustrativo de ubicación');map.innerHTML='<svg viewBox="0 0 96 72" role="img" aria-hidden="true"><rect x="1" y="1" width="94" height="70" rx="7" fill="#f4f0e5"/><path d="M4 18 28 4l18 16 22-15 24 13M4 52l22-14 19 17 22-17 25 13M19 4l-3 64M51 4l-4 64M79 4l-4 64" stroke="#d7d1c3" stroke-width="3" fill="none"/><path d="M48 14c-10 0-17 7-17 16 0 12 17 29 17 29s17-17 17-29c0-9-7-16-17-16Z" fill="#e5ad25"/><circle cx="48" cy="30" r="6" fill="#fff"/></svg><span>Ubicación<br>Ambato · Ecuador</span>';const heading=locationCol.querySelector('.corp-heading');locationCol.insertBefore(map,heading||locationCol.firstChild)}}
   applyExactFooterReference();
-  const headerBrand=document.querySelector('.mpi-header-brand');
-  if(headerBrand){
-   const headerWordmark=headerBrand.querySelector('.mpi-brand-wordmark');
-   let tagline=headerBrand.querySelector('.mpi-header-tagline');
-   if(!tagline){tagline=make('span','CALIDAD · CONFIANZA · DURABILIDAD','mpi-header-tagline');if(headerWordmark)headerWordmark.insertAdjacentElement('afterend',tagline);else headerBrand.append(tagline)}
-   tagline.textContent='CALIDAD · CONFIANZA · DURABILIDAD';
-  }
+  // Reutilizar el mismo renderizador del CMS: nunca crear un segundo nombre ni un eslogan fijo.
+  if(typeof window.MPI_RENDER_HEADER_BRAND==='function')window.MPI_RENDER_HEADER_BRAND(config());
   if(footer){const lockup=footer.querySelector('.mpi-footer-lockup');if(lockup){let name=lockup.querySelector('.mp-footer-name')||lockup.querySelector('.mp-official-name');if(!name){name=make('span',undefined,'mp-footer-name');lockup.append(name)}name.classList.add('mp-footer-name');name.textContent='CALIDAD · CONFIANZA · DURABILIDAD'}}
   const grid=experience?.querySelector('.feature-grid'),contact=document.getElementById('contacto');
   if(grid&&contact){contact.classList.add('feature-card');grid.append(contact);for(const link of contact.querySelectorAll('a[data-mp-contact-id]')){if(link.querySelector('.mp-contact-qr')||!window.MP_QR)continue;try{const image=make('img');image.className='mp-contact-qr';image.src=MP_QR.canvasFor(link.href).toDataURL('image/png');image.alt='Escanea para escribir a '+link.textContent;image.width=image.height=180;link.append(image)}catch{}}}
