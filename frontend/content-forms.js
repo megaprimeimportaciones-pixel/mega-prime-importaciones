@@ -10,15 +10,16 @@
  
  const brandingGridStyle=el('style');brandingGridStyle.id='mp-content-branding-grid-style';brandingGridStyle.textContent=`
  #contentForms .mp-content-branding-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 14px;align-items:start}
- #contentForms .mp-content-branding-grid>.mp-content-field{min-width:0;padding:12px;border:1px solid #354c58;border-radius:10px;background:#0b171d}
- #contentForms .mp-content-branding-grid>.mp-content-field>label{display:grid;gap:7px;margin:0;min-width:0}
- #contentForms .mp-content-branding-grid>.mp-content-field input:not([type=file]),#contentForms .mp-content-branding-grid>.mp-content-field textarea{width:100%;min-width:0;box-sizing:border-box}
- #contentForms .mp-content-branding-grid>.mp-content-field input[type=file]{display:block;width:100%;max-width:100%;min-width:0;margin-top:8px;box-sizing:border-box}
- #contentForms .mp-content-branding-grid .mp-content-image-preview{display:block;width:100%;height:170px;max-width:100%;object-fit:contain;background:#10232c;border-radius:8px;margin:8px 0}
- #contentForms .mp-content-branding-grid .mp-image-tools{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
- #contentForms .mp-content-branding-grid .mp-image-tools button,#contentForms .mp-content-branding-grid>.mp-content-field>button{max-width:100%;white-space:normal}
- #contentForms .mp-content-branding-grid>.mp-content-field>p{overflow-wrap:anywhere}
- #contentForms .mp-content-branding-grid>button:last-child{grid-column:1/-1;justify-self:start}
+ #contentForms .mp-content-branding-grid{width:100%;box-sizing:border-box}
+ #contentForms .mp-content-branding-grid>.mp-content-field{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;max-width:100%;padding:14px;border:1px solid #354c58;border-radius:12px;background:linear-gradient(160deg,#10212a,#0b171d);box-shadow:0 8px 20px rgba(0,0,0,.12);overflow:hidden}
+ #contentForms .mp-content-branding-grid>.mp-content-field>label{display:grid;gap:7px;margin:0;min-width:0;color:#f3f6f7;font-weight:650;line-height:1.4}
+ #contentForms .mp-content-branding-grid>.mp-content-field input:not([type=file]),#contentForms .mp-content-branding-grid>.mp-content-field textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+ #contentForms .mp-content-branding-grid>.mp-content-field input[type=file]{display:block;width:100%;max-width:100%;min-width:0;margin:8px 0 0;padding:8px;box-sizing:border-box;font-size:12px}
+ #contentForms .mp-content-branding-grid .mp-content-image-preview{display:block;width:100%;height:175px;max-width:100%;object-fit:contain;background:#10232c;border:1px solid #304753;border-radius:9px;margin:6px 0;padding:5px;box-sizing:border-box}
+ #contentForms .mp-content-branding-grid .mp-image-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:5px 0}
+ #contentForms .mp-content-branding-grid .mp-image-tools button,#contentForms .mp-content-branding-grid>.mp-content-field>button{max-width:100%;min-height:38px;white-space:normal;overflow-wrap:anywhere}
+ #contentForms .mp-content-branding-grid>.mp-content-field>p{max-width:100%;margin:4px 0;color:#c6d3d9;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+ #contentForms .mp-content-branding-grid>button:last-child{grid-column:1/-1;justify-self:start;min-height:44px;padding-inline:22px}
  @media(max-width:1050px){#contentForms .mp-content-branding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media(max-width:560px){#contentForms .mp-content-branding-grid{grid-template-columns:minmax(0,1fr)}#contentForms .mp-content-branding-grid .mp-content-image-preview{height:190px}}
  `;
