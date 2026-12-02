@@ -14,7 +14,7 @@ window.escapeText = window.escapeText || function escapeText(value) {
 window.MP_CONFIG = {
  url: 'https://cwjzokilpccpaziaoktv.supabase.co',
  anonKey: 'sb_publishable_m5122-JO0Ni_rJK5A3UjRQ_rp_Ix9Kp',
- siteUrl: new URL('.', window.location.href).href.replace(/\\/$/, ''),
+ siteUrl: new URL('.', window.location.href).href.replace(/\/$/, ''),
  turnstileSiteKey: '',
  allowInitialPreview: true
 };
