@@ -104,6 +104,9 @@ assert(publicHome.includes('window.MPI_RENDER_HEADER_BRAND(config())'),'El módu
 assert(!publicHome.includes("tagline.textContent='CALIDAD · CONFIANZA · DURABILIDAD'"),'El módulo de portada no debe sobrescribir el eslogan con un valor fijo.');
 assert(publicHome.includes('#experiencia #contacto,#mp-integrations #contacto{display:none!important}'),'El contacto con QR no debe duplicar el botón global de WhatsApp.');
 assert(publicHome.includes('#experiencia .feature-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important'),'La experiencia debe mostrar tres columnas en escritorio.');
+assert(publicHome.includes("locationMapStyle.id='mpi-location-map-space-v1'"),'El mapa de ubicación debe tener un ajuste visual independiente.');
+assert(publicHome.includes('width:100%!important;max-width:none!important;height:98px!important'),'El mapa debe aprovechar el ancho libre de su columna sin ampliar el pie completo.');
+
 assert(publicHome.includes('@media(max-width:820px){#experiencia .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}'),'La experiencia debe adaptarse a tabletas.');
 
 assert(!publicHome.includes('MP_QR.canvasFor'),'La portada no debe generar un QR repetido para el mismo WhatsApp.');
