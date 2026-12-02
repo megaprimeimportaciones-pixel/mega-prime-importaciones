@@ -10,6 +10,28 @@ window.escapeText = window.escapeText || function escapeText(value) {
   .replace(/'/g, '&#39;');
 };
 
+// Devuelve el teléfono activo asignado a un departamento. Mantiene compatibilidad
+// con la configuración anterior que solo tenía whatsapp.number.
+window.MP_getDepartmentPhone = window.MP_getDepartmentPhone || function(config, purpose = 'general') {
+ const whatsapp = config?.whatsapp || {};
+ const rows = Array.isArray(whatsapp.numbers) ? whatsapp.numbers : [];
+ const routeKeys = {
+  quote: 'quoteId',
+  advisory: 'advisoryId',
+  sales: 'salesId',
+  distributors: 'distributorsId',
+  general: 'generalId'
+ };
+ const routeId = whatsapp.routes?.[routeKeys[purpose] || routeKeys.general];
+ const primaryId = whatsapp.primaryId;
+ const selected = rows.find(row => row?.id === routeId && row.enabled !== false && String(row.number || '').trim())
+  || rows.find(row => row?.id === primaryId && row.enabled !== false && String(row.number || '').trim())
+  || rows.find(row => row?.enabled !== false && String(row.number || '').trim());
+ const raw = selected?.number || whatsapp.number || '';
+ const number = String(raw).replace(/\\D/g, '');
+ return /^[1-9]\\d{7,14}$/.test(number) ? number : '';
+};
+
 // Solo datos públicos. Nunca pegar una clave service_role ni una contraseña aquí.
 window.MP_CONFIG = {
  url: 'https://cwjzokilpccpaziaoktv.supabase.co',
