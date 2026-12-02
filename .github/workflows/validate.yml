@@ -1,0 +1,27 @@
+name: Validar Mega Prime
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'backend/**'
+      - 'tests/**'
+      - '.github/workflows/validate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7.0.1
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6.0.0
+        with:
+          node-version: 24
+      - name: Ejecutar pruebas de regresión
+        run: node tests/core.mjs
