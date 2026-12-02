@@ -1,5 +1,5 @@
 (()=>{
- const days=[1,2,3,4,5,6,7,8,15];
+ const days=[1,3,7];
  window.MP_stateExpiry=(choice,custom,original,now=Date.now())=>{if(choice==='keep')return original||null;if(choice==='permanent')return null;if(choice==='custom'){const date=new Date(custom);if(!Number.isFinite(+date)||+date<=now)throw Error('Elige una fecha futura para el vencimiento');return date.toISOString()}const n=Number(choice);if(!days.includes(n))throw Error('Elige una duración válida');return new Date(now+n*86400000).toISOString()};
  if(!document.getElementById('postsTab'))return;
  const make=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
