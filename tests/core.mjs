@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {stripTypeScriptTypes} from 'node:module';
 const base=new URL('../frontend/',import.meta.url),store=new Map();
-const sandbox={window:null,sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},console,URL,Blob,Response,crypto,location:{href:'https://example.test/',origin:'https://example.test'},fetch:async()=>new Response(JSON.stringify({access_token:'test',refresh_token:'refresh',user:{id:'u1'}}))};sandbox.window=sandbox;
+const sandbox={window:null,document:{documentElement:{dataset:{}},getElementById:()=>null},sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},console,URL,Blob,Response,crypto,location:{href:'https://example.test/',origin:'https://example.test'},fetch:async()=>new Response(JSON.stringify({access_token:'test',refresh_token:'refresh',user:{id:'u1'}}))};sandbox.window=sandbox;
 vm.createContext(sandbox);
 for(const file of readdirSync(base).filter(f=>f.endsWith('.js')))new vm.Script(readFileSync(new URL(file,base),'utf8'),{filename:file});
 for(const f of ['config.js','calc-rules.js','cms_shared.js','integrations-defaults.js','client.js'])vm.runInContext(readFileSync(new URL(f,base),'utf8'),sandbox,{filename:f});
