@@ -1,6 +1,7 @@
 """Migración acotada de marca. No toca los datos del CMS ni otras secciones."""
 from pathlib import Path
 import re
+import json
 
 ROOT=Path(__file__).resolve().parents[1]
 VERSION='20261202-brand-3'
@@ -62,5 +63,18 @@ for relative in ['frontend/public-integrations.js','public-integrations.js']:
     if not matches and 'window.MPI_BRAND?.render(c);' in s:continue
     if len(matches)!=1:raise RuntimeError(f'Bloque de marca inesperado en {relative}')
     lines[matches[0]]=' window.MPI_BRAND?.render(c);\n'
+    p.write_text(''.join(lines))
+
+# Las dos comprobaciones estáticas siguen verificando la misma lógica, ahora en el módulo compartido.
+p=ROOT/'tests/core.mjs'
+if p.exists():
+    lines=p.read_text().splitlines(keepends=True)
+    for i,line in enumerate(lines):
+        if "assert(publicHTML.includes('name.split(" in line:
+            needle=json.dumps(r'v.name.split(/(\bPRIME\b)/)')
+            lines[i]="assert(readFileSync(new URL('brand-identity.js',base),'utf8').includes("+needle+"),'PRIME debe resaltarse desde el nombre editable en el renderizador común.');\n"
+        elif "assert(publicHTML.includes('tagline.split(" in line:
+            needle=json.dumps(r'tagline.split(/\s*[·•]\s*/)',ensure_ascii=False)
+            lines[i]="assert(readFileSync(new URL('brand-identity.js',base),'utf8').includes("+needle+"),'El eslogan compartido debe dividirse en palabras y separadores.');\n"
     p.write_text(''.join(lines))
 print('Identidad unificada: textos CMS, mayúsculas, centrado y separadores blancos.')
