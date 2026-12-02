@@ -113,8 +113,11 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
 .mpi-header-brand{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;row-gap:1px;align-items:center}
 .mpi-header-brand .mpi-brand-emblem{grid-column:1;grid-row:1/3;align-self:center}
 .mpi-header-brand .mpi-brand-wordmark{grid-column:2;grid-row:1;align-self:end;max-width:100%}
-.mpi-header-tagline{grid-column:2;grid-row:2;display:block;color:#e8b431;font-size:clamp(8px,1vw,10px);font-weight:900;letter-spacing:1.1px;line-height:1.2;text-transform:uppercase;margin-top:2px}
-footer.corp-footer .mp-footer-name{display:block!important;color:#e8b431!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.05px!important;line-height:1.25!important;white-space:normal!important;margin-top:4px!important}
+.mpi-header-tagline{grid-column:2;grid-row:2;display:block;width:100%;text-align:center;color:#e8b431;font-size:clamp(8px,1vw,10px);font-weight:900;letter-spacing:1.1px;line-height:1.2;text-transform:uppercase;margin-top:3px}
+.mpi-header-brand .mpi-brand-wordmark{justify-self:center;margin-left:auto;margin-right:auto}
+footer.corp-footer .mpi-footer-brand{text-align:center!important}
+footer.corp-footer .mpi-footer-lockup{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important}
+footer.corp-footer .mp-footer-name{display:block!important;width:100%;text-align:center!important;color:#e8b431!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.05px!important;line-height:1.25!important;white-space:normal!important;margin:2px auto 0!important}
 @media(max-width:600px){.mpi-header-tagline{font-size:8px;letter-spacing:.7px}}
 `;
  function applyExactFooterReference(){
@@ -127,7 +130,7 @@ footer.corp-footer .mp-footer-name{display:block!important;color:#e8b431!importa
   if(lockup){
    let name=lockup.querySelector('.mp-footer-name');
    if(!name){name=make('span',undefined,'mp-footer-name');lockup.append(name)}
-   setText(name,config().branding?.name||'Mega Prime Importaciones');
+   setText(name,'CALIDAD · CONFIANZA · DURABILIDAD');
   }
   const oldMap=location.querySelector('.mpi-footer-map-icon');if(oldMap)oldMap.remove();
   const reviewCards=document.querySelectorAll('#reviewsGrid .review-placeholder');
