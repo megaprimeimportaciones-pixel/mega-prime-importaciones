@@ -99,3 +99,15 @@
 @media (prefers-reduced-motion:reduce){
  .mpi70-mobile-actions *, .nav .wrap { scroll-behavior:auto!important; transition:none!important; }
 }
+
+
+/* MPI: evitar que los accesos flotantes tapen el contenido en móviles.
+   La barra móvil ya incluye la acción Cotizar; INICIO permite volver arriba. */
+@media (max-width: 640px) {
+  #mpi62QuoteQuick,
+  #mpi65BackTop {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
