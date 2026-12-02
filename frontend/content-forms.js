@@ -8,7 +8,7 @@
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
  const holder=el('section');holder.id='contentForms';holder.append(el('h2','¿Qué quieres modificar?'));const select=el('select');select.setAttribute('aria-label','Apartado de la página');const form=el('div');holder.append(select,form);document.querySelector('#contentTab .editor').before(holder);document.querySelector('#contentTab .editor').style.display='block';
  
- const brandingGridStyle=el('style');brandingGridStyle.id='mp-content-branding-grid-style';brandingGridStyle.textContent=`
+ const brandingGridStyle=el('style');brandingGridStyle.id='mp-content-branding-grid-style-v2';brandingGridStyle.textContent=`
  #contentForms .mp-content-branding-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 14px;align-items:start}
  #contentForms .mp-content-branding-grid{width:100%;box-sizing:border-box}
  #contentForms .mp-content-branding-grid>.mp-content-field{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;max-width:100%;padding:14px;border:1px solid #354c58;border-radius:12px;background:linear-gradient(160deg,#10212a,#0b171d);box-shadow:0 8px 20px rgba(0,0,0,.12);overflow:hidden}
