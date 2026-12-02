@@ -92,33 +92,35 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
 `;
  document.head.append(style);
 
+
  function applyExactFooterReference(){
   const footer=document.querySelector('footer.corp-footer');
   const cols=footer?.querySelector('.corp-columns');
   if(!footer||!cols||cols.children.length<4)return;
   const [brand,imports,location,support]=[...cols.children];
+  const setText=(node,value)=>{if(node&&node.textContent!==value)node.textContent=value};
   const lockup=brand.querySelector('.mpi-footer-lockup');
   if(lockup){
    let name=lockup.querySelector('.mp-footer-name');
    if(!name){name=make('span',undefined,'mp-footer-name');lockup.append(name)}
-   name.textContent=config().branding?.name||'Mega Prime Importaciones';
+   setText(name,config().branding?.name||'Mega Prime Importaciones');
   }
   const desc=brand.querySelector('.corp-body');
-  if(desc)desc.textContent=config().footer?.description||'Cubiertas, acabados y materiales para transformar tu proyecto.';
+  setText(desc,config().footer?.description||'Cubiertas, acabados y materiales para transformar tu proyecto.');
   const tag=brand.querySelector('.corp-tag');
-  if(tag)tag.textContent='IMPORTACIÓN · ASESORÍA · SOLUCIONES';
-  const company=brand.querySelectorAll('.corp-body')[1];if(company)company.hidden=true;
-  const disclaimer=brand.querySelector('.corp-muted');if(disclaimer)disclaimer.hidden=true;
-  const importsTitle=imports.querySelector('.corp-heading');if(importsTitle)importsTitle.textContent='LÍNEAS DE PRODUCTOS';
-  const importItems=imports.querySelectorAll('.corp-list li');
-  importItems.forEach(li=>{if(/Herramientas de instalación/i.test(li.textContent))li.textContent='✓ Herramientas y accesorios'});
-  const supportTitle=support.querySelector('.corp-heading');if(supportTitle)supportTitle.textContent='CALIDAD Y SOPORTE';
-  const warning=support.querySelector('.corp-pending');if(warning)warning.textContent='Asesoría y acompañamiento en tu proyecto';
+  setText(tag,'IMPORTACIÓN · ASESORÍA · SOLUCIONES');
+  const company=brand.querySelectorAll('.corp-body')[1];if(company&&!company.hidden)company.hidden=true;
+  const disclaimer=brand.querySelector('.corp-muted');if(disclaimer&&!disclaimer.hidden)disclaimer.hidden=true;
+  setText(imports.querySelector('.corp-heading'),'LÍNEAS DE PRODUCTOS');
+  imports.querySelectorAll('.corp-list li').forEach(li=>{if(/Herramientas de instalación/i.test(li.textContent))setText(li,'Herramientas y accesorios')});
+  setText(support.querySelector('.corp-heading'),'CALIDAD Y SOPORTE');
+  setText(support.querySelector('.corp-pending'),'Asesoría y acompañamiento en tu proyecto');
   const locationTitle=location.querySelector('.corp-heading');
-  if(locationTitle){
-   locationTitle.textContent='UBICACIÓN';
+  if(locationTitle&&!locationTitle.classList.contains('mpi-location-heading')){
    locationTitle.classList.add('mpi-location-heading');
-   if(!locationTitle.querySelector('svg'))locationTitle.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8a7.2 7.2 0 0 0-7.2 7.2c0 5.2 7.2 13.2 7.2 13.2S19.2 14.2 19.2 9A7.2 7.2 0 0 0 12 1.8Zm0 10.1a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8Z"/></svg>');
+   locationTitle.replaceChildren();
+   locationTitle.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8a7.2 7.2 0 0 0-7.2 7.2c0 5.2 7.2 13.2 7.2 13.2S19.2 14.2 19.2 9A7.2 7.2 0 0 0 12 1.8Zm0 10.1a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8Z"/></svg>');
+   locationTitle.append(document.createTextNode('UBICACIÓN'));
   }
   const footerData=config().footer||{};
   const loc=window.MP_LOCATION?.resolve(config().location||{})||{};
@@ -126,10 +128,7 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
   const hours=loc.hours&&loc.hours!=='Horario por confirmar'?loc.hours:(footerData.hours||'Horario por confirmar');
   const arrival=loc.arrival||'Consulta cómo llegar con nuestro equipo';
   let locationBlock=location.querySelector('.mpi-location-reference');
-  if(!locationBlock){
-   locationBlock=document.createElement('div');locationBlock.className='mpi-location-reference';
-   location.append(locationBlock);
-  }
+  if(!locationBlock){locationBlock=make('div',undefined,'mpi-location-reference');location.append(locationBlock)}
   const signature=[address,hours,arrival].join('|');
   if(locationBlock.dataset.signature!==signature){
    locationBlock.dataset.signature=signature;
@@ -157,13 +156,14 @@ footer.corp-footer .corp-footnote{border-top:1px solid #28323a;padding:7px 0 8px
     links.forEach(link=>{
      const a=link.cloneNode(true);a.removeAttribute('class');a.setAttribute('aria-label',link.textContent.trim());
      const span=a.querySelector('span:last-child');if(span)span.remove();
-     a.querySelectorAll('svg').forEach(svg=>{svg.setAttribute('fill','currentColor')});
+     a.querySelectorAll('svg').forEach(svg=>svg.setAttribute('fill','currentColor'));
      social.append(a);
     });
    }
   }
-  if(zone)zone.hidden=true;
+  if(zone&&!zone.hidden)zone.hidden=true;
  }
+
  function render(){const c=config(),experience=document.getElementById('experiencia'),footer=document.querySelector('footer.corp-footer'),reviews=document.getElementById('resenas');
   const reviewForm=document.getElementById('reviewForm');if(reviewForm&&!reviewForm.querySelector('[data-mp-review-back]')){const back=make('button','\u2190 Volver','btn');back.type='button';back.setAttribute('data-mp-review-back','1');back.onclick=()=>{reviewForm.classList.remove('open');const trigger=reviews?.querySelector('.reviews-actions button');trigger?.setAttribute('aria-expanded','false');trigger?.focus({preventScroll:true});reviews?.scrollIntoView({behavior:'smooth',block:'start'})};reviewForm.prepend(back);const bottom=make('button','Cerrar y volver','outline');bottom.type='button';bottom.onclick=back.onclick;reviewForm.append(bottom)}
   if(footer&&reviews)footer.before(reviews);const purpose=document.getElementById('mision-vision');if(purpose&&reviews)reviews.before(purpose);else if(footer&&purpose)footer.before(purpose);
