@@ -315,4 +315,51 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
  const observeFooter=()=>{const footer=document.querySelector('footer.corp-footer');if(footer)footerObserver.observe(footer,{subtree:true,childList:true,characterData:true})};
  observeFooter();window.addEventListener('mpi:cms-updated',observeFooter);
 
+
+ // Menú principal compacto: mantiene las rutas existentes y agrupa enlaces secundarios.
+ (()=>{
+  const primary=/^(INICIO|CUBIERTAS|ACABADOS|HERRAMIENTAS|MAQUINARIAS|ACCESORIOS|CALCULADORA|CATÁLOGO DIGITAL)$/i;
+  let button=null,menu=null,observer=null;
+  const style=document.createElement('style');
+  style.id='mpi-nav-organizer-v1';
+  style.textContent=`
+   .nav .wrap .mpi-nav-more-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-left:auto;padding:0 18px;border:0;border-left:1px solid #3b454b;background:transparent;color:#e8b94e;font:800 13px/1 Inter,Arial,sans-serif;letter-spacing:.04em;white-space:nowrap;cursor:pointer}
+   .nav .wrap .mpi-nav-more-button:hover,.nav .wrap .mpi-nav-more-button[aria-expanded="true"]{background:#2b2720;color:#f2cb69}
+   .mpi-nav-more-menu{position:fixed;z-index:10020;width:min(260px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:7px;border:1px solid rgba(232,185,78,.48);border-radius:10px;background:#101a20;box-shadow:0 14px 36px rgba(0,0,0,.42)}
+   .mpi-nav-more-menu[hidden]{display:none!important}
+   .mpi-nav-more-menu a{display:flex;align-items:center;min-height:43px;padding:11px 13px;border-radius:7px;color:#f5f6f4;font-size:13px;font-weight:750;text-decoration:none;white-space:normal}
+   .mpi-nav-more-menu a:hover,.mpi-nav-more-menu a:focus-visible{background:#2b2720;color:#e8b94e;outline:none}
+   .mpi-nav-more-menu a[data-mp-hidden="true"]{display:none!important}
+   @media(max-width:720px){.nav .wrap .mpi-nav-more-button{min-height:44px;padding:0 12px;font-size:11px;border-left:0}.mpi-nav-more-menu a{min-height:46px;font-size:14px}}
+  `;
+  if(!document.getElementById(style.id))document.head.append(style);
+  const close=()=>{if(!button||!menu)return;button.setAttribute('aria-expanded','false');menu.hidden=true};
+  const position=()=>{if(!button||!menu||menu.hidden)return;const r=button.getBoundingClientRect(),width=Math.min(260,window.innerWidth-24);menu.style.width=width+'px';menu.style.top=Math.min(window.innerHeight-12,Math.max(12,r.bottom+6))+'px';if(r.right-width>=12){menu.style.left='auto';menu.style.right=Math.max(12,window.innerWidth-r.right)+'px'}else{menu.style.left='12px';menu.style.right='auto'}};
+  const open=()=>{if(!button||!menu)return;menu.hidden=false;button.setAttribute('aria-expanded','true');position()};
+  const organize=()=>{
+   const nav=document.querySelector('.nav .wrap');if(!nav)return;
+   if(button&&button.parentElement!==nav){button.remove();menu?.remove();button=menu=null}
+   const links=[...nav.querySelectorAll(':scope > a')];
+   const secondary=links.filter(a=>!primary.test(a.textContent.trim().replace(/\s+/g,' ')));
+   if(!secondary.length){button?.remove();menu?.remove();button=menu=null;return}
+   if(!button){
+    button=document.createElement('button');button.type='button';button.className='mpi-nav-more-button';button.textContent='MÁS OPCIONES ';button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','mpiNavMoreMenu');
+    const chevron=document.createElement('span');chevron.setAttribute('aria-hidden','true');chevron.textContent='⌄';button.append(chevron);
+    button.addEventListener('click',()=>button.getAttribute('aria-expanded')==='true'?close():open());
+    menu=document.createElement('div');menu.id='mpiNavMoreMenu';menu.className='mpi-nav-more-menu';menu.setAttribute('aria-label','Más opciones de navegación');menu.hidden=true;menu.addEventListener('click',e=>{if(e.target.closest('a'))close()});
+    document.body.append(menu);nav.append(button);
+   }
+   for(const a of secondary)menu.append(a);
+   const visible=[...menu.querySelectorAll('a')].filter(a=>a.getAttribute('data-mp-hidden')!=='true'&&!a.hidden);
+   button.hidden=visible.length===0;
+   if(!visible.length)close();
+  };
+  document.addEventListener('pointerdown',e=>{if(button&&!button.contains(e.target)&&menu&&!menu.contains(e.target))close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&button?.getAttribute('aria-expanded')==='true'){close();button.focus()}});
+  window.addEventListener('resize',position);window.addEventListener('scroll',()=>{if(button?.getAttribute('aria-expanded')==='true')close()},{passive:true});
+  const start=()=>{organize();const nav=document.querySelector('.nav .wrap');if(nav&&!observer){observer=new MutationObserver(organize);observer.observe(nav,{childList:true,subtree:false})}};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+  window.addEventListener('mpi:cms-updated',organize);
+ })();
+
 })();
