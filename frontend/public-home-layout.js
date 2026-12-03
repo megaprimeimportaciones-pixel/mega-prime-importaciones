@@ -325,6 +325,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
   style.textContent=`
    .nav .wrap .mpi-nav-more-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-left:auto;padding:0 18px;border:0;border-left:1px solid #3b454b;background:transparent;color:#e8b94e;font:800 13px/1 Inter,Arial,sans-serif;letter-spacing:.04em;white-space:nowrap;cursor:pointer}
    .nav .wrap .mpi-nav-more-button:hover,.nav .wrap .mpi-nav-more-button[aria-expanded="true"]{background:#2b2720;color:#f2cb69}
+   .nav .wrap .mpi-nav-more-button[hidden]{display:none!important}
    .mpi-nav-more-menu{position:fixed;z-index:10020;width:min(260px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:7px;border:1px solid rgba(232,185,78,.48);border-radius:10px;background:#101a20;box-shadow:0 14px 36px rgba(0,0,0,.42)}
    .mpi-nav-more-menu[hidden]{display:none!important}
    .mpi-nav-more-menu a{display:flex;align-items:center;min-height:43px;padding:11px 13px;border-radius:7px;color:#f5f6f4;font-size:13px;font-weight:750;text-decoration:none;white-space:normal}
