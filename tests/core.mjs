@@ -96,6 +96,14 @@ assert(!footerContact.includes('openCart('),'El pie de página no debe repetir l
 const featureRenderer=publicHTML.slice(publicHTML.indexOf('function applyFeatures(c)'),publicHTML.indexOf('function applyBenefits(c)'));
 assert(featureRenderer.includes('(s.cards||[]).forEach(item=>'),'El CMS debe renderizar los tres pasos de experiencia.');
 assert(!featureRenderer.includes(".filter(item=>!['calculator','calculadora'].includes(item.action))"),'La tarjeta de calculadora no debe excluirse del bloque de experiencia.');
+const videoLibrary=readFileSync(new URL('video-library.js',base),'utf8');
+const integrationDefaults=readFileSync(new URL('integrations-defaults.js',base),'utf8');
+const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
+assert(videoLibrary.includes('Math.min(4,Math.round(Number(settings().mainVideosLimit)||4))'),'La videoteca debe permitir hasta cuatro videos principales.');
+assert(videoLibrary.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los cuatro videos principales deben mostrarse en una fila de escritorio.');
+assert(videoLibrary.includes('grid-template-columns:repeat(2,minmax(0,1fr))'),'La videoteca debe adaptarse a dos columnas en tabletas.');
+assert(integrationDefaults.includes('mainVideosLimit:4'),'El valor inicial de la videoteca debe permitir cuatro videos principales.');
+assert(contentForms.includes("mainVideosLimit:'Cantidad de videos principales en portada (1 a 4)'"),'La cantidad de videos debe poder administrarse desde el CMS.');
 const publicHome=readFileSync(new URL('public-home-layout.js',base),'utf8');
 assert(!publicHome.includes("make('div',undefined,'mp-public-calc-card')"),'No debe generarse el banner superior de calculadora duplicado.');
 assert(publicHome.includes("document.getElementById('calculadora')?.remove()"),'El banner anterior de calculadora debe retirarse del DOM.');
@@ -105,8 +113,10 @@ assert(!publicHome.includes("tagline.textContent='CALIDAD · CONFIANZA · DURABI
 assert(publicHome.includes('#experiencia #contacto,#mp-integrations #contacto{display:none!important}'),'El contacto con QR no debe duplicar el botón global de WhatsApp.');
 assert(publicHome.includes('#experiencia .feature-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important'),'La experiencia debe mostrar tres columnas en escritorio.');
 assert(publicHome.includes("locationMapStyle.id='mpi-location-map-space-v1'"),'El mapa de ubicación debe tener un ajuste visual independiente.');
-assert(publicHome.includes('width:100%!important;max-width:none!important;height:82px!important;max-height:82px!important'),'El mapa debe aprovechar el ancho libre manteniendo una altura compacta.');
-assert(publicHome.includes('mpi-location-top-row,footer.corp-footer .mpi-location-body-row{display:contents!important}'),'El mapa debe alinearse bajo UBICACIÓN sin quedar desplazado por el texto de la otra columna.');
+assert(publicHome.includes('height:82px!important;min-height:82px!important;max-height:82px!important'),'El mapa debe conservar su altura compacta.');
+assert(publicHome.includes('grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr)!important'),'La columna del mapa debe ampliarse sin aumentar la altura del pie.');
+assert(publicHome.includes('footer.corp-footer .mpi-location-left{grid-column:1!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;min-width:0!important}'),'El mapa y la dirección deben quedar debajo del título UBICACIÓN.');
+assert(publicHome.includes('footer.corp-footer .mpi-location-right{grid-column:2!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;min-width:0!important}'),'Llegada y horarios deben permanecer en la segunda columna.');
 
 assert(publicHome.includes('@media(max-width:820px){#experiencia .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}'),'La experiencia debe adaptarse a tabletas.');
 
