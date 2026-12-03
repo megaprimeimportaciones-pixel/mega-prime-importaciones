@@ -103,6 +103,14 @@ assert(videoLibrary.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'L
 assert(videoLibrary.includes('grid-template-columns:repeat(2,minmax(0,1fr))'),'La videoteca debe adaptarse a dos columnas en tabletas.');
 assert(integrationDefaults.includes('mainVideosLimit:4'),'El valor inicial de la videoteca debe permitir cuatro videos principales.');
 assert(contentForms.includes("mainVideosLimit:'Cantidad de videos principales en portada (1 a 4)'"),'La cantidad de videos debe poder administrarse desde el CMS.');
+
+const adminCSS=readFileSync(new URL('admin-panel-polish.css',base),'utf8');
+const adminHTML=readFileSync(new URL('panel.html',base),'utf8');
+assert(adminCSS.includes('#workspace:not([hidden]){'),'El panel debe tener una distribución de trabajo independiente.');
+assert(adminCSS.includes('grid-template-columns:minmax(225px,265px) minmax(0,1fr)'),'El panel debe organizar navegación lateral y área de trabajo.');
+assert(adminCSS.includes('grid-template-columns:minmax(0,1fr)!important'),'La vista previa del sitio debe aprovechar todo el ancho disponible.');
+assert(adminCSS.includes('@media(max-width:720px)'),'El panel debe reorganizarse en pantallas móviles.');
+assert(adminHTML.includes('admin-panel-polish.css?v=2'),'El panel debe cargar la versión visual actualizada.');
 const publicHome=readFileSync(new URL('public-home-layout.js',base),'utf8');
 assert(publicHome.includes('mpi-nav-more-button'),'La navegación debe agrupar los enlaces secundarios en Más opciones.');
 assert(publicHome.includes('MÁS OPCIONES'),'El menú desplegable debe tener una etiqueta clara.');
