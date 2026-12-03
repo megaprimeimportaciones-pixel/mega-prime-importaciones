@@ -98,7 +98,6 @@ assert(featureRenderer.includes('(s.cards||[]).forEach(item=>'),'El CMS debe ren
 assert(!featureRenderer.includes(".filter(item=>!['calculator','calculadora'].includes(item.action))"),'La tarjeta de calculadora no debe excluirse del bloque de experiencia.');
 const videoLibrary=readFileSync(new URL('video-library.js',base),'utf8');
 const integrationDefaults=readFileSync(new URL('integrations-defaults.js',base),'utf8');
-const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
 assert(videoLibrary.includes('Math.min(4,Math.round(Number(settings().mainVideosLimit)||4))'),'La videoteca debe permitir hasta cuatro videos principales.');
 assert(videoLibrary.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los cuatro videos principales deben mostrarse en una fila de escritorio.');
 assert(videoLibrary.includes('grid-template-columns:repeat(2,minmax(0,1fr))'),'La videoteca debe adaptarse a dos columnas en tabletas.');
