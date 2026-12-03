@@ -1,6 +1,7 @@
 (()=>{
  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
  const galleryStyle=document.createElement('style');
+ // El administrador controla mainVideosLimit (1–4) y el indicador Videos principales de cada publicación.
  galleryStyle.id='mpi-video-four-up-v1';
  galleryStyle.textContent=`
  #videos.mp-video-library{display:block!important;width:min(calc(100% - 48px),1600px)!important;max-width:1600px!important;margin:32px auto!important;box-sizing:border-box!important}
