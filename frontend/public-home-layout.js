@@ -342,7 +342,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
    if(button&&button.parentElement!==nav){button.remove();menu?.remove();button=menu=null}
    const links=[...nav.querySelectorAll(':scope > a')];
    const secondary=links.filter(a=>!primary.test(a.textContent.trim().replace(/\s+/g,' ')));
-   if(!secondary.length){button?.remove();menu?.remove();button=menu=null;return}
+   if(!secondary.length&&!(button&&button.parentElement===nav&&menu?.querySelector('a'))){button?.remove();menu?.remove();button=menu=null;return}
    if(!button){
     button=document.createElement('button');button.type='button';button.className='mpi-nav-more-button';button.textContent='MÁS OPCIONES ';button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','mpiNavMoreMenu');
     const chevron=document.createElement('span');chevron.setAttribute('aria-hidden','true');chevron.textContent='⌄';button.append(chevron);
