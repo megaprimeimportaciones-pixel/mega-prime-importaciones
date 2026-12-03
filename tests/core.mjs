@@ -108,6 +108,7 @@ assert(publicHome.includes('mpi-nav-more-button'),'La navegación debe agrupar l
 assert(publicHome.includes('MÁS OPCIONES'),'El menú desplegable debe tener una etiqueta clara.');
 assert(publicHome.includes('CATÁLOGO DIGITAL'),'El catálogo digital debe permanecer en el menú principal.');
 assert(publicHome.includes('MutationObserver(organize)'),'El menú debe reconstruirse cuando el CMS actualice los enlaces.');
+assert(publicHome.includes("menu?.querySelector('a')"),'El menú desplegable debe conservar los enlaces secundarios después de reorganizar la barra.');
 const visibilityControls=readFileSync(new URL('visibility-controls.js',base),'utf8');
 assert(visibilityControls.includes('.nav .wrap a,#mpiNavMoreMenu a'),'Los enlaces secundarios deben respetar la visibilidad configurada desde el administrador.');
 
