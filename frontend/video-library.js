@@ -1,5 +1,20 @@
 (()=>{
  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+ const galleryStyle=document.createElement('style');
+ galleryStyle.id='mpi-video-four-up-v1';
+ galleryStyle.textContent=`
+ #videos.mp-video-library{display:block!important;width:min(calc(100% - 48px),1600px)!important;max-width:1600px!important;margin:32px auto!important;box-sizing:border-box!important}
+ #videos .mp-video-grouped,#videos .mp-video-stage{display:block!important;width:100%!important;max-width:none!important}
+ #videos .mp-video-main-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;align-items:stretch!important;width:100%!important;max-width:none!important}
+ #videos .mp-video-card{display:flex!important;flex-direction:column!important;min-width:0!important;width:100%!important;max-width:none!important;box-sizing:border-box!important}
+ #videos .mp-video-card video,#videos .mp-video-card>img,#videos .mp-video-card .mp-library-photo{display:block!important;width:100%!important;max-width:100%!important;aspect-ratio:16/9!important;object-fit:cover!important;border-radius:10px!important}
+ #videos .mp-video-card h3{font-size:clamp(13px,1.1vw,17px)!important;line-height:1.25!important;margin:10px 0 4px!important}
+ #videos .mp-video-card p{font-size:12px!important;line-height:1.35!important;margin:0 0 8px!important}
+ #videos .mp-video-more-actions{display:flex!important;justify-content:flex-end!important;margin-top:12px!important}
+ @media(max-width:1050px){#videos .mp-video-main-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}}
+ @media(max-width:600px){#videos.mp-video-library{width:calc(100% - 30px)!important;margin:24px auto!important}#videos .mp-video-main-grid{grid-template-columns:1fr!important;gap:12px!important}}
+ `;
+ if(!document.getElementById(galleryStyle.id))document.head.append(galleryStyle);
  const url=value=>{const local=/^uploads\/videos\/[a-z0-9._-]+\.(?:mp4|webm)$/i.test(value||'');const u=local?new URL(value,location.href):new URL(value);if((u.protocol!=='https:'&&!(local&&u.protocol==='http:'&&u.origin===location.origin))||u.username||u.password)throw Error('Usa un enlace HTTPS válido');return u.href};
  const types=['image/jpeg','image/png','image/webp','video/mp4','video/webm'];
  let photoDialog;
