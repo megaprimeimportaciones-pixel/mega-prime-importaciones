@@ -186,7 +186,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
  locationMapStyle.id='mpi-location-map-space-v1';
  locationMapStyle.textContent=`
  /* UBICACIÓN v3: columna izquierda autónoma para mapa y dirección; derecha para llegada y horarios. */
- footer.corp-footer .mpi-location-reference{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;gap:7px 10px!important;align-items:start!important}
+ footer.corp-footer .mpi-location-reference{display:grid!important;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr)!important;gap:7px 10px!important;align-items:start!important}
  footer.corp-footer .mpi-location-left{grid-column:1!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;min-width:0!important}
  footer.corp-footer .mpi-location-right{grid-column:2!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;min-width:0!important}
  footer.corp-footer .mpi-location-heading{margin:0!important;line-height:1.2!important}
