@@ -10,7 +10,7 @@
   if(!enabled(c,'digitalCatalog')){hide('.mpi-digital-nav,[href="#catalogo-digital"]');window.closeDigitalCatalog?.()}
   if(!enabled(c,'chatbot')||c.chatbot?.visible===false)hide('#mp-assistant-dock,#mp-chat,#mp-chat-toggle,.mp-assistant-dock');
   for(const [id,on]of Object.entries(c.visibility?.sections||{}))if(on===false)hide('#'+id);
-  const nav=document.querySelector('.nav .wrap');if(nav){const allowed=(c.header?.nav||[]).filter(n=>navAllowed(n,c));for(const a of nav.querySelectorAll('a')){const text=a.textContent.trim();const source=(c.header?.nav||[]).find(n=>n.label===text);if(source&&!navAllowed(source,c))a.setAttribute('data-mp-hidden','true');const id=a.getAttribute('href')?.replace(/^#/,'');if(id&&c.visibility?.sections?.[id]===false)a.setAttribute('data-mp-hidden','true')}}
+  const nav=document.querySelector('.nav .wrap');if(nav){const allowed=(c.header?.nav||[]).filter(n=>navAllowed(n,c));for(const a of document.querySelectorAll('.nav .wrap a,#mpiNavMoreMenu a')){const text=a.textContent.trim();const source=(c.header?.nav||[]).find(n=>n.label===text);if(source&&!navAllowed(source,c))a.setAttribute('data-mp-hidden','true');const id=a.getAttribute('href')?.replace(/^#/,'');if(id&&c.visibility?.sections?.[id]===false)a.setAttribute('data-mp-hidden','true')}}
   if(c.visibility?.sections?.mision===false&&c.visibility?.sections?.vision===false)hide('#mision-vision');
  }
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',apply);else apply();window.addEventListener('mpi:cms-updated',apply);window.addEventListener('mpi:products-updated',apply);
