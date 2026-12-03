@@ -104,6 +104,13 @@ assert(videoLibrary.includes('grid-template-columns:repeat(2,minmax(0,1fr))'),'L
 assert(integrationDefaults.includes('mainVideosLimit:4'),'El valor inicial de la videoteca debe permitir cuatro videos principales.');
 assert(contentForms.includes("mainVideosLimit:'Cantidad de videos principales en portada (1 a 4)'"),'La cantidad de videos debe poder administrarse desde el CMS.');
 const publicHome=readFileSync(new URL('public-home-layout.js',base),'utf8');
+assert(publicHome.includes('mpi-nav-more-button'),'La navegación debe agrupar los enlaces secundarios en Más opciones.');
+assert(publicHome.includes('MÁS OPCIONES'),'El menú desplegable debe tener una etiqueta clara.');
+assert(publicHome.includes('CATÁLOGO DIGITAL'),'El catálogo digital debe permanecer en el menú principal.');
+assert(publicHome.includes('MutationObserver(organize)'),'El menú debe reconstruirse cuando el CMS actualice los enlaces.');
+const visibilityControls=readFileSync(new URL('visibility-controls.js',base),'utf8');
+assert(visibilityControls.includes('.nav .wrap a,#mpiNavMoreMenu a'),'Los enlaces secundarios deben respetar la visibilidad configurada desde el administrador.');
+
 assert(!publicHome.includes("make('div',undefined,'mp-public-calc-card')"),'No debe generarse el banner superior de calculadora duplicado.');
 assert(publicHome.includes("document.getElementById('calculadora')?.remove()"),'El banner anterior de calculadora debe retirarse del DOM.');
 assert(publicHTML.includes("else if(action==='calculator')openCalculator()"),'El paso 02 debe conservar el acceso funcional a la calculadora.');
