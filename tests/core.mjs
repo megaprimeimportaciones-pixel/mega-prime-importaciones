@@ -101,6 +101,14 @@ const integrationDefaults=readFileSync(new URL('integrations-defaults.js',base),
 assert(videoLibrary.includes('Math.min(4,Math.round(Number(settings().mainVideosLimit)||4))'),'La videoteca debe permitir hasta cuatro videos principales.');
 assert(videoLibrary.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los cuatro videos principales deben mostrarse en una fila de escritorio.');
 assert(videoLibrary.includes('grid-template-columns:repeat(2,minmax(0,1fr))'),'La videoteca debe adaptarse a dos columnas en tabletas.');
+assert(videoLibrary.includes("mp-video-deferred"),'Los videos principales deben mostrar un control liviano antes de descargarse.');
+assert(videoLibrary.includes("player.preload='none'"),'Los videos de la videoteca no deben precargarse antes de la interacción.');
+assert(videoLibrary.includes("launch.addEventListener('click'"),'El video debe solicitarse únicamente después de pulsar reproducir.');
+const stories=readFileSync(new URL('stories.js',base),'utf8');
+assert(stories.includes("if (src && post.kind !== 'video')"),'Las tarjetas de estados no deben descargar vistas previas de videos.');
+assert(stories.includes("media.preload = 'none'"),'El reproductor de estados no debe precargar el archivo antes de abrirse.');
+assert(!stories.includes("media.preload = 'metadata'"),'Las miniaturas de estados no deben solicitar metadatos de los MP4.');
+
 assert(integrationDefaults.includes('mainVideosLimit:4'),'El valor inicial de la videoteca debe permitir cuatro videos principales.');
 assert(contentForms.includes("mainVideosLimit:'Cantidad de videos principales en portada (1 a 4)'"),'La cantidad de videos debe poder administrarse desde el CMS.');
 
