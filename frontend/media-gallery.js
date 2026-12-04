@@ -18,7 +18,8 @@
    const card=make('article');card.className='mp-saved-media-card';card.dataset.mediaId=row.id;
    const open=make('button');open.type='button';open.className='mp-saved-media-open';open.setAttribute('aria-label','Abrir y editar '+row.title);
    const thumb=make('div');thumb.className='mp-saved-media-thumbnail';const value=safe(story?row.media:row.url),poster=safe(row.poster),video=story?row.kind==='video':row.media_kind!=='image';
-   if(poster||value&&row.source!=='external'){const media=make(poster||!video?'img':'video');media.src=poster||value;if(media.tagName==='VIDEO'){media.muted=true;media.playsInline=true;media.disablePictureInPicture=true;media.preload='metadata';media.tabIndex=-1}else{media.alt='';media.loading='lazy'}media.addEventListener('error',()=>{thumb.replaceChildren(make('span',video?'▶ Video guardado':'Imagen guardada'))});thumb.append(media)}else thumb.append(make('span',row.source==='external'?'↗ Video externo':'Sin archivo multimedia'));
+   // La galería administrativa usa portadas estáticas; nunca precarga archivos MP4 solo para dibujar miniaturas.
+   if(poster||value&&row.source!=='external'&&!video){const media=make('img');media.src=poster||value;media.alt='';media.loading='lazy';media.decoding='async';media.addEventListener('error',()=>{thumb.replaceChildren(make('span',video?'▶ Video guardado':'Imagen guardada'))});thumb.append(media)}else thumb.append(make('span',row.source==='external'?'↗ Video externo':video?'▶ Video guardado':'Sin archivo multimedia'));
    if(video)thumb.append(make('span','▶'));
    open.append(thumb,make('strong',row.title));
    const state=make('p',MP_mediaState(row,story));state.className='mp-saved-media-state';
