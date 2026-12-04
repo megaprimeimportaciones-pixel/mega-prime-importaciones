@@ -55,22 +55,13 @@
       card.className = 'mp-story-card';
       const tile = make('span', null, 'mp-story-tile');
       const src = url(post.media);
-      if (src) {
-        const media = make(post.kind === 'video' ? 'video' : 'img');
-        if (media.tagName === 'VIDEO') {
-          const preview = new URL(src);
-          if (!preview.hash) preview.hash = 't=0.1';
-          media.src = preview.href;
-          media.muted = true;
-          media.playsInline = true;
-          media.preload = 'metadata';
-          media.disablePictureInPicture = true;
-          media.setAttribute('aria-hidden', 'true');
-        } else {
-          media.src = src;
-          media.alt = '';
-          media.loading = 'lazy';
-        }
+      // Las miniaturas de video no descargan metadatos ni fragmentos del MP4.
+      // El archivo solo se solicita cuando el visitante abre el estado.
+      if (src && post.kind !== 'video') {
+        const media = make('img');
+        media.src = src;
+        media.alt = '';
+        media.loading = 'lazy';
         tile.append(media);
       }
       if (!src || post.kind === 'video') {
@@ -161,7 +152,7 @@
         media.controls = true;
         media.playsInline = true;
         media.disablePictureInPicture = true;
-        media.preload = 'auto';
+        media.preload = 'none';
         playback = media;
       } else media.alt = post.title;
       stage.append(media);
