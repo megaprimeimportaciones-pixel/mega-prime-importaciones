@@ -111,7 +111,7 @@ assert(stories.includes("if (src && post.kind !== 'video')"),'Las tarjetas de es
 assert(stories.includes("media.preload = 'none'"),'El reproductor de estados no debe precargar el archivo antes de abrirse.');
 assert(!stories.includes("media.preload = 'metadata'"),'Las miniaturas de estados no deben solicitar metadatos de los MP4.');
 const mediaGallery=readFileSync(new URL('media-gallery.js',base),'utf8');
-assert(mediaGallery.includes('Galería administrativa usa portadas estáticas'),'La galería del administrador debe evitar precargar MP4.');
+assert(mediaGallery.includes('galería administrativa usa portadas estáticas'),'La galería del administrador debe evitar precargar MP4.');
 assert(!mediaGallery.includes("make(poster||!video?'img':'video')"),'La galería administrativa no debe crear reproductores para miniaturas.');
 const uploadClient=readFileSync(new URL('client.js',base),'utf8');
 assert(uploadClient.includes("createImageBitmap(file)"),'La carga de imágenes debe optimizar los archivos grandes antes de enviarlos.');
