@@ -9,6 +9,10 @@
  #videos .mp-video-main-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;align-items:stretch!important;width:100%!important;max-width:none!important}
  #videos .mp-video-card{display:flex!important;flex-direction:column!important;min-width:0!important;width:100%!important;max-width:none!important;box-sizing:border-box!important}
  #videos .mp-video-card video,#videos .mp-video-card>img,#videos .mp-video-card .mp-library-photo{display:block!important;width:100%!important;max-width:100%!important;aspect-ratio:16/9!important;object-fit:cover!important;border-radius:10px!important}
+ #videos .mp-video-card .mp-video-deferred{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;aspect-ratio:16/9!important;min-height:110px!important;overflow:hidden!important;border:1px solid rgba(232,185,78,.35)!important;border-radius:10px!important;background:radial-gradient(circle at 50% 35%,#263f4b,#101b22 72%)!important;color:#f5d78f!important;font-weight:800!important;cursor:pointer!important}
+ #videos .mp-video-card .mp-video-deferred .mp-video-deferred-play{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(232,185,78,.7);border-radius:50%;background:rgba(232,185,78,.16);font-size:22px}
+ #videos .mp-video-card .mp-video-deferred img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+ #videos .mp-video-card .mp-video-deferred span{position:relative;z-index:1;text-shadow:0 2px 8px #000}
  #videos .mp-video-card h3{font-size:clamp(13px,1.1vw,17px)!important;line-height:1.25!important;margin:10px 0 4px!important}
  #videos .mp-video-card p{font-size:12px!important;line-height:1.35!important;margin:0 0 8px!important}
  #videos .mp-video-more-actions{display:flex!important;justify-content:flex-end!important;margin-top:12px!important}
@@ -40,7 +44,13 @@
   else if(v.media_kind==='image'){
    const open=make('button',null,'mp-library-photo');open.type='button';open.setAttribute('aria-label','Ver foto: '+v.title);open.setAttribute('aria-haspopup','dialog');
    const img=make('img');img.src=url(v.url);img.alt='';img.loading='lazy';open.append(img);open.onclick=()=>photoPreview(v);container.append(open);
-  }else{const player=make('video');player.src=url(v.url);player.controls=true;player.playsInline=true;player.disablePictureInPicture=true;player.preload='metadata';if(v.poster)player.poster=url(v.poster);player.setAttribute('aria-label',v.title);container.append(player)}
+  }else{
+   const launch=make('button',undefined,'mp-video-deferred');launch.type='button';launch.setAttribute('aria-label','Cargar video: '+v.title);
+   if(v.poster){const poster=make('img');poster.src=url(v.poster);poster.alt='';poster.loading='lazy';launch.append(poster)}
+   const play=make('span','▶','mp-video-deferred-play'),label=make('span','CARGAR VIDEO');launch.append(play,label);
+   launch.addEventListener('click',()=>{const player=make('video');player.src=url(v.url);player.controls=true;player.playsInline=true;player.disablePictureInPicture=true;player.preload='none';if(v.poster)player.poster=url(v.poster);player.setAttribute('aria-label',v.title);container.replaceChild(player,launch);player.load();const attempt=player.play();if(attempt?.catch)attempt.catch(()=>{player.controls=true})},{once:true});
+   container.append(launch);
+  }
  }
  const caption=value=>{const p=make('p');const text=String(value??'').trim();p.textContent=/^(?:Novedades, llegadas de materiales y proyectos en video\. Esta biblioteca es independiente de los estados\.|Explora nuestros videos por categor\u00eda y subcategor\u00eda\.)$/.test(text)?'':text;p.hidden=!p.textContent;return p};
  const settings=()=>({moreIcon:'▶',moreTitle:'Nuestros videos',moreDescription:'Explora nuestros videos por categoría y subcategoría.',moreButton:'Más videos →',guideEnabled:true,guideTitle:'Video de guía: llegada de materiales',guideDescription:'Ejemplo de visualización. Puedes reemplazarlo u ocultarlo desde el editor.',guideUrl:'uploads/videos/guia-videoteca.mp4',guideCategory:'Guía de visualización',guideSubcategory:'Video de ejemplo',...window.MPI_CMS_DEFAULTS?.videoLibrary,...window.MPI_CMS_ACTIVE?.videoLibrary});
