@@ -53,3 +53,17 @@ html{scroll-behavior:smooth}
 @media(hover:none){#categories button:hover,#products>*:hover,#empresa .mp-photo:hover,#proveedor .mp-photo:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mp-effect,.mp-card,#inicio .hero-copy,progress,meter{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;filter:none!important}}
 @media print{.mp-effect,.mp-card{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}}
+
+/* Estabilidad de portada: no desplazar ni desvanecer el bloque principal al entrar.
+   Se mantienen los efectos de las secciones inferiores. */
+.mp-effects-enabled #inicio.mp-effect,
+.mp-effects-enabled #inicio.mp-effect:not(.mp-is-visible),
+#inicio .hero-copy,
+#inicio .hero-copy.mp-effect,
+#inicio .hero-copy.mp-effect:not(.mp-is-visible){
+  opacity:1!important;
+  transform:none!important;
+  filter:none!important;
+  animation:none!important;
+  transition:none!important;
+}
