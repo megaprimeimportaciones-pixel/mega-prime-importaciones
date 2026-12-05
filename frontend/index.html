@@ -1181,14 +1181,15 @@ body:has(.modal.open) #whatsappFloat{display:none!important}
 @media(prefers-reduced-motion:reduce){#categories.categories,#products.product-carousel{scroll-behavior:auto!important}}
 </style>
 <style id="mpi81-publication-gate-css">
-html.mpi81-pending body{overflow:hidden}
-html.mpi81-pending #mpi81-publication-gate{display:flex!important}
-html:not(.mpi81-pending) #mpi81-publication-gate[hidden]{display:none!important}
+/* El CMS no debe bloquear la primera pintura de la tienda, ni siquiera sin caché local. */
+html.mpi81-pending body{overflow:auto!important}
+html.mpi81-pending #mpi81-publication-gate{display:none!important}
+#mpi81-publication-gate{display:none!important}
 #mpi81-publication-gate{position:fixed;z-index:2147480000;inset:0;background:#09131b;color:#f7f3e9;align-items:center;justify-content:center;text-align:center;padding:20px;font:16px/1.5 system-ui,Arial,sans-serif}
 #mpi81-publication-gate .mpi81-gate-card{width:min(100%,590px);padding:clamp(22px,4vw,44px);border:1px solid #b9964b;background:#14242c;border-radius:16px;box-shadow:0 24px 75px #0008}
 #mpi81-publication-gate h2{font-size:clamp(22px,4vw,30px);margin:0 0 12px;color:#eac46b}
 #mpi81-publication-gate p{color:#c5d1d5}
-</style><script>if(location.protocol==='http:'||location.protocol==='https:')document.documentElement.classList.add('mpi81-pending');</script><style id="mpi85StickyStyles">
+</style><script>/* Carga pública no bloqueante: la tienda se muestra mientras se consulta el CMS. */</script><style id="mpi85StickyStyles">
 /* V85 · Cabecera fija al desplazar, buscador y carrito siempre disponibles. */
 .mpi85-sticky-shell{position:sticky;top:0;z-index:85;background:#081015;box-shadow:0 3px 18px rgba(0,0,0,.25);isolation:isolate}
 .mpi85-sticky-shell .nav{position:relative}
@@ -1344,7 +1345,7 @@ img,video,svg{max-width:100%}
 #cartModal .mpi78-modal-actions{position:sticky;bottom:-18px;z-index:11;background:#10212a;padding:10px 0 2px;border-top:1px solid #425763}
 @media(max-width:620px){#cartModal.modal.open{padding: max(10px,env(safe-area-inset-top)) 8px 10px!important}#cartModal .mpi78-cart-dialog{width:100%!important;max-height:calc(100dvh - max(20px,env(safe-area-inset-top) + 10px))!important;padding:12px!important}#cartModal .mpi69-cart-header{padding-top:6px!important}}
 </style>
-<link rel="stylesheet" href="brand-identity.css?v=20261202-brand-3">
+<link rel="stylesheet" href="brand-identity.css?v=20261205-brand-4">
 <script src="brand-identity.js?v=20261202-brand-3"></script>
 </head><body>
 <div id="mpi81-publication-gate" role="status" aria-live="polite" hidden><div class="mpi81-gate-card"><h2>Mega Prime Importaciones</h2><p id="mpi81-gate-message">Cargando catálogo publicado…</p></div></div>
@@ -2629,7 +2630,7 @@ window.MPI_APPLY_CMS=apply;
 const mpi81IsServer=location.protocol==='http:'||location.protocol==='https:';
 let mpi81PreviewApplied=false;
 function mpi81PublicReady(){document.documentElement.classList.remove('mpi81-pending');const gate=document.getElementById('mpi81-publication-gate');if(gate)gate.hidden=true;}
-function mpi81PublicUnavailable(message){if(mpi81PreviewApplied)return;const gate=document.getElementById('mpi81-publication-gate');if(gate){gate.hidden=false;const msg=document.getElementById('mpi81-gate-message');if(msg)msg.textContent=message;}document.documentElement.classList.add('mpi81-pending');}
+function mpi81PublicUnavailable(message){if(mpi81PreviewApplied)return;document.documentElement.classList.remove('mpi81-pending');console.warn('La tienda continúa visible con el contenido inicial mientras el CMS se recupera:',message);}
 // Solo el HTML independiente abierto con file:// permite contenido CMS local de demostración.
 if(!mpi81IsServer){try{const str=localStorage.getItem(KEY);if(str){lastPublished=JSON.parse(str);apply(lastPublished)}}catch(e){console.warn('CMS local no disponible',e)}
  window.addEventListener('storage',e=>{if(e.key===KEY){try{apply(e.newValue?JSON.parse(e.newValue):root)}catch(err){console.warn(err)}}});}
@@ -4254,7 +4255,101 @@ function printQuoteEnhanced(){
  .quote-note,.quote-footer{font-size:9px}.quote-footer{margin-top:10px;padding-top:7px}
  `:''}
  @media screen and (max-width:560px){.sheet{padding:14px}.brand-name{font-size:18px}.meta{grid-template-columns:1fr}th,td{padding:7px 5px;font-size:10px}}
- </style></head><body><main class="sheet"><header class="brand-row">${logo}<div><div class="brand-name">${formatBrandMarkup(qBrandRaw)}</div><div class="brand-sub">${qTagline}</div></div></header>
+ </style>
+<style id="mpi-mobile-header-no-overlap-v1">
+/* Cabecera móvil: reservar columnas reales para marca y cotización, sin superposición. */
+@media screen and (max-width:600px){
+ #mpi85StickyHeader .head .wrap{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) max-content!important;
+  grid-template-areas:"marca carrito" "buscar buscar"!important;
+  align-items:center!important;
+  column-gap:7px!important;
+  row-gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  padding-left:12px!important;
+  padding-right:12px!important;
+ }
+ #mpi85StickyHeader .head .wrap>.mpi-header-brand{
+  grid-area:marca!important;
+  display:flex!important;
+  flex:1 1 0!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:hidden!important;
+  gap:5px!important;
+ }
+ #mpi85StickyHeader .mpi-header-brand .mpi-brand-emblem{
+  flex:0 0 auto!important;
+  width:clamp(34px,10vw,46px)!important;
+  height:auto!important;
+ }
+ #mpi85StickyHeader .mpi-header-brand .mpi-header-brand-copy{
+  display:flex!important;
+  flex:1 1 0!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  align-items:flex-start!important;
+  text-align:left!important;
+  overflow:hidden!important;
+ }
+ #mpi85StickyHeader .mpi-header-brand .mpi-header-name{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  text-align:left!important;
+  font-size:clamp(12px,3.55vw,17px)!important;
+  line-height:1.04!important;
+  letter-spacing:-.045em!important;
+ }
+ #mpi85StickyHeader .mpi-header-brand .mpi-header-tagline{
+  width:100%!important;
+  white-space:normal!important;
+  text-align:left!important;
+  font-size:clamp(6px,1.55vw,8px)!important;
+  line-height:1.1!important;
+  letter-spacing:.12px!important;
+ }
+ #mpi85StickyHeader .head .wrap>.mpi93-cart-button{
+  grid-area:carrito!important;
+  justify-self:end!important;
+  align-self:center!important;
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  max-width:100%!important;
+  min-width:0!important;
+  min-height:38px!important;
+  padding:7px 8px!important;
+  gap:3px!important;
+  font-size:clamp(10px,2.8vw,12px)!important;
+  white-space:nowrap!important;
+ }
+ #mpi85StickyHeader .head .wrap>.search{
+  grid-area:buscar!important;
+  display:flex!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  margin:0!important;
+ }
+}
+@media screen and (max-width:360px){
+ #mpi85StickyHeader .head .wrap{padding-left:9px!important;padding-right:9px!important;column-gap:5px!important}
+ #mpi85StickyHeader .mpi-header-brand .mpi-brand-emblem{width:32px!important}
+ #mpi85StickyHeader .mpi-header-brand .mpi-header-name{font-size:12px!important}
+ #mpi85StickyHeader .mpi-header-brand .mpi-header-tagline{font-size:6px!important}
+ #mpi85StickyHeader .head .wrap>.mpi93-cart-button{padding:6px!important;font-size:10px!important}
+ #mpi85StickyHeader .head .mpi93-cart-label{display:none!important}
+}
+</style>
+</head><body><main class="sheet"><header class="brand-row">${logo}<div><div class="brand-name">${formatBrandMarkup(qBrandRaw)}</div><div class="brand-sub">${qTagline}</div></div></header>
  <h1>${qTitle}</h1><div class="doc-subtitle">${qSubtitle}</div>
  <section class="meta"><div class="meta-item"><span class="meta-label">FECHA</span>${date}</div><div class="meta-item"><span class="meta-label">PROYECTO</span>${project}</div><div class="meta-item"><span class="meta-label">CLIENTE / RAZÓN SOCIAL</span>${customer}</div><div class="meta-item"><span class="meta-label">CÉDULA / RUC</span>${identification}</div><div class="meta-item"><span class="meta-label">WHATSAPP</span>${whatsapp}</div><div class="meta-item"><span class="meta-label">CORREO</span>${email}</div><div class="meta-item"><span class="meta-label">ESTADO</span>Solicitud por revisar</div></section>
  <h2 class="section-title">${qSection}</h2><table><thead><tr><th>Producto / especificaciones</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr></thead><tbody>${priceRows}</tbody></table>
