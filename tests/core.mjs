@@ -161,7 +161,13 @@ assert(!publicIntegrations.includes("data-mpWhatsappPurpose='advisory'"),'No deb
 const sharedCMS=readFileSync(new URL('cms_shared.js',base),'utf8');
 assert(sharedCMS.includes('"tagline":"CALIDAD · CONFIANZA · DURABILIDAD"'),'El valor predeterminado del CMS debe conservar el eslogan corporativo.');
 
-for(const product of sandbox.MPI_CMS_DEFAULTS.products){assert(product.image.startsWith('uploads/media/'));assert(readFileSync(new URL(product.image,base)).length>1000)}
+for(const product of sandbox.MPI_CMS_DEFAULTS.products){
+ if(product.image.startsWith('uploads/media/')) assert(readFileSync(new URL(product.image,base)).length>1000);
+ else assert(/^https:\/\/cwjzokilpccpaziaoktv\.supabase\.co\/storage\/v1\/object\/public\/media\//.test(product.image),'La imagen remota debe pertenecer al bucket público de medios de Mega Prime.');
+}
+assert(!sandbox.MPI_CMS_DEFAULTS.products.some(product=>Number(product.id)===310),'El producto de vehículo no debe estar en el catálogo predeterminado.');
+assert(sandbox.MPI_CMS_DEFAULTS.demoMode===false,'El catálogo predeterminado debe usar presentación comercial.');
+assert(!/demo|fictici|demostraci[oó]n|prueba/i.test(JSON.stringify(sandbox.MPI_CMS_DEFAULTS.quotePrint)),'La cotización no debe incluir textos de demostración.');
 const botCSS=readFileSync(new URL('animated-chatbot.css',base),'utf8');assert(botCSS.includes('prefers-reduced-motion'));assert(botCSS.includes('@keyframes mp-robot-wave'));
 for(const name of ['manage-users','inquiry','recovery']){const ts=readFileSync(new URL('../backend/supabase/functions/'+name+'/index.ts',base),'utf8');new vm.Script(stripTypeScriptTypes(ts).replace(/^import .*;\s*$/gm,''),{filename:name+'.ts'});}
 console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
