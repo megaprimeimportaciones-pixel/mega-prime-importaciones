@@ -9,13 +9,13 @@
  const holder=el('section');holder.id='contentForms';holder.append(el('h2','¿Qué quieres modificar?'));const select=el('select');select.setAttribute('aria-label','Apartado de la página');const form=el('div');holder.append(select,form);document.querySelector('#contentTab .editor').before(holder);document.querySelector('#contentTab .editor').style.display='block';
  
  const brandingGridStyle=el('style');brandingGridStyle.id='mp-content-branding-grid-style-v2';brandingGridStyle.textContent=`
- #contentForms .mp-content-branding-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 14px;align-items:start}
+ #contentForms .mp-content-branding-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;align-items:stretch}
  #contentForms .mp-content-branding-grid{width:100%;box-sizing:border-box}
  #contentForms .mp-content-branding-grid>.mp-content-field{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;max-width:100%;padding:14px;border:1px solid #354c58;border-radius:12px;background:linear-gradient(160deg,#10212a,#0b171d);box-shadow:0 8px 20px rgba(0,0,0,.12);overflow:hidden}
  #contentForms .mp-content-branding-grid>.mp-content-field>label{display:grid;gap:7px;margin:0;min-width:0;color:#f3f6f7;font-weight:650;line-height:1.4}
  #contentForms .mp-content-branding-grid>.mp-content-field input:not([type=file]),#contentForms .mp-content-branding-grid>.mp-content-field textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
  #contentForms .mp-content-branding-grid>.mp-content-field input[type=file]{display:block;width:100%;max-width:100%;min-width:0;margin:8px 0 0;padding:8px;box-sizing:border-box;font-size:12px}
- #contentForms .mp-content-branding-grid .mp-content-image-preview{display:block;width:100%;height:175px;max-width:100%;object-fit:contain;background:#10232c;border:1px solid #304753;border-radius:9px;margin:6px 0;padding:5px;box-sizing:border-box}
+ #contentForms .mp-content-branding-grid .mp-content-image-preview{display:block;width:100%;height:160px;max-width:100%;object-fit:contain;background:#10232c;border:1px solid #304753;border-radius:9px;margin:6px 0;padding:5px;box-sizing:border-box}
  #contentForms .mp-content-branding-grid .mp-image-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:5px 0}
  #contentForms .mp-content-branding-grid .mp-image-tools button,#contentForms .mp-content-branding-grid>.mp-content-field>button{max-width:100%;min-height:38px;white-space:normal;overflow-wrap:anywhere}
  #contentForms .mp-content-branding-grid>.mp-content-field>p{max-width:100%;margin:4px 0;color:#c6d3d9;font-size:12px;line-height:1.4;overflow-wrap:anywhere}

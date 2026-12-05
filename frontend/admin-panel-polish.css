@@ -770,3 +770,46 @@ body > main {
   #workspace .mpi-admin-nav-group > button{font-size:12px}
   #workspace .editor iframe{min-height:440px}
 }
+
+/* Corrección de distribución del editor de marca: aprovechar el ancho sin huecos. */
+#contentForms .mp-content-branding-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;
+  align-items:stretch!important;
+  gap:14px!important;
+}
+#contentForms .mp-content-branding-grid>.mp-content-field{
+  grid-column:auto!important;
+  width:100%!important;
+  min-width:0!important;
+}
+#contentForms .mp-content-branding-grid .mp-content-image-preview{
+  height:160px!important;
+  min-height:120px;
+}
+#contentForms .mp-content-branding-grid>button:last-child{
+  position:static!important;
+  grid-column:1/-1!important;
+  justify-self:start!important;
+  align-self:start!important;
+  margin:8px 0 0!important;
+}
+@media(max-width:560px){
+  #contentForms .mp-content-branding-grid{grid-template-columns:minmax(0,1fr)!important}
+  #contentForms .mp-content-branding-grid .mp-content-image-preview{height:180px!important}
+}
+/* Guardar y publicar permanece en el flujo del documento; no flota sobre los campos. */
+#workspace #publish{
+  position:static!important;
+  inset:auto!important;
+  float:none!important;
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  width:auto!important;
+  max-width:100%;
+  min-height:44px;
+  margin:8px 0 14px!important;
+  vertical-align:middle;
+  z-index:auto!important;
+}
+#workspace #publish:hover{transform:none!important}
