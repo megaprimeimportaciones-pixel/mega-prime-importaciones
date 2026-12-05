@@ -1,4 +1,6 @@
 User-agent: *
+Allow: /
+Disallow: /panel.html
 Disallow: /admin/
 Disallow: /api/
-# La portada controla noindex/index desde el CMS. Nunca indexar el administrador.
+Sitemap: https://megaprimeimportaciones.com/sitemap.xml
