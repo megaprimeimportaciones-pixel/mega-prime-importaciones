@@ -2,3 +2,8 @@
 # Desactivar solo la comprobación heredada del gateway, no la validación del código.
 [functions.manage-users]
 verify_jwt = false
+
+# La función valida manualmente el JWT de la sesión o el token de recuperación,
+# comprueba el origen y aplica Turnstile antes de emitir enlaces.
+[functions.recovery]
+verify_jwt = false
