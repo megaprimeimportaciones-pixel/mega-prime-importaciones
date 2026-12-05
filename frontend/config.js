@@ -33,6 +33,7 @@ window.MP_getDepartmentPhone = window.MP_getDepartmentPhone || function(config, 
 };
 
 // Solo datos públicos. Nunca pegar una clave service_role ni una contraseña aquí.
+// Turnstile público para el formulario de recuperación.
 window.MP_CONFIG = {
  url: 'https://cwjzokilpccpaziaoktv.supabase.co',
  anonKey: 'sb_publishable_m5122-JO0Ni_rJK5A3UjRQ_rp_Ix9Kp',
