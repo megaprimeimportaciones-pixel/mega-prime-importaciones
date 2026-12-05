@@ -2635,7 +2635,16 @@ if(!mpi81IsServer){try{const str=localStorage.getItem(KEY);if(str){lastPublished
  window.addEventListener('storage',e=>{if(e.key===KEY){try{apply(e.newValue?JSON.parse(e.newValue):root)}catch(err){console.warn(err)}}});}
 window.addEventListener('message',event=>{if(event.source!==window.parent)return;if(mpi81IsServer&&event.origin!==location.origin)return;if(event.data?.type==='MPI_CMS_PREVIEW'&&event.data?.config){mpi81PreviewApplied=true;if(apply(event.data.config))mpi81PublicReady();}});
 if(mpi81IsServer&&window.parent===window){
+ const PUBLIC_CACHE_KEY='mpi_public_catalog_cache_v1';
  let revision,busy=false,ready=false;
+ // Arranque rápido: mostrar la última publicación válida guardada en este dispositivo
+ // mientras se consulta Supabase en segundo plano para comprobar si existe una versión nueva.
+ try{
+  const cached=JSON.parse(localStorage.getItem(PUBLIC_CACHE_KEY)||'null');
+  if(cached&&cached.config&&apply(cached.config)){
+   revision=cached.revision??null;ready=true;mpi81PublicReady();
+  }
+ }catch(cacheError){console.warn('La caché pública local no está disponible; se consultará Supabase.',cacheError)}
  async function refreshPublished(){
   if(busy)return;
   busy=true;
@@ -2646,13 +2655,15 @@ if(mpi81IsServer&&window.parent===window){
    if(ready&&data?.revision!=null&&data.revision===revision)return;
    if(!apply(data.config))throw Error('No se pudo aplicar la configuración publicada: '+String(window.MPI_LAST_CMS_ERROR?.message||'revisa la estructura de contenido'));
    revision=data.revision;ready=true;mpi81PublicReady();
+   try{localStorage.setItem(PUBLIC_CACHE_KEY,JSON.stringify({revision,config:data.config,savedAt:Date.now()}))}
+   catch(cacheError){console.warn('No se pudo guardar la caché del catálogo; la tienda seguirá funcionando.',cacheError)}
   }catch(error){console.error('No se pudo actualizar el catálogo público:',error);if(!ready)mpi81PublicUnavailable('El catálogo no se pudo actualizar. '+String(error?.message||'Intenta nuevamente más tarde.'))}
   finally{busy=false}
  }
  refreshPublished();
  setInterval(()=>{if(!document.hidden)refreshPublished()},45000);
  window.addEventListener('focus',refreshPublished);
- window.addEventListener('storage',e=>{if(['mp_catalog_published','mp_visibility_published'].includes(e.key))refreshPublished()});
+ window.addEventListener('storage',e=>{if(['mp_catalog_published','mp_visibility_published',PUBLIC_CACHE_KEY].includes(e.key))refreshPublished()});
 }
 })();
 
