@@ -3,6 +3,35 @@
  const navAllowed=(n,c)=>n.visible!==false&&!(n.action==='calculator'&&c.visibility?.sections?.calculadora===false)&&!(n.action==='cart'&&!enabled(c,'cart'))&&!(n.action==='digital-catalog'&&!enabled(c,'digitalCatalog'))&&!(n.action==='section'&&c.visibility?.sections?.[n.target]===false)&&!(n.action==='category'&&Array.isArray(c.categories)&&!c.categories.some(k=>k.name===n.target&&k.visible!==false));
  window.MP_isVisible=key=>new URLSearchParams(location.search).get('tool')==='calculator'||enabled(window.MPI_CMS_ACTIVE||window.MPI_CMS_DEFAULTS,key);
  window.MP_visibility={enabled,navAllowed};
+ // Registro central de módulos: solo expone al sitio público los módulos habilitados.
+ // Si la consulta falla, se conserva el comportamiento actual y no se oculta nada.
+ let moduleRefreshBusy=false;
+ const moduleMap={
+  calculators:['#calculadora','[data-mpi-module="calculators"]','.mpi-calculator-nav'],
+  communication:['#videos','#novedades','#mp-home-stories','[data-mpi-module="communication"]','#mp-assistant-dock','#mp-chat','#mp-chat-toggle'],
+  custom_sections:['[data-mpi-module="custom_sections"]','[data-mpi-custom-block]']
+ };
+ async function refreshModuleRegistry(){
+  if(moduleRefreshBusy||!window.MP?.publicTable)return;
+  moduleRefreshBusy=true;
+  try{
+   const rows=await MP.publicTable('module_registry','?select=module_key&enabled=eq.true');
+   if(!Array.isArray(rows))return;
+   const active=new Set(rows.map(row=>row.module_key));
+   window.MPI_MODULES_ACTIVE=Object.fromEntries(Object.keys(moduleMap).map(key=>[key,active.has(key)]));
+   for(const [key,selectors] of Object.entries(moduleMap)){
+    if(active.has(key))continue;
+    for(const selector of selectors)document.querySelectorAll(selector).forEach(node=>node.setAttribute('data-mp-module-hidden','true'));
+   }
+   document.querySelectorAll('[data-mp-module-hidden]').forEach(node=>{
+    const key=Object.keys(moduleMap).find(k=>moduleMap[k].some(selector=>{try{return node.matches(selector)}catch{return false}}));
+    if(key&&active.has(key))node.removeAttribute('data-mp-module-hidden');
+   });
+   window.dispatchEvent(new CustomEvent('mpi:modules-updated',{detail:{active:[...active]}}));
+  }catch(error){console.warn('No se pudo sincronizar el registro público de módulos; se conserva la configuración existente.',error)}
+  finally{moduleRefreshBusy=false}
+ }
+
  function apply(){const c=window.MPI_CMS_ACTIVE||window.MPI_CMS_DEFAULTS;if(!c||new URLSearchParams(location.search).get('tool')==='calculator')return;document.querySelectorAll('[data-mp-hidden]').forEach(e=>e.removeAttribute('data-mp-hidden'));
   const hide=selector=>document.querySelectorAll(selector).forEach(e=>e.setAttribute('data-mp-hidden','true'));
   if(!enabled(c,'search'))hide('.search');
@@ -17,6 +46,9 @@
  let syncing=false;
  async function refreshPublic(){if(syncing||document.getElementById('contentTab')||new URLSearchParams(location.search).get('tool')==='calculator'||typeof window.MPI_APPLY_CMS!=='function')return;syncing=true;try{const published=await MP.request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false});if(published?.config)window.MPI_APPLY_CMS(published.config)}catch{}finally{syncing=false}}
  window.addEventListener('storage',event=>{if(['mp_visibility_published','mp_catalog_published'].includes(event.key))refreshPublic()});window.addEventListener('focus',refreshPublic);
+ window.addEventListener('focus',refreshModuleRegistry);
+ window.addEventListener('mpi:cms-updated',refreshModuleRegistry);
+ if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',refreshModuleRegistry,{once:true});else refreshModuleRegistry();
  if(!document.getElementById('contentTab'))return;
  const box=document.createElement('details');box.open=false;box.dataset.permission='manage_visibility';box.hidden=!window.MP_can?.('manage_visibility');box.style.cssText='margin:14px 0;padding:14px;border:1px solid #e8b94e;border-radius:10px';const summary=document.createElement('summary');summary.textContent='👁 Visibilidad del contenido público';const content=document.createElement('div');box.append(summary,content);const visibilityTab=document.createElement('section');visibilityTab.id='publicVisibilityTab';visibilityTab.className='tab';visibilityTab.hidden=true;const visibilityTitle=document.createElement('h1');visibilityTitle.textContent='Activar / desactivar apartados públicos';const visibilityHelp=document.createElement('p');visibilityHelp.textContent='Solo el administrador puede decidir qué apartados ven los clientes. Activa o desactiva cada opción y después guarda la visibilidad.';visibilityTab.append(visibilityTitle,visibilityHelp,box);document.getElementById('workspace').append(visibilityTab);
  const pending=new Map();const localStatus=document.createElement('p');localStatus.setAttribute('role','status');localStatus.setAttribute('aria-live','polite');localStatus.style.whiteSpace='pre-wrap';visibilityTab.append(localStatus);const put=(root,path,value)=>{let node=root;for(const key of path.slice(0,-1)){if(!node[key]||typeof node[key]!=='object')node[key]={};node=node[key]}node[path[path.length-1]]=value};const change=(path,value)=>{put(draft,path,value);pending.set(JSON.stringify(path),{path,value});localStatus.textContent='Cambio preparado. Pulsa Guardar visibilidad y publicar.'};const sections=[['inicio','Inicio'],['categorias','Explorar categorías'],['catalogo','Catálogo de productos'],['calculadora','Calculadora pública'],['experiencia','Experiencia'],['distribuidores','Distribuidores'],['resenas','Opiniones'],['empresa','Empresa'],['mision','Misión'],['vision','Visión'],['contacto','Contacto'],['ubicacion','Mapa'],['videos','Videos permanentes'],['novedades','Novedades y estados'],['mp-home-stories','Círculo de estados']];
