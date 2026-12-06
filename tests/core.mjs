@@ -180,4 +180,5 @@ const preliquidationHTML=readFileSync(new URL('preliquidacion.html',base),'utf8'
 assert(preliquidationHTML.includes('name="robots" content="index,follow'),'La calculadora de preliquidación debe poder indexarse.');
 assert(preliquidationHTML.includes('https://megaprimeimportaciones.com/preliquidacion.html'),'La calculadora debe declarar su URL canónica propia.');
 assert(readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/preliquidacion.html'),'El sitemap debe incluir la calculadora independiente.');
-\nconsole.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
+
+console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
