@@ -172,7 +172,13 @@ assert(!sandbox.MPI_CMS_DEFAULTS.products.some(product=>Number(product.id)===310
 assert(sandbox.MPI_CMS_DEFAULTS.demoMode===false,'El catálogo predeterminado debe usar presentación comercial.');
 assert(!/demo|fictici|demostraci[oó]n|prueba/i.test(JSON.stringify(sandbox.MPI_CMS_DEFAULTS.quotePrint)),'La cotización no debe incluir textos de demostración.');
 const botCSS=readFileSync(new URL('animated-chatbot.css',base),'utf8');assert(botCSS.includes('prefers-reduced-motion'));assert(botCSS.includes('@keyframes mp-robot-wave'));
-for(const name of ['manage-users','inquiry','recovery']){const ts=readFileSync(new URL('../backend/supabase/functions/'+name+'/index.ts',base),'utf8');new vm.Script(stripTypeScriptTypes(ts).replace(/^import .*;\s*$/gm,''),{filename:name+'.ts'});}
+for(const name of ['manage-users','inquiry','recovery','preliquidacion-access']){const ts=readFileSync(new URL('../backend/supabase/functions/'+name+'/index.ts',base),'utf8');new vm.Script(stripTypeScriptTypes(ts).replace(/^import .*;\s*$/gm,''),{filename:name+'.ts'});}
+const preliquidationClient=readFileSync(new URL('preliquidacion.js',base),'utf8');
+assert(preliquidationClient.includes('cf-turnstile-response'),'La recuperación de preliquidación debe exigir Turnstile.');
+assert(preliquidationClient.includes('captcha}'),'La recuperación debe enviar el token antispam al servidor.');
+const preliquidationFunction=readFileSync(new URL('../backend/supabase/functions/preliquidacion-access/index.ts',base),'utf8');
+assert(preliquidationFunction.includes('challenges.cloudflare.com/turnstile/v0/siteverify'),'El servidor debe validar Turnstile antes de enviar recuperación.');
+assert(!preliquidationFunction.includes('resetPasswordForEmail'),'La recuperación de la calculadora no debe volver al SMTP nativo de Supabase.');
 const storefrontHTML=readFileSync(new URL('index.html',base),'utf8');
 assert(!storefrontHTML.includes('data:image/'),'Las imágenes repetidas de la portada deben servirse como archivos estáticos reutilizables.');
 for(const asset of ['assets/mpi-emblem.webp','assets/mpi-wordmark.webp','assets/roof-accessories-reference.png'])assert(readFileSync(new URL(asset,base)).length>1000,'Debe existir el recurso optimizado '+asset);

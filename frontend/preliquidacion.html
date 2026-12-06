@@ -27,7 +27,8 @@
  </style>
  <script src="config.js" defer></script>
  <script src="client.js?v=108" defer></script>
- <script src="preliquidacion.js?v=2" defer></script>
+ <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+ <script src="preliquidacion.js?v=3" defer></script>
 </head>
 <body>
  <main>
@@ -46,6 +47,7 @@
    </form>
    <form id="recovery" hidden>
     <label>Correo de la calculadora<input id="recoveryEmail" type="email" autocomplete="email" required></label>
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAAGhaFj1uko1Ip9rc"></div>
     <button type="submit">Enviar enlace de recuperación</button>
     <button type="button" class="link-button" data-login>Volver al ingreso</button>
    </form>

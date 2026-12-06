@@ -153,9 +153,12 @@ document.addEventListener('click',e=>{
   await activate();
  });
  submit('recovery',async()=>{
+  const captcha=$('recovery').querySelector('[name="cf-turnstile-response"]')?.value||'';
+  if(!captcha)throw Error('Completa la verificación de seguridad.');
   await MP.request('/functions/v1/preliquidacion-access',{
-   method:'POST',auth:false,body:{action:'recover',email:MP.preliquidationAuthEmail($('recoveryEmail').value)}
+   method:'POST',auth:false,body:{action:'recover',email:MP.preliquidationAuthEmail($('recoveryEmail').value),captcha}
   });
+  window.turnstile?.reset();
   say('Si el correo corresponde a la cuenta de la calculadora, recibirás un enlace de recuperación.');
  });
  submit('reset',async()=>{
