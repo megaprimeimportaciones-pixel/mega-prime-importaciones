@@ -100,7 +100,7 @@
     if (loadPromise) return loadPromise;
     loadPromise = (async () => {
       try {
-        const rows = await MP.table('posts', '?published=eq.true&order=pinned.desc,created_at.desc,id.asc&limit=40');
+        const rows = await MP.publicTable('posts', '?published=eq.true&order=pinned.desc,created_at.desc,id.asc&limit=40');
         items = rows.filter(post => !post.expires_at || Date.parse(post.expires_at) > Date.now());
         failed = false;
       } catch { failed = true; }

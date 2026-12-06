@@ -44,6 +44,7 @@ window.MP = (()=>{
   async logout(){const pending=endSession();location.reload();await pending},
   async recovery(email){return request('/auth/v1/recover?redirect_to='+encodeURIComponent(cfg.siteUrl+'/panel.html'),{method:'POST',body:{email},auth:false})},
   async table(name,query=''){const rows=await request('/rest/v1/'+name+query);if(!Array.isArray(rows))throw Error('No se pudo cargar la lista de '+name+'. La respuesta del servidor no es válida.');return rows},
+  async publicTable(name,query=''){const rows=await request('/rest/v1/'+name+query,{auth:false});if(!Array.isArray(rows))throw Error('No se pudo cargar la lista pública de '+name+'. La respuesta del servidor no es válida.');return rows},
   async insert(name,body){return request('/rest/v1/'+name,{method:'POST',body,headers:{Prefer:'return=representation'}})},
   async update(name,id,body){return request('/rest/v1/'+name+'?id=eq.'+encodeURIComponent(id),{method:'PATCH',body})},
   async remove(name,id){return request('/rest/v1/'+name+'?id=eq.'+encodeURIComponent(id),{method:'DELETE'})},
