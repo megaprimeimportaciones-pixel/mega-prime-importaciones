@@ -12,9 +12,9 @@
  const adminTabs={
   brand_content:['contentTab'],
   catalog:['contentTab'],
-  quotes_sales:['contentTab','inquiriesTab'],
-  calculators:['calculatorSettingsTab','preliquidationAccessTab'],
-  communication:['postsTab','videosTab'],
+  quotes_sales:['inquiriesTab'],
+  calculators:[],
+  communication:['postsTab'],
   custom_sections:['contentTab'],
   team_access:['usersTab','contactsTab'],
   history_backups:['historyTab']
@@ -28,11 +28,13 @@
     const nav=document.querySelector('[data-tab="'+id+'"]');
     if(tab&&id!=='contentTab'){
      tab.dataset.moduleDisabled=active?'false':'true';
-     if(!active)tab.hidden=true;
+     tab.hidden=!active;
     }
     if(nav&&id!=='contentTab')nav.hidden=!active;
    }
   }
+  const selected=document.querySelector('#workspace .tab:not([hidden])');
+  if(!selected||selected.dataset.moduleDisabled==='true')document.querySelector('[data-tab="contentTab"]')?.click();
   window.dispatchEvent(new CustomEvent('mpi:admin-modules-updated',{detail:{enabled:[...enabled]}}));
  }
  async function load(){
