@@ -11,7 +11,7 @@
  }
  function renderAt(host,config,kind){
   if(!host)return;
-  const v=values(config),header=kind==='header';
+  const v=values(config),brand=config?.branding||{},header=kind==='header';
   const copyClass=header?'mpi-header-brand-copy':'mpi-footer-brand-copy';
   const nameClass=header?'mpi-header-name':'mpi-footer-name';
   const tagClass=header?'mpi-header-tagline':'mpi-footer-tagline';
