@@ -28,11 +28,13 @@
  document.querySelector('#workspace nav').append(settingsButton);
  const syncSettings=()=>{
   const allowed=!!MP_can('manage_visibility');
-  settingsButton.hidden=!allowed;
+  const moduleEnabled=window.MP_enabledModules?.has('calculators')!==false;
+  settingsButton.hidden=!allowed||!moduleEnabled;
   if(!allowed&&settingsFrame){settingsFrame.remove();settingsFrame=null;if(!settingsTab.hidden)content()}
  };
  syncSettings();
  window.addEventListener('mp:permissions',syncSettings);
+ window.addEventListener('mpi:admin-modules-updated',syncSettings);
  window.addEventListener('mp:draft-changed',syncSettings);
  window.addEventListener('mp:session-locked',()=>{settingsFrame?.remove();settingsFrame=null;settingsTab.hidden=true});
 })();
@@ -159,7 +161,8 @@
    if(account!==candidate()||pendingAccount!==account)return;
    if(allowed!==true){stop();return}
    authorizedAccount=account;
-   control.hidden=settingsButton.hidden=false;
+   const moduleEnabled=window.MP_enabledModules?.has('calculators')!==false;
+   control.hidden=settingsButton.hidden=!moduleEnabled;
   }catch{}finally{if(pendingAccount===account)pendingAccount=null}
  }
  window.addEventListener('message',event=>{
@@ -170,6 +173,7 @@
   }:null);
  });
  window.addEventListener('mp:permissions',sync);
+ window.addEventListener('mpi:admin-modules-updated',sync);
  window.addEventListener('mp:draft-changed',sync);
  window.addEventListener('mp:session-locked',stop);
  sync();
