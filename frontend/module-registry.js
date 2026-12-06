@@ -8,11 +8,36 @@
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
  const action=(label,fn,disabled=false)=>{const b=el('button','',label);b.type='button';b.disabled=disabled;b.addEventListener('click',async()=>{b.disabled=true;try{await fn()}catch(e){say(e.message||'No se pudo guardar el módulo.',true)}finally{b.disabled=false}});return b};
  async function patch(key,values){await MP.request('/rest/v1/module_registry?module_key=eq.'+encodeURIComponent(key),{method:'PATCH',body:values,headers:{Prefer:'return=minimal'}})}
+
+ const adminTabs={
+  brand_content:['contentTab'],
+  catalog:['contentTab'],
+  quotes_sales:['contentTab','inquiriesTab'],
+  calculators:['calculatorSettingsTab','preliquidationAccessTab'],
+  communication:['postsTab'],
+  custom_sections:['contentTab'],
+  team_access:['usersTab','contactsTab'],
+  history_backups:['historyTab']
+ };
+ function applyAdminTabs(rows){
+  const enabled=new Set(rows.filter(row=>row.enabled).map(row=>row.module_key));
+  for(const [key,tabIds] of Object.entries(adminTabs)){
+   const active=enabled.has(key);
+   for(const id of tabIds){
+    const tab=document.getElementById(id);
+    const nav=document.querySelector('[data-tab="'+id+'"]');
+    if(tab&&id!=='contentTab')tab.dataset.moduleDisabled=active?'false':'true';
+    if(nav&&id!=='contentTab')nav.hidden=!active;
+   }
+  }
+  window.dispatchEvent(new CustomEvent('mpi:admin-modules-updated',{detail:{enabled:[...enabled]}}));
+ }
  async function load(){
   if(!MP.session)throw Error('Inicia sesión como propietario para administrar los módulos.');
   const rows=await MP.table('module_registry','?select=module_key,title,description,category,enabled,sort_order,config,is_core&order=sort_order.asc,module_key.asc');
   host.replaceChildren();
   if(!rows.length){say('El registro está vacío. No se modificó ningún módulo.',true);return}
+  applyAdminTabs(rows);
   rows.forEach((item,index)=>{
    const card=el('article','module-registry-card'),head=el('div','module-registry-head');
    head.append(el('h3','',item.title),el('span',item.enabled?'module-state is-on':'module-state is-off',item.enabled?'Habilitado':'Deshabilitado'));
@@ -25,7 +50,7 @@
    controls.append(action('Editar configuración',async()=>{const raw=prompt('Configuración JSON del módulo '+item.title,JSON.stringify(item.config||{},null,2));if(raw===null)return;let config;try{config=JSON.parse(raw)}catch{throw Error('El JSON no es válido. No se guardó ningún cambio.')}if(!config||Array.isArray(config)||typeof config!=='object')throw Error('La configuración debe ser un objeto JSON.');await patch(item.module_key,{config,updated_at:new Date().toISOString()});await load();say('Configuración guardada.')}));
    card.append(head,desc,meta,controls);host.append(card);
   });
-  say(rows.length+' módulos registrados. Los cambios se guardan en Supabase.');
+  say(rows.length+' módulos registrados. Los estados controlan los accesos y componentes conectados.');
  }
  document.querySelector('[data-tab="modulesTab"]')?.addEventListener('click',()=>{load().catch(e=>say(e.message,true))});
  window.MPI_renderModuleRegistry=load;
