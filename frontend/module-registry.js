@@ -14,7 +14,7 @@
   catalog:['contentTab'],
   quotes_sales:['contentTab','inquiriesTab'],
   calculators:['calculatorSettingsTab','preliquidationAccessTab'],
-  communication:['postsTab'],
+  communication:['postsTab','videosTab'],
   custom_sections:['contentTab'],
   team_access:['usersTab','contactsTab'],
   history_backups:['historyTab']
@@ -26,7 +26,10 @@
    for(const id of tabIds){
     const tab=document.getElementById(id);
     const nav=document.querySelector('[data-tab="'+id+'"]');
-    if(tab&&id!=='contentTab')tab.dataset.moduleDisabled=active?'false':'true';
+    if(tab&&id!=='contentTab'){
+     tab.dataset.moduleDisabled=active?'false':'true';
+     if(!active)tab.hidden=true;
+    }
     if(nav&&id!=='contentTab')nav.hidden=!active;
    }
   }
