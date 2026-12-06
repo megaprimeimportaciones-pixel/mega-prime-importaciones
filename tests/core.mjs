@@ -173,4 +173,11 @@ assert(sandbox.MPI_CMS_DEFAULTS.demoMode===false,'El catálogo predeterminado de
 assert(!/demo|fictici|demostraci[oó]n|prueba/i.test(JSON.stringify(sandbox.MPI_CMS_DEFAULTS.quotePrint)),'La cotización no debe incluir textos de demostración.');
 const botCSS=readFileSync(new URL('animated-chatbot.css',base),'utf8');assert(botCSS.includes('prefers-reduced-motion'));assert(botCSS.includes('@keyframes mp-robot-wave'));
 for(const name of ['manage-users','inquiry','recovery']){const ts=readFileSync(new URL('../backend/supabase/functions/'+name+'/index.ts',base),'utf8');new vm.Script(stripTypeScriptTypes(ts).replace(/^import .*;\s*$/gm,''),{filename:name+'.ts'});}
-console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
+const storefrontHTML=readFileSync(new URL('index.html',base),'utf8');
+assert(!/data:image\\/[^;]+;base64,/.test(storefrontHTML),'Las imágenes repetidas de la portada deben servirse como archivos estáticos reutilizables.');
+for(const asset of ['assets/mpi-emblem.webp','assets/mpi-wordmark.webp','assets/roof-accessories-reference.png'])assert(readFileSync(new URL(asset,base)).length>1000,'Debe existir el recurso optimizado '+asset);
+const preliquidationHTML=readFileSync(new URL('preliquidacion.html',base),'utf8');
+assert(preliquidationHTML.includes('name="robots" content="index,follow'),'La calculadora de preliquidación debe poder indexarse.');
+assert(preliquidationHTML.includes('https://megaprimeimportaciones.com/preliquidacion.html'),'La calculadora debe declarar su URL canónica propia.');
+assert(readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/preliquidacion.html'),'El sitemap debe incluir la calculadora independiente.');
+\nconsole.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
