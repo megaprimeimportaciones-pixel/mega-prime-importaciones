@@ -1,7 +1,7 @@
 // Dominio canónico único: evita sesiones separadas entre www y raíz.
 (function(){
  const canonicalHost='megaprimeimportaciones.com';
- if(typeof window!=='undefined'&&window.location&&window.location.hostname.toLowerCase()==='www.'+canonicalHost){
+ if(typeof window!=='undefined'&&typeof window.location?.hostname==='string'&&window.location.hostname.toLowerCase()==='www.'+canonicalHost){
   window.location.replace('https://'+canonicalHost+window.location.pathname+window.location.search+window.location.hash);
  }
 })();
