@@ -36,6 +36,12 @@
    copy.replaceChildren(titleNode,taglineNode);
    copy.dataset.brandSignature=signature;
   }
+  const resolve=value=>value==='auto'||!value?'':(/^#[0-9a-f]{6}$/i.test(value)?value:'');
+  const resolvedName=resolve(brand[header?'headerNameColor':'footerNameColor']);
+  const resolvedTagline=resolve(brand[header?'headerTaglineColor':'footerTaglineColor']);
+  for(const node of copy.querySelectorAll('.'+nameClass+' > span'))node.style.color=resolvedName||'';
+  for(const node of copy.querySelectorAll('.'+tagClass+' .mpi-tagline-gold'))node.style.color=resolvedTagline||'';
+  for(const node of copy.querySelectorAll('.'+tagClass+' .mpi-tagline-dot'))node.style.color='#FFFFFF';
   const label=[v.name,tagline].filter(Boolean).join(' — ');
   if(host.getAttribute('aria-label')!==label)host.setAttribute('aria-label',label);
  }
