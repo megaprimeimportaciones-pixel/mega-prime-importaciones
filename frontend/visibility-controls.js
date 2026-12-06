@@ -5,6 +5,7 @@
  window.MP_visibility={enabled,navAllowed};
  // Registro central de módulos: solo expone al sitio público los módulos habilitados.
  // Si la consulta falla, se conserva el comportamiento actual y no se oculta nada.
+ const moduleStyle=document.createElement('style');moduleStyle.textContent='[data-mp-module-hidden="true"]{display:none!important}';document.head.append(moduleStyle);
  let moduleRefreshBusy=false;
  const moduleMap={
   calculators:['#calculadora','[data-mpi-module="calculators"]','.mpi-calculator-nav'],
