@@ -24,6 +24,7 @@
   }
  });
  settingsButton.dataset.permission='manage_visibility';
+ settingsButton.dataset.moduleKey='calculators';
  document.querySelector('#workspace nav').append(settingsButton);
  const syncSettings=()=>{
   const allowed=!!MP_can('manage_visibility');
@@ -51,6 +52,7 @@
   tabs.add(tab);
  });
  control.hidden=true;
+ control.dataset.moduleKey='calculators';
  nav.append(control);
 
  const settings=document.createElement('section');
@@ -89,6 +91,7 @@
   }catch(error){note.textContent=error.message}
  });
  settingsButton.hidden=true;
+ settingsButton.dataset.moduleKey='calculators';
  nav.append(settingsButton);
  nav.addEventListener('click',event=>{
   const clicked=event.target.closest('button');
