@@ -189,8 +189,8 @@ assert(!storefrontHTML.includes('data:image/'),'Las imágenes repetidas de la po
 for(const asset of ['assets/mpi-emblem.webp','assets/mpi-wordmark.webp','assets/roof-accessories-reference.png'])assert(readFileSync(new URL(asset,base)).length>1000,'Debe existir el recurso optimizado '+asset);
 const publicHome=readFileSync(new URL('index.html',base),'utf8');
 assert(!publicHome.includes('fotografías y precios son ilustrativos'),'La portada no debe mostrar avisos de contenido demostrativo.');
-assert(!catalogHTML.includes('fotografías son referenciales'),'El catálogo no debe mostrar avisos de contenido demostrativo.');
 const catalogHTML=readFileSync(new URL('catalogo-digital.html',base),'utf8');
+assert(!catalogHTML.includes('fotografías son referenciales'),'El catálogo no debe mostrar avisos de contenido demostrativo.');
 assert(catalogHTML.includes('https://megaprimeimportaciones.com/catalogo-digital.html'),'El catálogo debe declarar su URL canónica.');
 assert(catalogHTML.includes('name="description"'),'El catálogo debe incluir descripción SEO.');
 assert(catalogHTML.includes('name="robots" content="index,follow"'),'El catálogo debe ser indexable.');
