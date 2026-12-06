@@ -40,7 +40,7 @@ function bindForms(){
   });
  }
 }
-window.submitReview=async e=>{if(e?.target){e.preventDefault();e.target.requestSubmit?.()}};
+window.submitReview=e=>{if(e?.preventDefault)e.preventDefault()};
 async function start(){if(!window.MP?.request)return;bindForms();await migrateLocal();await loadApproved()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
