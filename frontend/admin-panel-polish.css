@@ -170,33 +170,19 @@ body > main {
   color: #10171b;
 }
 
-/* Campo de contraseña: alineación coherente del control Mostrar/Ocultar */
+/* Campo de contraseña: un único control visual. Se conserva el icono nativo del navegador. */
 #loginForm .mp-password-control {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: stretch;
-  gap: 8px;
+  display: block;
   width: 100%;
 }
-
 #loginForm .mp-password-control input {
+  display: block;
   width: 100%;
   min-width: 0;
   min-height: 48px;
 }
-
-#loginForm .mp-password-control button {
-  min-width: 124px;
-  min-height: 48px;
-  margin: 0;
-  padding: 9px 14px;
-  border: 1px solid rgba(233, 189, 80, .4);
-  border-radius: 10px;
-  background: var(--mpi-admin-gold);
-  color: #10171b;
-  font-size: 13px;
-  font-weight: 800;
-  white-space: nowrap;
+#loginForm .mp-password-control input::-ms-reveal {
+  display: block;
 }
 
 #loginForm label:has(input[type="checkbox"]) {
@@ -560,14 +546,6 @@ body > main {
     min-height: 42px;
     padding: 9px 10px;
     font-size: 12px;
-  }
-
-  #loginForm .mp-password-control {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  #loginForm .mp-password-control button {
-    width: 100%;
   }
 
   #workspace .tab label:has(input[type="password"]) {

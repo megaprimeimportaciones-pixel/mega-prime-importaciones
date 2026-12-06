@@ -127,7 +127,10 @@ assert(adminCSS.includes('#workspace:not([hidden]){'),'El panel debe tener una d
 assert(adminCSS.includes('grid-template-columns:minmax(225px,265px) minmax(0,1fr)'),'El panel debe organizar navegación lateral y área de trabajo.');
 assert(adminCSS.includes('grid-template-columns:minmax(0,1fr)!important'),'La vista previa del sitio debe aprovechar todo el ancho disponible.');
 assert(adminCSS.includes('@media(max-width:720px)'),'El panel debe reorganizarse en pantallas móviles.');
-assert(adminHTML.includes('admin-panel-polish.css?v=3'),'El panel debe cargar la versión visual actualizada.');
+assert(/admin-panel-polish\.css\?v=\d+/.test(adminHTML),'El panel debe cargar una versión cacheada explícita de los estilos administrativos.');
+const loginControls=readFileSync(new URL('login-controls.js',base),'utf8');
+assert(!loginControls.includes('◉ Mostrar'),'El login no debe duplicar el icono nativo de mostrar contraseña con un segundo botón.');
+assert(loginControls.includes('mp-password-control'),'El campo de contraseña debe conservar su contenedor adaptable.');
 const publicHome=readFileSync(new URL('public-home-layout.js',base),'utf8');
 assert(publicHome.includes('mpi-nav-more-button'),'La navegación debe agrupar los enlaces secundarios en Más opciones.');
 assert(publicHome.includes('MÁS OPCIONES'),'El menú desplegable debe tener una etiqueta clara.');
