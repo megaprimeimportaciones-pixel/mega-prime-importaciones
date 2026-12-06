@@ -27,7 +27,7 @@ function init(){
  section=make('section');section.id='customerReviewsTab';section.className='tab';section.hidden=true;
  section.append(make('h1','Reseñas de clientes'),make('p','Revisa las reseñas recibidas. Solo las aprobadas aparecen en la tienda pública.'));
  status=make('p');status.setAttribute('role','status');container=make('div');section.append(status,button('Actualizar reseñas',()=>load()),container);workspace.append(section);
- const navButton=button('Reseñas de clientes',open);navButton.id='customerReviewsNav';nav.append(navButton);
+ const navButton=button('Reseñas de clientes',open);navButton.id='customerReviewsNav';const postsButton=nav.querySelector('[data-tab="postsTab"]');if(postsButton)postsButton.after(navButton);else nav.append(navButton);
  const sync=()=>{navButton.hidden=!MP_can('manage_posts');if(!MP_can('manage_posts')&&section&&!section.hidden){section.hidden=true}};
  window.addEventListener('mp:permissions',sync);window.addEventListener('mp:session-locked',sync);sync();
 }
