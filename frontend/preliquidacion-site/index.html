@@ -9,51 +9,78 @@
  <meta property="og:title" content="Calculadora de preliquidación de importaciones | Mega Prime Importaciones">
  <meta property="og:description" content="Acceso a la calculadora de preliquidación de importaciones de Mega Prime Importaciones.">
  <meta property="og:url" content="https://preliquidacion.megaprimeimportaciones.com/">
+ <meta name="theme-color" content="#09131d">
  <title>Calculadora preliquidación · Mega Prime Importaciones</title>
  <link rel="stylesheet" href="panel.css">
  <style>
-  body{min-height:100dvh;background:radial-gradient(ellipse at 50% 0,#18232b 0,#080d11 55%)}
-  .seo-intro{width:min(100% - 32px,680px);margin:6vh auto 0;color:#dce5e9}
-  .seo-intro h1{margin:0 0 8px;color:#e9bd50;font-size:clamp(1.35rem,4vw,1.8rem)}
-  .seo-intro p{margin:0;line-height:1.6;color:#b8c6cc}
+  :root{color-scheme:dark;--login-gold:#efbd4c;--login-gold-light:#f8d889;--login-ink:#09131d;--login-panel:#111d28;--login-line:#2b4050;--login-muted:#aebfcd}
+  body{min-height:100dvh;background:radial-gradient(ellipse at 50% -10%,rgba(30,74,105,.48),transparent 55%),radial-gradient(circle at 10% 85%,rgba(205,158,59,.07),transparent 30%),#080f17;color:#f7f8fa}
+  main{width:min(100%,980px);padding:0 22px 44px}
+  .seo-intro{width:min(100%,760px);margin:clamp(34px,7vh,76px) auto 0;padding:0 10px;text-align:center;color:#e8edf2}
+  .seo-intro h1{margin:0 0 12px;color:var(--login-gold);font-size:clamp(1.5rem,3.4vw,2.05rem);font-weight:800;line-height:1.16;letter-spacing:-.025em}
+  .seo-intro p{max-width:640px;margin:0 auto;color:var(--login-muted);font-size:clamp(.95rem,2vw,1.05rem);line-height:1.65}
+  .access{width:min(100%,470px);margin:clamp(28px,5vh,48px) auto 28px;padding:34px 36px 32px;background:linear-gradient(155deg,rgba(21,35,47,.98),rgba(13,24,34,.99));border:1px solid rgba(239,189,76,.28);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.035)}
+  .brand-name{display:flex;align-items:center;gap:7px;margin-bottom:10px;color:#f7f8fa;font-size:.95rem;font-weight:800;letter-spacing:.015em}
+  .brand-name b{color:var(--login-gold)}
+  .access h1{margin:0 0 26px;color:var(--login-gold);font-size:clamp(1.8rem,5vw,2.35rem);font-weight:800;line-height:1.08;letter-spacing:-.035em}
+  .access form{display:grid;gap:15px}
+  .access label{display:grid;gap:7px;margin:0;color:#e9eef3;font-size:.92rem;font-weight:600}
+  .access input{width:100%;min-height:52px;padding:13px 15px;border:1px solid #42596b;border-radius:9px;background:#09141f;color:#fff;font:inherit;font-size:1rem;transition:border-color .18s,box-shadow .18s,background .18s}
+  .access input:hover{border-color:#607b90}
+  .access input:focus{outline:none;border-color:var(--login-gold);background:#0b1925;box-shadow:0 0 0 3px rgba(239,189,76,.16)}
+  .access input:-webkit-autofill{-webkit-text-fill-color:#fff;box-shadow:0 0 0 1000px #1b2c3b inset;transition:background-color 9999s}
+  .access form button{min-height:48px;margin:0;padding:12px 20px;border:1px solid transparent;border-radius:9px;font:inherit;font-weight:800;transition:transform .16s,filter .16s,box-shadow .16s}
+  .access form button[type=submit]{justify-self:start;min-width:126px;background:linear-gradient(135deg,var(--login-gold-light),var(--login-gold));color:#17202a;box-shadow:0 7px 18px rgba(220,167,54,.16)}
+  .access form button[type=submit]:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 10px 22px rgba(220,167,54,.23)}
+  .access form button:disabled{opacity:.65;cursor:wait;transform:none}
+  .access .link-button{justify-self:start;min-height:40px;padding:6px 0;background:transparent;color:var(--login-gold-light);font-weight:700}
+  .access .link-button:hover{text-decoration:underline;color:#ffe4a3}
+  .access .cf-turnstile{margin:4px 0}
+  .notice{width:min(100%,470px);margin:0 auto 22px;padding:10px 14px;border:1px solid rgba(239,189,76,.25);border-radius:9px;background:rgba(20,34,46,.88);color:#f4dba3;text-align:center}
+  #retry{display:block;margin:12px auto 24px}
+  body:has(#calculator iframe) main{width:100%;max-width:none;padding:0}
   body:has(#calculator iframe) .seo-intro{display:none}
-  .access{width:min(100%,450px);margin:9vh auto 20px}
-  .access h1{margin:6px 0 18px;font-size:clamp(1.65rem,5vw,2.15rem);line-height:1.15}
-  .brand-name{letter-spacing:.04em;font-weight:700}
-  .link-button{color:var(--gold);background:transparent;padding-inline:0}
-  .notice{margin:0 auto;width:min(100%,450px);color:#f4dba3}
-  body:has(#calculator iframe) main{max-width:none;padding:0}
-  #calculator iframe{display:block;width:100%;height:100dvh;border:0}
+  #calculator iframe{display:block;width:100%;height:100dvh;border:0;background:#071321}
+  [hidden]{display:none!important}
+  @media(max-width:540px){
+   main{padding:0 14px 28px}
+   .seo-intro{margin-top:34px;padding:0 4px}
+   .seo-intro h1{font-size:1.45rem}
+   .access{margin:26px auto 20px;padding:27px 22px 25px;border-radius:15px}
+   .access h1{font-size:1.9rem;margin-bottom:22px}
+   .access form button[type=submit]{width:100%}
+  }
+  @media(prefers-reduced-motion:reduce){.access input,.access form button{transition:none}}
  </style>
  <script src="config.js" defer></script>
- <script src="client.js?v=109" defer></script>
+ <script src="client.js?v=110" defer></script>
  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
- <script src="preliquidacion.js?v=4" defer></script>
+ <script src="preliquidacion.js?v=5" defer></script>
 </head>
 <body>
  <main>
   <section class="seo-intro" aria-labelledby="seo-title">
-  <h1 id="seo-title">Calculadora de preliquidación de importaciones</h1>
-  <p>Acceso a la herramienta de preliquidación de Mega Prime Importaciones. Su uso requiere credenciales autorizadas.</p>
- </section>
- <section id="access" class="access" hidden>
+   <h1 id="seo-title">Calculadora de preliquidación de importaciones</h1>
+   <p>Acceso a la herramienta de preliquidación de Mega Prime Importaciones. Su uso requiere credenciales autorizadas.</p>
+  </section>
+  <section id="access" class="access" aria-labelledby="access-title" hidden>
    <div class="brand-name">Mega Prime <b>Importaciones</b></div>
-   <h1>Calculadora preliquidación</h1>
+   <h1 id="access-title">Calculadora preliquidación</h1>
    <form id="login">
-    <label>Correo electrónico<input id="email" type="email" autocomplete="username" required></label>
-    <label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label>
+    <label for="email">Correo electrónico<input id="email" type="email" autocomplete="username" required></label>
+    <label for="password">Contraseña<input id="password" type="password" autocomplete="current-password" required></label>
     <button type="submit">Ingresar</button>
     <button type="button" class="link-button" id="forgot">Olvidé mi contraseña</button>
    </form>
    <form id="recovery" hidden>
-    <label>Correo de la calculadora<input id="recoveryEmail" type="email" autocomplete="email" required></label>
+    <label for="recoveryEmail">Correo de la calculadora<input id="recoveryEmail" type="email" autocomplete="email" required></label>
     <div class="cf-turnstile" data-sitekey="0x4AAAAAAGhaFj1uko1Ip9rc"></div>
     <button type="submit">Enviar enlace de recuperación</button>
     <button type="button" class="link-button" data-login>Volver al ingreso</button>
    </form>
    <form id="reset" hidden>
-    <label>Nueva contraseña<input id="newPassword" type="password" autocomplete="new-password" minlength="16" required></label>
-    <label>Confirmar contraseña<input id="confirmPassword" type="password" autocomplete="new-password" minlength="16" required></label>
+    <label for="newPassword">Nueva contraseña<input id="newPassword" type="password" autocomplete="new-password" minlength="16" required></label>
+    <label for="confirmPassword">Confirmar contraseña<input id="confirmPassword" type="password" autocomplete="new-password" minlength="16" required></label>
     <button type="submit">Guardar nueva contraseña</button>
    </form>
   </section>
