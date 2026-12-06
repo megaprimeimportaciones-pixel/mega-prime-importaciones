@@ -8,9 +8,10 @@
  const moduleStyle=document.createElement('style');moduleStyle.textContent='[data-mp-module-hidden="true"]{display:none!important}';document.head.append(moduleStyle);
  let moduleRefreshBusy=false;
  const moduleMap={
+  brand_content:['.mpi-header-brand','.mpi-footer-brand','.mpi-header-name','.mpi-header-tagline','[data-mpi-module="brand_content"]'],
   catalog:['#catalogo','#categories','#heroFeature','#heroProductImage','#heroProductName','#heroCategory','#subcategories','#products','#filters','[data-mpi-module="catalog"]'],
-  calculators:['#calculadora','#calcModal','.mpi-calculator-nav','[data-mpi-module="calculators"]'],
   quotes_sales:['#cartModal','.mpi93-cart-button','.cartnav','.detail-action','[data-mpi-module="quotes_sales"]'],
+  calculators:['#calculadora','#calcModal','.mpi-calculator-nav','[data-mpi-module="calculators"]'],
   communication:['#videos','#mp-home-stories','[data-mpi-module="communication"]','#mp-assistant-dock','#mp-chat','#mp-chat-toggle','.mp-assistant-dock'],
   custom_sections:['[data-mpi-module="custom_sections"]','[data-mpi-custom-block]','.mpi-custom-block']
  };
