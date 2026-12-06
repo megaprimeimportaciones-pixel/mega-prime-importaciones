@@ -21,6 +21,7 @@
  };
  function applyAdminTabs(rows){
   const enabled=new Set(rows.filter(row=>row.enabled).map(row=>row.module_key));
+  window.MP_enabledModules=enabled;
   for(const [key,tabIds] of Object.entries(adminTabs)){
    const active=enabled.has(key);
    for(const id of tabIds){
