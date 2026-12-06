@@ -1,3 +1,11 @@
+// Dominio canónico único: evita sesiones separadas entre www y raíz.
+(function(){
+ const canonicalHost='megaprimeimportaciones.com';
+ if(location.hostname.toLowerCase()==='www.'+canonicalHost){
+  location.replace('https://'+canonicalHost+location.pathname+location.search+location.hash);
+ }
+})();
+
 // Utilidades globales de presentación. Se cargan antes de renderizar cualquier módulo público o administrativo.
 // Escapa texto para insertarlo de forma segura en HTML y atributos. La entrada nunca se interpreta como HTML.
 window.escapeText = window.escapeText || function escapeText(value) {
