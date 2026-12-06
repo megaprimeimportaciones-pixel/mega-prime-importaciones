@@ -32,14 +32,7 @@ function getEmail(value: unknown) {
 async function recover(email: string, siteBase: string) {
   const account = await settings('recover', null, email);
   if (!account.id || !account.email) return;
-  if (!mailKey || !sender) {
-    const client = createClient(url, anonKey, options);
-    const { error } = await client.auth.resetPasswordForEmail(account.email, {
-      redirectTo: siteBase + '/preliquidacion.html',
-    });
-    if (error) throw new Error('El servicio de correo de recuperación no está disponible.');
-    return;
-  }
+  if (!mailKey || !sender) throw new Error('El servicio de correo de Resend no está configurado.');
   const { data, error } = await service.auth.admin.generateLink({ type: 'recovery', email: account.email });
   if (error || data?.user?.id !== account.id || !data.properties?.hashed_token) throw new Error('No se pudo generar el enlace.');
   const link = siteBase + '/preliquidacion.html#recovery_token=' + encodeURIComponent(data.properties.hashed_token);
@@ -73,6 +66,18 @@ Deno.serve(async request => {
     let body;
     try { body = JSON.parse(raw); } catch { throw new RequestError('Solicitud inválida.'); }
     if (body?.action === 'recover') {
+      const captcha = typeof body.captcha === 'string' ? body.captcha : '';
+      const secret = Deno.env.get('TURNSTILE_SECRET_KEY') || '';
+      if (!secret || !captcha) throw new RequestError('Completa la verificación de seguridad.', 403);
+      const verificationResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ secret, response: captcha }),
+      });
+      const verification = await verificationResponse.json();
+      if (!verification.success || verification.hostname !== new URL(origin).hostname) {
+        throw new RequestError('La verificación de seguridad no fue válida. Intenta nuevamente.', 403);
+      }
       try { await recover(getEmail(body.email), siteBase); }
       catch (error) {
         if (error instanceof RequestError) throw error;
