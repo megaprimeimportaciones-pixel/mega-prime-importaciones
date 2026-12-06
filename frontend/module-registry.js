@@ -42,13 +42,16 @@
    const card=el('article','module-registry-card'),head=el('div','module-registry-head');
    head.append(el('h3','',item.title),el('span',item.enabled?'module-state is-on':'module-state is-off',item.enabled?'Habilitado':'Deshabilitado'));
    const desc=el('p','',item.description);
+   const source=item.config?.source||'Sin fuente central asignada';
+   const keys=Array.isArray(item.config?.keys)?item.config.keys.join(', '):'';
+   const central=el('p','module-registry-meta','Fuente: '+source+(keys?' · Gestiona: '+keys:''));
    const meta=el('p','module-registry-meta','Clave: '+item.module_key+' · Categoría: '+item.category+' · Orden: '+item.sort_order+(item.is_core?' · Esencial':''));
    const controls=el('div','module-registry-actions');
    controls.append(action(item.enabled?'Desactivar':'Activar',async()=>{if(item.is_core)throw Error('Este módulo es esencial y no se puede desactivar.');await patch(item.module_key,{enabled:!item.enabled,updated_at:new Date().toISOString()});await load();say('Estado guardado en el registro central.')},item.is_core));
    controls.append(action('Subir',async()=>{if(index===0)return;const other=rows[index-1],a=item.sort_order,b=other.sort_order;await patch(item.module_key,{sort_order:1000000});await patch(other.module_key,{sort_order:a});await patch(item.module_key,{sort_order:b});await load();say('Orden actualizado.')},index===0));
    controls.append(action('Bajar',async()=>{if(index===rows.length-1)return;const other=rows[index+1],a=item.sort_order,b=other.sort_order;await patch(item.module_key,{sort_order:1000000});await patch(other.module_key,{sort_order:a});await patch(item.module_key,{sort_order:b});await load();say('Orden actualizado.')},index===rows.length-1));
    controls.append(action('Editar configuración',async()=>{const raw=prompt('Configuración JSON del módulo '+item.title,JSON.stringify(item.config||{},null,2));if(raw===null)return;let config;try{config=JSON.parse(raw)}catch{throw Error('El JSON no es válido. No se guardó ningún cambio.')}if(!config||Array.isArray(config)||typeof config!=='object')throw Error('La configuración debe ser un objeto JSON.');await patch(item.module_key,{config,updated_at:new Date().toISOString()});await load();say('Configuración guardada.')}));
-   card.append(head,desc,meta,controls);host.append(card);
+   card.append(head,desc,central,meta,controls);host.append(card);
   });
   say(rows.length+' módulos registrados. Los estados controlan los accesos y componentes conectados.');
  }
