@@ -68,6 +68,7 @@
   say(rows.length+' módulos registrados. Los estados controlan los accesos y componentes conectados.');
  }
  document.querySelector('[data-tab="modulesTab"]')?.addEventListener('click',()=>{load().catch(e=>say(e.message,true))});
+ window.addEventListener('mp:permissions',()=>{if(MP.session)load().catch(e=>say(e.message,true))});
  window.MPI_renderModuleRegistry=load;
  const style=document.createElement('style');
  style.textContent='#modulesTab .module-registry-card{background:#111a20;border:1px solid #334048;border-radius:10px;padding:16px;margin:12px 0}#modulesTab .module-registry-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}#modulesTab .module-registry-head h3{margin:0;color:#f6f6f2}#modulesTab .module-state{font-size:11px;font-weight:800;padding:5px 9px;border-radius:20px}#modulesTab .module-state.is-on{color:#b8e5c5;background:#163c2b}#modulesTab .module-state.is-off{color:#f1c2bd;background:#49201f}#modulesTab .module-registry-meta{font-size:12px;color:#aab8bf}#modulesTab .module-registry-actions{display:flex;flex-wrap:wrap;gap:8px}#modulesTab .module-registry-actions button{font-size:12px;padding:8px 10px}#modulesTab button:disabled{opacity:.45;cursor:not-allowed}';
