@@ -174,7 +174,7 @@ assert(!/demo|fictici|demostraci[oó]n|prueba/i.test(JSON.stringify(sandbox.MPI_
 const botCSS=readFileSync(new URL('animated-chatbot.css',base),'utf8');assert(botCSS.includes('prefers-reduced-motion'));assert(botCSS.includes('@keyframes mp-robot-wave'));
 for(const name of ['manage-users','inquiry','recovery']){const ts=readFileSync(new URL('../backend/supabase/functions/'+name+'/index.ts',base),'utf8');new vm.Script(stripTypeScriptTypes(ts).replace(/^import .*;\s*$/gm,''),{filename:name+'.ts'});}
 const storefrontHTML=readFileSync(new URL('index.html',base),'utf8');
-assert(!/data:image\\/[^;]+;base64,/.test(storefrontHTML),'Las imágenes repetidas de la portada deben servirse como archivos estáticos reutilizables.');
+assert(!storefrontHTML.includes('data:image/'),'Las imágenes repetidas de la portada deben servirse como archivos estáticos reutilizables.');
 for(const asset of ['assets/mpi-emblem.webp','assets/mpi-wordmark.webp','assets/roof-accessories-reference.png'])assert(readFileSync(new URL(asset,base)).length>1000,'Debe existir el recurso optimizado '+asset);
 const preliquidationHTML=readFileSync(new URL('preliquidacion.html',base),'utf8');
 assert(preliquidationHTML.includes('name="robots" content="index,follow'),'La calculadora de preliquidación debe poder indexarse.');
