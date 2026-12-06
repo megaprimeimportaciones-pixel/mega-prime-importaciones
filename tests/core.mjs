@@ -72,8 +72,8 @@ assert(catalogManager.includes('No modifica, oculta ni elimina productos.'));
 assert(catalogManager.includes('Revisar ficha'));
 assert(!catalogManager.includes('toolbar.append(mode,filter,groupFilter,search,add,addCategory,addFamily,examples,'));
 
-assert(panel.includes('config.js?v=2026.12.05'),'El administrador debe cargar la configuración Turnstile actualizada.');
-assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.05'));
+assert(panel.includes('config.js?v=2026.12.06-1'),'El administrador debe cargar la configuración Turnstile actualizada.');
+assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.06-1'));
 const standaloneCalc=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
 assert(standaloneCalc.includes('../config.js?v=2026.12.02'));
 assert(standaloneCalc.includes("MP_getDepartmentPhone(parentConfig,'quote')"));
