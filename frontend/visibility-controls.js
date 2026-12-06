@@ -30,7 +30,7 @@
     });
    }
    // Mantiene también los enlaces del menú alineados con el estado del módulo.
-   const moduleForAction={calculator:'calculators',cart:'quotes_sales'};
+   const moduleForAction={calculator:'calculators',cart:'quotes_sales',category:'catalog'};
    for(const anchor of document.querySelectorAll('.nav .wrap a,#mpiNavMoreMenu a')){
     const item=(window.MPI_CMS_ACTIVE?.header?.nav||window.MPI_CMS_DEFAULTS?.header?.nav||[]).find(n=>n.label===anchor.textContent.trim());
     const key=item&&moduleForAction[item.action];
