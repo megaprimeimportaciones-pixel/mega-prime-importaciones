@@ -13,7 +13,7 @@
   brand_content:['contentTab'],
   catalog:['contentTab'],
   quotes_sales:['inquiriesTab'],
-  calculators:[],
+  calculators:['calculatorSettingsTab','preliquidationAccessTab'],
   communication:['postsTab'],
   custom_sections:['contentTab'],
   team_access:['usersTab','contactsTab'],
@@ -33,6 +33,12 @@
     if(nav&&id!=='contentTab')nav.hidden=!active;
    }
   }
+  document.querySelectorAll('[data-module-key]').forEach(control=>{
+   const active=enabled.has(control.dataset.moduleKey);
+   control.hidden=!active;
+   control.disabled=!active;
+   control.setAttribute('aria-disabled',active?'false':'true');
+  });
   const selected=document.querySelector('#workspace .tab:not([hidden])');
   if(!selected||selected.dataset.moduleDisabled==='true')document.querySelector('[data-tab="contentTab"]')?.click();
   window.dispatchEvent(new CustomEvent('mpi:admin-modules-updated',{detail:{enabled:[...enabled]}}));
