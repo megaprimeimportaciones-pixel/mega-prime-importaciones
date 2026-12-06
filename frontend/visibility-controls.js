@@ -8,9 +8,9 @@
  const moduleStyle=document.createElement('style');moduleStyle.textContent='[data-mp-module-hidden="true"]{display:none!important}';document.head.append(moduleStyle);
  let moduleRefreshBusy=false;
  const moduleMap={
-  calculators:['#calculadora','[data-mpi-module="calculators"]','.mpi-calculator-nav'],
+  calculators:['#calculadora','.mpi-calculator-nav','[data-mpi-module="calculators"]'],
   quotes_sales:['#cartModal','.mpi93-cart-button','.cartnav','.detail-action','[data-mpi-module="quotes_sales"]'],
-  communication:['#videos','#novedades','#mp-home-stories','[data-mpi-module="communication"]','#mp-assistant-dock','#mp-chat','#mp-chat-toggle','.mp-assistant-dock'],
+  communication:['#videos','#mp-home-stories','[data-mpi-module="communication"]','#mp-assistant-dock','#mp-chat','#mp-chat-toggle','.mp-assistant-dock'],
   custom_sections:['[data-mpi-module="custom_sections"]','[data-mpi-custom-block]','.mpi-custom-block']
  };
  async function refreshModuleRegistry(){
