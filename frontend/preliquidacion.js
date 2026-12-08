@@ -230,6 +230,19 @@ document.addEventListener('click',e=>{
    if(/token|JWT|sesión|refresh|session/i.test(error.message))await end('La sesión expiró. Vuelve a ingresar.');
   }
  },45000);
- start().catch(error=>{say('No se pudo iniciar la calculadora: '+String(error?.message||error));$('retry').hidden=false;});
- window.addEventListener('error',event=>{if(!frame){say('Error al cargar un recurso: '+String(event.message||event.filename||'desconocido'));$('retry').hidden=false;}});
+ if(!window.MP_CONFIG?.url||!window.MP_CONFIG?.anonKey||!window.MP){
+  say('No se pudieron cargar los componentes de acceso. Recarga la página. Código PRELIQ-ASSETS-01.');
+  $('retry').hidden=false;
+ }else{
+  start().catch(error=>{
+   say('No se pudo iniciar la calculadora: '+String(error?.message||error)+' · Código PRELIQ-BOOT-02');
+   $('retry').hidden=false;
+  });
+ }
+ window.addEventListener('error',event=>{
+  if(event.target instanceof HTMLScriptElement){
+   say('No se pudo cargar el recurso '+(event.target.src||'JavaScript local')+' · Código PRELIQ-ASSETS-03');
+   $('retry').hidden=false;
+  }
+ },true);
 })();
