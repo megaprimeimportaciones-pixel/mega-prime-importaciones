@@ -73,19 +73,20 @@
   const metrics=make('div');
   metrics.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0';
   const metric=(label,value,note)=>{const box=make('div');box.style.cssText='padding:12px;border:1px solid var(--border,#40545f);border-radius:12px;background:var(--surface,#17232a)';const strong=make('strong',String(value));strong.style.cssText='display:block;font-size:1.35rem;line-height:1.2';const caption=make('span',label);caption.style.cssText='display:block;font-weight:700;margin-top:5px';const small=make('small',note);small.style.cssText='display:block;opacity:.78;margin-top:4px';box.append(strong,caption,small);metrics.append(box)};
+  const withoutGallery=rows.filter(p=>!(p.gallery||[]).length);
   metric('Productos publicados',rows.length,'Según la configuración publicada');
   metric('Con ruta de imagen',hasImage,'La ruta existe en la ficha; no certifica que la foto sea comercial');
   metric('Con galería adicional',withGallery,'De '+rows.length+' productos');
-  metric('Modelos con texto DEMO / ficticio',demoPresets.length,'Requieren validar fuente y datos');
-  metric('Presentaciones por confirmar',pending.length,'Requieren completar ficha técnica');
+  metric('Sin galería adicional',withoutGallery.length,'Recomendación de mejora; no bloquea la publicación');
+  metric('Modelos con texto DEMO / ficticio',demoPresets.length,'No deben presentarse como especificaciones confirmadas');
+  metric('Presentaciones por confirmar',pending.length,'Requieren completar la ficha técnica');
   const details=make('details');
-  const flaggedIds=new Set([...demoPresets.map(x=>x.product.id),...pending.map(x=>x.product.id),...rows.filter(p=>!(p.gallery||[]).length).map(p=>p.id)]);
+  const flaggedIds=new Set([...demoPresets.map(x=>x.product.id),...pending.map(x=>x.product.id)]);
   const summary=make('summary','Ver productos que requieren revisión ('+flaggedIds.size+')');
   details.append(summary);
   const flagged=new Map();
   for(const item of demoPresets){if(!flagged.has(item.product.id))flagged.set(item.product.id,{product:item.product,reasons:new Set()});flagged.get(item.product.id).reasons.add('Modelo con fuente DEMO / ficticia')}
   for(const item of pending){if(!flagged.has(item.product.id))flagged.set(item.product.id,{product:item.product,reasons:new Set()});flagged.get(item.product.id).reasons.add('Presentación incompleta')}
-  for(const p of rows.filter(p=>!(p.gallery||[]).length)){if(!flagged.has(p.id))flagged.set(p.id,{product:p,reasons:new Set()});flagged.get(p.id).reasons.add('Sin galería adicional')}
   const list=make('div');list.style.cssText='display:grid;gap:7px;margin-top:10px';
   for(const {product,reasons} of flagged.values()){
    const row=make('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--border,#40545f)';
@@ -94,7 +95,7 @@
    row.append(info,edit);list.append(row);
   }
   details.append(list);
-  const note=make('p','Importante: los registros marcados como DEMO no deben utilizarse como especificaciones comerciales confirmadas. Sustituye sus fotos y datos por material real antes de presentarlos como fichas verificadas.');
+  const note=make('p','La falta de galería adicional es una recomendación de mejora y no convierte por sí sola un producto en ficticio ni impide publicarlo. Los modelos identificados como DEMO o las presentaciones sin datos técnicos suficientes sí requieren revisión antes de confirmarlos comercialmente.');
   note.style.cssText='margin:12px 0 0;padding:10px 12px;border-left:3px solid #c69a2f;background:rgba(198,154,47,.08)';
   auditPanel.append(title,intro,metrics,details,note);
   auditPanel.style.cssText='margin:12px 0 18px;padding:16px;border:1px solid var(--border,#40545f);border-radius:14px;background:var(--surface,#17232a)';
