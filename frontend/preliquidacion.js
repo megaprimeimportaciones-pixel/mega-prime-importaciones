@@ -230,5 +230,6 @@ document.addEventListener('click',e=>{
    if(/token|JWT|sesión|refresh|session/i.test(error.message))await end('La sesión expiró. Vuelve a ingresar.');
   }
  },45000);
- void start();
+ start().catch(error=>{say('No se pudo iniciar la calculadora: '+String(error?.message||error));$('retry').hidden=false;});
+ window.addEventListener('error',event=>{if(!frame){say('Error al cargar un recurso: '+String(event.message||event.filename||'desconocido'));$('retry').hidden=false;}});
 })();
