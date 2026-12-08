@@ -1,0 +1,10 @@
+/*
+  Los módulos dinámicos de la calculadora se ejecutan dentro de un iframe
+  de origen opaco. Permitir CORS únicamente para recursos estáticos públicos
+  necesarios para cargar los chunks JavaScript.
+*/
+ /*
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD, OPTIONS
+  Access-Control-Allow-Headers: *
+  X-Content-Type-Options: nosniff
