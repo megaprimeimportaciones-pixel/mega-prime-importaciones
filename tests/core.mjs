@@ -116,6 +116,12 @@ assert(!mediaGallery.includes("make(poster||!video?'img':'video')"),'La galería
 const uploadClient=readFileSync(new URL('client.js',base),'utf8');
 assert(uploadClient.includes("createImageBitmap(file)"),'La carga de imágenes debe optimizar los archivos grandes antes de enviarlos.');
 assert(uploadClient.includes("canvas.toBlob(resolve,'image/webp',0.84)"),'Las imágenes grandes deben convertirse a WebP antes de almacenarse.');
+assert(uploadClient.includes('async function inspectVideoUpload(file)'),'La subida central debe inspeccionar los videos antes de almacenarlos.');
+assert(uploadClient.includes("video/mp4':['.mp4']")&&uploadClient.includes("video/webm':['.webm']"),'La extensión debe coincidir con el MIME del video.');
+assert(uploadClient.includes('file.size>25*1024*1024'),'Los videos deben respetar el límite de 25 MB.');
+assert(uploadClient.includes('video.videoWidth')&&uploadClient.includes('video.videoHeight'),'La subida debe revisar la resolución del video.');
+assert(readFileSync(new URL('video-library.js',base),'utf8').includes('MP.inspectVideoUpload(file)'),'La videoteca debe mostrar el diagnóstico de calidad antes de subir.');
+
 
 
 assert(integrationDefaults.includes('mainVideosLimit:4'),'El valor inicial de la videoteca debe permitir cuatro videos principales.');
