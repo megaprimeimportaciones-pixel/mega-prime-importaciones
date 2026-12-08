@@ -25,7 +25,7 @@ window.MP = (()=>{
  async function request(path,{method='GET',body,auth=true,headers={}}={}){
   if(!cfg.url||!cfg.anonKey)throw Error('Configura frontend/config.js con URL y clave pública de Supabase.');
   const authorization=auth&&session?{Authorization:'Bearer '+session.access_token}:cfg.anonKey.startsWith('eyJ')?{Authorization:'Bearer '+cfg.anonKey}:{};
-  const r=await fetch(cfg.url+path,{method,cache:'no-store',headers:{apikey:cfg.anonKey,...authorization,...(body instanceof Blob?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body)});
+  let r;try{r=await fetch(cfg.url+path,{method,cache:'no-store',signal:AbortSignal.timeout(15000),headers:{apikey:cfg.anonKey,...authorization,...(body instanceof Blob?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body)})}catch(error){if(error?.name==='TimeoutError'||error?.name==='AbortError')throw Error('Supabase no respondió en 15 segundos ('+path+'). Comprueba la conexión e inténtalo nuevamente.');throw error}
   const data=await r.text(); let v;try{v=JSON.parse(data)}catch{v=data}
   if(!r.ok){const detail=v?.message||v?.error_description||v?.error||'Error '+r.status;
    if(path.startsWith('/auth/v1/token')&&v?.error_code==='invalid_credentials')throw Error('Usuario o contraseña incorrectos');
