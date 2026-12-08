@@ -70,7 +70,7 @@
    const host=JSON.stringify({
     origin:location.origin,url:MP_CONFIG.url,publicKey:MP_CONFIG.anonKey,user:{id:user.id,email:user.email}
    }).replace(/</g,'\\u003c');
-   const bootstrap=`<script>
+   const bootstrap=`<base href="${location.origin}/"><script>
 const host=${host};
 window.MP_PRELIQ_HOST={
  url:host.url,publishableKey:host.publicKey,user:host.user,
