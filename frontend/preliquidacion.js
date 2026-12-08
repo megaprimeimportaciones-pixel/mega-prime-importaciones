@@ -58,7 +58,8 @@
     showForm('login',fromPanel?'Ingresa con la cuenta de la calculadora o vuelve a abrirla desde el panel.':'');
     return;
    }
-   if(await check(panelSession?ownerAccess:directAccess)!==true){
+   const access=panelSession?await check('/rest/v1/rpc/staff_role'):await check(directAccess);
+   if(panelSession?!['owner','editor'].includes(access):access!==true){
     if(request===generation)await end('Esta cuenta no tiene acceso a la calculadora.');
     return;
    }
@@ -215,7 +216,8 @@ document.addEventListener('click',e=>{
   try{
    if(panelSession&&!await tokenForFrame())return;
    if(!panelSession)await MP.refresh();
-   if(frame&&await check(panelSession?ownerAccess:directAccess)!==true)await end('Tu acceso a la calculadora terminó.');
+   const access=panelSession?await check('/rest/v1/rpc/staff_role'):await check(directAccess);
+   if(frame&&(panelSession?!['owner','editor'].includes(access):access!==true))await end('Tu acceso a la calculadora terminó.');
   }catch(error){
    if(/token|JWT|sesión|refresh|session/i.test(error.message))await end('La sesión expiró. Vuelve a ingresar.');
   }
