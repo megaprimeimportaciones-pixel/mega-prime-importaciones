@@ -73,6 +73,8 @@
    }).replace(/</g,'\\u003c');
    const bootstrap=`<base href="${location.origin}/"><script>
 const host=${host};
+window.addEventListener('error',event=>parent.postMessage({type:'mp:preliq-child-error',message:String(event.message||'Error JavaScript'),source:String(event.filename||''),line:event.lineno||0},host.origin));
+window.addEventListener('unhandledrejection',event=>parent.postMessage({type:'mp:preliq-child-error',message:String(event.reason?.message||event.reason||'Promesa rechazada'),source:'unhandledrejection'},host.origin));
 window.MP_PRELIQ_HOST={
  url:host.url,publishableKey:host.publicKey,user:host.user,
  getAccessToken(){
@@ -100,6 +102,7 @@ document.addEventListener('click',e=>{
    frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox');
    frame.referrerPolicy='no-referrer';
    documentUrl=URL.createObjectURL(new Blob([html.replace(/<head\b[^>]*>/i,head=>head+bootstrap)],{type:'text/html'}));
+   frame.onload=()=>{if(frame&&frame.isConnected&&status.textContent==='Abriendo calculadora…')say('La página se cargó, pero la aplicación no terminó de iniciar. Revisa el aviso de error o vuelve a intentar.');};
    frame.src=documentUrl;
    $('calculator').append(frame);
    $('access').hidden=true;
@@ -126,6 +129,11 @@ document.addEventListener('click',e=>{
    return;
   }
   if(!frame||event.source!==frame.contentWindow||event.origin!=='null')return;
+  if(event.data?.type==='mp:preliq-child-error'){
+   say('La calculadora encontró un error al iniciar: '+String(event.data.message||'Error desconocido')+(event.data.line?' (línea '+event.data.line+')':''));
+   $('retry').hidden=false;
+   return;
+  }
   if(event.data?.type==='mp:preliquidation-token'&&event.ports[0]){
    event.ports[0].postMessage(await tokenForFrame());
   }
