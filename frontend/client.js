@@ -6,18 +6,21 @@ window.MP = (()=>{
  const calculatorEmail='megaprimeimportaciones+calculadora@gmail.com';
  let closing=false;let session=null;try{session=JSON.parse(sessionStorage.getItem(key)||'null')}catch{try{sessionStorage.removeItem(key)}catch{}}
  async function optimizeImageUpload(file){
-  if(!file || !file.type.startsWith('image/') || file.type==='image/webp' || file.size<500*1024 || typeof createImageBitmap!=='function') return file;
+  if(!file || !file.type.startsWith('image/') || !['image/jpeg','image/png','image/webp'].includes(file.type) || file.size<500*1024 || typeof createImageBitmap!=='function') return file;
   let bitmap;
   try{
    bitmap=await createImageBitmap(file);
    const maxSide=1920,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
    const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
+   const needsResize=width!==bitmap.width||height!==bitmap.height;
+   const shouldReencode=file.type!=='image/webp'||file.size>1024*1024||needsResize;
+   if(!shouldReencode)return file;
    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-   const context=canvas.getContext('2d');if(!context)return file;
+   const context=canvas.getContext('2d',{alpha:true});if(!context)return file;
    context.drawImage(bitmap,0,0,width,height);
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.88));
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.84));
    if(!blob || blob.size>=file.size)return file;
-   const base=String(file.name||'imagen').replace(/\.[^.]+$/,'')||'imagen';
+   const base=String(file.name||'imagen').replace(/\\.[^.]+$/,'')||'imagen';
    return new File([blob],base+'.webp',{type:'image/webp',lastModified:Date.now()});
   }catch(error){console.warn('No se pudo optimizar la imagen; se subirá el original.',error);return file;}
   finally{bitmap?.close?.();}
