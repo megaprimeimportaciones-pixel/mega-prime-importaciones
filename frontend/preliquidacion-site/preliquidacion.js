@@ -241,5 +241,10 @@ document.addEventListener('click',e=>{
    if(/token|JWT|sesión|refresh|session/i.test(error.message))await end('La sesión expiró. Vuelve a ingresar.');
   }
  },45000);
- void start();
+ start().catch(error=>{
+  console.error('[PRELIQ_START]',error);
+  loading=false;
+  const message=String(error?.message||error||'Error desconocido');
+  showForm('login','No se pudo iniciar la calculadora: '+message+' (PRELIQ-START-01)');
+ });
 })();
