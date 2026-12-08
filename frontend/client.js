@@ -25,6 +25,7 @@ window.MP = (()=>{
   }catch(error){console.warn('No se pudo optimizar la imagen; se subirá el original.',error);return file;}
   finally{bitmap?.close?.();}
  }
+ // Los videos se validan y suben sin transcodificación en el navegador; requieren un procesador dedicado para compresión segura.
  async function request(path,{method='GET',body,auth=true,headers={}}={}){
   if(!cfg.url||!cfg.anonKey)throw Error('Configura frontend/config.js con URL y clave pública de Supabase.');
   const authorization=auth&&session?{Authorization:'Bearer '+session.access_token}:cfg.anonKey.startsWith('eyJ')?{Authorization:'Bearer '+cfg.anonKey}:{};
