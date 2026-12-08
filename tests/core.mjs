@@ -195,8 +195,8 @@ assert(catalogHTML.includes('https://megaprimeimportaciones.com/catalogo-digital
 assert(catalogHTML.includes('name="description"'),'El catálogo debe incluir descripción SEO.');
 assert(catalogHTML.includes('name="robots" content="index,follow"'),'El catálogo debe ser indexable.');
 const preliquidationHTML=readFileSync(new URL('preliquidacion.html',base),'utf8');
-assert(preliquidationHTML.includes('name="robots" content="index,follow'),'La calculadora de preliquidación debe poder indexarse.');
+assert(preliquidationHTML.includes('name="robots" content="noindex,nofollow"'),'La calculadora privada no debe indexarse.');
 assert(preliquidationHTML.includes('https://megaprimeimportaciones.com/preliquidacion.html'),'La calculadora debe declarar su URL canónica propia.');
-assert(readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/preliquidacion.html'),'El sitemap debe incluir la calculadora independiente.');
+assert(!readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/preliquidacion.html'),'El sitemap público debe excluir la calculadora privada.');
 
 console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
