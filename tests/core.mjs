@@ -63,7 +63,7 @@ assert(panel.includes('content-forms.js?v=132'),'El administrador debe cargar el
 const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
 assert(contentForms.includes('Eslogan debajo del nombre comercial (los puntos separadores se muestran en blanco)'));
 assert(contentForms.includes('Imagen alternativa del nombre (no se usa en el encabezado principal)'));
-assert(panel.includes('catalog-manager.js?v=123'));
+assert(panel.includes('catalog-manager.js?v=124'));
 const catalogManager=readFileSync(new URL('catalog-manager.js',base),'utf8');
 assert(catalogManager.includes('Auditoría de fotografías y fichas'));
 assert(catalogManager.includes('Modelos con texto DEMO / ficticio'));
@@ -115,7 +115,7 @@ assert(mediaGallery.includes('galería administrativa usa portadas estáticas'),
 assert(!mediaGallery.includes("make(poster||!video?'img':'video')"),'La galería administrativa no debe crear reproductores para miniaturas.');
 const uploadClient=readFileSync(new URL('client.js',base),'utf8');
 assert(uploadClient.includes("createImageBitmap(file)"),'La carga de imágenes debe optimizar los archivos grandes antes de enviarlos.');
-assert(uploadClient.includes("canvas.toBlob(resolve,'image/webp',0.88)"),'Las imágenes grandes deben convertirse a WebP antes de almacenarse.');
+assert(uploadClient.includes("canvas.toBlob(resolve,'image/webp',0.84)"),'Las imágenes grandes deben convertirse a WebP antes de almacenarse.');
 
 
 assert(integrationDefaults.includes('mainVideosLimit:4'),'El valor inicial de la videoteca debe permitir cuatro videos principales.');
