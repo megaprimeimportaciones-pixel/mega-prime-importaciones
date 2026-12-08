@@ -71,6 +71,26 @@
     origin:location.origin,url:MP_CONFIG.url,publicKey:MP_CONFIG.anonKey,user:{id:user.id,email:user.email}
    }).replace(/</g,'\\u003c');
    const bootstrap=`<base href="${location.origin}/"><script>
+/* El iframe usa un origen opaco por seguridad. Proveer Storage aislado en memoria evita que
+   los accesos a localStorage/sessionStorage lancen SecurityError y detengan el bundle. */
+(function(){
+ function memoryStorage(){
+  const data=new Map();
+  return {
+   get length(){return data.size},
+   key(index){return [...data.keys()][index]??null},
+   getItem(key){key=String(key);return data.has(key)?data.get(key):null},
+   setItem(key,value){data.set(String(key),String(value))},
+   removeItem(key){data.delete(String(key))},
+   clear(){data.clear()}
+  };
+ }
+ for(const name of ['localStorage','sessionStorage']){
+  try{void window[name].length}catch{
+   try{Object.defineProperty(window,name,{configurable:true,value:memoryStorage()})}catch(error){console.error('No se pudo inicializar almacenamiento aislado',name,error)}
+  }
+ }
+})();
 const host=${host};
 window.MP_PRELIQ_HOST={
  url:host.url,publishableKey:host.publicKey,user:host.user,
