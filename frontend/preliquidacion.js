@@ -65,7 +65,9 @@
    }
    if(request!==generation)return;
    const user=account().user;
-   const response=await fetch(calculatorFile,{cache:'no-store',credentials:'same-origin'});\n   if(!response.ok)throw Error('No se pudo cargar la calculadora versión 5 (HTTP '+response.status+').');\n   const html=await response.text();
+   const response=await fetch(calculatorFile,{cache:'no-store',credentials:'same-origin'});
+   if(!response.ok)throw Error('No se pudo cargar la calculadora versión 5 (HTTP '+response.status+').');
+   const html=await response.text();
    if(request!==generation||account()?.user?.id!==user.id)return;
    if(typeof html!=='string'||!/^<!doctype html>/i.test(html.trimStart())||!/<head\b[^>]*>/i.test(html))throw Error('El archivo de la calculadora no está disponible.');
    const host=JSON.stringify({
