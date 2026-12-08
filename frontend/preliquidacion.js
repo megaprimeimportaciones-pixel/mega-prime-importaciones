@@ -134,7 +134,7 @@ document.addEventListener('click',e=>{
   }
   if(!frame||event.source!==frame.contentWindow||event.origin!=='null')return;
   if(event.data?.type==='mp:preliq-child-error'){
-   say('La calculadora encontró un error al iniciar: '+String(event.data.message||'Error desconocido')+(event.data.line?' (línea '+event.data.line+')':''));
+   say('La calculadora encontró un error al iniciar: '+String(event.data.message||'Error desconocido')+(event.data.source?' · Recurso: '+String(event.data.source).slice(0,220):'')+(event.data.line?' (línea '+event.data.line+')':''));
    $('retry').hidden=false;
    return;
   }
