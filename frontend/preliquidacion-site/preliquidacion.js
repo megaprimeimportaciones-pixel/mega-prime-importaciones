@@ -152,7 +152,17 @@ document.addEventListener('click',e=>{
   if(event.data?.type==='mp:preliquidation-logout')void end();
  });
  $('retry').onclick=activate;
- $('forgot').onclick=()=>{$('recoveryEmail').value=$('email').value;showForm('recovery')};
+ $('forgot').onclick=()=>{
+  $('recoveryEmail').value=$('email').value;
+  showForm('recovery');
+  if(!window.turnstile&&!document.querySelector('script[data-mp-turnstile]')){
+   const script=document.createElement('script');
+   script.src='https://challenges.cloudflare.com/turnstile/v0/api.js';
+   script.async=true;script.defer=true;script.dataset.mpTurnstile='1';
+   script.onerror=()=>say('No se pudo cargar la verificación de seguridad. Comprueba que Cloudflare Turnstile no esté bloqueado.');
+   document.head.append(script);
+  }
+ };
  document.querySelector('[data-login]').onclick=()=>showForm('login');
  function submit(form,handler){
   $(form).onsubmit=async event=>{
