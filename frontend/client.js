@@ -26,6 +26,30 @@ window.MP = (()=>{
   finally{bitmap?.close?.();}
  }
  // Los videos se validan y suben sin transcodificación en el navegador; requieren un procesador dedicado para compresión segura.
+ async function inspectVideoUpload(file){
+  const allowed={'video/mp4':['.mp4'],'video/webm':['.webm']};
+  if(!file||!allowed[file.type])throw Error('Formato no admitido. Sube un video MP4 o WEBM.');
+  const name=String(file.name||'').toLowerCase();
+  if(!allowed[file.type].some(ext=>name.endsWith(ext)))throw Error('La extensión del archivo no coincide con su formato. Usa MP4 con .mp4 o WEBM con .webm.');
+  if(file.size>25*1024*1024)throw Error('El video supera el máximo de 25 MB. Comprímelo antes de subirlo.');
+  if(file.size===0)throw Error('El archivo está vacío.');
+  if(typeof document==='undefined'||typeof URL==='undefined'||!URL.createObjectURL)return {ok:true,warnings:['No se pudo inspeccionar la resolución en este navegador.']};
+  const src=URL.createObjectURL(file);
+  try{
+   const info=await new Promise((resolve,reject)=>{
+    const video=document.createElement('video');video.preload='metadata';
+    const done=()=>{const data={width:video.videoWidth,height:video.videoHeight,duration:video.duration};video.removeAttribute('src');video.load();resolve(data)};
+    video.onloadedmetadata=done;video.onerror=()=>reject(Error('El navegador no puede leer este video. Comprueba que sea MP4 H.264 o WEBM VP8/VP9 y que el archivo no esté dañado.'));
+    video.src=src;
+   });
+   const warnings=[];
+   if(!info.width||!info.height)throw Error('No se pudo identificar la resolución del video.');
+   if(info.width<640||info.height<360)warnings.push('La resolución es inferior a 640 × 360; la imagen puede verse poco nítida.');
+   if(info.width>1920||info.height>1080)warnings.push('El video supera Full HD. Para ahorrar almacenamiento, conviértelo a 1280 × 720 o 1920 × 1080.');
+   if(info.duration>180)warnings.push('El video dura más de 3 minutos; considera recortarlo para la tienda.');
+   return {ok:true,width:info.width,height:info.height,duration:info.duration,warnings};
+  }finally{URL.revokeObjectURL(src)}
+ }
  async function request(path,{method='GET',body,auth=true,headers={}}={}){
   if(!cfg.url||!cfg.anonKey)throw Error('Configura frontend/config.js con URL y clave pública de Supabase.');
   const authorization=auth&&session?{Authorization:'Bearer '+session.access_token}:cfg.anonKey.startsWith('eyJ')?{Authorization:'Bearer '+cfg.anonKey}:{};
@@ -39,7 +63,7 @@ window.MP = (()=>{
  }
  function store(s){if(closing&&s)return;session=s; s?sessionStorage.setItem(key,JSON.stringify(s)):sessionStorage.removeItem(key)}
  function endSession(){const previous=session;closing=true;store(null);if(!previous)return Promise.resolve();return fetch(cfg.url+'/auth/v1/logout?scope=local',{method:'POST',keepalive:true,headers:{apikey:cfg.anonKey,Authorization:'Bearer '+previous.access_token}}).then(()=>undefined).catch(()=>undefined)}
- return {request,endSession,acceptRecovery(s){closing=false;store(s)},get session(){return session},store,
+ return {request,endSession,inspectVideoUpload,acceptRecovery(s){closing=false;store(s)},get session(){return session},store,
   // La calculadora conserva una cuenta de Auth propia con entrega al mismo buzón.
   preliquidationAuthEmail(value){const email=value.trim().toLowerCase();return email===storeEmail?calculatorEmail:email},
   preliquidationDisplayEmail(email){return email===calculatorEmail?storeEmail:email},
