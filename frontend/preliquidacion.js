@@ -71,7 +71,8 @@
    const host=JSON.stringify({
     origin:location.origin,url:MP_CONFIG.url,publicKey:MP_CONFIG.anonKey,user:{id:user.id,email:user.email}
    }).replace(/</g,'\\u003c');
-   const bootstrap=`<base href="${location.origin}/"><script>
+   const calculatorAssetOrigin="https://preliquidacion.megaprimeimportaciones.com/";
+   const bootstrap=`<base href="${calculatorAssetOrigin}"><script>
 const host=${host};
 window.addEventListener('error',event=>parent.postMessage({type:'mp:preliq-child-error',message:String(event.message||'Error JavaScript'),source:String(event.filename||''),line:event.lineno||0},host.origin));
 window.addEventListener('unhandledrejection',event=>parent.postMessage({type:'mp:preliq-child-error',message:String(event.reason?.message||event.reason||'Promesa rechazada'),source:'unhandledrejection'},host.origin));
@@ -101,7 +102,8 @@ document.addEventListener('click',e=>{
    frame.title='Calculadora preliquidación';
    frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox');
    frame.referrerPolicy='no-referrer';
-   documentUrl=URL.createObjectURL(new Blob([html.replace(/<head\b[^>]*>/i,head=>head+bootstrap)],{type:'text/html'}));
+   const resolvedHtml=html.replace(/\bimport\.meta\.url\b/g,JSON.stringify(calculatorAssetOrigin));
+   documentUrl=URL.createObjectURL(new Blob([resolvedHtml.replace(/<head\b[^>]*>/i,head=>head+bootstrap)],{type:'text/html'}));
    frame.onload=()=>{if(frame&&frame.isConnected&&status.textContent==='Abriendo calculadora…')say('La página se cargó, pero la aplicación no terminó de iniciar. Revisa el aviso de error o vuelve a intentar.');};
    frame.src=documentUrl;
    $('calculator').append(frame);
