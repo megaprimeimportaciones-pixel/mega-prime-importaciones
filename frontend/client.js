@@ -47,7 +47,11 @@ window.MP = (()=>{
    if(info.width<640||info.height<360)warnings.push('La resolución es inferior a 640 × 360; la imagen puede verse poco nítida.');
    if(info.width>1920||info.height>1080)warnings.push('El video supera Full HD. Para ahorrar almacenamiento, conviértelo a 1280 × 720 o 1920 × 1080.');
    if(info.duration>180)warnings.push('El video dura más de 3 minutos; considera recortarlo para la tienda.');
-   return {ok:true,width:info.width,height:info.height,duration:info.duration,warnings};
+   if(Number.isFinite(info.duration)&&info.duration>0){
+    const mbps=(file.size*8/info.duration)/1000000;
+    if(mbps>3)warnings.push('La tasa estimada es '+mbps.toFixed(1)+' Mbps. Para reducir espacio, exporta MP4 H.264 a 720p y 1.5–2.5 Mbps.');
+   }
+   return {ok:true,width:info.width,height:info.height,duration:info.duration,estimatedMbps:Number.isFinite(info.duration)&&info.duration>0?file.size*8/info.duration/1000000:null,warnings};
   }finally{URL.revokeObjectURL(src)}
  }
  async function request(path,{method='GET',body,auth=true,headers={}}={}){
