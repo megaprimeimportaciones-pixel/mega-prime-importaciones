@@ -118,7 +118,8 @@ document.addEventListener('click',e=>{
    frame.title='Calculadora preliquidación';
    frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox');
    frame.referrerPolicy='no-referrer';
-   documentUrl=URL.createObjectURL(new Blob([html.replace(/<head\b[^>]*>/i,head=>head+bootstrap)],{type:'text/html'}));
+   const resolvedHtml=html.replace(/\\bimport\\.meta\\.url\\b/g,JSON.stringify(location.origin+'/'));
+   documentUrl=URL.createObjectURL(new Blob([resolvedHtml.replace(/<head\\b[^>]*>/i,head=>head+bootstrap)],{type:'text/html'}));
    frame.src=documentUrl;
    $('calculator').append(frame);
    $('access').hidden=true;
