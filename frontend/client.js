@@ -81,7 +81,8 @@ window.MP = (()=>{
    const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav'];
    if(!file||!allowed.includes(file.type))throw Error('Admite JPG, PNG, WEBP, MP4, WEBM o audio MP3, M4A, OGG, WAV.');
    const isVideo=file.type.startsWith('video/');
-   if(isVideo&&file.size>25*1024*1024)throw Error('El video supera 25 MB. Exporta MP4 H.264 a 720p, 24–30 fps y 1.5–2.5 Mbps para reducirlo antes de subirlo.');
+   if(isVideo&&file.size>25*1024*1024)throw Error('El video supera 25 MB. Comprímelo antes de subirlo.');
+   if(isVideo)await inspectVideoUpload(file);
    if(file.size>50*1024*1024)throw Error('El archivo supera el límite de 50 MB.');
    const uploadFile=await optimizeImageUpload(file);
    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav'}[uploadFile.type];
