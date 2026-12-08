@@ -7,7 +7,7 @@
  const status=$('status');
  const directAccess='/rest/v1/rpc/preliquidation_account_access';
  const ownerAccess='/rest/v1/rpc/preliquidation_owner_access';
- const privateFile='/storage/v1/object/authenticated/preliquidacion-privada/calculadora-preliquidacion.html';
+ const calculatorFile='/preliquidacion-calculadora-v5.html?v=20261208-v5';
  const account=()=>panelSession||MP.session;
  const say=text=>{status.textContent=text;status.hidden=!text};
  const check=path=>MP.request(path,{
@@ -65,13 +65,15 @@
    }
    if(request!==generation)return;
    const user=account().user;
-   const html=await MP.request(privateFile,panelSession?{auth:false,headers:{Authorization:'Bearer '+panelSession.access_token}}:{});
+   const response=await fetch(calculatorFile,{cache:'no-store',credentials:'same-origin'});
+   if(!response.ok)throw Error('No se pudo cargar la calculadora versión 5 (HTTP '+response.status+').');
+   const html=await response.text();
    if(request!==generation||account()?.user?.id!==user.id)return;
    if(typeof html!=='string'||!/^<!doctype html>/i.test(html.trimStart())||!/<head\b[^>]*>/i.test(html))throw Error('El archivo de la calculadora no está disponible.');
    const host=JSON.stringify({
     origin:location.origin,url:MP_CONFIG.url,publicKey:MP_CONFIG.anonKey,user:{id:user.id,email:user.email}
    }).replace(/</g,'\\u003c');
-   const calculatorAssetOrigin="https://preliquidacion.megaprimeimportaciones.com/";
+   const calculatorAssetOrigin=location.origin+"/";
    const bootstrap=`<base href="${calculatorAssetOrigin}"><script>
 const host=${host};
 window.addEventListener('error',event=>parent.postMessage({type:'mp:preliq-child-error',message:String(event.message||'Error JavaScript'),source:String(event.filename||''),line:event.lineno||0},host.origin));
