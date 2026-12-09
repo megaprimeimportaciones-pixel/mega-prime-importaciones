@@ -12,7 +12,7 @@ const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' 
 
 const imp = calculateEstimate({
   mode:'importacion',originCountry:'China',operationDate:'2026-12-08',
-  items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffVerifiedCode:'1234567890',subpartida:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-08',vat:15,ice:10,other:0}],
+  items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffAgreementCode:'EC-CHINA',tariffVerifiedCode:'1234567890',subpartida:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-08',vat:15,ice:10,other:0}],
   costs:{freight:40,insurance:10,freightVat:6,fodinfa:0.5,specialRate:2,local:20,localVat:3,otherLocal:0},
   vatCredit:true,specialInVatBase:true,saleVat:15,otherSaleTax:3,method:'margin',
   margins:{wholesale:20,occasional:25,retail:35}
@@ -54,7 +54,7 @@ console.log('OK: importación, compra local, IVA separado, márgenes, recargos y
 
 const html=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
 assert.match(html,/function show\(message\)/);
-assert.match(html,/from '\.\/calculator\.mjs'/);
+assert.match(html,/from '\.\/calculator\.mjs'/);\nassert.match(html,/from '\.\/trade-agreement-reference\.mjs'/);\nassert.match(html,/lookupTradeAgreement/);\nassert.match(html,/tariffAgreementOverview/);\nassert.match(html,/Administrar plantillas TLC/);
 assert.match(html,/ICE total línea USD/);
 assert.match(html,/Otros tributos total línea USD/);
 assert.match(html,/Otros impuestos trasladados/);
@@ -97,7 +97,7 @@ assert.ok(landing.includes('href="/estimador/">Ingresar a la calculadora'));
 assert.ok(html.toLowerCase().includes('exceljs@4.4.0'),'La plantilla debe usar un generador XLSX compatible con estilos.');
 for (const marker of ['createProfessionalProductTemplate','Mega_Prime_Plantilla_Profesional_Productos.xlsx',"addWorksheet('Instrucciones')","addWorksheet('Ejemplo')","ws.autoFilter='A1:R1'","peso_bruto_total_kg","peso_neto_total_kg","numero_paquetes","fob_por_paquete_usd","expectedAcquisition","Ir a la tienda Mega Prime","Ingresar a la calculadora",'historyPanel','exportGuard','addExcelReportBranding']) assert.ok(html.includes(marker),'Falta la mejora: '+marker);
 assert.doesNotMatch(html,/id="senae"/,'La conciliación SENAE no debe estar visible.');
-assert.doesNotMatch(html,/localAutosave/,'No debe ofrecer autoguardado local sin cifrar.');
+assert.doesNotMatch(html,/localAutosave/,'No debe ofrecer autoguardado local sin cifrar.');\nconst tradeAdmin=await readFile(new URL('../frontend/admin-trade-agreements.js',import.meta.url),'utf8');\nfor(const marker of ['trade_agreements','trade_agreement_versions','trade_agreement_rates','publish_trade_agreement_version','SHA-256','Subpartidas nuevas','Subpartidas modificadas','Subpartidas retiradas','effective_from','effective_to','trade-agreements'])assert.ok(tradeAdmin.includes(marker),'Falta el control de acuerdos: '+marker);\nconst adminTemp=join(tmpdir(),'mpi-trade-admin-check.js');\nawait writeFile(adminTemp,tradeAdmin,'utf8');\nconst adminSyntax=spawnSync(process.execPath,['--check',adminTemp],{encoding:'utf8'});\nassert.equal(adminSyntax.status,0,adminSyntax.stderr||'El administrador TLC debe compilar.');\nawait rm(adminTemp,{force:true});\nconst tradeModule=await readFile(new URL('../frontend/estimador/trade-agreement-reference.mjs',import.meta.url),'utf8');\nassert.ok(tradeModule.includes('lookupTradeAgreement'));\nassert.ok(tradeModule.includes('fixed_preferential_rate'));
 assert.ok(html.indexOf('id="reports"')<html.indexOf('id="operation"'),'El módulo de carga debe aparecer al inicio de la calculadora.');
 assert.ok(html.includes("numberOr(get(r,'iva_pct'"),'El importador debe mantener el IVA de compra predeterminado.');
 const normalDuty=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:10,preferential:0,certificate:false,vat:0}],costs:{fodinfa:0},vatCredit:false,margins:{wholesale:10}});
@@ -177,7 +177,7 @@ assert.equal(changedCodeCalc.results[0].impVat,18);
 const pendingCalc=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:20,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:false,tariffReferenceStatus:'pending_official_validation',vat:0}],costs:{fodinfa:0},vatCredit:false});
 assert.equal(pendingCalc.results[0].duty,20);
 assert.equal(pendingCalc.results[0].usedPreferential,false);
-const verifiedCalc=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-08',items:[{qty:1,unit:100,duty:20,preferential:5,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffVerifiedCode:'1234567890',subpartida:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-08',vat:0}],costs:{fodinfa:0},vatCredit:false});
+const verifiedCalc=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-08',items:[{qty:1,unit:100,duty:20,preferential:5,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffAgreementCode:'EC-CHINA',tariffVerifiedCode:'1234567890',subpartida:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-08',vat:0}],costs:{fodinfa:0},vatCredit:false});
 assert.equal(verifiedCalc.results[0].duty,5);
 assert.equal(verifiedCalc.results[0].usedPreferential,true);
 console.log('OK: consulta TLC por origen/fecha, cronograma, categoría E, tasas mixtas y bloqueo de preferencias no verificadas.');
