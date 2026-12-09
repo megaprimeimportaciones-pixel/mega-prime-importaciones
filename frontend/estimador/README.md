@@ -14,7 +14,7 @@ Se conservó la lógica central de costeo por producto, prorrateo de flete/segur
 - CIF por producto = FOB del producto + participación de flete + participación de seguro.
 - Arancel = CIF por producto × tasa efectiva. Cuando se marca certificado, se aplica la tasa preferencial en lugar de sumar ambas.
 - FODINFA = CIF por producto × tasa ingresada.
-- IVA importación = base imponible estimada del producto × IVA indicado para ese producto.
+- IVA importación = base imponible estimada × tarifa de IVA. La base incorpora valor en aduana, arancel, FODINFA, tasa especial adicional, ICE y otros tributos ingresados; la inclusión de tasas especiales debe cotejarse con la DAI de cada operación.
 - Margen: precio neto = costo unitario / (1 − margen).
 - Recargo: precio neto = costo unitario × (1 + recargo).
 - IVA de venta se añade al precio neto, no se cuenta como utilidad.
@@ -53,3 +53,12 @@ Panel de navegación: sidebar con emblema León y accesos a Dashboard, Importaci
 - Solo elimina expedientes no archivados e inactivos; los expedientes archivados quedan protegidos.
 - La limpieza opera únicamente sobre public.import_estimates. No toca catálogo arancelario, autenticación, tienda, medios ni otras tablas.
 - Los respaldos JSON descargados localmente permanecen bajo control del usuario y son independientes de Supabase.
+
+
+## Auditoría de cálculos — controles reforzados
+- El motor rechaza cantidades, importes y porcentajes negativos o fuera de rango; ya no convierte silenciosamente entradas incorrectas en cero ni recorta tasas superiores al 100%.
+- Los prorrateos por peso o volumen exigen que todos los productos tengan la magnitud informada; no distribuyen silenciosamente el gasto usando FOB si falta el dato.
+- Los gastos se distribuyen por el criterio seleccionado y se comprueba que la suma asignada conserve el total ingresado.
+- La base estimada del IVA de importación incorpora la tasa especial adicional como recargo. Debe cotejarse con la DAI y los tributos que legalmente integren la base de cada subpartida.
+- El IVA de gastos locales y de venta se presenta separado; no se considera utilidad cuando es trasladado al cliente.
+- En carga masiva, peso y volumen se leen de las columnas de la plantilla sin sobrescribir los datos.
