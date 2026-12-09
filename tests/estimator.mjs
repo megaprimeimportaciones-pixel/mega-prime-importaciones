@@ -51,7 +51,7 @@ assert.match(html,/function show\(message\)/);
 assert.match(html,/from '\.\/calculator\.mjs'/);
 assert.match(html,/ICE total línea USD/);
 assert.match(html,/Otros tributos total línea USD/);
-assert.match(html,/Otros impuestos trasladados/);
+assert.match(html,/Otros impuestos trasladados/);\nassert.match(html,/vat:13/);\nassert.match(html,/numberOr\(get\(r,'iva_pct','iva'\),13\)/);\nassert.match(html,/id=\"specialInVatBase\"/);
 const normalDuty=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:10,preferential:0,certificate:false,vat:0}],costs:{fodinfa:0},vatCredit:false,margins:{wholesale:10}});
 assert.equal(normalDuty.results[0].duty,10);
 const nonRecoverable=calculateEstimate({mode:'compra_local',items:[{qty:1,unit:100,vat:15}],costs:{},vatCredit:false,margins:{wholesale:10}});
