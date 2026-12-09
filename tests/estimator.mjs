@@ -207,7 +207,7 @@ assert.equal(decree530.dateApplicable,true);
 assert.equal(findDecree530Benefit('8504409000','2026-11-25').dateApplicable,false);
 assert.equal(findDecree530Benefit('8504409000','2026-11-26').dateApplicable,true);
 assert.equal(findDecree530Benefit('8504409001','2026-12-09'),null);
-const decreeCalc=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-09',items:[{qty:1,unit:100,duty:10,preferential:0,certificate:false,originRequirementsConfirmed:false,vat:15,decree530Listed:true,decree530EligibleConfirmed:true,decree530DateApplicable:true,decree530ConfirmedCode:'8504409000',decree530Code:'8504409000',decree530ConfirmedDate:'2026-12-09'}],costs:{fodinfa:0},vatCredit:false});
+const decreeCalc=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-09',items:[{qty:1,unit:100,duty:10,preferential:0,certificate:false,originRequirementsConfirmed:false,vat:15,decree530Listed:true,decree530EligibleConfirmed:true,decree530DateApplicable:true,decree530ConfirmedCode:'8504409000',decree530Code:'8504409000',subpartida:'8504409000',decree530ConfirmedDate:'2026-12-09'}],costs:{fodinfa:0},vatCredit:false});
 assert.equal(decreeCalc.results[0].impVat,0);
 assert.equal(decreeCalc.results[0].usedDecree530,true);
 const unconfirmedDecreeCalc=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-09',items:[{qty:1,unit:100,duty:10,preferential:0,vat:15,decree530Listed:true,decree530EligibleConfirmed:false,decree530DateApplicable:true,decree530Code:'8504409000'}],costs:{fodinfa:0},vatCredit:false});
