@@ -7,18 +7,19 @@ const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' 
 const imp = calculateEstimate({
   mode:'importacion',
   items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,vat:15,ice:10,other:0}],
-  costs:{freight:40,insurance:10,freightVat:6,fodinfa:0.5,local:20,localVat:3,otherLocal:0},
+  costs:{freight:40,insurance:10,freightVat:6,fodinfa:0.5,specialRate:2,local:20,localVat:3,otherLocal:0},
   vatCredit:true,saleVat:15,method:'margin',
   margins:{wholesale:20,occasional:25,retail:35}
 });
 assert.equal(imp.results[0].cif,250);
 assert.equal(imp.results[0].duty,0);
 assert.equal(imp.results[0].fod,1.25);
+assert.equal(imp.results[0].special,5);
 assert.equal(imp.results[0].impVat,39.1875);
-assert.equal(imp.cash,329.4375);
-assert.equal(imp.base,281.25);
-assert.equal(imp.results[0].cost,140.625);
-assert.equal(imp.results[0].prices[0].net,175.78125);
+assert.equal(imp.cash,334.4375);
+assert.equal(imp.base,286.25);
+assert.equal(imp.results[0].cost,143.125);
+assert.equal(imp.results[0].prices[0].net,178.90625);
 near(imp.results[0].prices[0].gross,202.1484375);
 
 const local=calculateEstimate({
