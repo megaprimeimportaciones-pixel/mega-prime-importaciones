@@ -4103,7 +4103,8 @@ async function lookupTariffsForItems(){
    p.tariffBaseRateRaw=result.baseRateRaw??null;
    p.preferential=result.rate===null?0:Number(result.rate);
    p.preferenceVerified=result.eligibleForPreference===true;
-   p.tariffLookupWarning=[result.warning,findResolution0112023(code)?('Resolución COMEX 011-2023, página '+findResolution0112023(code).page+': '+findResolution0112023(code).description+' Reforma histórica pendiente de cotejo con normas posteriores.'):null].filter(Boolean).join(' ');\n   p.legalAmendment=findResolution0112023(code);
+   p.tariffLookupWarning=[result.warning,findResolution0112023(code)?('Resolución COMEX 011-2023, página '+findResolution0112023(code).page+': '+findResolution0112023(code).description+' Reforma histórica pendiente de cotejo con normas posteriores.'):null].filter(Boolean).join(' ');
+   p.legalAmendment=findResolution0112023(code);
    if(result.found)found++;
    if(result.found&&!result.official)pending++;
   }catch(error){errors.push(code+': '+error.message);}
