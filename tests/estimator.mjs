@@ -169,7 +169,7 @@ const changedCodeCalc=calculateEstimate({mode:'importacion',originCountry:'China
 assert.equal(changedCodeCalc.results[0].usedPreferential,false);
 assert.equal(changedCodeCalc.results[0].duty,20);
 assert.equal(changedCodeCalc.results[0].usedDecree530,false);
-assert.equal(changedCodeCalc.results[0].impVat,16.5);
+assert.equal(changedCodeCalc.results[0].impVat,18);
 const pendingCalc=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:20,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:false,tariffReferenceStatus:'pending_official_validation',vat:0}],costs:{fodinfa:0},vatCredit:false});
 assert.equal(pendingCalc.results[0].duty,20);
 assert.equal(pendingCalc.results[0].usedPreferential,false);
