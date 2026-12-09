@@ -8,7 +8,7 @@ const imp = calculateEstimate({
   mode:'importacion',
   items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,vat:15,ice:10,other:0}],
   costs:{freight:40,insurance:10,freightVat:6,fodinfa:0.5,specialRate:2,local:20,localVat:3,otherLocal:0},
-  vatCredit:true,saleVat:15,otherSaleTax:3,method:'margin',
+  vatCredit:true,specialInVatBase:true,saleVat:15,otherSaleTax:3,method:'margin',
   margins:{wholesale:20,occasional:25,retail:35}
 });
 assert.equal(imp.results[0].cif,250);
@@ -79,3 +79,8 @@ assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:10,v
 assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:10,vat:0}],saleVat:101}),/no puede superar/);
 assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:10,vat:0}],margins:{wholesale:100}}),/menor que 100/);
 console.log('OK: prorrateo por peso, conservación de totales, tasas fuera de rango y valores negativos.');
+
+const specialExcluded=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:0,preferential:0,certificate:false,vat:15}],costs:{specialRate:10,fodinfa:0},specialInVatBase:false,vatCredit:false});
+const specialIncluded=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:0,preferential:0,certificate:false,vat:15}],costs:{specialRate:10,fodinfa:0},specialInVatBase:true,vatCredit:false});
+near(specialExcluded.results[0].impVat,15);
+near(specialIncluded.results[0].impVat,16.5);
