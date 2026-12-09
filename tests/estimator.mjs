@@ -8,7 +8,7 @@ const imp = calculateEstimate({
   mode:'importacion',
   items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,vat:15,ice:10,other:0}],
   costs:{freight:40,insurance:10,freightVat:6,fodinfa:0.5,specialRate:2,local:20,localVat:3,otherLocal:0},
-  vatCredit:true,saleVat:15,method:'margin',
+  vatCredit:true,saleVat:15,otherSaleTax:3,method:'margin',
   margins:{wholesale:20,occasional:25,retail:35}
 });
 assert.equal(imp.results[0].cif,250);
@@ -20,7 +20,7 @@ assert.equal(imp.cash,334.4375);
 assert.equal(imp.base,286.25);
 assert.equal(imp.results[0].cost,143.125);
 assert.equal(imp.results[0].prices[0].net,178.90625);
-near(imp.results[0].prices[0].gross,205.7421875);
+near(imp.results[0].prices[0].vat,26.8359375);\nnear(imp.results[0].prices[0].otherTax,5.3671875);\nnear(imp.results[0].prices[0].gross,210.7421875);\nnear(imp.results[0].prices[0].profit,35.78125);\nnear(imp.results[0].prices[0].actualMargin,20);
 
 const local=calculateEstimate({
   mode:'compra_local',
@@ -46,7 +46,7 @@ const html=await readFile(new URL('../frontend/estimador/index.html',import.meta
 assert.match(html,/function show\(message\)/);
 assert.match(html,/from '\.\/calculator\.mjs'/);
 assert.match(html,/ICE total línea USD/);
-assert.match(html,/Otros tributos total línea USD/);
+assert.match(html,/Otros tributos total línea USD/);\nassert.match(html,/Otros impuestos trasladados/);
 const normalDuty=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:10,preferential:0,certificate:false,vat:0}],costs:{fodinfa:0},vatCredit:false,margins:{wholesale:10}});
 assert.equal(normalDuty.results[0].duty,10);
 const nonRecoverable=calculateEstimate({mode:'compra_local',items:[{qty:1,unit:100,vat:15}],costs:{},vatCredit:false,margins:{wholesale:10}});
