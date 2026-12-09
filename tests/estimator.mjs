@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { calculateEstimate } from '../frontend/estimador/calculator.js';
+import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
 
 const imp = calculateEstimate({
   mode:'importacion',
