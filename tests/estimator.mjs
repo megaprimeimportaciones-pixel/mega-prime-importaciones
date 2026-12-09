@@ -43,8 +43,7 @@ near(local.results[0].prices[0].net,14.95);
 
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{qty:0,unit:10}]}),/cantidad/);
 assert.throws(()=>calculateEstimate({mode:'otra',items:[{qty:1,unit:1}]}),/Modalidad/);
-const capped=calculateEstimate({mode:'compra_local',items:[{qty:1,unit:1,vat:0}],vatCredit:false,method:'margin',margins:{wholesale:100}});
-assert.ok(Number.isFinite(capped.results[0].prices[0].net));
+assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:1,vat:0}],vatCredit:false,method:'margin',margins:{wholesale:100}}),/menor que 100/);
 console.log('OK: importación, compra local, IVA separado, márgenes, recargos y validaciones.');
 
 const html=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
