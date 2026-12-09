@@ -1,9 +1,9 @@
 export function normalizeTariffCode(value){
-  return String(value ?? '').replace(/\\D/g,'');
+  return String(value ?? '').replace(/\D/g,'');
 }
 
 function validDate(value){
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value||''))) throw new Error('La fecha de operación debe tener formato AAAA-MM-DD.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||''))) throw new Error('La fecha de operación debe tener formato AAAA-MM-DD.');
   const d=new Date(value+'T00:00:00Z');
   if(Number.isNaN(d.valueOf())||d.toISOString().slice(0,10)!==value) throw new Error('La fecha de operación no es válida.');
   return d;
@@ -30,8 +30,8 @@ export function evaluateChinaFtaRecord(record,{originCountry,operationDate,certi
   const official=record.validation_status==='verified';
   const category=String(record.category_code||'');
   const baseRaw=String(record.base_rate_raw??'').trim();
-  const baseIsSimple=/^\\d+(?:[.,]\\d+)?$/.test(baseRaw);
-  const rateIsSimple=raw!==null&&/^\\d+(?:[.,]\\d+)?$/.test(String(raw).trim())&&numeric!==null&&numeric!==undefined&&Number.isFinite(Number(numeric));
+  const baseIsSimple=/^\d+(?:[.,]\d+)?$/.test(baseRaw);
+  const rateIsSimple=raw!==null&&/^\d+(?:[.,]\d+)?$/.test(String(raw).trim())&&numeric!==null&&numeric!==undefined&&Number.isFinite(Number(numeric));
   let warning=null,rate=null;
   if(category==='E'||raw==='E') warning='Categoría E: excluida del cronograma preferencial.';
   else if(!rateIsSimple) warning='La tasa del año contiene una fórmula mixta, específica o no numérica. Requiere revisión manual.';
@@ -52,7 +52,7 @@ export async function lookupChinaFta(db,{tariffCode,originCountry,operationDate,
   if(!['CN','CHINA','CHINA (REPÚBLICA POPULAR)'].includes(String(originCountry||'').trim().toUpperCase())){
     return {found:false,eligibleForPreference:false,official:false,rate:null,warning:'El origen indicado no corresponde al TLC Ecuador–China.'};
   }
-  if(!/^\\d{10}$/.test(code)) return {found:false,eligibleForPreference:false,official:false,rate:null,warning:'Ingresa una subpartida nacional de 10 dígitos.'};
+  if(!/^\d{10}$/.test(code)) return {found:false,eligibleForPreference:false,official:false,rate:null,warning:'Ingresa una subpartida nacional de 10 dígitos.'};
   const {data,error}=await db.from('china_fta_tariff_reference')
     .select('tariff_code,base_rate,base_rate_raw,category_code,annual_rates,annual_schedule_raw,effective_from,effective_to,validation_status')
     .eq('tariff_code',code).maybeSingle();
