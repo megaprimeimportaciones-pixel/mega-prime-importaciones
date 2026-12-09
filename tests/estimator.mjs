@@ -135,8 +135,8 @@ assert.match(html,/revision:calculatorSettingsRevision\+1/);
 assert.match(html,/calculatorSettings\.fodinfa_rate/);
 assert.match(html,/calculatorSettings\.default_proration/);
 assert.match(html,/name:'TCH \/ manejo terminal, referencia imagen',amount:0,treatment:'sin',rate:15,proration:'fob'/);
-assert.match(html,/#operation \\.operation-grid\\{grid-template-columns:repeat\\(3,minmax\\(0,1fr\\)\\)/);
-assert.match(html,/#costFields\\{grid-template-columns:repeat\\(3,minmax\\(0,1fr\\)\\)/);
+assert.ok(html.includes('#operation .operation-grid{grid-template-columns:repeat(3,minmax(0,1fr))'));
+assert.ok(html.includes('#costFields{grid-template-columns:repeat(3,minmax(0,1fr))'));
 assert.doesNotMatch(html,/DAI real/,'La calculadora es solo de estimación y no debe mostrar un módulo DAI real.');
 assert.doesNotMatch(html,/conciliación.*DAI/i,'No debe incluir conciliación DAI.');
 
@@ -346,7 +346,7 @@ near(realExpenseCalc.base,3643.78);
 near(realExpenseCalc.cash,3826.78);
 console.log('OK: gastos reales: USD 2.873 brutos, USD 2.690 netos, USD 183 IVA separado y USD 853,78 cargos bancarios.');
 
-assert.match(html,/name:'TCH',amount:0,treatment:'sin',rate:15,proration:'fob'/);
+assert.match(html,/name:'TCH \/ manejo terminal, referencia imagen',amount:0,treatment:'sin',rate:15,proration:'fob'/);
 assert.match(html,/class="product-file-tools"/);
 assert.doesNotMatch(html,/id="reports"/);
 assert.ok(html.indexOf('class="product-file-tools"')>html.indexOf('id="productSection"'));
