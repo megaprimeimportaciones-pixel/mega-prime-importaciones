@@ -19,7 +19,7 @@
  </style>
  <h1>Acuerdos comerciales y preferencias TLC</h1>
  <p>Control de plantillas oficiales, versiones, vigencia y publicación de preferencias arancelarias. Solo el propietario puede cargar y aprobar versiones.</p>
- <div id="taStatus" role="status" aria-live="polite"></div>
+ <div id="taStatus" role="status" aria-live="polite"></div><div class="ta-actions"><button type="button" id="taDownloadTemplate">Descargar formato normalizado TLC (Excel)</button></div>
  <div id="taAgreementList"></div>
  <details class="ta-card" id="taUploadDetails"><summary><strong>Cargar actualización de un acuerdo comercial</strong></summary>
  <form id="taUploadForm">
@@ -52,6 +52,7 @@
  const arrayRaw=value=>String(value??'').split(/[|;]/).map(x=>x.trim()).filter(Boolean);
  function showTab(){document.querySelectorAll('#workspace .tab').forEach(x=>x.hidden=x!==tab);tab.hidden=false;loadAll().catch(e=>status(e.message,true));}
  navButton.addEventListener('click',showTab);
+ $('taDownloadTemplate').addEventListener('click',()=>{const rows=[['tariff_code','description','category_code','base_rate_raw','fixed_preferential_rate','annual_schedule_raw'],['0101210000','Descripción de ejemplo','A0','15','','0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0']];const csv='\\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Mega_Prime_Formato_Normalizado_TLC.csv';a.click();URL.revokeObjectURL(url);});
  async function isOwner(){if(!MP.session)return false;const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});return role==='owner'}
  async function loadAll(){
   if(!await isOwner()){status('Acceso restringido: solo el propietario puede administrar acuerdos comerciales.',true);navButton.hidden=true;return}
@@ -108,7 +109,7 @@
    if(!baseRaw)issues.push('Falta arancel base.');if(method==='fixed_rate'&&base===null)issues.push('El arancel base debe ser numérico para comparar la preferencia fija.');
    if(!category)issues.push('Falta categoría.');
    if(method==='annual_schedule'&&!annualRaw.length)issues.push('Falta cronograma anual (o columnas con años).');
-   if(method==='fixed_rate'&&fixed===null)issues.push('Falta tasa preferencial fija numérica.');
+   if(method==='fixed_rate'&&fixed===null)issues.push('Falta tasa preferencial fija numérica.');if(base!==null&&(base<0||base>100))issues.push('El arancel base debe estar entre 0 y 100%.');if(fixed!==null&&(fixed<0||fixed>100))issues.push('La tasa preferencial fija debe estar entre 0 y 100%.');if(annualRaw.some(x=>numRaw(x)!==null&&(numRaw(x)<0||numRaw(x)>100)))issues.push('El cronograma contiene una tasa fuera del rango 0–100%.');
    if(seen.has(code))issues.push('Subpartida duplicada.');seen.add(code);
    if(issues.length){errors.push({row:index+2,code:code||'—',message:issues.join(' ')});return}
    valid.push({tariff_code:code,description,category_code:category,base_rate_raw:baseRaw,base_rate:base,annual_schedule_raw:annualRaw,annual_rates:annualRaw.map(numRaw),fixed_preferential_rate:fixed,row_status:'valid',validation_message:''});
