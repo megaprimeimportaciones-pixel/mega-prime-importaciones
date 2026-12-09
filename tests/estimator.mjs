@@ -112,6 +112,9 @@ await rm(adminTemp,{force:true});
 const tradeModule=await readFile(new URL('../frontend/estimador/trade-agreement-reference.mjs',import.meta.url),'utf8');
 assert.ok(tradeModule.includes('lookupTradeAgreement'));
 assert.ok(tradeModule.includes('fixed_preferential_rate'));
+const tradeModulePath=new URL('../frontend/estimador/trade-agreement-reference.mjs',import.meta.url);
+const tradeSyntax=spawnSync(process.execPath,['--check',tradeModulePath.pathname],{encoding:'utf8'});
+assert.equal(tradeSyntax.status,0,tradeSyntax.stderr||'El módulo genérico TLC debe compilar.');
 assert.ok(html.indexOf('id="reports"')<html.indexOf('id="operation"'),'El módulo de carga debe aparecer al inicio de la calculadora.');
 assert.ok(html.includes("numberOr(get(r,'iva_pct'"),'El importador debe mantener el IVA de compra predeterminado.');
 const normalDuty=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:10,preferential:0,certificate:false,vat:0}],costs:{fodinfa:0},vatCredit:false,margins:{wholesale:10}});
@@ -203,6 +206,10 @@ const changedDateCalc=calculateEstimate({mode:'importacion',originCountry:'China
 assert.equal(changedDateCalc.results[0].duty,20);
 assert.equal(changedDateCalc.results[0].usedPreferential,false);
 console.log('OK: la preferencia queda invalidada al cambiar país de origen o fecha de operación.');
+const genericAgreementCalc=calculateEstimate({mode:'importacion',originCountry:'Colombia',operationDate:'2026-12-08',items:[{qty:1,unit:100,duty:20,preferential:5,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffAgreementCode:'EC-COLOMBIA',tariffVerifiedCode:'1234567890',subpartida:'1234567890',tariffOriginCountry:'colombia',tariffOperationDate:'2026-12-08',vat:0}],costs:{fodinfa:0},vatCredit:false});
+assert.equal(genericAgreementCalc.results[0].duty,5);
+assert.equal(genericAgreementCalc.results[0].usedPreferential,true);
+
 
 const res8711=findResolution0112023('8711.60.00.00');
 assert.equal(res8711.resolution,'COMEX 011-2023');
