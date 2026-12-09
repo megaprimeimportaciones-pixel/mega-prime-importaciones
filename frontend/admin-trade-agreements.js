@@ -116,7 +116,8 @@
   });
   return {rows,valid,errors,yearColumns};
  }
- async function fetchAllRates(versionId){const all=[];for(let offset=0;offset<100000;offset+=1000){const page=await MP.request('/rest/v1/trade_agreement_rates?version_id=eq.'+encodeURIComponent(versionId)+'&select=tariff_code,base_rate_raw,category_code,annual_schedule_raw,fixed_preferential_rate',{headers:{Range:offset+'-'+(offset+999),'Range-Unit':'items'}});if(!Array.isArray(page))throw Error('No se pudo comparar el historial de subpartidas.');all.push(...page);if(page.length<1000)break;}return all;}\n async function compareRows(agreementId,valid){
+ async function fetchAllRates(versionId){const all=[];for(let offset=0;offset<100000;offset+=1000){const page=await MP.request('/rest/v1/trade_agreement_rates?version_id=eq.'+encodeURIComponent(versionId)+'&select=tariff_code,base_rate_raw,category_code,annual_schedule_raw,fixed_preferential_rate',{headers:{Range:offset+'-'+(offset+999),'Range-Unit':'items'}});if(!Array.isArray(page))throw Error('No se pudo comparar el historial de subpartidas.');all.push(...page);if(page.length<1000)break;}return all;}
+ async function compareRows(agreementId,valid){
   const previous=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(agreementId)+'&select=id,version_no,status&order=version_no.desc&limit=1');
   if(!previous.length)return {previousVersion:null,added:valid.length,removed:0,changed:0,unchanged:0};
   const oldRows=await fetchAllRates(previous[0].id);
