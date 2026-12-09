@@ -36,7 +36,8 @@ La herramienta es una estimación de apoyo. No sustituye la clasificación aranc
 ## SEO y acceso
 
 - `frontend/calculadora-preliquidacion.html`: página pública indexable con información del servicio y enlace de acceso.
-- `frontend/preliquidacion.html`: acceso privado; conserva `noindex,nofollow` y no se incluye en el sitemap.
+- `frontend/preliquidacion.html`: acceso privado heredado; conserva `noindex,nofollow`.
+- `frontend/estimador/index.html`: nueva calculadora Premium privada; acceso directo en `/estimador/`, requiere inicio de sesión y no debe indexarse.
 - `frontend/sitemap.xml`: incluye la página pública, no la calculadora privada.
 
 ## Despliegue
