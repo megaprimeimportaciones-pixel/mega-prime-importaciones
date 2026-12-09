@@ -8,18 +8,18 @@ export function calculateEstimate({mode,items,costs={},vatCredit=true,saleVat=15
     const fobTotal=safeItems.reduce((a,p)=>a+p.qty*p.unit,0);
     const share=p=>fobTotal>0?(p.qty*p.unit)/fobTotal:1/safeItems.length;
     const freight=val('freight'),insurance=val('insurance'),freightVat=val('freightVat');
-    const localNet=val('local')+val('otherLocal'),localVat=val('localVat'),fodinfaRate=pct(val('fodinfa'));
+    const localNet=val('local')+val('otherLocal'),localVat=val('localVat'),fodinfaRate=pct(val('fodinfa')),specialRate=pct(val('specialRate'));
     products=safeItems.map(p=>{
       const allocation=share(p),fob=p.qty*p.unit,cif=fob+(freight+insurance)*allocation;
       const duty=cif*pct(p.certificate?p.preferential:p.duty)/100;
-      const fod=cif*fodinfaRate/100,ice=valLine(p.ice),other=valLine(p.other);
+      const fod=cif*fodinfaRate/100,special=cif*specialRate/100,ice=valLine(p.ice),other=valLine(p.other);
       const importVatBase=cif+duty+fod+ice+other,impVat=importVatBase*pct(p.vat)/100;
       const localExpense=localNet*allocation,localExpenseVat=localVat*allocation,freightExpenseVat=freightVat*allocation;
-      const cashLine=fob+(freight+insurance)*allocation+duty+fod+ice+other+impVat+localExpense+localExpenseVat+freightExpenseVat;
+      const cashLine=fob+(freight+insurance)*allocation+duty+fod+special+ice+other+impVat+localExpense+localExpenseVat+freightExpenseVat;
       const economic=cashLine-(vatCredit?(impVat+localExpenseVat+freightExpenseVat):0);
-      return {...p,share:allocation,cif,duty,fod,ice,other,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
+      return {...p,share:allocation,cif,duty,fod,special,ice,other,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
     });
-    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.ice+p.other+p.impVat,0)+localVat+freightVat;
+    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.special+p.ice+p.other+p.impVat,0)+localVat+freightVat;
     vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax+p.freightTax,0);
     cash=products.reduce((a,p)=>a+p.cash,0);
   }else{
