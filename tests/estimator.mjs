@@ -95,7 +95,7 @@ assert.match(html,/id="saleVat"[^>]*value="15"/);
 const landing=await readFile(new URL('../frontend/calculadora-preliquidacion.html',import.meta.url),'utf8');
 assert.ok(landing.includes('href="/estimador/">Ingresar a la calculadora'));
 assert.match(html,/numberOr\(get\(r,'iva_pct','iva compra \(%\)','iva compra','iva'\),15\)/);
-assert.match(html,/ExcelJS@4\.4\.0/,'La plantilla debe usar un generador XLSX compatible con estilos.');
+assert.match(html,/exceljs@4\.4\.0/i,'La plantilla debe usar un generador XLSX compatible con estilos.');
 assert.match(html,/createProfessionalProductTemplate/);
 assert.match(html,/Mega_Prime_Plantilla_Profesional_Productos\.xlsx/);
 assert.match(html,/addWorksheet\('Instrucciones'/);
