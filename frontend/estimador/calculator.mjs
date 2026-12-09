@@ -97,13 +97,15 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       // The generic additional rate is treated as a surcharge in the import VAT base.
       // Confirm its inclusion against the actual DAI for the tariff line and operation.
       const importVatBase=cif+duty+fod+(specialInVatBase?special:0)+ice+other;
-      const impVat=importVatBase*p.vat/100;
+      const decree530Applies=p.decree530Listed===true&&p.decree530EligibleConfirmed===true&&p.decree530DateApplicable===true&&p.decree530ConfirmedCode===p.decree530Code&&p.decree530ConfirmedDate===operationDate;
+      const effectiveVatRate=decree530Applies?0:p.vat;
+      const impVat=importVatBase*effectiveVatRate/100;
       const localExpense=localNet*share+logParts[i].net;
       const localExpenseVat=localVat*share+logParts[i].vat;
       const freightExpenseVat=freightVat*share;
       const cashLine=fob+(freight+insurance)*share+duty+fod+special+ice+other+impVat+localExpense+localExpenseVat+freightExpenseVat;
       const economic=cashLine-(vatCredit?(impVat+localExpenseVat+freightExpenseVat):0);
-      return {...p,share,cif,duty,usedPreferential:usePreferential,fod,special,ice,other,importVatBase,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
+      return {...p,share,cif,duty,usedPreferential:usePreferential,usedDecree530:decree530Applies,effectiveVatRate,fod,special,ice,other,importVatBase,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
     });
     taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.special+p.ice+p.other+p.impVat,0)+localVat+freightVat+logParts.reduce((a,x)=>a+x.vat,0);
     vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax+p.freightTax,0);
