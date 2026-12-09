@@ -6,7 +6,7 @@ const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' 
 
 const imp = calculateEstimate({
   mode:'importacion',
-  items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,vat:15,ice:10,other:0}],
+  items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',vat:15,ice:10,other:0}],
   costs:{freight:40,insurance:10,freightVat:6,fodinfa:0.5,specialRate:2,local:20,localVat:3,otherLocal:0},
   vatCredit:true,specialInVatBase:true,saleVat:15,otherSaleTax:3,method:'margin',
   margins:{wholesale:20,occasional:25,retail:35}
