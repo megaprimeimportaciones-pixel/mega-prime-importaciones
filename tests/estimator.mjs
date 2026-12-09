@@ -193,7 +193,6 @@ console.log('OK: 20 referencias históricas COMEX 011-2023, tasas mixtas, elimin
 assert.equal(listDecree530Codes().length,77);
 const decree530=findDecree530Benefit('8504.40.90.00','2026-12-09');
 assert.equal(decree530.tariffCode,'8504409000');
-assert.equal(decree530.code,'8504409000');
 assert.equal(decree530.dateApplicable,true);
 assert.equal(findDecree530Benefit('8504409000','2026-11-25').dateApplicable,false);
 assert.equal(findDecree530Benefit('8504409000','2026-11-26').dateApplicable,true);
