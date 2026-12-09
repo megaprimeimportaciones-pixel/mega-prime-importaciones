@@ -106,7 +106,8 @@ near(zeroWeightNoExpense.results[0].cost,10);
 console.log('OK: seis criterios de prorrateo conservan el total y los gastos en cero no bloquean el cálculo.');
 
 
-import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';\nimport {findResolution0112023,listResolution0112023} from '../frontend/estimador/legal-amendments.mjs';
+import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
+import {findResolution0112023,listResolution0112023} from '../frontend/estimador/legal-amendments.mjs';
 assert.equal(normalizeTariffCode('3925.90 00-00'),'3925900000');
 const pendingRecord={tariff_code:'3925900000',base_rate:20,base_rate_raw:'20',category_code:'A20',annual_rates:Array.from({length:20},(_,i)=>19-i),annual_schedule_raw:Array.from({length:20},(_,i)=>String(19-i)),effective_from:'2024-05-01',effective_to:'2044-04-30',validation_status:'pending_official_validation'};
 const pendingFta=evaluateChinaFtaRecord(pendingRecord,{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
