@@ -35,7 +35,7 @@
  <label>Fuente oficial (URL)<input id="taSourceUrl" type="url" placeholder="https://sitio-oficial.gob.ec/..." required></label>
  <label>Archivo oficial Excel o CSV<input id="taDataFile" type="file" accept=".xlsx,.xls,.csv" required></label>
  </div>
- <p class="ta-meta">Columnas mínimas: subpartida de 10 dígitos, descripción, arancel base y categoría. Para desgravación anual, incluye el cronograma en una columna o tasas por año. Para preferencia fija, incluye la tasa preferencial. Los formatos no reconocidos se rechazan; no se inventan tasas.</p>
+ <p class="ta-meta">Columnas mínimas: subpartida de 10 dígitos, descripción, arancel base y categoría. Para desgravación anual, incluye el cronograma en una columna o tasas por año. Para preferencia fija, incluye la tasa preferencial. Los formatos no reconocidos se rechazan; no se inventan tasas. Para importaciones desde China hacia Ecuador, utiliza el archivo TARIFF ECUADOR-SPANISH del <a href="https://www.produccion.gob.ec/cronogramas-de-desgravacion/" target="_blank" rel="noopener">portal oficial de cronogramas del MPCEIP</a> y confirma que el cronograma corresponde a la parte importadora.</p>
  <div class="ta-actions"><button type="submit">Validar, comparar y guardar borrador</button></div>
  </form></details>
  <div class="ta-card" id="taDiff" hidden></div>
