@@ -18,7 +18,7 @@ function allocate(total,basis){
   return basis.map(v=>total*v/sum);
 }
 
-export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=15,otherSaleTax=0,method='margin',margins={},saleVat=13}){
+export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=13,otherSaleTax=0,method='margin',margins={}}){
   if(!ALLOWED_MODES.has(mode)) throw new Error('Modalidad no válida');
   if(!Array.isArray(items)||items.length===0) throw new Error('Añade al menos un producto');
   if(!Array.isArray(logistics)) throw new Error('La lista de gastos logísticos no es válida');
