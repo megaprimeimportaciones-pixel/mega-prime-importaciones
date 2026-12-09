@@ -48,7 +48,7 @@
  const isAdmin=()=>!!authorizedAccount&&authorizedAccount===candidate();
  const control=button('Abrir Calculadora Premium',()=>{
   if(!isAdmin())return;
-  const tab=window.open('/estimador/','_blank');
+  const tab=window.open('https://preliquidacion.megaprimeimportaciones.com/','_blank');
   if(!tab)say('Permite las ventanas emergentes para abrir la Calculadora Premium.');
  });
  control.hidden=true;
