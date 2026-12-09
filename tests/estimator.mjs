@@ -69,7 +69,7 @@ assert.doesNotMatch(html,/href="\/panel\.html\?tab=tradeAgreementsTab"/,'La calc
 assert.match(html,/ICE total línea USD/);
 assert.match(html,/Otros tributos total línea USD/);
 assert.match(html,/Otros impuestos trasladados/);
-assert.match(html,/vat:15/);
+assert.match(html,/vat:calculatorSettings\.default_vat_rate/);
 assert.match(html,/findDecree530Benefit/);
 assert.match(html,/import_tax_benefit_reference/);
 assert.match(html,/mesadeservicios\.aduana\.gob\.ec\/arancel/);
@@ -120,6 +120,24 @@ assert.ok(html.toLowerCase().includes('exceljs@4.4.0'),'La plantilla debe usar u
 for (const marker of ['createProfessionalProductTemplate','Mega_Prime_Plantilla_Profesional_Productos.xlsx',"addWorksheet('Instrucciones')","addWorksheet('Ejemplo')","ws.autoFilter='A1:R1'","peso_bruto_total_kg","peso_neto_total_kg","numero_paquetes","fob_por_paquete_usd","expectedAcquisition","Ir a la tienda Mega Prime","Ingresar a la calculadora",'historyPanel','exportGuard','addExcelReportBranding']) assert.ok(html.includes(marker),'Falta la mejora: '+marker);
 assert.doesNotMatch(html,/id="senae"/,'La conciliación SENAE no debe estar visible.');
 assert.doesNotMatch(html,/localAutosave/,'No debe ofrecer autoguardado local sin cifrar.');
+assert.match(html,/id="pdfReport" class="btn">Guardar PDF/);
+assert.match(html,/id="printReport" class="btn">Imprimir/);
+assert.match(html,/async function generatePdf\(printMode=false\)/);
+assert.match(html,/window\.open\('about:blank','_blank'\)/);
+assert.match(html,/pdfBlob=doc\.output\('blob'\)/);
+assert.ok(html.indexOf('id="historyPanel"')<html.indexOf('id="operation"'),'El historial debe estar al inicio de la calculadora.');
+assert.match(html,/class="login-guide"/);
+assert.match(html,/Esta herramienta ofrece estimaciones de apoyo/);
+assert.match(html,/id="calculatorAdminSettings"/);
+assert.match(html,/id="saveCalculatorSettings"/);
+assert.match(html,/from\('calculator_settings'\)/);
+assert.match(html,/revision:calculatorSettingsRevision\+1/);
+assert.match(html,/calculatorSettings\.fodinfa_rate/);
+assert.match(html,/calculatorSettings\.default_proration/);
+assert.match(html,/name:'TCH',amount:0,treatment:'sin',rate:15,proration:'fob'/);
+assert.doesNotMatch(html,/DAI real/,'La calculadora es solo de estimación y no debe mostrar un módulo DAI real.');
+assert.doesNotMatch(html,/conciliación.*DAI/i,'No debe incluir conciliación DAI.');
+
 const tradeAdmin=await readFile(new URL('../frontend/admin-trade-agreements.js',import.meta.url),'utf8');
 for(const marker of ['trade_agreements','trade_agreement_versions','trade_agreement_rates','publish_trade_agreement_version','SHA-256','Subpartidas nuevas','Subpartidas modificadas','Subpartidas retiradas','effective_from','effective_to','trade-agreements','Plantillas y actualizaciones TLC','Última actualización / publicación','Sin publicar'])assert.ok(tradeAdmin.includes(marker),'Falta el control de acuerdos: '+marker);
 const adminTemp=join(tmpdir(),'mpi-trade-admin-check.js');
