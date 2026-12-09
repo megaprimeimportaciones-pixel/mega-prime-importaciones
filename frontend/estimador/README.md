@@ -63,3 +63,12 @@ Se estructuraron sus 20 disposiciones del Anexo I en `legal-amendments.mjs`, con
 Se registró en `public.import_tax_benefit_reference` el Anexo 1 de 77 subpartidas del Acuerdo Ministerial MAE-MAE-2026-0121-AM, comunicado por SENAE en el Boletín 134-2026. El listado muestra IVA 0% e ISD 0%, con vigencia desde 2026-11-26. La consulta se realiza en Supabase por código.
 **No se aplica por coincidencia de código solamente.** El usuario debe confirmar que la mercancía corresponde a la descripción del Anexo 1 y al alcance del artículo 194 del Reglamento LRTI. La aplicación al IVA de importación requiere esa confirmación; el ISD se mantiene como importe de transferencia real y debe comprobarse por operación antes de registrarlo como cero. No se extiende el beneficio a componentes independientes de kits o facturas mixtas.
 Fuentes oficiales: Boletín SENAE 134-2026, Acuerdo MAE-MAE-2026-0121-AM y Decreto Ejecutivo 530.
+
+
+## Consulta oficial SENAE
+El portal SENAE documenta las rutas de ECUAPASS: Servicios informativos > 2.1.1 Arancel y 2.1.2 Tributos fijos. Los instructivos oficiales relacionados incluyen:
+- [Consulta de nomenclatura de mercancías](https://www.aduana.gob.ec/gacnorm/data/SENAE-ISEE-2-8-009-V1.pdf)
+- [Consulta de porcentaje de liberación y preferencia](https://www.aduana.gob.ec/gacnorm/data/2024/02/05/10/SENAE-ISEE-2-8-004-V2.pdf)
+- [Consulta de tributos variables](https://www.aduana.gob.ec/gacnorm/data/SENAE-ISEE-2-8-003-V1.pdf)
+- [Consulta del Arancel Nacional](https://mesadeservicios.aduana.gob.ec/arancel/)
+No se implementó scraping del portal Ecuapass ni se inventó una API. El arancel NMF, tributos fijos/variables y preferencias distintas al TLC China deben verificarse con los datos oficiales de esa consulta hasta que SENAE publique un extracto autorizado para integración.
