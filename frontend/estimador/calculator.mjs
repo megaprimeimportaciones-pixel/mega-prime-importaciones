@@ -37,7 +37,8 @@ export function calculateEstimate({mode,items,costs={},vatCredit=true,saleVat=15
   const base=products.reduce((a,p)=>a+p.cost*p.qty,0);
   const results=products.map(p=>({...p,prices:['wholesale','occasional','retail'].map(key=>{
     const rate=Math.min(99.99,pct(margins[key])),net=method==='markup'?p.cost*(1+rate/100):p.cost/(1-rate/100);
-    const vatAmount=net*rateSale/100,otherTaxAmount=net*rateOther/100;\n    return {label:key,net,vat:vatAmount,otherTax:otherTaxAmount,gross:net+vatAmount+otherTaxAmount,profit:net-p.cost,actualMargin:net>0?100*(net-p.cost)/net:0};
+    const vatAmount=net*rateSale/100,otherTaxAmount=net*rateOther/100;
+    return {label:key,net,vat:vatAmount,otherTax:otherTaxAmount,gross:net+vatAmount+otherTaxAmount,profit:net-p.cost,actualMargin:net>0?100*(net-p.cost)/net:0};
   })}));
   return {mode,base,taxes,vatPaid,cash,results,vatCredit,method,saleTaxes:results.reduce((sum,p)=>sum+p.prices.reduce((s,x)=>s+x.vat+x.otherTax,0)*p.qty,0)};
 }
