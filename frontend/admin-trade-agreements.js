@@ -65,16 +65,20 @@
  async function renderAgreementList(){
   const host=$('taAgreementList');host.replaceChildren();
   for(const a of agreements){
-   const versions=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(a.id)+'&select=*&order=version_no.desc&limit=1'),v=versions[0];
+   const versions=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(a.id)+'&select=*&order=version_no.desc&limit=1'),latest=versions[0];
+   const active=a.active_version_id?await MP.table('trade_agreement_versions','?id=eq.'+encodeURIComponent(a.active_version_id)+'&select=*&limit=1'):[],v=active[0];
    const card=document.createElement('article');card.className='ta-card';
    const title=document.createElement('h2');title.textContent=a.title+' · '+a.agreement_code;card.append(title);
-   const p=document.createElement('p');p.className='ta-meta';p.textContent='Origen: '+(a.origin_country_name||a.origin_country)+' · Destino: '+a.destination_country+' · Cálculo: '+((v?.calculation_method||a.calculation_method)==='fixed_rate'?'Preferencia fija':'Desgravación anual');card.append(p);
-   const meta=document.createElement('p');meta.className='ta-status';meta.textContent=v?'Versión '+v.version_no+' · '+(v.status==='published'?'PUBLICADA':v.status==='superseded'?'REEMPLAZADA':'BORRADOR / PENDIENTE DE APROBACIÓN'):'Sin versiones';card.append(meta);
-   const dates=document.createElement('p');dates.className='ta-meta';dates.textContent=v?'Archivo: '+v.source_file+' · Fecha de carga: '+new Date(v.loaded_at).toLocaleString('es-EC')+' · Vigencia: '+v.effective_from+' hasta '+v.effective_to+' · Filas: '+v.valid_rows+'/'+v.total_rows+' válidas · Fuente oficial: '+(v.source_verified?'verificada':'pendiente de aprobación'):'No se ha cargado una plantilla.';card.append(dates);
+   const p=document.createElement('p');p.className='ta-meta';p.textContent='Origen: '+(a.origin_country_name||a.origin_country)+' · Destino: '+a.destination_country+' · Método vigente: '+((v?.calculation_method||a.calculation_method)==='fixed_rate'?'Preferencia fija':'Desgravación anual');card.append(p);
+   const meta=document.createElement('p');meta.className='ta-status';meta.textContent=v?'VERSIÓN VIGENTE '+v.version_no+' · PUBLICADA':'SIN VERSIÓN PUBLICADA';card.append(meta);
+   const dates=document.createElement('p');dates.className='ta-meta';dates.textContent=v?'Archivo: '+v.source_file+' · Fecha de carga: '+new Date(v.loaded_at).toLocaleString('es-EC')+' · Vigencia: '+v.effective_from+' hasta '+v.effective_to+' · Filas: '+v.valid_rows+'/'+v.total_rows+' válidas · Fuente oficial: '+(v.source_verified?'verificada':'pendiente de aprobación'):'No se ha publicado una plantilla; los borradores no afectan los cálculos.';card.append(dates);
+   if(v?.source_url){const source=document.createElement('a');source.href=v.source_url;source.target='_blank';source.rel='noopener';source.textContent='Abrir fuente oficial ↗';card.append(source)}
+   if(v?.source_storage_path){const download=document.createElement('button');download.type='button';download.textContent='Descargar archivo cargado';download.addEventListener('click',async()=>{download.disabled=true;try{const signed=await MP.request('/storage/v1/object/sign/trade-agreements/'+v.source_storage_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:300}});const link=document.createElement('a');link.href=MP_CONFIG.url+(signed.signedURL||signed.signedUrl);link.target='_blank';link.rel='noopener';link.click()}catch(error){status('No se pudo generar el enlace temporal: '+error.message,true)}finally{download.disabled=false}});card.append(download)}
+   if(latest&&latest.status==='draft'){const draft=document.createElement('p');draft.className='ta-meta';draft.textContent='Borrador en revisión: versión '+latest.version_no+' · '+new Date(latest.loaded_at).toLocaleString('es-EC')+' · '+latest.invalid_rows+' filas con errores. La versión vigente se conserva hasta aprobar el borrador.';card.append(draft)}
    const choose=document.createElement('button');choose.type='button';choose.textContent='Ver historial y diferencias';choose.addEventListener('click',()=>{selectedAgreement=a.id;$('taAgreement').value=a.id;renderVersions(a.id)});card.append(choose);host.append(card);
   }
  }
- async function renderVersions(id){
+async function renderVersions(id){
   const agreement=agreements.find(x=>x.id===id);if(!agreement)return;
   const versions=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(id)+'&select=*&order=version_no.desc');
   const host=$('taVersions');host.innerHTML='<h2>Historial · '+esc(agreement.title)+'</h2>';
