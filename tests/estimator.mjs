@@ -270,3 +270,70 @@ const unconfirmedDecreeCalc=calculateEstimate({mode:'importacion',originCountry:
 assert.equal(unconfirmedDecreeCalc.results[0].impVat,16.5);
 assert.equal(unconfirmedDecreeCalc.results[0].usedDecree530,false);
 console.log('OK: 77 subpartidas Decreto 530, fecha efectiva, validación de bien y aplicación IVA 0% solo con confirmación explícita.');
+
+
+/* Prueba de consistencia con el reporte real Mega Prime del 09-12-2026.
+   El libro contiene costo económico unitario ya aterrizado; NO son valores FOB.
+   Se usa únicamente para validar costo final y márgenes comerciales. */
+const realReportedProducts=[
+ [150,27.433365142824872,5235.9615],[250,23.276794666639276,7404.39],
+ [100,20.782852380927924,2644.425],[150,19.120224190453687,3649.3065],
+ [100,17.457595999979457,2221.317],[150,15.794967809505222,3014.6445],
+ [100,11.638397333319638,1480.878],[100,9.144455047608284,1163.547],
+ [300,3.4946885209649046,660],[400,2.862029392169534,880],
+ [50,1.280381570181107,55],[40,3.916461273495152,52],
+ [15000,0.09037987554219581,150]
+];
+const realReportCalc=calculateEstimate({mode:'compra_local',items:realReportedProducts.map(([qty,unit,weight])=>({qty,unit,weight,vat:0})),costs:{},vatCredit:true,saleVat:15,otherSaleTax:0,method:'margin',margins:{wholesale:15,occasional:25,retail:35}});
+assert.equal(realReportedProducts.length,13);
+assert.equal(realReportedProducts.reduce((n,p)=>n+p[0],0),16890);
+near(realReportedProducts.reduce((n,p)=>n+p[2],0),28611.4695);
+near(realReportCalc.base,24843.40629);
+near(realReportCalc.cash,24843.40629);
+near(realReportCalc.results[0].prices[0].net,32.27454722685279);
+near(realReportCalc.results[0].prices[0].gross,37.11572931088071);
+near(realReportCalc.results[0].prices[0].profit*150,726.1773126041876);
+near(realReportCalc.results[0].prices[1].profit*150,1371.6682571412439);
+near(realReportCalc.results[0].prices[2].profit*150,2215.771799997393);
+for(const product of realReportCalc.results){
+ near(product.prices[0].actualMargin,15);
+ near(product.prices[1].actualMargin,25);
+ near(product.prices[2].actualMargin,35);
+}
+console.log('OK: reporte real Mega Prime: 13 productos, 16.890 unidades, costo económico y márgenes mayorista/eventual/PVP coinciden.');
+
+const realLogistics=[
+ {name:'Flete local / transporte terrestre',amount:950,treatment:'sin',rate:15,proration:'fob'},
+ {name:'Agente de aduana / desaduanización',amount:333,treatment:'incluye',rate:15,proration:'fob'},
+ {name:'Descarga / estibaje de productos',amount:275,treatment:'sin',rate:15,proration:'fob'},
+ {name:'Gastos administrativos de naviera',amount:580,treatment:'incluye',rate:15,proration:'fob'},
+ {name:'Bodega / almacenamiento aduanero',amount:490,treatment:'incluye',rate:15,proration:'fob'},
+ {name:'Alimentación de estibadores',amount:35,treatment:'sin',rate:15,proration:'fob'},
+ {name:'TCH',amount:210,treatment:'sin',rate:15,proration:'fob'}
+];
+const realExpenseCalc=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:0,preferential:0,vat:0}],logistics:realLogistics,costs:{fodinfa:0,local:853.78},vatCredit:true,margins:{wholesale:15,occasional:25,retail:35}});
+near(realLogistics.reduce((n,x)=>n+x.amount,0),2873);
+near(realExpenseCalc.results[0].localNet,3543.78);
+near(realExpenseCalc.results[0].localTax,183);
+near(realExpenseCalc.vatPaid,183);
+near(realExpenseCalc.base,3643.78);
+near(realExpenseCalc.cash,3826.78);
+console.log('OK: gastos reales: USD 2.873 brutos, USD 2.690 netos, USD 183 IVA separado y USD 853,78 cargos bancarios.');
+
+assert.match(html,/name:'TCH',amount:0,treatment:'sin',rate:15,proration:'fob'/);
+assert.match(html,/class="product-file-tools"/);
+assert.doesNotMatch(html,/id="reports"/);
+assert.ok(html.indexOf('class="product-file-tools"')>html.indexOf('id="productSection"'));
+assert.match(html,/reportHeaders\.includes\('costo_unitario'\)/);
+assert.match(html,/REPORTE DE RESULTADOS, no una plantilla de carga/);
+assert.match(html,/const bankFees=mode==='importacion'\?payments\.reduce/);
+assert.match(html,/\+\(Number\(p\.fee\)\|\|0\)\+\(Number\(p\.isd\)\|\|0\)\+\(Number\(p\.other\)\|\|0\)/);
+const panelHTML2=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
+assert.match(panelHTML2,/<option value="owner" selected>Ingreso de administrador<\/option><option value="editor">Ingreso de usuario editor<\/option>/);
+const panelJS2=await readFile(new URL('../frontend/panel.js',import.meta.url),'utf8');
+assert.match(panelJS2,/requestedEntry==='editor'\?'editor':'owner'/);
+const brandForms=await readFile(new URL('../frontend/content-forms.js',import.meta.url),'utf8');
+assert.match(brandForms,/function updateBrandPreview\(\)/);
+assert.match(brandForms,/mpi-brand-preview/);
+const adminPolish=await readFile(new URL('../frontend/admin-panel-polish.css',import.meta.url),'utf8');
+assert.match(adminPolish,/#contentForms \.mpi-brand-preview/);
