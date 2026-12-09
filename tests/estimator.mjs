@@ -165,7 +165,7 @@ const mixed=evaluateChinaFtaRecord({...pendingRecord,annual_schedule_raw:[...pen
 assert.equal(mixed.rate,null);
 const otherOrigin=evaluateChinaFtaRecord(pendingRecord,{originCountry:'Colombia',operationDate:'2026-12-08'});
 assert.equal(otherOrigin.found,false);
-const changedCodeCalc=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-09',items:[{qty:1,unit:100,duty:20,preferential:5,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffOriginCountry:'China',tariffOperationDate:'2026-12-09',tariffVerifiedCode:'8504409000',subpartida:'8504409001',vat:15,decree530Listed:true,decree530EligibleConfirmed:true,decree530DateApplicable:true,decree530ConfirmedCode:'8504409000',decree530Code:'8504409000',subpartida:'8504409000',decree530ConfirmedDate:'2026-12-09'}],costs:{fodinfa:0},vatCredit:false});
+const changedCodeCalc=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-09',items:[{qty:1,unit:100,duty:20,preferential:5,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffOriginCountry:'China',tariffOperationDate:'2026-12-09',tariffVerifiedCode:'8504409000',subpartida:'8504409001',vat:15,decree530Listed:true,decree530EligibleConfirmed:true,decree530DateApplicable:true,decree530ConfirmedCode:'8504409000',decree530Code:'8504409000',decree530ConfirmedDate:'2026-12-09'}],costs:{fodinfa:0},vatCredit:false});
 assert.equal(changedCodeCalc.results[0].usedPreferential,false);
 assert.equal(changedCodeCalc.results[0].duty,20);
 assert.equal(changedCodeCalc.results[0].usedDecree530,false);
