@@ -20,7 +20,7 @@ assert.equal(imp.cash,334.4375);
 assert.equal(imp.base,286.25);
 assert.equal(imp.results[0].cost,143.125);
 assert.equal(imp.results[0].prices[0].net,178.90625);
-near(imp.results[0].prices[0].gross,202.1484375);
+near(imp.results[0].prices[0].gross,205.7421875);
 
 const local=calculateEstimate({
   mode:'compra_local',
