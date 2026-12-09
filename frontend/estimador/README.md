@@ -57,3 +57,9 @@ La integración está aislada en el PR 40. No se ha fusionado a `main`, no se ha
 
 ## Resolución COMEX 011-2023 (archivo aportado)
 Se estructuraron sus 20 disposiciones del Anexo I en `legal-amendments.mjs`, con referencia de página, código, tipo de cambio y tasa literal cuando consta. La resolución reforma el Anexo I de la Resolución 002-2023 y entró en vigencia el 01-09-2023. Es una fuente de modificaciones históricas, no el Arancel Nacional completo ni un texto consolidado a diciembre de 2026. Sus datos se muestran como referencias legales y no sustituyen tasas actuales ni actualizan automáticamente el arancel general; cada código debe cotejarse con resoluciones posteriores y SENAE.
+
+
+## Beneficio sector eléctrico — Decreto Ejecutivo 530
+Se registró en `public.import_tax_benefit_reference` el Anexo 1 de 77 subpartidas del Acuerdo Ministerial MAE-MAE-2026-0121-AM, comunicado por SENAE en el Boletín 134-2026. El listado muestra IVA 0% e ISD 0%, con vigencia desde 2026-11-26. La consulta se realiza en Supabase por código.
+**No se aplica por coincidencia de código solamente.** El usuario debe confirmar que la mercancía corresponde a la descripción del Anexo 1 y al alcance del artículo 194 del Reglamento LRTI. La aplicación al IVA de importación requiere esa confirmación; el ISD se mantiene como importe de transferencia real y debe comprobarse por operación antes de registrarlo como cero. No se extiende el beneficio a componentes independientes de kits o facturas mixtas.
+Fuentes oficiales: Boletín SENAE 134-2026, Acuerdo MAE-MAE-2026-0121-AM y Decreto Ejecutivo 530.
