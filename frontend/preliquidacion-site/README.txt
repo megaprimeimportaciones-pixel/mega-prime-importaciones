@@ -12,6 +12,8 @@ La aplicación incluye su propio inicio de sesión Supabase y panel de parámetr
 
 Archivos de ejecución: index.html, calculator.mjs, decree-530.mjs, legal-amendments.mjs, tariff-reference.mjs y trade-agreement-reference.mjs.
 
-Release marker: Mega Prime Premium estimator · 2026-12-09 · build 3.
+Release marker: Mega Prime Premium estimator · 2026-12-09 · build 4.
+
+Modalidades diferenciadas: Importación muestra los campos aduaneros y de comercio exterior; Compra local oculta y deshabilita esos controles y utiliza precio neto de compra, IVA y tributos adicionales de línea cuando correspondan. La plantilla Excel de carga masiva se genera según la modalidad activa; el importador valida que el archivo corresponda a la modalidad seleccionada.
 
 Último ajuste: TCH / manejo terminal, referencia imagen; formulario de operación y costos en tres columnas compactas en escritorio, dos en tablet y adaptación móvil. La modalidad de importación y compra local conserva sus campos y cálculos diferenciados.
