@@ -4076,6 +4076,7 @@ $('add').onclick=()=>{items.push({...newItem(),name:'Producto '+(items.length+1)
 async function lookupTariffsForItems(){
  if(mode!=='importacion')return;
  const country=$('originCountry').value,operationDate=$('operationDate').value;
+ items.forEach(p=>{p.preferenceVerified=false;p.tariffOriginCountry='';p.tariffOperationDate='';});
  const candidates=items.map((p,i)=>({p,i,code:normalizeTariffCode(p.subpartida)})).filter(x=>x.code.length===10);
  if(!['CN','CHINA','CHINA (REPÚBLICA POPULAR)'].includes(String(country||'').trim().toUpperCase())){
   $('tariffLookupStatus').textContent='Origen distinto de China: no se consulta el TLC Ecuador–China. El arancel general debe confirmarse en SENAE.';
