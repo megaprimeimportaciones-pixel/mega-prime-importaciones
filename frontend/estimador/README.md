@@ -10,7 +10,7 @@ Aplicación única y ligera con dos modalidades de cálculo:
 ## Simplificación aplicada a partir de MEGA_PRIME_IMPORTACIONES_PREMIUM_LIMPIA.html
 Se conservó la lógica central de costeo por producto, prorrateo de flete/seguro/gastos locales, tributos y cálculo de precios por canal. Se descartaron dashboard, gráficos, conciliación DAI/ECUAPASS, expedientes y archivos, pagos bancarios, importación automática XML/HTML, consultas SRI, simulaciones avanzadas, trazabilidad y respaldos locales duplicados.
 
-## Fórmulas principales
+## Datos que se ingresan\n- Flete, seguro y gastos locales se ingresan como valores monetarios totales de la operación. El IVA del flete y de los gastos locales se ingresa como monto, no como porcentaje.\n- ICE y otros tributos de cada producto se ingresan como montos totales de la línea del producto, no por unidad.\n- El IVA de compra/importación se ingresa como porcentaje para cada producto.\n\n## Fórmulas principales
 - CIF por producto = FOB del producto + participación de flete + participación de seguro.
 - Arancel = CIF por producto × tasa efectiva. Cuando se marca certificado, se aplica la tasa preferencial en lugar de sumar ambas.
 - FODINFA = CIF por producto × tasa ingresada.
