@@ -18,7 +18,7 @@ function allocate(total,basis){
   return basis.map(v=>total*v/sum);
 }
 
-export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=13,otherSaleTax=0,method='margin',margins={},originCountry='',operationDate=''}){
+export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=15,otherSaleTax=0,method='margin',margins={},originCountry='',operationDate=''}){
   if(!ALLOWED_MODES.has(mode)) throw new Error('Modalidad no válida');
   if(!Array.isArray(items)||items.length===0) throw new Error('Añade al menos un producto');
   if(!Array.isArray(logistics)) throw new Error('La lista de gastos logísticos no es válida');
@@ -33,7 +33,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       volume:finiteNonNegative(p.volume,'El volumen total del producto '+(i+1)),
       duty:percentage(p.duty,'El arancel normal del producto '+(i+1)),
       preferential:percentage(p.preferential,'El arancel preferencial del producto '+(i+1)),
-      vat:percentage(p.vat??13,'El IVA del producto '+(i+1)),
+      vat:percentage(p.vat??15,'El IVA del producto '+(i+1)),
       ice:finiteNonNegative(p.ice,'El ICE del producto '+(i+1)),
       other:finiteNonNegative(p.other,'Los otros tributos del producto '+(i+1))
     };
@@ -62,7 +62,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     const row=logistics[rowIndex]||{};
     const amount=finiteNonNegative(row.amount,'El importe del gasto logístico '+(rowIndex+1));
     if(amount===0) continue;
-    const rate=percentage(row.rate??13,'La tarifa IVA del gasto logístico '+(rowIndex+1));
+    const rate=percentage(row.rate??15,'La tarifa IVA del gasto logístico '+(rowIndex+1));
     const treatment=row.treatment||'sin';
     if(!ALLOWED_TREATMENTS.has(treatment)) throw new Error('El tratamiento IVA del gasto logístico '+(rowIndex+1)+' no es válido');
     const proration=row.proration||'fob';
