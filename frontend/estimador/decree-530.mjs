@@ -17,10 +17,10 @@ const SOURCE={
   agreementUrl:'https://www.aduana.gob.ec/gacnorm/data/2026/11/25/12/MAE-MAE-2026-0121-AM.pdf',
   status:'official_list_goods_scope_required'
 };
-export function normalizeDecree530Code(value){return String(value??'').replace(/\\D/g,'');}
+export function normalizeDecree530Code(value){return String(value??'').replace(/\D/g,'');}
 export function findDecree530Benefit(value,operationDate){
  const code=normalizeDecree530Code(value);
- if(!/^\\d{10}$/.test(code)||!CODES.has(code))return null;
+ if(!/^\d{10}$/.test(code)||!CODES.has(code))return null;
  return {...SOURCE,tariffCode:code,dateApplicable:!!operationDate&&operationDate>=SOURCE.effectiveFrom,
  warning:'Código incluido en el Anexo 1, pero el beneficio solo corresponde si el bien coincide exactamente con la descripción y alcance del artículo 194 del Reglamento LRTI. Confirma en SENAE el código TPNG 0530 y los requisitos del proyecto. No se extiende a otros bienes de un kit o factura.'};
 }
