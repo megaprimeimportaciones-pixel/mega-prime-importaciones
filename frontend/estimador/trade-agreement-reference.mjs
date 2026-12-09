@@ -20,9 +20,10 @@ function annualResult(record,version,agreement,{originCountry,operationDate,cert
  if(date.getUTCMonth()<start.getUTCMonth()||(date.getUTCMonth()===start.getUTCMonth()&&date.getUTCDate()<start.getUTCDate()))year--;
  year=Math.max(1,Math.min(20,year));
  const raw=record.annual_schedule_raw?.[year-1]??null;
- const rate=raw===null?null:numericRaw(raw);
  const baseRaw=String(record.base_rate_raw??'').trim(),base=numericRaw(baseRaw);
  const category=String(record.category_code||'');
+ let rate=raw===null?null:numericRaw(raw);
+ if(category.toUpperCase()==='P'&&base!==null)rate=base*0.5;
  let warning=null;
  if(category.toUpperCase()==='E'||String(raw||'').toUpperCase()==='E')warning='Categoría excluida del cronograma preferencial.';
  else if(rate===null)warning='La tasa del año es mixta, específica o no numérica. Requiere revisión manual.';
