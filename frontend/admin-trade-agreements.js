@@ -48,7 +48,7 @@
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const normalize=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
  const get=(row,...keys)=>{const map=Object.fromEntries(Object.entries(row).map(([k,v])=>[normalize(k),v]));for(const key of keys){const k=normalize(key);if(Object.prototype.hasOwnProperty.call(map,k))return map[k]}return undefined};
- const numRaw=value=>{const raw=String(value??'').trim().replace(',','.');return /^\d+(?:\.\d+)?$/.test(raw)?Number(raw):null};
+ const numRaw=value=>{const raw=String(value??'').trim().replace(',','.').replace(/%$/,'').trim();return /^\d+(?:\.\d+)?$/.test(raw)?Number(raw):null};
  const arrayRaw=value=>String(value??'').split(/[|;]/).map(x=>x.trim()).filter(Boolean);
  function showTab(){document.querySelectorAll('#workspace .tab').forEach(x=>x.hidden=x!==tab);tab.hidden=false;loadAll().catch(e=>status(e.message,true));}
  navButton.addEventListener('click',showTab);
@@ -92,18 +92,21 @@ async function renderVersions(id){
  $('taAgreement').addEventListener('change',async()=>{const id=$('taAgreement').value;selectedAgreement=id==='__new__'?null:id;const isNew=id==='__new__';['taOriginCode','taOriginName','taTitle','taCode'].forEach(k=>$(k).disabled=!isNew);if(!isNew){const current=agreements.find(a=>a.id===id);const latest=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(id)+'&select=calculation_method&order=version_no.desc&limit=1');$('taMethod').value=latest[0]?.calculation_method||current?.calculation_method||'annual_schedule';await renderVersions(id)}});
  ['taOriginCode','taOriginName','taTitle','taCode'].forEach(k=>$(k).disabled=true);
  async function parseSource(file,method){
-  const buffer=await file.arrayBuffer(),book=XLSX.read(buffer,{type:'array',cellDates:false}),sheet=book.Sheets[book.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});
+  const buffer=await file.arrayBuffer(),book=XLSX.read(buffer,{type:'array',cellDates:false}),sheet=book.Sheets[book.SheetNames[0]],matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
+  const headerIndex=matrix.findIndex(row=>{const names=row.map(normalize);return names.some(x=>['tariff_code','subpartida','subpartida_nacional','codigo_arancelario','codigo_hs','hs_code','national_subheading','codigo_subpartida'].includes(x))&&names.some(x=>['description','descripcion','descripcion_arancelaria','descripcion_de_la_subpartida'].includes(x));});
+  if(headerIndex<0)throw Error('No se identificaron encabezados reconocibles. Descarga el formato normalizado TLC y adapta las columnas del archivo oficial.');
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false,range:headerIndex});
   if(!rows.length)throw Error('El archivo no contiene filas de productos.');
-  const headers=Object.keys(rows[0]),yearColumns=headers.filter(h=>/^(19|20)\d{2}$/.test(String(h).trim())).sort();
+  const headers=Object.keys(rows[0]),yearColumns=headers.filter(h=>/^(19|20)\d{2}$/.test(String(h).trim())||/^(año|ano|year)[ _-]?\d{1,2}$/i.test(String(h).trim())).sort((a,b)=>{const ya=Number(String(a).match(/\d+/)?.[0]||0),yb=Number(String(b).match(/\d+/)?.[0]||0);return ya-yb;});
   const seen=new Set(),valid=[],errors=[];
   rows.forEach((row,index)=>{
-   const code=String(get(row,'tariff_code','subpartida','subpartida nacional','codigo arancelario','codigo hs','hs code','national tariff code')??'').replace(/\D/g,'');
-   const description=String(get(row,'description','descripcion','descripción','descripcion arancelaria')??'').trim();
+   const code=String(get(row,'tariff_code','subpartida','subpartida nacional','codigo arancelario','codigo arancelario nacional','codigo subpartida','codigo hs','hs code','national tariff code','national subheading','subheading')??'').replace(/\D/g,'');
+   const description=String(get(row,'description','descripcion','descripción','descripcion arancelaria','descripcion de la subpartida','descripcion nacional')??'').trim();
    const category=String(get(row,'category_code','categoria','categoría','categoria de desgravacion','category')??'').trim();
-   const baseRaw=String(get(row,'base_rate_raw','arancel base','arancel_nmf','base rate','arancel general','base_rate')??'').trim();
+   const baseRaw=String(get(row,'base_rate_raw','arancel base','arancel base (%)','arancel_nmf','base rate','base rate (%)','tariff base','arancel general','base_rate','ad valorem')??'').trim();
    const base=numRaw(baseRaw);
    let annualRaw=[],fixed=numRaw(get(row,'fixed_preferential_rate','tasa preferencial','preferential rate','tasa fija'));
-   const packed=get(row,'annual_schedule_raw','cronograma anual','cronograma de desgravacion','annual schedule','tasas anuales');
+   const packed=get(row,'annual_schedule_raw','cronograma anual','cronograma de desgravacion','cronograma de desgravación','annual schedule','tasas anuales','desgravacion anual','cronograma');
    if(packed!==undefined&&packed!=='')annualRaw=arrayRaw(packed);
    else if(yearColumns.length)annualRaw=yearColumns.map(y=>String(row[y]??'').trim());
    else if(method==='fixed_rate'&&fixed===null)fixed=numRaw(get(row,'preferential_rate','tasa preferencial','tasa'));
