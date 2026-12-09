@@ -1,9 +1,13 @@
-Sitio independiente de la calculadora de preliquidacion de Mega Prime Importaciones.
+CALCULADORA PREMIUM MEGA PRIME IMPORTACIONES
 
-Cloudflare Pages build settings:
+Este directorio es el artefacto independiente de Cloudflare Pages para https://preliquidacion.megaprimeimportaciones.com/.
+
+Build settings existentes:
 - Framework preset: None
-- Build command: (leave empty)
+- Build command: (vacío)
 - Build output directory: frontend/preliquidacion-site
-- Root directory: (leave empty)
+- Root directory: (vacío)
 
-No modifica el sitio principal. La autenticacion, las autorizaciones y los expedientes permanecen en Supabase.
+La aplicación incluye su propio inicio de sesión Supabase y panel de parámetros exclusivo del propietario. Los roles se validan con staff_role(). Los expedientes se almacenan en public.import_estimates; la configuración se almacena en public.calculator_settings. La tienda principal no forma parte de este despliegue.
+
+Archivos de ejecución: index.html, calculator.mjs, decree-530.mjs, legal-amendments.mjs, tariff-reference.mjs y trade-agreement-reference.mjs.
