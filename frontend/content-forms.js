@@ -35,7 +35,7 @@
  #contentForms .mp-content-branding-grid>button:last-child{grid-column:1/-1;justify-self:start;min-height:44px;padding-inline:22px}
  @media(max-width:1050px){#contentForms .mp-content-branding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media(max-width:560px){#contentForms .mp-content-branding-grid{grid-template-columns:minmax(0,1fr)}#contentForms .mp-content-branding-grid .mp-content-image-preview{height:150px}}
- `;
+
   #contentForms .mpi-brand-preview{grid-column:1/-1;display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:18px;margin:0 0 2px;padding:16px 18px;border:1px solid #9d7b3c;border-radius:13px;background:linear-gradient(110deg,#0b1d2d,#183650 60%,#0b1d2d);box-shadow:0 10px 26px rgba(0,0,0,.2)}
  #contentForms .mpi-brand-preview img{width:104px;height:88px;object-fit:contain;background:#0a1a28;border:1px solid #3d5870;border-radius:9px;padding:5px}
  #contentForms .mpi-brand-preview-copy{display:grid;gap:5px;min-width:0}
@@ -44,6 +44,7 @@
  #contentForms .mpi-brand-preview-tagline{margin:0;color:#fff;font-size:11px;font-weight:800;letter-spacing:.08em;overflow-wrap:anywhere}
  @media(max-width:1050px){#contentForms .mp-content-branding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media(max-width:560px){#contentForms .mpi-brand-preview{grid-template-columns:74px minmax(0,1fr);gap:10px;padding:12px}#contentForms .mpi-brand-preview img{width:72px;height:68px}#contentForms .mpi-brand-preview-tagline{font-size:9px;letter-spacing:.03em}}
+ `;
  document.head.append(brandingGridStyle);
  const shortcuts=el('div');shortcuts.className='mp-content-shortcuts';shortcuts.dataset.permission='edit_content';holder.children[0].textContent='Editar textos, fotos y apartados de la página';holder.children[0].after(shortcuts);const guidance=el('p','Elige abajo qué parte de la página quieres editar. Los cambios quedan en borrador hasta pulsar Guardar y publicar.');shortcuts.append(guidance);
  const quickGroups=[['branding','Nombre Mega Prime Importaciones y logotipos'],['header','Menú: Inicio, Cubiertas, Acabados y demás enlaces'],['hero','Portada: Ideas para construir, cubiertas y acabados'],['__heroPhotos','Fotos que cambian en la portada'],['categorySection','Texto: Explora las categorías'],['categories','Fotos y descripciones de categorías'],['catalog','Texto: Materiales para tu proyecto'],['products','Productos: nombres, fotos, descripciones y colores'],['company','Empresa, misión y visión'],['footer','Textos e imágenes del pie de página'],['design','Colores y efectos'],['videoLibrary','Videos: encabezados, tarjeta Nuestros videos y guía'],['distributors','Distribuidores y soluciones para constructores'],['reviews','Opiniones, valoraciones y promedio general'],['indicators','Indicadores y gráficos'],['benefits','Asesoría y beneficios'],['technicalBenefits','Beneficios técnicos y asesorías'],['contactSection','Contacto, correo y teléfonos'],['location','Ubicación y mapa'],['social','Redes sociales: enlaces e imágenes'],['whatsapp','WhatsApp y números de atención'],['quoteUI','Carrito y solicitud de cotización'],['quotePrint','Textos de cotización y documento PDF'],['catalogPrint','Catálogo digital y documento descargable'],['updates','Estados: título y textos de la sección']];
