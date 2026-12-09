@@ -38,7 +38,8 @@ export function evaluateChinaFtaRecord(record,{originCountry,operationDate,certi
   else rate=Number(numeric);
   if(!official) warning=(warning?warning+' ':'')+'Registro pendiente de validación oficial; no se aplica como tarifa preferencial.';
   else if(!certificatePresent||!originRequirementsConfirmed) warning=(warning?warning+' ':'')+'Para aplicar el beneficio también deben verificarse el certificado, la regla de origen y el transporte directo.';
-  const eligibleForPreference=official&&rate!==null&&certificatePresent&&originRequirementsConfirmed&&baseIsSimple&&Number(record.base_rate)!==null&&rate<Number(record.base_rate);
+  const numericBaseRate=Number(record.base_rate);
+  const eligibleForPreference=official&&rate!==null&&Number.isFinite(numericBaseRate)&&baseIsSimple&&certificatePresent&&originRequirementsConfirmed&&rate<numericBaseRate;
   return {
     found:true,official,eligibleForPreference,rate,baseRate:baseIsSimple?Number(record.base_rate):null,
     baseRateRaw:record.base_rate_raw??null,category,scheduleYear:year,rawRate:raw,
