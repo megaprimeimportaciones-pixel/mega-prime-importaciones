@@ -4099,7 +4099,8 @@ async function lookupTariffsForItems(){
   try{
    const result=await lookupChinaFta(db,{tariffCode:code,originCountry:country,operationDate,certificatePresent:p.certificate===true,originRequirementsConfirmed:p.originRequirementsConfirmed===true});
    p.tariffReferenceStatus=result.official?'verified':result.found?'pending_official_validation':'not_found';
-   p.tariffSourceStatus=result.sourceStatus||'';\n   p.tariffVerifiedCode=code;
+   p.tariffSourceStatus=result.sourceStatus||'';
+   p.tariffVerifiedCode=code;
    p.tariffOriginCountry=country.trim().toUpperCase();
    p.tariffOperationDate=operationDate;
    p.tariffCategory=result.category||'';
