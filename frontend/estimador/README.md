@@ -44,3 +44,5 @@ Autenticación: cliente browser UMD de Supabase, con manejo visible de errores d
 
 ## Alcance y control
 El capital de transferencias es un pago del FOB y no un costo adicional. Comisiones, ISD, otros cargos bancarios y gastos logísticos se incluyen una sola vez. Los valores de liquidación SENAE se registran para cotejo, sin duplicar los tributos calculados. La herramienta es estimativa y no sustituye la DAI ni la validación oficial.
+
+Panel de navegación: sidebar con emblema León y accesos a Dashboard, Importaciones, Liquidaciones, Documentos, Costeo, Pagos, Reportes y Configuración; en pantallas pequeñas se adapta a navegación horizontal.
