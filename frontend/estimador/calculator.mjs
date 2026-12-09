@@ -18,7 +18,7 @@ function allocate(total,basis){
   return basis.map(v=>total*v/sum);
 }
 
-export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=true,saleVat=15,otherSaleTax=0,method='margin',margins={}}){
+export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=15,otherSaleTax=0,method='margin',margins={}}){
   if(!ALLOWED_MODES.has(mode)) throw new Error('Modalidad no válida');
   if(!Array.isArray(items)||items.length===0) throw new Error('Añade al menos un producto');
   if(!Array.isArray(logistics)) throw new Error('La lista de gastos logísticos no es válida');
@@ -93,7 +93,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       const fod=cif*fodinfaRate/100,special=cif*specialRate/100,ice=p.ice,other=p.other;
       // The generic additional rate is treated as a surcharge in the import VAT base.
       // Confirm its inclusion against the actual DAI for the tariff line and operation.
-      const importVatBase=cif+duty+fod+special+ice+other;
+      const importVatBase=cif+duty+fod+(specialInVatBase?special:0)+ice+other;
       const impVat=importVatBase*p.vat/100;
       const localExpense=localNet*share+logParts[i].net;
       const localExpenseVat=localVat*share+logParts[i].vat;
@@ -129,5 +129,5 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     const vatAmount=net*rateSale/100,otherTaxAmount=net*rateOther/100;
     return {label:key,net,vat:vatAmount,otherTax:otherTaxAmount,gross:net+vatAmount+otherTaxAmount,profit:net-p.cost,actualMargin:net>0?100*(net-p.cost)/net:0};
   })}));
-  return {mode,base,taxes,vatPaid,cash,results,vatCredit,method,saleTaxes:results.reduce((sum,p)=>sum+p.prices.reduce((a,x)=>a+x.vat+x.otherTax,0)*p.qty,0)};
+  return {mode,base,taxes,vatPaid,cash,results,vatCredit,specialInVatBase,method,saleTaxes:results.reduce((sum,p)=>sum+p.prices.reduce((a,x)=>a+x.vat+x.otherTax,0)*p.qty,0)};
 }
