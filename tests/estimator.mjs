@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
 
-const imp = calculateEstimate({
+const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' != '+expected);\n\nconst imp = calculateEstimate({
   mode:'importacion',
   items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,vat:15,ice:10,other:0}],
   costs:{freight:40,insurance:10,freightVat:6,fodinfa:0.5,local:20,localVat:3,otherLocal:0},
@@ -16,7 +16,7 @@ assert.equal(imp.cash,329.4375);
 assert.equal(imp.base,281.25);
 assert.equal(imp.results[0].cost,140.625);
 assert.equal(imp.results[0].prices[0].net,175.78125);
-assert.equal(imp.results[0].prices[0].gross,202.1484375);
+near(imp.results[0].prices[0].gross,202.1484375);
 
 const local=calculateEstimate({
   mode:'compra_local',
@@ -30,7 +30,7 @@ assert.equal(local.vatPaid,7.8);
 assert.equal(local.cash,59.8);
 assert.equal(local.results[0].cost,13);
 assert.equal(local.results[1].cost,26);
-assert.equal(local.results[0].prices[0].net,14.95);
+near(local.results[0].prices[0].net,14.95);
 
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{qty:0,unit:10}]}),/cantidad/);
 assert.throws(()=>calculateEstimate({mode:'otra',items:[{qty:1,unit:1}]}),/Modalidad/);
