@@ -46,6 +46,12 @@ near(local.vatPaid,7.8);
 near(local.cash,59.8);
 assert.equal(local.results[0].cost,13);
 assert.equal(local.results[1].cost,26);
+const localWithOtherTaxes=calculateEstimate({mode:'compra_local',items:[{name:'Producto local',qty:2,unit:10,vat:15,ice:2,other:3}],costs:{},vatCredit:true,margins:{wholesale:10,occasional:20,retail:30}});
+near(localWithOtherTaxes.results[0].additionalTaxes,5);
+near(localWithOtherTaxes.taxes,8);
+near(localWithOtherTaxes.cash,31);
+near(localWithOtherTaxes.base,25);
+
 near(local.results[0].prices[0].net,14.95);
 
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{qty:0,unit:10}]}),/cantidad/);
@@ -137,6 +143,13 @@ assert.match(html,/calculatorSettings\.default_proration/);
 assert.match(html,/name:'TCH \/ manejo terminal, referencia imagen',amount:0,treatment:'sin',rate:15,proration:'fob'/);
 assert.ok(html.includes('#operation .operation-grid{grid-template-columns:repeat(3,minmax(0,1fr))'));
 assert.ok(html.includes('#costFields{grid-template-columns:repeat(3,minmax(0,1fr))'));
+assert.match(html,/function syncModeUI\\(\\)/);
+assert.match(html,/function createLocalProductTemplate\\(\\)/);
+assert.match(html,/Mega_Prime_Plantilla_Compra_Local\\.xlsx/);
+assert.match(html,/precio_neto_unitario_usd/);
+assert.match(html,/body\\[data-mode="compra_local"\\]/);
+assert.match(html,/Productos de la compra local/);
+
 assert.doesNotMatch(html,/DAI real/,'La calculadora es solo de estimación y no debe mostrar un módulo DAI real.');
 assert.doesNotMatch(html,/conciliación.*DAI/i,'No debe incluir conciliación DAI.');
 
