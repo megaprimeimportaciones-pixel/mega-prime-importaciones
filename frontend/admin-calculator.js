@@ -12,7 +12,7 @@
   const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});
   return role==='owner'?MP.session?.access_token||null:null;
  };
- const settingsButton=button('Administrar calculadora',()=>{
+ const settingsButton=button('Administrar calculadora de materiales',()=>{
   if(!MP_can('manage_visibility'))return;
   document.querySelectorAll('#workspace .tab').forEach(section=>section.hidden=section!==settingsTab);
   if(!settingsFrame){
