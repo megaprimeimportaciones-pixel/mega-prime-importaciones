@@ -53,3 +53,6 @@ La integración está aislada en el PR 40. No se ha fusionado a `main`, no se ha
 - La limpieza diaria elimina únicamente expedientes no archivados e inactivos.
 - Los expedientes archivados quedan protegidos.
 - Los respaldos JSON descargados localmente son independientes de Supabase.
+
+## Resolución COMEX 011-2023 (archivo aportado)
+Se estructuraron sus 20 disposiciones del Anexo I en `legal-amendments.mjs`, con referencia de página, código, tipo de cambio y tasa literal cuando consta. La resolución reforma el Anexo I de la Resolución 002-2023 y entró en vigencia el 01-09-2023. Es una fuente de modificaciones históricas, no el Arancel Nacional completo ni un texto consolidado a diciembre de 2026. Sus datos se muestran como referencias legales y no sustituyen tasas actuales ni actualizan automáticamente el arancel general; cada código debe cotejarse con resoluciones posteriores y SENAE.
