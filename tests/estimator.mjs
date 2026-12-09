@@ -113,7 +113,7 @@ const retiredLanding=await readFile(new URL('../frontend/preliquidacion.html',im
 assert.match(retiredLanding,/location\.replace\('https:\/\/preliquidacion\.megaprimeimportaciones\.com\/'\)/);
 assert.doesNotMatch(retiredLanding,/preliquidacion\.js/);
 const panelHTML=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
-assert.match(panelHTML,/admin-calculator\.js\?v=121/);
+assert.match(panelHTML,/admin-calculator\.js\?v=122/);
 const landing=await readFile(new URL('../frontend/calculadora-preliquidacion.html',import.meta.url),'utf8');
 assert.ok(landing.includes('https://preliquidacion.megaprimeimportaciones.com/'),'La landing antigua debe remitir al subdominio independiente.');
 assert.ok(html.toLowerCase().includes('exceljs@4.4.0'),'La plantilla debe usar un generador XLSX compatible con estilos.');
