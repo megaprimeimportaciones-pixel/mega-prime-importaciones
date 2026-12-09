@@ -73,6 +73,8 @@ try {
   await rm(tempDir,{recursive:true,force:true});
 }
 assert.match(html,/id="saleVat"[^>]*value="15"/);
+const landing=await readFile(new URL('../frontend/calculadora-preliquidacion.html',import.meta.url),'utf8');
+assert.match(landing,/href="\\/estimador\\/"/);
 assert.match(html,/numberOr\(get\(r,'iva_pct','iva'\),15\)/);
 assert.match(html,/id=\"specialInVatBase\"/);
 assert.match(html,/Corrige los datos para mostrar resultados/);
