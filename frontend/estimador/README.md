@@ -27,3 +27,5 @@ Código: `frontend/estimador/index.html`
 Rama: `rebuild/import-estimator-isolated`
 Tabla Supabase: `public.import_estimates` (RLS owner/editor).
 Subdominio previsto: `estimador.megaprimeimportaciones.com`.
+
+Actualización de publicación: 2026-12-08. Despliegue de producción activado tras configurar Cloudflare Pages.
