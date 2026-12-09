@@ -206,7 +206,9 @@ assert(publicCalcLanding.includes('https://megaprimeimportaciones.com/calculador
 assert(readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/calculadora-preliquidacion.html'),'El sitemap debe incluir la página pública de la calculadora.');
 const preliquidationHTML=readFileSync(new URL('preliquidacion.html',base),'utf8');
 assert(preliquidationHTML.includes('name="robots" content="noindex,nofollow"'),'La calculadora privada no debe indexarse.');
-assert(preliquidationHTML.includes('https://megaprimeimportaciones.com/preliquidacion.html'),'La calculadora debe declarar su URL canónica propia.');
+assert(preliquidationHTML.includes('https://megaprimeimportaciones.com/estimador/'),'La ruta privada anterior debe declarar como destino la Calculadora Premium vigente.');
+assert(preliquidationHTML.includes("location.replace('/estimador/')"),'La ruta privada anterior debe redirigir a la Calculadora Premium.');
+assert(!preliquidationHTML.includes('preliquidacion.js'),'La ruta antigua no debe cargar el inicializador de la calculadora retirada.');
 assert(!readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/preliquidacion.html'),'El sitemap público debe excluir la calculadora privada.');
 
 console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
