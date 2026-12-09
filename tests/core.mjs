@@ -204,9 +204,9 @@ assert(catalogHTML.includes('https://megaprimeimportaciones.com/catalogo-digital
 assert(catalogHTML.includes('name="description"'),'El catálogo debe incluir descripción SEO.');
 assert(catalogHTML.includes('name="robots" content="index,follow"'),'El catálogo debe ser indexable.');
 const publicCalcLanding=readFileSync(new URL('calculadora-preliquidacion.html',base),'utf8');
-assert(publicCalcLanding.includes('name=\"robots\" content=\"index,follow\"'),'La página pública de la calculadora debe ser indexable.');
-assert(publicCalcLanding.includes('https://megaprimeimportaciones.com/calculadora-preliquidacion.html'),'La página pública debe declarar su URL canónica.');
-assert(readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/calculadora-preliquidacion.html'),'El sitemap debe incluir la página pública de la calculadora.');
+assert(publicCalcLanding.includes('name="robots" content="noindex,nofollow"'),'La antigua landing de la calculadora debe dejar de indexarse.');
+assert(publicCalcLanding.includes('https://megaprimeimportaciones.com/estimador/'),'La landing antigua debe remitir a la calculadora Premium vigente.');
+assert(!readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/calculadora-preliquidacion.html'),'El sitemap debe excluir la landing retirada.');
 const preliquidationHTML=readFileSync(new URL('preliquidacion.html',base),'utf8');
 assert(preliquidationHTML.includes('name="robots" content="noindex,nofollow"'),'La calculadora privada no debe indexarse.');
 assert(preliquidationHTML.includes('https://megaprimeimportaciones.com/estimador/'),'La ruta privada anterior debe declarar como destino la Calculadora Premium vigente.');
