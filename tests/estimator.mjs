@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
 
-const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' != '+expected);\n\nconst imp = calculateEstimate({
+const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' != '+expected);
+
+const imp = calculateEstimate({
   mode:'importacion',
   items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,vat:15,ice:10,other:0}],
   costs:{freight:40,insurance:10,freightVat:6,fodinfa:0.5,local:20,localVat:3,otherLocal:0},
