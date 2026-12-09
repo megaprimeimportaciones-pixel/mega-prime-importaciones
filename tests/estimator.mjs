@@ -147,7 +147,7 @@ assert.ok(html.includes('function syncModeUI()'));
 assert.ok(html.includes('function createLocalProductTemplate()'));
 assert.match(html,/Mega_Prime_Plantilla_Compra_Local\\.xlsx/);
 assert.match(html,/precio_neto_unitario_usd/);
-assert.match(html,/body\\[data-mode="compra_local"\\]/);
+assert.ok(html.includes('body[data-mode="compra_local"]'));
 assert.match(html,/Productos de la compra local/);
 
 assert.doesNotMatch(html,/DAI real/,'La calculadora es solo de estimación y no debe mostrar un módulo DAI real.');
