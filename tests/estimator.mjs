@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
 import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
 import {findResolution0112023,listResolution0112023} from '../frontend/estimador/legal-amendments.mjs';
+import {findDecree530Benefit,listDecree530Codes} from '../frontend/estimador/decree-530.mjs';
 
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' != '+expected);
 
@@ -58,6 +59,9 @@ assert.match(html,/ICE total línea USD/);
 assert.match(html,/Otros tributos total línea USD/);
 assert.match(html,/Otros impuestos trasladados/);
 assert.match(html,/vat:15/);
+assert.match(html,/findDecree530Benefit/);
+assert.match(html,/decree530EligibleConfirmed/);
+assert.match(html,/void lookupTariffsForItems\(\)/);
 assert.match(html,/Arancel general % · confirmar SENAE/);
 assert.match(html,/no consulta una base nacional NMF consolidada/);
 assert.match(html,/op\.operationDate\|\|localISODate\(\)/);
@@ -185,3 +189,18 @@ assert.equal(deleted5001.action,'subheading_deleted');
 assert.equal(findResolution0112023('9999.99.99.99'),null);
 assert.equal(listResolution0112023().length,20);
 console.log('OK: 20 referencias históricas COMEX 011-2023, tasas mixtas, eliminaciones y estado de vigencia controlado.');
+
+assert.equal(listDecree530Codes().length,77);
+const decree530=findDecree530Benefit('8504.40.90.00','2026-12-09');
+assert.equal(decree530.code,'TPNG 0530');
+assert.equal(decree530.dateApplicable,true);
+assert.equal(findDecree530Benefit('8504409000','2026-11-25').dateApplicable,false);
+assert.equal(findDecree530Benefit('8504409000','2026-11-26').dateApplicable,true);
+assert.equal(findDecree530Benefit('8504409001','2026-12-09'),null);
+const decreeCalc=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-09',items:[{qty:1,unit:100,duty:10,preferential:0,certificate:false,originRequirementsConfirmed:false,vat:15,decree530Listed:true,decree530EligibleConfirmed:true,decree530DateApplicable:true,decree530ConfirmedCode:'8504409000',decree530Code:'8504409000',decree530ConfirmedDate:'2026-12-09'}],costs:{fodinfa:0},vatCredit:false});
+assert.equal(decreeCalc.results[0].impVat,0);
+assert.equal(decreeCalc.results[0].usedDecree530,true);
+const unconfirmedDecreeCalc=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-09',items:[{qty:1,unit:100,duty:10,preferential:0,vat:15,decree530Listed:true,decree530EligibleConfirmed:false,decree530DateApplicable:true,decree530Code:'8504409000'}],costs:{fodinfa:0},vatCredit:false});
+assert.equal(unconfirmedDecreeCalc.results[0].impVat,16.5);
+assert.equal(unconfirmedDecreeCalc.results[0].usedDecree530,false);
+console.log('OK: 77 subpartidas Decreto 530, fecha efectiva, validación de bien y aplicación IVA 0% solo con confirmación explícita.');
