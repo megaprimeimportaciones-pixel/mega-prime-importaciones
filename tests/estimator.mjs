@@ -67,6 +67,7 @@ assert.match(html,/decree530EligibleConfirmed/);
 assert.match(html,/tariffVerifiedCode=code/);
 assert.match(html,/if\(k==='subpartida'\)/);
 assert.match(html,/void lookupTariffsForItems\(\)/);
+assert.match(html,/calculate\(\);void lookupTariffsForItems\(\);show\('Cálculo recuperado\.'/);
 assert.match(html,/Arancel general % · confirmar SENAE/);
 assert.match(html,/no consulta una base nacional NMF consolidada/);
 assert.match(html,/op\.operationDate\|\|localISODate\(\)/);
