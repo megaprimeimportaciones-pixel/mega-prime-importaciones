@@ -99,7 +99,7 @@ for (const marker of ['createProfessionalProductTemplate','Mega_Prime_Plantilla_
 assert.doesNotMatch(html,/id="senae"/,'La conciliación SENAE no debe estar visible.');
 assert.doesNotMatch(html,/localAutosave/,'No debe ofrecer autoguardado local sin cifrar.');
 assert.ok(html.indexOf('id="reports"')<html.indexOf('id="operation"'),'El módulo de carga debe aparecer al inicio de la calculadora.');
-assert.match(html,/numberOr\\(get\\(r,'iva_pct'/);
+assert.ok(html.includes("numberOr(get(r,'iva_pct'"),'El importador debe mantener el IVA de compra predeterminado.');
 const normalDuty=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:10,preferential:0,certificate:false,vat:0}],costs:{fodinfa:0},vatCredit:false,margins:{wholesale:10}});
 assert.equal(normalDuty.results[0].duty,10);
 const nonRecoverable=calculateEstimate({mode:'compra_local',items:[{qty:1,unit:100,vat:15}],costs:{},vatCredit:false,margins:{wholesale:10}});
