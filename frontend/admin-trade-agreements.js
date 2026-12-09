@@ -57,7 +57,7 @@
   if(!await isOwner()){status('Acceso restringido: solo el propietario puede administrar acuerdos comerciales.',true);navButton.hidden=true;return}
   const rows=await MP.table('trade_agreements','?select=*&order=title.asc');agreements=rows;
   $('taAgreement').innerHTML=rows.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.title)+' · '+esc(a.agreement_code)+'</option>').join('')+'<option value="__new__">+ Crear otro acuerdo comercial</option>';
-  if(rows.length){selectedAgreement=selectedAgreement||rows[0].id;$('taAgreement').value=selectedAgreement;await renderAgreementList();await renderVersions(selectedAgreement)}
+  if(rows.length){selectedAgreement=selectedAgreement||rows[0].id;$('taAgreement').value=selectedAgreement;const current=rows.find(a=>a.id===selectedAgreement);if(current)$('taMethod').value=current.calculation_method||'annual_schedule';await renderAgreementList();await renderVersions(selectedAgreement)}
   else{$('taAgreement').innerHTML='<option value="__new__">Crear primer acuerdo comercial</option>';renderEmpty()}
  }
  function renderEmpty(){$('taAgreementList').innerHTML='<div class="ta-card">Todavía no hay acuerdos registrados. Carga el primer cronograma oficial.</div>'}
@@ -84,7 +84,7 @@
   table.append(body);host.append(table);
   const latest=versions[0];if(latest.status==='draft'){const note=document.createElement('p');note.className='ta-meta';note.textContent='El borrador no afecta la calculadora. Solo una versión aprobada y publicada se consulta automáticamente.';host.append(note)}
  }
- $('taAgreement').addEventListener('change',async()=>{const id=$('taAgreement').value;selectedAgreement=id==='__new__'?null:id;const isNew=id==='__new__';['taOriginCode','taOriginName','taTitle','taCode'].forEach(k=>$(k).disabled=!isNew);if(!isNew)await renderVersions(id);});
+ $('taAgreement').addEventListener('change',async()=>{const id=$('taAgreement').value;selectedAgreement=id==='__new__'?null:id;const isNew=id==='__new__';['taOriginCode','taOriginName','taTitle','taCode'].forEach(k=>$(k).disabled=!isNew);if(!isNew){const current=agreements.find(a=>a.id===id);if(current)$('taMethod').value=current.calculation_method||'annual_schedule';await renderVersions(id)}});
  ['taOriginCode','taOriginName','taTitle','taCode'].forEach(k=>$(k).disabled=true);
  async function parseSource(file,method){
   const buffer=await file.arrayBuffer(),book=XLSX.read(buffer,{type:'array',cellDates:false}),sheet=book.Sheets[book.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});
@@ -105,7 +105,7 @@
    const issues=[];
    if(!/^\d{10}$/.test(code))issues.push('Subpartida debe tener 10 dígitos.');
    if(!description)issues.push('Falta descripción.');
-   if(!baseRaw)issues.push('Falta arancel base.');
+   if(!baseRaw)issues.push('Falta arancel base.');if(method==='fixed_rate'&&base===null)issues.push('El arancel base debe ser numérico para comparar la preferencia fija.');
    if(!category)issues.push('Falta categoría.');
    if(method==='annual_schedule'&&!annualRaw.length)issues.push('Falta cronograma anual (o columnas con años).');
    if(method==='fixed_rate'&&fixed===null)issues.push('Falta tasa preferencial fija numérica.');
@@ -115,10 +115,10 @@
   });
   return {rows,valid,errors,yearColumns};
  }
- async function compareRows(agreementId,valid){
+ async function fetchAllRates(versionId){const all=[];for(let offset=0;offset<100000;offset+=1000){const page=await MP.request('/rest/v1/trade_agreement_rates?version_id=eq.'+encodeURIComponent(versionId)+'&select=tariff_code,base_rate_raw,category_code,annual_schedule_raw,fixed_preferential_rate',{headers:{Range:offset+'-'+(offset+999),'Range-Unit':'items'}});if(!Array.isArray(page))throw Error('No se pudo comparar el historial de subpartidas.');all.push(...page);if(page.length<1000)break;}return all;}\n async function compareRows(agreementId,valid){
   const previous=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(agreementId)+'&select=id,version_no,status&order=version_no.desc&limit=1');
   if(!previous.length)return {previousVersion:null,added:valid.length,removed:0,changed:0,unchanged:0};
-  const oldRows=await MP.table('trade_agreement_rates','?version_id=eq.'+encodeURIComponent(previous[0].id)+'&select=tariff_code,base_rate_raw,category_code,annual_schedule_raw,fixed_preferential_rate');
+  const oldRows=await fetchAllRates(previous[0].id);
   const oldMap=new Map(oldRows.map(r=>[r.tariff_code,r])),newMap=new Map(valid.map(r=>[r.tariff_code,r]));
   let added=0,changed=0,unchanged=0,removed=0;
   for(const [code,row] of newMap){const old=oldMap.get(code);if(!old){added++;continue}const same=old.base_rate_raw===row.base_rate_raw&&old.category_code===row.category_code&&JSON.stringify(old.annual_schedule_raw||[])===JSON.stringify(row.annual_schedule_raw||[])&&Number(old.fixed_preferential_rate??-1)===Number(row.fixed_preferential_rate??-1);if(same)unchanged++;else changed++;}
@@ -164,7 +164,7 @@
    selectedAgreement=agreementId;await loadAll();$('taAgreement').value=agreementId;await renderVersions(agreementId);
   }catch(error){status(error.message||'No se pudo importar el archivo.',true)}finally{button.disabled=false}
  });
- window.addEventListener('mp:permissions',()=>{navButton.hidden=!window.MP_can?.('manage_visibility')});
+ window.addEventListener('mp:permissions',()=>{navButton.hidden=!window.MP_can?.('manage_visibility');if(new URLSearchParams(location.search).get('tab')==='tradeAgreementsTab'&&MP.session&&window.MP_can?.('manage_visibility'))setTimeout(showTab,0)});
  navButton.hidden=!window.MP_can?.('manage_visibility');
  const target=new URLSearchParams(location.search).get('tab');if(target==='tradeAgreementsTab'&&MP.session)setTimeout(showTab,0);
 })();
