@@ -58,6 +58,7 @@ assert.match(html,/ICE total línea USD/);
 assert.match(html,/Otros tributos total línea USD/);
 assert.match(html,/Otros impuestos trasladados/);
 assert.match(html,/vat:15/);
+assert.match(html,/const localISODate=\(\)=>\{const d=new Date\(\);return new Date\(d\.getTime\(\)-d\.getTimezoneOffset\(\)\*60000\)\.toISOString\(\)\.slice\(0,10\);\}/);
 assert.match(html,/x\.rate===undefined\?15/);
 assert.match(html,/originCountry'\)\.addEventListener\('change',[^]*lookupTariffsForItems\(\)/);
 assert.match(html,/operationDate'\)\.addEventListener\('change',[^]*lookupTariffsForItems\(\)/);
