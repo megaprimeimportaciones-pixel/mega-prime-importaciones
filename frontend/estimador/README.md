@@ -33,20 +33,19 @@ Fuentes:
 
 La herramienta es una estimación de apoyo. No sustituye la clasificación arancelaria, la consulta oficial, la revisión de origen ni la declaración aduanera definitiva.
 
-## SEO y acceso
+## Acceso y despliegue
 
-- `frontend/calculadora-preliquidacion.html`: página pública indexable con información del servicio y enlace de acceso.
-- `frontend/preliquidacion.html`: acceso privado heredado; conserva `noindex,nofollow`.
-- `frontend/estimador/index.html`: nueva calculadora Premium privada; acceso directo en `/estimador/`, requiere inicio de sesión y no debe indexarse.
-- `frontend/sitemap.xml`: incluye la página pública, no la calculadora privada.
+- Subdominio independiente: `https://preliquidacion.megaprimeimportaciones.com/`.
+- Proyecto Cloudflare Pages: salida `frontend/preliquidacion-site` (configuración existente documentada en `frontend/preliquidacion-site/README.txt`).
+- El subdominio ejecuta la misma versión Premium, con autenticación propia de Supabase y parámetros de cálculo administrados por el propietario.
+- `https://megaprimeimportaciones.com/estimador/` y las rutas heredadas redirigen al subdominio una vez validado el despliegue.
+- La tienda principal y su panel administrativo permanecen independientes.
+- GitHub Pages continúa publicando la tienda en el dominio raíz; Cloudflare Pages publica la calculadora en el subdominio.
 
-## Despliegue
-
-Código: `frontend/estimador/index.html`
-Rama de producción: `main`
+Código fuente de la aplicación: `frontend/estimador/`.
+Artefacto del subdominio: `frontend/preliquidacion-site/`.
 Tabla de expedientes: `public.import_estimates` (RLS owner/editor).
-
-La integración RC7 Premium se fusionó a `main` mediante PR 40 y se publica en `https://megaprimeimportaciones.com/estimador/`. El workflow `.github/workflows/pages.yml` publica mediante GitHub Pages con dominio propio. La publicación no implica un despliegue separado en Cloudflare Pages; el estado de Cloudflare debe verificarse en su panel.
+Parámetros de cálculo: `public.calculator_settings` (lectura autenticada, escritura solo owner).
 
 ## Retención de expedientes
 
