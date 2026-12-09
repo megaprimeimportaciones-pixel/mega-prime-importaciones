@@ -364,7 +364,7 @@ assert.match(html,/class="product-file-tools"/);
 assert.doesNotMatch(html,/id="reports"/);
 assert.ok(html.indexOf('class="product-file-tools"')>html.indexOf('id="productSection"'));
 assert.match(html,/headers\.includes\('costo_unitario'\)/);
-assert.match(html,/REPORTE DE RESULTADOS, no una plantilla de carga/);
+assert.match(html,/El archivo es un reporte de resultados, no una plantilla de carga/);
 assert.match(html,/const bankFees=mode==='importacion'\?payments\.reduce/);
 assert.match(html,/\+\(Number\(p\.fee\)\|\|0\)\+\(Number\(p\.isd\)\|\|0\)\+\(Number\(p\.other\)\|\|0\)/);
 const panelHTML2=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
