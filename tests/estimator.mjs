@@ -58,6 +58,8 @@ assert.match(html,/ICE total línea USD/);
 assert.match(html,/Otros tributos total línea USD/);
 assert.match(html,/Otros impuestos trasladados/);
 assert.match(html,/vat:15/);
+assert.match(html,/db\.rpc\('staff_role'\)/);
+assert.match(html,/!\['owner','editor'\]\.includes\(role\)/);
 const moduleStart=html.indexOf('<script type="module">')+'<script type="module">'.length;
 const moduleEnd=html.indexOf('</script>',moduleStart);
 const moduleSource=html.slice(moduleStart,moduleEnd);
