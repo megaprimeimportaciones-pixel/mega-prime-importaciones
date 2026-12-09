@@ -110,7 +110,7 @@ assert.doesNotMatch(adminCalculator,/preliquidacion\.html\?desde=panel/,'El pane
 assert.doesNotMatch(adminCalculator,/preliquidacion-access/,'El panel no debe crear credenciales para el acceso antiguo.');
 assert.match(adminCalculator,/Administrar calculadora de materiales/);
 const retiredLanding=await readFile(new URL('../frontend/preliquidacion.html',import.meta.url),'utf8');
-assert.match(retiredLanding,/location\.replace\('\/estimador\/'\)/);
+assert.match(retiredLanding,/location\.replace\('https:\/\/megaprimeimportaciones\.com\/estimador\/'\)/);
 assert.doesNotMatch(retiredLanding,/preliquidacion\.js/);
 const panelHTML=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
 assert.match(panelHTML,/admin-calculator\.js\?v=123/);
