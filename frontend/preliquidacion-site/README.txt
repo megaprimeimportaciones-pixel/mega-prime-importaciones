@@ -12,4 +12,6 @@ La aplicación incluye su propio inicio de sesión Supabase y panel de parámetr
 
 Archivos de ejecución: index.html, calculator.mjs, decree-530.mjs, legal-amendments.mjs, tariff-reference.mjs y trade-agreement-reference.mjs.
 
-Release marker: Mega Prime Premium estimator · 2026-12-09 · build 2.
+Release marker: Mega Prime Premium estimator · 2026-12-09 · build 3.
+
+Último ajuste: TCH / manejo terminal, referencia imagen; formulario de operación y costos en tres columnas compactas en escritorio, dos en tablet y adaptación móvil. La modalidad de importación y compra local conserva sus campos y cálculos diferenciados.
