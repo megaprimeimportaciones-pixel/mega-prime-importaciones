@@ -826,3 +826,23 @@ body > main {
 @media(max-width:1050px){#contentForms .mp-content-branding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){#contentForms{padding:14px;border-radius:13px}#contentForms>div:not(.mp-content-branding-grid){grid-template-columns:repeat(2,minmax(0,1fr))}#contentForms .mp-content-branding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){#contentForms>div:not(.mp-content-branding-grid),#contentForms .mp-content-branding-grid{grid-template-columns:minmax(0,1fr)}#contentForms .mp-content-branding-grid .mp-content-image-preview{height:145px;max-height:145px}}
+
+
+/* Ajuste global de densidad y legibilidad para todos los módulos del administrador. */
+#workspace .tab{min-width:0}
+#workspace .tab :is(input,select,textarea){color:#f3f7f9;background:#081923;border-color:#496574}
+#workspace .tab :is(input,select,textarea)::placeholder{color:#b1c1c9;opacity:1}
+#workspace .tab :is(p,small,.muted,.help,.hint,.description){color:#c5d2d8}
+#workspace .tab a{color:#f3cf76;text-decoration:underline;text-underline-offset:2px}
+#workspace .tab :is(button,a,input,select,textarea):focus-visible{outline:3px solid #f2cb69!important;outline-offset:2px}
+#workspace .tab button:disabled,#workspace .tab :is(input,select,textarea):disabled{opacity:.72;color:#d3dde1}
+#workspace .tab :is(.grid,.fields,.form-grid,.settings-grid,.cards-grid,.editor-grid){grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px}
+#workspace .tab :is(.grid,.fields,.form-grid,.settings-grid,.cards-grid,.editor-grid)>*{min-width:0;align-self:start}
+#workspace .tab :is(article,.card,.field-card,.setting-card){min-width:0;height:auto;min-height:0;align-self:start}
+#workspace .tab :is(label){line-height:1.4}
+@media(max-width:1050px){
+ #workspace .tab :is(.grid,.fields,.form-grid,.settings-grid,.cards-grid,.editor-grid){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ #workspace .tab :is(.grid,.fields,.form-grid,.settings-grid,.cards-grid,.editor-grid){grid-template-columns:minmax(0,1fr)}
+}
