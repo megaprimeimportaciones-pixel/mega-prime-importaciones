@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-if(new URLSearchParams(location.search).get('entry')==='owner')$('entry').value='owner';
+const requestedEntry=new URLSearchParams(location.search).get('entry');$('entry').value=requestedEntry==='editor'?'editor':'owner';
 let current={},draft={},revision=0,member,postId=null;
 const say=s=>$('message').textContent=s;
 const run=fn=>async()=>{try{await fn()}catch(e){say(e.message)}};
