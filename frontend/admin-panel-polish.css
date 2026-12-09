@@ -791,3 +791,38 @@ body > main {
   z-index:auto!important;
 }
 #workspace #publish:hover{transform:none!important}
+
+
+/* Cierre visual global · panel administrativo Mega Prime */
+#contentForms{width:100%;max-width:none;margin:0 0 20px;padding:clamp(16px,2vw,26px);border:1px solid rgba(164,190,202,.18);border-radius:16px;background:linear-gradient(155deg,#132630,#0d1c25);box-shadow:0 12px 30px rgba(0,0,0,.18)}
+#contentForms>h2{margin:0 0 14px;color:#f0d18a;font-size:clamp(18px,2vw,22px);font-weight:850;letter-spacing:-.25px}
+#contentForms>select{width:100%;min-height:46px;margin:0 0 16px;padding:10px 14px;border:1px solid #405d6d;border-radius:10px;background:#081923;color:#f3f7f9;font-weight:700}
+#contentForms>div:not(.mp-content-branding-grid){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));align-items:start;gap:12px}
+#contentForms .mp-content-field{display:flex;flex-direction:column;align-self:start;min-width:0;gap:8px;padding:13px;border:1px solid rgba(164,190,202,.16);border-radius:12px;background:linear-gradient(155deg,rgba(25,46,57,.88),rgba(12,27,36,.96));box-shadow:0 6px 16px rgba(0,0,0,.12)}
+#contentForms .mp-content-field>label{display:grid;gap:7px;margin:0;color:#e7edf1;font-size:12px;font-weight:750;line-height:1.4}
+#contentForms .mp-content-field input:not([type=file]),#contentForms .mp-content-field textarea,#contentForms .mp-content-field select{width:100%;min-width:0;min-height:42px;padding:9px 11px;border:1px solid #405b6b;border-radius:9px;background:#081923;color:#f3f7f9;box-sizing:border-box}
+#contentForms .mp-content-field textarea{min-height:88px;resize:vertical}
+#contentForms .mp-content-field input[type=file]{width:100%;min-width:0;min-height:38px;padding:7px;border:1px solid #405b6b;border-radius:9px;background:#081923;color:#bdcbd2;font-size:11px;box-sizing:border-box}
+#contentForms .mp-content-field>p{margin:3px 0;color:#aebfc7;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+#contentForms .mp-content-field button{min-height:36px;margin:0;padding:8px 11px;border:1px solid rgba(233,189,80,.28);border-radius:8px;background:#243f4d;color:#f4f7f9;font-size:11px;font-weight:750}
+#contentForms .mp-content-field button:hover{border-color:#d5ad50;background:#2d4c5b}
+#contentForms .mp-content-branding-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:12px}
+#contentForms .mp-content-branding-grid>.mp-content-field{padding:12px;gap:7px}
+#contentForms .mp-content-branding-grid .mp-content-image-preview{height:112px;max-height:112px;margin:3px 0}
+#contentForms .mp-content-branding-grid .mp-image-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:3px 0}
+#contentForms .mp-content-branding-grid .mp-image-tools button{flex:0 1 auto;min-height:33px;padding:7px 9px;font-size:10px}
+#contentForms .mp-content-branding-grid .mp-image-tools p{flex:1 1 100%;margin:2px 0}
+#contentForms .mp-content-branding-grid>.mp-content-field>button{width:100%;min-height:36px}
+#contentForms .mpi-brand-preview{grid-column:1/-1;min-width:0}
+#contentForms details{min-width:0;border:1px solid rgba(164,190,202,.16);border-radius:10px;background:rgba(5,16,23,.25)}
+#contentForms details>summary{padding:11px 13px;color:#f0d18a;font-weight:750;cursor:pointer}
+#contentForms details[open]>summary{border-bottom:1px solid rgba(164,190,202,.14)}
+#contentForms details>div,#contentForms details>article{padding:10px}
+#contentForms>div>button:last-child{grid-column:1/-1;justify-self:start;min-height:43px;margin-top:4px;padding:10px 18px;border:1px solid #f1d28a;border-radius:9px;background:linear-gradient(135deg,#f4d88f,#dba843);color:#172637;font-weight:850}
+#workspace .tab>h1{margin-bottom:16px}
+#workspace .tab .editor{gap:14px}
+#workspace .tab .editor iframe{width:100%;min-width:0;border-radius:12px}
+#workspace .tab :is(input,select,textarea):focus-visible{outline:2px solid rgba(242,203,105,.78);outline-offset:2px}
+@media(max-width:1050px){#contentForms .mp-content-branding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){#contentForms{padding:14px;border-radius:13px}#contentForms>div:not(.mp-content-branding-grid){grid-template-columns:repeat(2,minmax(0,1fr))}#contentForms .mp-content-branding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#contentForms>div:not(.mp-content-branding-grid),#contentForms .mp-content-branding-grid{grid-template-columns:minmax(0,1fr)}#contentForms .mp-content-branding-grid .mp-content-image-preview{height:145px;max-height:145px}}
