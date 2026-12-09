@@ -43,10 +43,10 @@ La herramienta es una estimación de apoyo. No sustituye la clasificación aranc
 ## Despliegue
 
 Código: `frontend/estimador/index.html`
-Rama de integración: `rebuild/import-estimator-isolated`
+Rama de producción: `main`
 Tabla de expedientes: `public.import_estimates` (RLS owner/editor).
 
-La integración está aislada en el PR 40. No se ha fusionado a `main`, no se ha sustituido la calculadora de producción y no se han modificado los datos de producción. El workflow actual de `.github/workflows/pages.yml` utiliza GitHub Pages; no acredita por sí solo un despliegue de Cloudflare Pages. La publicación en Cloudflare requiere verificación separada del proyecto y su dominio.
+La integración RC7 Premium se fusionó a `main` mediante PR 40 y se publica en `https://megaprimeimportaciones.com/estimador/`. El workflow `.github/workflows/pages.yml` publica mediante GitHub Pages con dominio propio. La publicación no implica un despliegue separado en Cloudflare Pages; el estado de Cloudflare debe verificarse en su panel.
 
 ## Retención de expedientes
 
@@ -72,3 +72,7 @@ El portal SENAE documenta las rutas de ECUAPASS: Servicios informativos > 2.1.1 
 - [Consulta de tributos variables](https://www.aduana.gob.ec/gacnorm/data/SENAE-ISEE-2-8-003-V1.pdf)
 - [Consulta del Arancel Nacional](https://mesadeservicios.aduana.gob.ec/arancel/)
 No se implementó scraping del portal Ecuapass ni se inventó una API. El arancel NMF, tributos fijos/variables y preferencias distintas al TLC China deben verificarse con los datos oficiales de esa consulta hasta que SENAE publique un extracto autorizado para integración.
+
+
+### Última comprobación
+La regresión global del motor, los permisos, los archivos, la consulta de preferencias y la aplicación condicionada del Decreto 530 se ejecuta en GitHub Actions antes de publicar.
