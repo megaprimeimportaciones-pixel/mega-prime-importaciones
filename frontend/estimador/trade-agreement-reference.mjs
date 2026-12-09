@@ -64,4 +64,4 @@ async function lookupLegacyChina(db,{code,originCountry,operationDate,certificat
  const result=evaluateChinaFtaRecord(data,{originCountry,operationDate,certificatePresent,originRequirementsConfirmed});
  return {...result,agreementCode:'EC-CHINA',agreementTitle:'Tratado de Libre Comercio Ecuador–China',warning:result.warning||'La referencia histórica permanece sujeta a validación oficial.'};
 }
-export {normalizeTariffCode};
+export {normalizeTariffCode,annualResult as evaluateAnnualAgreementRecord};
