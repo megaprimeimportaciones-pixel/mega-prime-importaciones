@@ -39,4 +39,6 @@ jobs:
         with:
           node-version: 24
       - name: Ejecutar pruebas de regresión
-        run: node tests/core.mjs
+        run: |
+          node tests/core.mjs
+          node tests/estimator.mjs

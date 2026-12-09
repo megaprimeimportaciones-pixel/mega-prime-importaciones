@@ -1,0 +1,59 @@
+# Mega Prime — Calculadora Premium de importación y rentabilidad
+
+Aplicación privada con dos modalidades:
+- **Importación:** productos, subpartidas, FOB, flete, seguro, arancel general, referencia preferencial, FODINFA, ICE, otros tributos, IVA y gastos logísticos.
+- **Compra local:** costo neto, IVA de compra y gastos adicionales.
+- **Rentabilidad:** precios mayorista, eventual y PVP; margen sobre venta o recargo sobre costo.
+- **Gestión:** expedientes privados en Supabase, historial, archivado, respaldos JSON, plantillas Excel y reportes Excel, CSV y PDF.
+
+## Consulta arancelaria
+
+El módulo `tariff-reference.mjs` consulta `public.china_fta_tariff_reference` por subpartida de 10 dígitos, origen China y fecha de operación. Calcula el año del cronograma, conserva la tasa literal de origen y reconoce categorías excluidas y fórmulas mixtas/específicas.
+
+**Regla de seguridad:** una tasa preferencial solo puede aplicarse cuando la referencia está marcada `verified`, el certificado de origen está confirmado y el usuario confirma la regla de origen y el transporte directo. La tasa también queda vinculada al país y fecha de operación consultados; al cambiar cualquiera de ellos se invalida la preferencia anterior.
+
+El catálogo actualmente disponible contiene 8.260 filas y todas están en `pending_official_validation`. Por ello, el sistema puede mostrar la tasa como referencia, pero no aplicará automáticamente ninguna preferencia mientras no se valide oficialmente.
+
+El archivo `TARIFF-ECUADOR-SPANISH.xlsx` y el CSV adjunto corresponden al cronograma del TLC Ecuador–China (nomenclatura SA2021); no constituyen una base completa y vigente del Arancel Nacional general de Ecuador. La tabla `import_tariff_reference` es una copia de ese mismo cronograma, no una segunda fuente NMF independiente. El arancel general debe confirmarse en SENAE hasta incorporar una extracción oficial nacional con vigencia, tributos fijos/variables y códigos complementarios/suplementarios.
+
+Fuentes:
+- Cronogramas oficiales: https://www.produccion.gob.ec/cronogramas-de-desgravacion/
+- Consulta del Arancel Nacional SENAE: https://mesadeservicios.aduana.gob.ec/arancel/
+- Guía de importación SENAE: https://www.aduana.gob.ec/servicio-al-ciudadano/para-importar/
+
+## Fórmulas y controles
+
+- CIF por producto = FOB + participación de flete + participación de seguro.
+- Arancel = CIF × tasa general, salvo que se cumplan todos los controles para usar una preferencia verificada.
+- FODINFA = CIF × tasa ingresada.
+- El IVA de importación se estima sobre la base correspondiente a la operación y sus tributos; la tasa especial adicional solo se incluye cuando el usuario confirma que consta como recargo en la DAI.
+- Los gastos logísticos se prorratean por FOB, CIF, cantidad, peso, volumen o partes iguales.
+- La utilidad se calcula sobre el precio neto de venta; el IVA y otros impuestos trasladados no se consideran ganancia.
+- Importes y tasas fuera de rango, pesos/volúmenes faltantes y criterios de prorrateo inválidos se rechazan.
+
+La herramienta es una estimación de apoyo. No sustituye la clasificación arancelaria, la consulta oficial, la revisión de origen ni la declaración aduanera definitiva.
+
+## SEO y acceso
+
+- `frontend/calculadora-preliquidacion.html`: página pública indexable con información del servicio y enlace de acceso.
+- `frontend/preliquidacion.html`: acceso privado heredado; conserva `noindex,nofollow`.
+- `frontend/estimador/index.html`: nueva calculadora Premium privada; acceso directo en `/estimador/`, requiere inicio de sesión y no debe indexarse.
+- `frontend/sitemap.xml`: incluye la página pública, no la calculadora privada.
+
+## Despliegue
+
+Código: `frontend/estimador/index.html`
+Rama de integración: `rebuild/import-estimator-isolated`
+Tabla de expedientes: `public.import_estimates` (RLS owner/editor).
+
+La integración está aislada en el PR 40. No se ha fusionado a `main`, no se ha sustituido la calculadora de producción y no se han modificado los datos de producción. El workflow actual de `.github/workflows/pages.yml` utiliza GitHub Pages; no acredita por sí solo un despliegue de Cloudflare Pages. La publicación en Cloudflare requiere verificación separada del proyecto y su dominio.
+
+## Retención de expedientes
+
+- Política inicial de 30 días, configurable por el propietario a 1, 3, 7, 30 o 90 días.
+- La limpieza diaria elimina únicamente expedientes no archivados e inactivos.
+- Los expedientes archivados quedan protegidos.
+- Los respaldos JSON descargados localmente son independientes de Supabase.
+
+## Resolución COMEX 011-2023 (archivo aportado)
+Se estructuraron sus 20 disposiciones del Anexo I en `legal-amendments.mjs`, con referencia de página, código, tipo de cambio y tasa literal cuando consta. La resolución reforma el Anexo I de la Resolución 002-2023 y entró en vigencia el 01-09-2023. Es una fuente de modificaciones históricas, no el Arancel Nacional completo ni un texto consolidado a diciembre de 2026. Sus datos se muestran como referencias legales y no sustituyen tasas actuales ni actualizan automáticamente el arancel general; cada código debe cotejarse con resoluciones posteriores y SENAE.
