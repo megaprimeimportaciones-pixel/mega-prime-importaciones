@@ -189,12 +189,10 @@ assert(publicClient.includes('publicTable(name,query='),'The public REST client 
 assert(publicClient.includes('{auth:false}'),'Public data requests must not reuse stale authenticated sessions.');
 const storiesClient=readFileSync(new URL('stories.js',base),'utf8');
 assert(storiesClient.includes('MP.publicTable('),'Public stories must fetch posts with the anonymous client context.');
-const preliquidationClient=readFileSync(new URL('preliquidacion.js',base),'utf8');
-assert(preliquidationClient.includes('cf-turnstile-response'),'La recuperación de preliquidación debe exigir Turnstile.');
-assert(preliquidationClient.includes('captcha}'),'La recuperación debe enviar el token antispam al servidor.');
+assert(!readdirSync(base).includes('preliquidacion.js'),'El inicializador de la calculadora anterior debe estar retirado.');
 const preliquidationFunction=readFileSync(new URL('../backend/supabase/functions/preliquidacion-access/index.ts',base),'utf8');
-assert(preliquidationFunction.includes('challenges.cloudflare.com/turnstile/v0/siteverify'),'El servidor debe validar Turnstile antes de enviar recuperación.');
-assert(!preliquidationFunction.includes('resetPasswordForEmail'),'La recuperación de la calculadora no debe volver al SMTP nativo de Supabase.');
+assert(preliquidationFunction.includes('legacy_calculator_retired'),'El endpoint heredado debe responder como retirado.');
+assert(preliquidationFunction.includes('status: 410'),'El endpoint heredado debe devolver HTTP 410.');
 const storefrontHTML=readFileSync(new URL('index.html',base),'utf8');
 assert(!storefrontHTML.includes('data:image/'),'Las imágenes repetidas de la portada deben servirse como archivos estáticos reutilizables.');
 for(const asset of ['assets/mpi-emblem.webp','assets/mpi-wordmark.webp','assets/roof-accessories-reference.png'])assert(readFileSync(new URL(asset,base)).length>1000,'Debe existir el recurso optimizado '+asset);
