@@ -118,12 +118,13 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       const purchase=p.qty*p.unit,allocation=shares[i],purchaseVat=purchase*p.vat/100;
       const localExpense=expenseTotal*allocation+logParts[i].net;
       const localExpenseVat=expenseVat*allocation+logParts[i].vat;
-      const cashLine=purchase+purchaseVat+localExpense+localExpenseVat;
+      const additionalTaxes=finiteNonNegative(p.ice,'El ICE del producto '+(i+1))+finiteNonNegative(p.other,'Los otros tributos del producto '+(i+1));
+      const cashLine=purchase+purchaseVat+additionalTaxes+localExpense+localExpenseVat;
       const economic=cashLine-(vatCredit?(purchaseVat+localExpenseVat):0);
-      return {...p,share:allocation,impVat:purchaseVat,localNet:localExpense,localTax:localExpenseVat,cash:cashLine,cost:economic/p.qty};
+      return {...p,share:allocation,impVat:purchaseVat,ice:p.ice||0,other:p.other||0,additionalTaxes,localNet:localExpense,localTax:localExpenseVat,cash:cashLine,cost:economic/p.qty};
     });
     vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax,0);
-    taxes=vatPaid;
+    taxes=vatPaid+products.reduce((a,p)=>a+p.additionalTaxes,0);
     cash=products.reduce((a,p)=>a+p.cash,0);
   }
 
