@@ -46,3 +46,10 @@ Autenticación: cliente browser UMD de Supabase, con manejo visible de errores d
 El capital de transferencias es un pago del FOB y no un costo adicional. Comisiones, ISD, otros cargos bancarios y gastos logísticos se incluyen una sola vez. Los valores de liquidación SENAE se registran para cotejo, sin duplicar los tributos calculados. La herramienta es estimativa y no sustituye la DAI ni la validación oficial.
 
 Panel de navegación: sidebar con emblema León y accesos a Dashboard, Importaciones, Liquidaciones, Documentos, Costeo, Pagos, Reportes y Configuración; en pantallas pequeñas se adapta a navegación horizontal.
+
+## Retención automática de expedientes en Supabase
+- Política global inicial: 30 días desde la última modificación, configurable por el propietario a 1, 3, 7, 30 o 90 días.
+- Un trabajo PostgreSQL pg_cron ejecuta la limpieza diariamente sin depender de que la calculadora esté abierta.
+- Solo elimina expedientes no archivados e inactivos; los expedientes archivados quedan protegidos.
+- La limpieza opera únicamente sobre public.import_estimates. No toca catálogo arancelario, autenticación, tienda, medios ni otras tablas.
+- Los respaldos JSON descargados localmente permanecen bajo control del usuario y son independientes de Supabase.
