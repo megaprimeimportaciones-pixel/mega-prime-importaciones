@@ -210,7 +210,7 @@ assert(!readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megap
 const preliquidationHTML=readFileSync(new URL('preliquidacion.html',base),'utf8');
 assert(preliquidationHTML.includes('name="robots" content="noindex,nofollow"'),'La calculadora privada no debe indexarse.');
 assert(preliquidationHTML.includes('https://megaprimeimportaciones.com/estimador/'),'La ruta privada anterior debe declarar como destino la Calculadora Premium vigente.');
-assert(preliquidationHTML.includes("location.replace('/estimador/')"),'La ruta privada anterior debe redirigir a la Calculadora Premium.');
+assert(preliquidationHTML.includes("location.replace('https://megaprimeimportaciones.com/estimador/')"),'La ruta privada anterior debe redirigir a la Calculadora Premium.');
 assert(!preliquidationHTML.includes('preliquidacion.js'),'La ruta antigua no debe cargar el inicializador de la calculadora retirada.');
 assert(!readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/preliquidacion.html'),'El sitemap público debe excluir la calculadora privada.');
 
