@@ -1,8 +1,8 @@
-export function calculateEstimate({mode,items,costs={},vatCredit=true,saleVat=15,method='margin',margins={}}){
+export function calculateEstimate({mode,items,costs={},vatCredit=true,saleVat=15,otherSaleTax=0,method='margin',margins={}}){
   if(!['importacion','compra_local'].includes(mode)) throw new Error('Modalidad no válida');
   if(!Array.isArray(items)||items.length===0) throw new Error('Añade al menos un producto');
   const safeItems=items.map((p,i)=>{const qty=Number(p.qty),unit=Number(p.unit);if(!Number.isFinite(qty)||qty<=0)throw new Error('La cantidad del producto '+(i+1)+' debe ser mayor que cero');if(!Number.isFinite(unit)||unit<0)throw new Error('El costo unitario no puede ser negativo');return {...p,qty,unit};});
-  const val=(k)=>Math.max(0,Number(costs[k])||0),pct=(v)=>Math.min(100,Math.max(0,Number(v)||0)),rateSale=Math.min(100,Math.max(0,Number(saleVat)||0));
+  const val=(k)=>Math.max(0,Number(costs[k])||0),pct=(v)=>Math.min(100,Math.max(0,Number(v)||0)),rateSale=Math.min(100,Math.max(0,Number(saleVat)||0)),rateOther=Math.min(100,Math.max(0,Number(otherSaleTax)||0));
   let products=[],taxes=0,vatPaid=0,cash=0;
   if(mode==='importacion'){
     const fobTotal=safeItems.reduce((a,p)=>a+p.qty*p.unit,0);
@@ -37,8 +37,8 @@ export function calculateEstimate({mode,items,costs={},vatCredit=true,saleVat=15
   const base=products.reduce((a,p)=>a+p.cost*p.qty,0);
   const results=products.map(p=>({...p,prices:['wholesale','occasional','retail'].map(key=>{
     const rate=Math.min(99.99,pct(margins[key])),net=method==='markup'?p.cost*(1+rate/100):p.cost/(1-rate/100);
-    return {label:key,net,gross:net*(1+rateSale/100),profit:net-p.cost};
+    const vatAmount=net*rateSale/100,otherTaxAmount=net*rateOther/100;\n    return {label:key,net,vat:vatAmount,otherTax:otherTaxAmount,gross:net+vatAmount+otherTaxAmount,profit:net-p.cost,actualMargin:net>0?100*(net-p.cost)/net:0};
   })}));
-  return {mode,base,taxes,vatPaid,cash,results,vatCredit,method};
+  return {mode,base,taxes,vatPaid,cash,results,vatCredit,method,saleTaxes:results.reduce((sum,p)=>sum+p.prices.reduce((s,x)=>s+x.vat+x.otherTax,0)*p.qty,0)};
 }
 function valLine(v){return Math.max(0,Number(v)||0);}
