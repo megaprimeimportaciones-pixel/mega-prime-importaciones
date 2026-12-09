@@ -123,7 +123,7 @@ assert.match(panelHTML,/admin-calculator\.js\?v=123/);
 const landing=await readFile(new URL('../frontend/calculadora-preliquidacion.html',import.meta.url),'utf8');
 assert.ok(landing.includes('https://megaprimeimportaciones.com/estimador/'),'La landing antigua debe remitir a la ruta Premium verificada.');
 assert.ok(html.toLowerCase().includes('exceljs@4.4.0'),'La plantilla debe usar un generador XLSX compatible con estilos.');
-for (const marker of ['createProfessionalProductTemplate','Mega_Prime_Plantilla_Profesional_Productos.xlsx',"addWorksheet('Instrucciones')","addWorksheet('Ejemplo')","ws.autoFilter='A1:R1'","peso_bruto_total_kg","peso_neto_total_kg","numero_paquetes","fob_por_paquete_usd","expectedAcquisition","Ir a la tienda Mega Prime","Ingresar a la calculadora",'historyPanel','exportGuard','addExcelReportBranding']) assert.ok(html.includes(marker),'Falta la mejora: '+marker);
+for (const marker of ['createProfessionalProductTemplate','Mega_Prime_Plantilla_Profesional_Productos.xlsx',"addWorksheet('Instrucciones')","addWorksheet('Ejemplo')","ws.autoFilter='A1:R1'","peso_bruto_total_kg","peso_neto_total_kg","numero_paquetes","fob_por_paquete_usd","isLocalTemplate","Ir a la tienda Mega Prime","Ingresar a la calculadora",'historyPanel','exportGuard','addExcelReportBranding']) assert.ok(html.includes(marker),'Falta la mejora: '+marker);
 assert.doesNotMatch(html,/id="senae"/,'La conciliación SENAE no debe estar visible.');
 assert.doesNotMatch(html,/localAutosave/,'No debe ofrecer autoguardado local sin cifrar.');
 assert.match(html,/id="pdfReport" class="btn">Guardar PDF/);
