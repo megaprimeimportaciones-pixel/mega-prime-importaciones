@@ -2,7 +2,7 @@
 
 Aplicación única y ligera con dos modalidades de cálculo:
 - **Importación:** FOB unitario, flete, seguro, arancel normal/preferencial, certificado de origen, FODINFA, ICE, otros cargos DAI, IVA por producto, gastos locales e IVA asociado.
-- **Compra local:** precio unitario neto, IVA de compra por producto y otros gastos locales con su IVA.
+- **Tasa especial adicional:** porcentaje opcional sobre CIF, separada de los tributos DAI y sumada al desembolso y al costo.\n- **Compra local:** precio unitario neto, IVA de compra por producto y otros gastos locales con su IVA.
 - **Precios:** mayorista, eventual y PVP, con margen sobre venta o recargo sobre costo. Muestra precio sin IVA, precio final con IVA y utilidad estimada.
 - **IVA recuperable:** cuando está activado, el IVA de compra/importación se presenta por separado y se excluye del costo económico estimado.
 - **Gestión básica:** acceso Supabase, guardar, recuperar y eliminar cálculos; exportación CSV.
