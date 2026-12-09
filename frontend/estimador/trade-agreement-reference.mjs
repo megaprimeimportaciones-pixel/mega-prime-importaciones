@@ -48,14 +48,14 @@ export async function lookupTradeAgreement(db,{tariffCode,originCountry,operatio
   if(country==='CN')return lookupLegacyChina(db,{code,originCountry,operationDate,certificatePresent,originRequirementsConfirmed});
   return {found:false,official:false,eligibleForPreference:false,rate:null,warning:'No existe una versión publicada de un acuerdo comercial para el país de origen indicado.'};
  }
- const {data:version,error:versionError}=await db.from('trade_agreement_versions').select('id,version_no,status,source_verified,effective_from,effective_to').eq('id',agreement.active_version_id).eq('status','published').maybeSingle();
+ const {data:version,error:versionError}=await db.from('trade_agreement_versions').select('id,version_no,status,source_verified,effective_from,effective_to,calculation_method').eq('id',agreement.active_version_id).eq('status','published').maybeSingle();
  if(versionError)throw new Error('No se pudo leer la versión publicada: '+versionError.message);
  if(!version||version.source_verified!==true)return {found:false,official:false,eligibleForPreference:false,rate:null,warning:'El acuerdo no tiene una versión oficial publicada y verificada.'};
  const {data:record,error:rateError}=await db.from('trade_agreement_rates').select('tariff_code,description,category_code,base_rate_raw,annual_schedule_raw,fixed_preferential_rate').eq('version_id',version.id).eq('tariff_code',code).maybeSingle();
  if(rateError)throw new Error('No se pudo consultar la subpartida en el acuerdo: '+rateError.message);
  if(!record)return {found:false,official:true,eligibleForPreference:false,rate:null,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,warning:'La subpartida no aparece en la versión publicada de este acuerdo.'};
  const args={originCountry,operationDate,certificatePresent,originRequirementsConfirmed};
- return agreement.calculation_method==='fixed_rate'?fixedResult(record,version,agreement,args):annualResult(record,version,agreement,args);
+ return version.calculation_method==='fixed_rate'?fixedResult(record,version,agreement,args):annualResult(record,version,agreement,args);
 }
 async function lookupLegacyChina(db,{code,originCountry,operationDate,certificatePresent,originRequirementsConfirmed}){
  const {data,error}=await db.from('china_fta_tariff_reference').select('tariff_code,base_rate,base_rate_raw,category_code,annual_rates,annual_schedule_raw,effective_from,effective_to,validation_status').eq('tariff_code',code).maybeSingle();
