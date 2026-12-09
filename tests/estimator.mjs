@@ -1,4 +1,80 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
+import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
+import {findResolution0112023,listResolution0112023} from '../frontend/estimador/legal-amendments.mjs';
+
+const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' != '+expected);
+
+const imp = calculateEstimate({
+  mode:'importacion',originCountry:'China',operationDate:'2026-12-08',
+  items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffOriginCountry:'China',tariffOperationDate:'2026-12-08',vat:15,ice:10,other:0}],
+  costs:{freight:40,insurance:10,freightVat:6,fodinfa:0.5,specialRate:2,local:20,localVat:3,otherLocal:0},
+  vatCredit:true,specialInVatBase:true,saleVat:15,otherSaleTax:3,method:'margin',
+  margins:{wholesale:20,occasional:25,retail:35}
+});
+assert.equal(imp.results[0].cif,250);
+assert.equal(imp.results[0].duty,0);
+assert.equal(imp.results[0].fod,1.25);
+assert.equal(imp.results[0].special,5);
+assert.equal(imp.results[0].importVatBase,266.25);
+assert.equal(imp.results[0].impVat,39.9375);
+assert.equal(imp.cash,335.1875);
+assert.equal(imp.base,286.25);
+assert.equal(imp.results[0].cost,143.125);
+assert.equal(imp.results[0].prices[0].net,178.90625);
+near(imp.results[0].prices[0].vat,26.8359375);
+near(imp.results[0].prices[0].otherTax,5.3671875);
+near(imp.results[0].prices[0].gross,211.109375);
+near(imp.results[0].prices[0].profit,35.78125);
+near(imp.results[0].prices[0].actualMargin,20);
+
+const local=calculateEstimate({
+  mode:'compra_local',
+  items:[{name:'A',qty:2,unit:10,vat:15},{name:'B',qty:1,unit:20,vat:15}],
+  costs:{localExpenses:12,localExpenseVat:1.8},
+  vatCredit:true,saleVat:15,method:'markup',
+  margins:{wholesale:15,occasional:25,retail:35}
+});
+assert.equal(local.base,52);
+near(local.vatPaid,7.8);
+near(local.cash,59.8);
+assert.equal(local.results[0].cost,13);
+assert.equal(local.results[1].cost,26);
+near(local.results[0].prices[0].net,14.95);
+
+assert.throws(()=>calculateEstimate({mode:'importacion',items:[{qty:0,unit:10}]}),/cantidad/);
+assert.throws(()=>calculateEstimate({mode:'otra',items:[{qty:1,unit:1}]}),/Modalidad/);
+assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:1,vat:0}],vatCredit:false,method:'margin',margins:{wholesale:100}}),/menor que 100/);
+console.log('OK: importación, compra local, IVA separado, márgenes, recargos y validaciones.');
+
+const html=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
+assert.match(html,/function show\(message\)/);
+assert.match(html,/from '\.\/calculator\.mjs'/);
+assert.match(html,/ICE total línea USD/);
+assert.match(html,/Otros tributos total línea USD/);
+assert.match(html,/Otros impuestos trasladados/);
+assert.match(html,/vat:15/);
+const moduleStart=html.indexOf('<script type="module">')+'<script type="module">'.length;
+const moduleEnd=html.indexOf('</script>',moduleStart);
+const moduleSource=html.slice(moduleStart,moduleEnd);
+assert.ok(moduleSource.includes("import {calculateEstimate}"));
+assert.doesNotMatch(moduleSource,/;\\nimport/,'Los imports del módulo no deben contener secuencias \\n literales.');
+const tempDir=await mkdtemp(join(tmpdir(),'mpi-estimator-'));
+try {
+  const moduleFile=join(tempDir,'inline-module.mjs');
+  await writeFile(moduleFile,moduleSource,'utf8');
+  const syntax=spawnSync(process.execPath,['--check',moduleFile],{encoding:'utf8'});
+  assert.equal(syntax.status,0,syntax.stderr||'El módulo JavaScript debe compilar.');
+} finally {
+  await rm(tempDir,{recursive:true,force:true});
+}
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
 import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
