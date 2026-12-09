@@ -204,6 +204,12 @@ const verifiedCalc=calculateEstimate({mode:'importacion',originCountry:'China',o
 assert.equal(verifiedCalc.results[0].duty,5);
 assert.equal(verifiedCalc.results[0].usedPreferential,true);
 
+const unverifiedDraft=evaluateAnnualAgreementRecord({category_code:'A0',base_rate_raw:'20',annual_schedule_raw:['10','5','0']},{id:'draft-v1',version_no:1,status:'draft',source_verified:false,effective_from:'2024-05-01',effective_to:'2044-04-30'},{agreement_code:'EC-CHINA',title:'TLC Ecuador–China'},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
+assert.equal(unverifiedDraft.official,false);
+assert.equal(unverifiedDraft.eligibleForPreference,false);
+const expiredAgreement=evaluateAnnualAgreementRecord({category_code:'A0',base_rate_raw:'20',annual_schedule_raw:['10']},{id:'old-v1',version_no:1,status:'published',source_verified:true,effective_from:'2020-01-01',effective_to:'2024-12-31'},{agreement_code:'EC-TEST',title:'Acuerdo vencido'},{originCountry:'Test',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
+assert.equal(expiredAgreement.rate,null);
+assert.equal(expiredAgreement.eligibleForPreference,false);
 const categoryP=evaluateAnnualAgreementRecord({category_code:'P',base_rate_raw:'20',annual_schedule_raw:['P']},{id:'v1',version_no:2,status:'published',source_verified:true,effective_from:'2024-05-01',effective_to:'2044-04-30'},{agreement_code:'EC-CHINA',title:'TLC Ecuador–China'},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
 assert.equal(categoryP.rate,10);
 assert.equal(categoryP.eligibleForPreference,true);
