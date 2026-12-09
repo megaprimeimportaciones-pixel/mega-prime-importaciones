@@ -1,0 +1,170 @@
+(()=> {
+ const workspace=document.getElementById('workspace');if(!workspace||!window.MP)return;
+ const nav=workspace.querySelector('nav');if(!nav)return;
+ const tab=document.createElement('section');tab.id='tradeAgreementsTab';tab.className='tab';tab.hidden=true;tab.innerHTML=`
+ <style>
+ #tradeAgreementsTab .ta-card{background:#fff;border:1px solid #d9e2ea;border-radius:12px;padding:16px;margin:12px 0;color:#24384a}
+ #tradeAgreementsTab .ta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ #tradeAgreementsTab label{display:flex;flex-direction:column;gap:5px;font-weight:650;font-size:.85rem}
+ #tradeAgreementsTab input,#tradeAgreementsTab select{padding:9px;border:1px solid #bccbd7;border-radius:7px;min-width:0;width:100%}
+ #tradeAgreementsTab .ta-meta{color:#607487;font-size:.84rem}
+ #tradeAgreementsTab .ta-status{font-weight:700}
+ #tradeAgreementsTab .ta-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+ #tradeAgreementsTab .ta-error{color:#a52b2b;white-space:pre-wrap}
+ #tradeAgreementsTab .ta-good{color:#16734b}
+ #tradeAgreementsTab table{width:100%;border-collapse:collapse}
+ #tradeAgreementsTab th,#tradeAgreementsTab td{padding:8px;border-bottom:1px solid #e0e7ed;text-align:left;font-size:.82rem}
+ #tradeAgreementsTab th{background:#edf3f7}
+ @media(max-width:760px){#tradeAgreementsTab .ta-grid{grid-template-columns:1fr}}
+ </style>
+ <h1>Acuerdos comerciales y preferencias TLC</h1>
+ <p>Control de plantillas oficiales, versiones, vigencia y publicación de preferencias arancelarias. Solo el propietario puede cargar y aprobar versiones.</p>
+ <div id="taStatus" role="status" aria-live="polite"></div>
+ <div id="taAgreementList"></div>
+ <details class="ta-card" id="taUploadDetails"><summary><strong>Cargar actualización de un acuerdo comercial</strong></summary>
+ <form id="taUploadForm">
+ <div class="ta-grid" style="margin-top:14px">
+ <label>Acuerdo comercial<select id="taAgreement" required></select></label>
+ <label>Tipo de cronograma<select id="taMethod"><option value="annual_schedule">Desgravación anual</option><option value="fixed_rate">Preferencia fija</option></select></label>
+ <label>País de origen (código ISO)<input id="taOriginCode" maxlength="3" placeholder="CN" required></label>
+ <label>Nombre del país<input id="taOriginName" placeholder="China" required></label>
+ <label>Nombre del acuerdo<input id="taTitle" placeholder="Tratado de Libre Comercio Ecuador–China" required></label>
+ <label>Código interno<input id="taCode" placeholder="EC-CHINA" required></label>
+ <label>Fecha de inicio de vigencia<input id="taFrom" type="date" required></label>
+ <label>Fecha de caducidad / fin de vigencia<input id="taTo" type="date" required></label>
+ <label>Fuente oficial (URL)<input id="taSourceUrl" type="url" placeholder="https://sitio-oficial.gob.ec/..." required></label>
+ <label>Archivo oficial Excel o CSV<input id="taDataFile" type="file" accept=".xlsx,.xls,.csv" required></label>
+ </div>
+ <p class="ta-meta">Columnas mínimas: subpartida de 10 dígitos, descripción, arancel base y categoría. Para desgravación anual, incluye el cronograma en una columna o tasas por año. Para preferencia fija, incluye la tasa preferencial. Los formatos no reconocidos se rechazan; no se inventan tasas.</p>
+ <div class="ta-actions"><button type="submit">Validar, comparar y guardar borrador</button></div>
+ </form></details>
+ <div class="ta-card" id="taDiff" hidden></div>
+ <div class="ta-card" id="taVersions"><h2>Historial de versiones</h2><p class="ta-meta">Selecciona un acuerdo para consultar sus cargas anteriores.</p></div>
+ `;
+ workspace.append(tab);
+ const navButton=document.createElement('button');navButton.type='button';navButton.textContent='Acuerdos comerciales TLC';navButton.dataset.permission='manage_visibility';navButton.dataset.moduleKey='calculators';nav.append(navButton);
+ const $=id=>document.getElementById(id),status=(msg,error=false)=>{$('taStatus').textContent=msg;$('taStatus').className=error?'ta-error':'ta-good'};
+ let agreements=[],selectedAgreement=null,lastDiff=null;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const normalize=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+ const get=(row,...keys)=>{const map=Object.fromEntries(Object.entries(row).map(([k,v])=>[normalize(k),v]));for(const key of keys){const k=normalize(key);if(Object.prototype.hasOwnProperty.call(map,k))return map[k]}return undefined};
+ const numRaw=value=>{const raw=String(value??'').trim().replace(',','.');return /^\d+(?:\.\d+)?$/.test(raw)?Number(raw):null};
+ const arrayRaw=value=>String(value??'').split(/[|;]/).map(x=>x.trim()).filter(Boolean);
+ function showTab(){document.querySelectorAll('#workspace .tab').forEach(x=>x.hidden=x!==tab);tab.hidden=false;loadAll().catch(e=>status(e.message,true));}
+ navButton.addEventListener('click',showTab);
+ async function isOwner(){if(!MP.session)return false;const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});return role==='owner'}
+ async function loadAll(){
+  if(!await isOwner()){status('Acceso restringido: solo el propietario puede administrar acuerdos comerciales.',true);navButton.hidden=true;return}
+  const rows=await MP.table('trade_agreements','?select=*&order=title.asc');agreements=rows;
+  $('taAgreement').innerHTML=rows.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.title)+' · '+esc(a.agreement_code)+'</option>').join('')+'<option value="__new__">+ Crear otro acuerdo comercial</option>';
+  if(rows.length){selectedAgreement=selectedAgreement||rows[0].id;$('taAgreement').value=selectedAgreement;await renderAgreementList();await renderVersions(selectedAgreement)}
+  else{$('taAgreement').innerHTML='<option value="__new__">Crear primer acuerdo comercial</option>';renderEmpty()}
+ }
+ function renderEmpty(){$('taAgreementList').innerHTML='<div class="ta-card">Todavía no hay acuerdos registrados. Carga el primer cronograma oficial.</div>'}
+ async function renderAgreementList(){
+  const host=$('taAgreementList');host.replaceChildren();
+  for(const a of agreements){
+   const versions=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(a.id)+'&select=*&order=version_no.desc&limit=1'),v=versions[0];
+   const card=document.createElement('article');card.className='ta-card';
+   const title=document.createElement('h2');title.textContent=a.title+' · '+a.agreement_code;card.append(title);
+   const p=document.createElement('p');p.className='ta-meta';p.textContent='Origen: '+(a.origin_country_name||a.origin_country)+' · Destino: '+a.destination_country+' · Cálculo: '+(a.calculation_method==='fixed_rate'?'Preferencia fija':'Desgravación anual');card.append(p);
+   const meta=document.createElement('p');meta.className='ta-status';meta.textContent=v?'Versión '+v.version_no+' · '+(v.status==='published'?'PUBLICADA':v.status==='superseded'?'REEMPLAZADA':'BORRADOR / PENDIENTE DE APROBACIÓN'):'Sin versiones';card.append(meta);
+   const dates=document.createElement('p');dates.className='ta-meta';dates.textContent=v?'Fecha de carga: '+new Date(v.loaded_at).toLocaleString('es-EC')+' · Vigencia: '+v.effective_from+' hasta '+v.effective_to+' · Filas: '+v.valid_rows+'/'+v.total_rows+' válidas · Fuente oficial: '+(v.source_verified?'verificada':'pendiente de aprobación'):'No se ha cargado una plantilla.';card.append(dates);
+   const choose=document.createElement('button');choose.type='button';choose.textContent='Ver historial y diferencias';choose.addEventListener('click',()=>{selectedAgreement=a.id;$('taAgreement').value=a.id;renderVersions(a.id)});card.append(choose);host.append(card);
+  }
+ }
+ async function renderVersions(id){
+  const agreement=agreements.find(x=>x.id===id);if(!agreement)return;
+  const versions=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(id)+'&select=*&order=version_no.desc');
+  const host=$('taVersions');host.innerHTML='<h2>Historial · '+esc(agreement.title)+'</h2>';
+  if(!versions.length){host.innerHTML+='<p>No hay versiones registradas.</p>';return}
+  const table=document.createElement('table');table.innerHTML='<thead><tr><th>Versión</th><th>Estado</th><th>Fecha de carga</th><th>Vigencia</th><th>Registros</th><th>Fuente</th></tr></thead>';
+  const body=document.createElement('tbody');
+  versions.forEach(v=>{const tr=document.createElement('tr');[String(v.version_no),v.status,new Date(v.loaded_at).toLocaleString('es-EC'),v.effective_from+' → '+v.effective_to,v.valid_rows+'/'+v.total_rows+' válidas',v.source_file].forEach(x=>{const td=document.createElement('td');td.textContent=x;tr.append(td)});body.append(tr)});
+  table.append(body);host.append(table);
+  const latest=versions[0];if(latest.status==='draft'){const note=document.createElement('p');note.className='ta-meta';note.textContent='El borrador no afecta la calculadora. Solo una versión aprobada y publicada se consulta automáticamente.';host.append(note)}
+ }
+ $('taAgreement').addEventListener('change',async()=>{const id=$('taAgreement').value;selectedAgreement=id==='__new__'?null:id;const isNew=id==='__new__';['taOriginCode','taOriginName','taTitle','taCode'].forEach(k=>$(k).disabled=!isNew);if(!isNew)await renderVersions(id);});
+ ['taOriginCode','taOriginName','taTitle','taCode'].forEach(k=>$(k).disabled=true);
+ async function parseSource(file,method){
+  const buffer=await file.arrayBuffer(),book=XLSX.read(buffer,{type:'array',cellDates:false}),sheet=book.Sheets[book.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});
+  if(!rows.length)throw Error('El archivo no contiene filas de productos.');
+  const headers=Object.keys(rows[0]),yearColumns=headers.filter(h=>/^(19|20)\d{2}$/.test(String(h).trim())).sort();
+  const seen=new Set(),valid=[],errors=[];
+  rows.forEach((row,index)=>{
+   const code=String(get(row,'tariff_code','subpartida','subpartida nacional','codigo arancelario','codigo hs','hs code','national tariff code')??'').replace(/\D/g,'');
+   const description=String(get(row,'description','descripcion','descripción','descripcion arancelaria')??'').trim();
+   const category=String(get(row,'category_code','categoria','categoría','categoria de desgravacion','category')??'').trim();
+   const baseRaw=String(get(row,'base_rate_raw','arancel base','arancel_nmf','base rate','arancel general','base_rate')??'').trim();
+   const base=numRaw(baseRaw);
+   let annualRaw=[],fixed=numRaw(get(row,'fixed_preferential_rate','tasa preferencial','preferential rate','tasa fija'));
+   const packed=get(row,'annual_schedule_raw','cronograma anual','cronograma de desgravacion','annual schedule','tasas anuales');
+   if(packed!==undefined&&packed!=='')annualRaw=arrayRaw(packed);
+   else if(yearColumns.length)annualRaw=yearColumns.map(y=>String(row[y]??'').trim());
+   else if(method==='fixed_rate'&&fixed===null)fixed=numRaw(get(row,'preferential_rate','tasa preferencial','tasa'));
+   const issues=[];
+   if(!/^\d{10}$/.test(code))issues.push('Subpartida debe tener 10 dígitos.');
+   if(!description)issues.push('Falta descripción.');
+   if(!baseRaw)issues.push('Falta arancel base.');
+   if(!category)issues.push('Falta categoría.');
+   if(method==='annual_schedule'&&!annualRaw.length)issues.push('Falta cronograma anual (o columnas con años).');
+   if(method==='fixed_rate'&&fixed===null)issues.push('Falta tasa preferencial fija numérica.');
+   if(seen.has(code))issues.push('Subpartida duplicada.');seen.add(code);
+   if(issues.length){errors.push({row:index+2,code:code||'—',message:issues.join(' ')});return}
+   valid.push({tariff_code:code,description,category_code:category,base_rate_raw:baseRaw,base_rate:base,annual_schedule_raw:annualRaw,annual_rates:annualRaw.map(numRaw),fixed_preferential_rate:fixed,row_status:'valid',validation_message:''});
+  });
+  return {rows,valid,errors,yearColumns};
+ }
+ async function compareRows(agreementId,valid){
+  const previous=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(agreementId)+'&select=id,version_no,status&order=version_no.desc&limit=1');
+  if(!previous.length)return {previousVersion:null,added:valid.length,removed:0,changed:0,unchanged:0};
+  const oldRows=await MP.table('trade_agreement_rates','?version_id=eq.'+encodeURIComponent(previous[0].id)+'&select=tariff_code,base_rate_raw,category_code,annual_schedule_raw,fixed_preferential_rate');
+  const oldMap=new Map(oldRows.map(r=>[r.tariff_code,r])),newMap=new Map(valid.map(r=>[r.tariff_code,r]));
+  let added=0,changed=0,unchanged=0,removed=0;
+  for(const [code,row] of newMap){const old=oldMap.get(code);if(!old){added++;continue}const same=old.base_rate_raw===row.base_rate_raw&&old.category_code===row.category_code&&JSON.stringify(old.annual_schedule_raw||[])===JSON.stringify(row.annual_schedule_raw||[])&&Number(old.fixed_preferential_rate??-1)===Number(row.fixed_preferential_rate??-1);if(same)unchanged++;else changed++;}
+  for(const code of oldMap.keys())if(!newMap.has(code))removed++;
+  return {previousVersion:previous[0].version_no,added,removed,changed,unchanged};
+ }
+ $('taUploadForm').addEventListener('submit',async event=>{
+  event.preventDefault();const button=$('taUploadForm').querySelector('button[type=submit]');if(button.disabled)return;button.disabled=true;lastDiff=null;$('taDiff').hidden=true;
+  try{
+   if(!await isOwner())throw Error('Solo el propietario puede cargar versiones.');
+   const file=$('taDataFile').files?.[0];if(!file)throw Error('Selecciona el archivo Excel o CSV oficial.');
+   if(file.size>24*1024*1024)throw Error('El archivo supera el límite de 24 MB.');
+   const method=$('taMethod').value,from=$('taFrom').value,to=$('taTo').value,sourceUrl=$('taSourceUrl').value.trim();
+   if(!from||!to||to<from)throw Error('Revisa las fechas de vigencia.');
+   if(!/^https:\/\//i.test(sourceUrl))throw Error('Registra una URL HTTPS de la fuente oficial.');
+   const parsed=await parseSource(file,method);
+   if(!parsed.valid.length)throw Error('No hay subpartidas válidas. Primeros errores:\n'+parsed.errors.slice(0,8).map(e=>'Fila '+e.row+' · '+e.code+': '+e.message).join('\n'));
+   let agreementId=$('taAgreement').value;
+   if(agreementId==='__new__'){
+    const agreement=await MP.insert('trade_agreements',{agreement_code:$('taCode').value.trim().toUpperCase(),title:$('taTitle').value.trim(),origin_country:$('taOriginCode').value.trim().toUpperCase(),origin_country_name:$('taOriginName').value.trim(),destination_country:'EC',calculation_method:method,description:'Acuerdo comercial administrado desde el panel.'});
+    agreementId=agreement[0]?.id;if(!agreementId)throw Error('No se pudo crear el acuerdo comercial.');
+   }
+   const agreement=agreements.find(a=>a.id===agreementId);
+   const comparison=await compareRows(agreementId,parsed.valid);
+   const versions=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(agreementId)+'&select=version_no&order=version_no.desc&limit=1');
+   const versionNo=(versions[0]?.version_no||0)+1;
+   const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer()),sha=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+   const path=MP.session.user.id+'/'+crypto.randomUUID()+'/'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+   await MP.request('/storage/v1/object/trade-agreements/'+path,{method:'POST',body:file,headers:{'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}});
+   const versionRows=await MP.insert('trade_agreement_versions',{agreement_id:agreementId,version_no:versionNo,status:'draft',source_file:file.name,source_sha256:sha,source_storage_path:path,source_url:sourceUrl,effective_from:from,effective_to:to,total_rows:parsed.rows.length,valid_rows:parsed.valid.length,invalid_rows:parsed.errors.length,source_verified:false,change_summary:{...comparison,yearColumns:parsed.yearColumns,invalidExamples:parsed.errors.slice(0,30)},notes:'Borrador importado. Pendiente de revisión y aprobación de la fuente oficial.',created_by:MP.session.user.id});
+   const versionId=versionRows[0]?.id;if(!versionId)throw Error('No se pudo registrar la versión del acuerdo.');
+   for(let offset=0;offset<parsed.valid.length;offset+=300){await MP.request('/rest/v1/trade_agreement_rates',{method:'POST',body:parsed.valid.slice(offset,offset+300).map(r=>({...r,version_id:versionId})),headers:{Prefer:'return=minimal'}});}
+   lastDiff={versionId,versionNo,agreementId,comparison,valid:parsed.valid.length,total:parsed.rows.length,errors:parsed.errors};
+   $('taDiff').hidden=false;
+   $('taDiff').innerHTML='<h2>Comparación de la versión '+versionNo+'</h2><p>Anterior: '+(comparison.previousVersion??'Sin versión anterior')+'</p><div class="ta-grid"><p>Subpartidas nuevas: <strong>'+comparison.added+'</strong></p><p>Subpartidas modificadas: <strong>'+comparison.changed+'</strong></p><p>Subpartidas retiradas: <strong>'+comparison.removed+'</strong></p><p>Sin cambios: <strong>'+comparison.unchanged+'</strong></p><p>Filas válidas: <strong>'+parsed.valid.length+'</strong></p><p>Filas con errores: <strong class="'+(parsed.errors.length?'ta-error':'ta-good')+'">'+parsed.errors.length+'</strong></p></div>';
+   if(parsed.errors.length){const list=document.createElement('p');list.className='ta-error';list.textContent='No se puede publicar esta versión mientras existan filas inválidas. Ejemplos:\n'+parsed.errors.slice(0,12).map(e=>'Fila '+e.row+' · '+e.code+': '+e.message).join('\n');$('taDiff').append(list)}
+   const confirm=document.createElement('label');confirm.style.marginTop='14px';confirm.innerHTML='<input type="checkbox" id="taConfirmOfficial"> Confirmo que contrasté el archivo con la fuente oficial, revisé las diferencias y la vigencia.';
+   const publish=document.createElement('button');publish.type='button';publish.textContent='Aprobar y publicar esta versión';publish.disabled=parsed.errors.length>0||parsed.valid.length!==parsed.rows.length;
+   publish.addEventListener('click',async()=>{if(!document.getElementById('taConfirmOfficial')?.checked){status('Marca la confirmación de revisión oficial antes de publicar.',true);return}publish.disabled=true;try{const result=await MP.request('/rest/v1/rpc/publish_trade_agreement_version',{method:'POST',body:{p_version_id:versionId,p_confirm_official_source:true}});if(!result?.ok)throw Error('Supabase no confirmó la publicación.');status('Versión '+versionNo+' publicada. La calculadora consultará automáticamente este cronograma vigente.');await loadAll();await renderVersions(agreementId);}catch(error){status(error.message,true);publish.disabled=false}});
+   $('taDiff').append(confirm,publish);
+   if(parsed.errors.length){const exportErrors=document.createElement('button');exportErrors.type='button';exportErrors.textContent='Descargar reporte de errores CSV';exportErrors.addEventListener('click',()=>{const csv='Fila,Subpartida,Error\n'+parsed.errors.map(e=>[e.row,e.code,e.message].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='errores_TLC_version_'+versionNo+'.csv';a.click();URL.revokeObjectURL(url)});$('taDiff').append(exportErrors)}
+   status('Borrador guardado. La versión anterior sigue activa. Revisa las diferencias y aprueba solo después de comprobar la fuente oficial. '+(parsed.errors.length?'Se encontraron '+parsed.errors.length+' errores.':''));
+   selectedAgreement=agreementId;await loadAll();$('taAgreement').value=agreementId;await renderVersions(agreementId);
+  }catch(error){status(error.message||'No se pudo importar el archivo.',true)}finally{button.disabled=false}
+ });
+ window.addEventListener('mp:permissions',()=>{navButton.hidden=!window.MP_can?.('manage_visibility')});
+ navButton.hidden=!window.MP_can?.('manage_visibility');
+ const target=new URLSearchParams(location.search).get('tab');if(target==='tradeAgreementsTab'&&MP.session)setTimeout(showTab,0);
+})();
