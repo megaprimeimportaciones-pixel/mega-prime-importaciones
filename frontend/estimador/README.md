@@ -6,15 +6,15 @@ Aplicación privada con dos modalidades:
 - **Rentabilidad:** precios mayorista, eventual y PVP; margen sobre venta o recargo sobre costo.
 - **Gestión:** expedientes privados en Supabase, historial, archivado, respaldos JSON, plantillas Excel y reportes Excel, CSV y PDF.
 
-## Consulta arancelaria
+## Consulta de acuerdos comerciales
 
-El módulo `tariff-reference.mjs` consulta `public.china_fta_tariff_reference` por subpartida de 10 dígitos, origen China y fecha de operación. Calcula el año del cronograma, conserva la tasa literal de origen y reconoce categorías excluidas y fórmulas mixtas/específicas.
+El módulo `trade-agreement-reference.mjs` consulta exclusivamente las tablas versionadas `public.trade_agreements`, `public.trade_agreement_versions` y `public.trade_agreement_rates`. Solo utiliza la versión activa, publicada y marcada como fuente verificada, con vigencia aplicable a la fecha de operación.
 
-**Regla de seguridad:** una tasa preferencial solo puede aplicarse cuando la referencia está marcada `verified`, el certificado de origen está confirmado y el usuario confirma la regla de origen y el transporte directo. La tasa también queda vinculada al país y fecha de operación consultados; al cambiar cualquiera de ellos se invalida la preferencia anterior.
+La versión Ecuador–China actualmente conservada en el administrador contiene 8.260 registros, pero sigue en estado borrador y pendiente de validación oficial. Por eso no se aplica ninguna preferencia de esa versión. No existe un fallback hacia los catálogos heredados.
 
-El catálogo actualmente disponible contiene 8.260 filas y todas están en `pending_official_validation`. Por ello, el sistema puede mostrar la tasa como referencia, pero no aplicará automáticamente ninguna preferencia mientras no se valide oficialmente.
+Las tablas duplicadas heredadas `china_fta_tariff_reference` e `import_tariff_reference` fueron retiradas. El conjunto de 8.260 registros del acuerdo se conserva únicamente en el esquema versionado `trade_agreement_rates`, asociado a su borrador e historial.
 
-El archivo `TARIFF-ECUADOR-SPANISH.xlsx` y el CSV adjunto corresponden al cronograma del TLC Ecuador–China (nomenclatura SA2021); no constituyen una base completa y vigente del Arancel Nacional general de Ecuador. La tabla `import_tariff_reference` es una copia de ese mismo cronograma, no una segunda fuente NMF independiente. El arancel general debe confirmarse en SENAE hasta incorporar una extracción oficial nacional con vigencia, tributos fijos/variables y códigos complementarios/suplementarios.
+El arancel general debe confirmarse en SENAE hasta incorporar una extracción oficial nacional NMF con vigencia, tributos fijos/variables y códigos complementarios/suplementarios.
 
 Fuentes:
 - Cronogramas oficiales: https://www.produccion.gob.ec/cronogramas-de-desgravacion/
@@ -26,7 +26,7 @@ Fuentes:
 - CIF por producto = FOB + participación de flete + participación de seguro.
 - Arancel = CIF × tasa general, salvo que se cumplan todos los controles para usar una preferencia verificada.
 - FODINFA = CIF × tasa ingresada.
-- El IVA de importación se estima sobre la base correspondiente a la operación y sus tributos; la tasa especial adicional solo se incluye cuando el usuario confirma que consta como recargo en la DAI.
+- El IVA de importación se estima sobre la base correspondiente a la operación y los tributos configurados; la tasa especial adicional solo se incluye cuando el usuario activa ese supuesto de cálculo.
 - Los gastos logísticos se prorratean por FOB, CIF, cantidad, peso, volumen o partes iguales.
 - La utilidad se calcula sobre el precio neto de venta; el IVA y otros impuestos trasladados no se consideran ganancia.
 - Importes y tasas fuera de rango, pesos/volúmenes faltantes y criterios de prorrateo inválidos se rechazan.
