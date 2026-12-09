@@ -1,0 +1,44 @@
+export function calculateEstimate({mode,items,costs={},vatCredit=true,saleVat=15,method='margin',margins={}}){
+  if(!['importacion','compra_local'].includes(mode)) throw new Error('Modalidad no válida');
+  if(!Array.isArray(items)||items.length===0) throw new Error('Añade al menos un producto');
+  const safeItems=items.map((p,i)=>{const qty=Number(p.qty),unit=Number(p.unit);if(!Number.isFinite(qty)||qty<=0)throw new Error('La cantidad del producto '+(i+1)+' debe ser mayor que cero');if(!Number.isFinite(unit)||unit<0)throw new Error('El costo unitario no puede ser negativo');return {...p,qty,unit};});
+  const val=(k)=>Math.max(0,Number(costs[k])||0),pct=(v)=>Math.min(100,Math.max(0,Number(v)||0)),rateSale=Math.min(100,Math.max(0,Number(saleVat)||0));
+  let products=[],taxes=0,vatPaid=0,cash=0;
+  if(mode==='importacion'){
+    const fobTotal=safeItems.reduce((a,p)=>a+p.qty*p.unit,0);
+    const share=p=>fobTotal>0?(p.qty*p.unit)/fobTotal:1/safeItems.length;
+    const freight=val('freight'),insurance=val('insurance'),freightVat=val('freightVat');
+    const localNet=val('local')+val('otherLocal'),localVat=val('localVat'),fodinfaRate=pct(val('fodinfa'));
+    products=safeItems.map(p=>{
+      const allocation=share(p),fob=p.qty*p.unit,cif=fob+(freight+insurance)*allocation;
+      const duty=cif*pct(p.certificate?p.preferential:p.duty)/100;
+      const fod=cif*fodinfaRate/100,ice=valLine(p.ice),other=valLine(p.other);
+      const importVatBase=cif+duty+fod+ice+other,impVat=importVatBase*pct(p.vat)/100;
+      const localExpense=localNet*allocation,localExpenseVat=localVat*allocation,freightExpenseVat=freightVat*allocation;
+      const cashLine=fob+(freight+insurance)*allocation+duty+fod+ice+other+impVat+localExpense+localExpenseVat+freightExpenseVat;
+      const economic=cashLine-(vatCredit?(impVat+localExpenseVat+freightExpenseVat):0);
+      return {...p,share:allocation,cif,duty,fod,ice,other,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
+    });
+    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.ice+p.other+p.impVat,0)+localVat+freightVat;
+    vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax+p.freightTax,0);
+    cash=products.reduce((a,p)=>a+p.cash,0);
+  }else{
+    const purchaseTotal=safeItems.reduce((a,p)=>a+p.qty*p.unit,0),expenseTotal=val('localExpenses'),expenseVat=val('localExpenseVat');
+    const share=p=>purchaseTotal>0?(p.qty*p.unit)/purchaseTotal:1/safeItems.length;
+    products=safeItems.map(p=>{
+      const purchase=p.qty*p.unit,allocation=share(p),purchaseVat=purchase*pct(p.vat)/100;
+      const localExpense=expenseTotal*allocation,localExpenseVat=expenseVat*allocation;
+      const cashLine=purchase+purchaseVat+localExpense+localExpenseVat;
+      const economic=cashLine-(vatCredit?(purchaseVat+localExpenseVat):0);
+      return {...p,share:allocation,impVat:purchaseVat,localNet:localExpense,localTax:localExpenseVat,cash:cashLine,cost:economic/p.qty};
+    });
+    vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax,0);taxes=vatPaid;cash=products.reduce((a,p)=>a+p.cash,0);
+  }
+  const base=products.reduce((a,p)=>a+p.cost*p.qty,0);
+  const results=products.map(p=>({...p,prices:['wholesale','occasional','retail'].map(key=>{
+    const rate=pct(margins[key]),net=method==='markup'?p.cost*(1+rate/100):p.cost/(1-rate/100);
+    return {label:key,net,gross:net*(1+rateSale/100),profit:net-p.cost};
+  })}));
+  return {mode,base,taxes,vatPaid,cash,results,vatCredit,method};
+}
+function valLine(v){return Math.max(0,Number(v)||0);}
