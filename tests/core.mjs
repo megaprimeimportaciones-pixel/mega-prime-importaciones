@@ -77,10 +77,12 @@ assert(!catalogManager.includes('toolbar.append(mode,filter,groupFilter,search,a
 
 assert(panel.includes('config.js?v=2026.12.06-1'),'El administrador debe cargar la configuración Turnstile actualizada.');
 assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.06-1'));
-const standaloneCalc=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
-assert(standaloneCalc.includes('../config.js?v=2026.12.02'));
-assert(standaloneCalc.includes("MP_getDepartmentPhone(parentConfig,'quote')"));
-assert(standaloneCalc.includes("MP_getDepartmentPhone?.(live?.config,'quote')"));
+const premiumSubdomain=readFileSync(new URL('preliquidacion-site/index.html',base),'utf8');
+assert(premiumSubdomain.includes('id="calculatorAdminSettings"'),'El subdominio debe publicar la calculadora Premium actual.');
+assert(premiumSubdomain.includes('id="printReport"'),'El subdominio debe incluir impresión y descarga PDF.');
+assert(!readdirSync(base).includes('preliquidacion-calculadora-v5.html'),'La calculadora antigua no debe permanecer en el repositorio.');
+assert(!readdirSync(base).includes('preliquidacion.js'),'El inicializador antiguo no debe permanecer en el repositorio.');
+assert(!readdirSync(base).includes('preliquidacion-config.js'),'La configuración antigua no debe permanecer en el repositorio.');
 const publicHTML=readFileSync(new URL('index.html',base),'utf8');assert(publicHTML.includes('animated-chatbot.js'));assert(publicHTML.includes('animated-chatbot.css'));
 assert(publicHTML.includes('stories.js'));assert(!publicHTML.includes('ENTORNO DE PRUEBAS · DATOS FICTICIOS · NO REALIZAR COMPRAS'));assert.equal(sandbox.MPI_CMS_DEFAULTS.header.topVisible,false);
 assert(!publicHTML.includes('id="mpiHeaderWordmark"'),'El wordmark gráfico antiguo no debe duplicar el nombre comercial.');
