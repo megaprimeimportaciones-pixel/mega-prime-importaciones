@@ -22,7 +22,11 @@
  form.addEventListener('change',updateBrandPreview);document.querySelector('#contentTab .editor').style.display='block';
  
  const brandingGridStyle=el('style');brandingGridStyle.id='mp-content-branding-grid-style-v2';brandingGridStyle.textContent=`
- #contentForms .mp-content-branding-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+ #contentForms .mp-content-branding-grid{display:block;width:100%;box-sizing:border-box}
+ #contentForms .mp-content-branding-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;width:100%;min-width:0}
+ #contentForms .mp-content-branding-column{display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0}
+ #contentForms .mp-content-branding-column>.mp-content-field{width:100%;min-width:0;min-height:0;align-self:stretch;break-inside:avoid}
+
  #contentForms .mp-content-branding-grid{width:100%;box-sizing:border-box}
  #contentForms .mp-content-branding-grid>.mp-content-field{display:flex;flex-direction:column;align-items:stretch;align-self:start;height:auto;min-height:0;gap:8px;min-width:0;max-width:100%;padding:14px;border:1px solid #354c58;border-radius:12px;background:linear-gradient(160deg,#10212a,#0b171d);box-shadow:0 8px 20px rgba(0,0,0,.12);overflow:hidden}
  #contentForms .mp-content-branding-grid>.mp-content-field>label{display:grid;gap:7px;margin:0;min-width:0;color:#f3f6f7;font-weight:650;line-height:1.4}
@@ -33,8 +37,8 @@
  #contentForms .mp-content-branding-grid .mp-image-tools button,#contentForms .mp-content-branding-grid>.mp-content-field>button{max-width:100%;min-height:38px;white-space:normal;overflow-wrap:anywhere}
  #contentForms .mp-content-branding-grid>.mp-content-field>p{max-width:100%;margin:4px 0;color:#c6d3d9;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
  #contentForms .mp-content-branding-grid>button:last-child{grid-column:1/-1;justify-self:start;min-height:44px;padding-inline:22px}
- @media(max-width:1050px){#contentForms .mp-content-branding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
- @media(max-width:560px){#contentForms .mp-content-branding-grid{grid-template-columns:minmax(0,1fr)}#contentForms .mp-content-branding-grid .mp-content-image-preview{height:150px}}
+ @media(max-width:1050px){#contentForms .mp-content-branding-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:560px){#contentForms .mp-content-branding-columns{grid-template-columns:minmax(0,1fr)}#contentForms .mp-content-branding-grid .mp-content-image-preview{height:150px}}
 
   #contentForms .mpi-brand-preview{grid-column:1/-1;display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:18px;margin:0 0 2px;padding:16px 18px;border:1px solid #9d7b3c;border-radius:13px;background:linear-gradient(110deg,#0b1d2d,#183650 60%,#0b1d2d);box-shadow:0 10px 26px rgba(0,0,0,.2)}
  #contentForms .mpi-brand-preview img{width:104px;height:88px;object-fit:contain;background:#0a1a28;border:1px solid #3d5870;border-radius:9px;padding:5px}
@@ -42,8 +46,8 @@
  #contentForms .mpi-brand-preview-kicker{margin:0;color:#a9bfd0;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
  #contentForms .mpi-brand-preview-name{margin:0;color:#f0c45d;font-size:clamp(19px,2vw,27px);font-weight:900;line-height:1.1;overflow-wrap:anywhere}
  #contentForms .mpi-brand-preview-tagline{margin:0;color:#fff;font-size:11px;font-weight:800;letter-spacing:.08em;overflow-wrap:anywhere}
- @media(max-width:1050px){#contentForms .mp-content-branding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
- @media(max-width:560px){#contentForms .mpi-brand-preview{grid-template-columns:74px minmax(0,1fr);gap:10px;padding:12px}#contentForms .mpi-brand-preview img{width:72px;height:68px}#contentForms .mpi-brand-preview-tagline{font-size:9px;letter-spacing:.03em}}
+ @media(max-width:1050px){#contentForms .mp-content-branding-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:560px){#contentForms .mp-content-branding-columns{grid-template-columns:minmax(0,1fr)}#contentForms .mpi-brand-preview{grid-template-columns:74px minmax(0,1fr);gap:10px;padding:12px}#contentForms .mpi-brand-preview img{width:72px;height:68px}#contentForms .mpi-brand-preview-tagline{font-size:9px;letter-spacing:.03em}}
  `;
  document.head.append(brandingGridStyle);
  const shortcuts=el('div');shortcuts.className='mp-content-shortcuts';shortcuts.dataset.permission='edit_content';holder.children[0].textContent='Editar textos, fotos y apartados de la página';holder.children[0].after(shortcuts);const guidance=el('p','Elige abajo qué parte de la página quieres editar. Los cambios quedan en borrador hasta pulsar Guardar y publicar.');shortcuts.append(guidance);
@@ -92,7 +96,19 @@
   const add=el('button','Añadir foto de este producto a la portada');add.type='button';add.onclick=()=>{if(ids.length>=24){say('La portada admite hasta 24 imágenes.');return}const p=products.find(p=>String(p.id)===picker.value);if(!p)return;ids.push(p.id);assign(['hero','featuredIds'],ids);render()};form.append(picker,add)
  }
  function fill(def,actual){if(actual===undefined)return structuredClone(def);if(def&&actual&&typeof def==='object'&&typeof actual==='object'&&!Array.isArray(def)&&!Array.isArray(actual)){const result={...actual};for(const k of Object.keys(def))result[k]=fill(def[k],actual[k]);return result}return actual}
- function render(){draft=fill(MPI_CMS_DEFAULTS,draft);const chosen=select.value;select.replaceChildren();if(!window.MP_can||MP_can('edit_content')){const photos=el('option','Fotos que cambian en la portada');photos.value='__heroPhotos';select.append(photos)}for(const k of Object.keys(draft)){if(internal.has(k)||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(window.MP_can&&((k==='visibility'&&!MP_can('manage_visibility'))||(k==='chatbot'&&!MP_can('manage_chatbot'))||(!MP_can('edit_content')&&k!=='visibility')))continue;const option=el('option',groups[k]||title(k));option.value=k;select.append(option)}if(chosen&&[...select.children].some(o=>o.value===chosen))select.value=chosen;else if(!chosen&&draft.branding&&(!window.MP_can||MP_can('edit_content')))select.value='branding';form.replaceChildren();form.classList.toggle('mp-content-branding-grid',select.value==='branding');if(select.value==='branding'){const branding=draft.branding||{},preview=el('div'),img=el('img'),copy=el('div');preview.className='mpi-brand-preview';img.alt='Emblema Mega Prime';copy.className='mpi-brand-preview-copy';copy.append(el('p','VISTA PREVIA DE MARCA'),el('strong',branding.name||'Mega Prime Importaciones'),el('p',branding.tagline||'CALIDAD · CONFIANZA · DURABILIDAD'));copy.children[0].className='mpi-brand-preview-kicker';copy.children[1].className='mpi-brand-preview-name';copy.children[2].className='mpi-brand-preview-tagline';preview.append(img,copy);form.append(preview);updateBrandPreview();}if(select.value==='__heroPhotos')drawHeroPhotos();else if(select.value)draw(draft[select.value],[select.value],form);const apply=el('button','Aplicar y ver el borrador');apply.type='button';apply.onclick=()=>{updating=true;try{fields();preview();say('Borrador actualizado. Pulsa Guardar y publicar para mostrarlo en la página.')}finally{updating=false}};form.append(apply)}
+ function render(){draft=fill(MPI_CMS_DEFAULTS,draft);const chosen=select.value;select.replaceChildren();if(!window.MP_can||MP_can('edit_content')){const photos=el('option','Fotos que cambian en la portada');photos.value='__heroPhotos';select.append(photos)}for(const k of Object.keys(draft)){if(internal.has(k)||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(window.MP_can&&((k==='visibility'&&!MP_can('manage_visibility'))||(k==='chatbot'&&!MP_can('manage_chatbot'))||(!MP_can('edit_content')&&k!=='visibility')))continue;const option=el('option',groups[k]||title(k));option.value=k;select.append(option)}if(chosen&&[...select.children].some(o=>o.value===chosen))select.value=chosen;else if(!chosen&&draft.branding&&(!window.MP_can||MP_can('edit_content')))select.value='branding';form.replaceChildren();form.classList.toggle('mp-content-branding-grid',select.value==='branding');if(select.value==='branding'){const branding=draft.branding||{},preview=el('div'),img=el('img'),copy=el('div');preview.className='mpi-brand-preview';img.alt='Emblema Mega Prime';copy.className='mpi-brand-preview-copy';copy.append(el('p','VISTA PREVIA DE MARCA'),el('strong',branding.name||'Mega Prime Importaciones'),el('p',branding.tagline||'CALIDAD · CONFIANZA · DURABILIDAD'));copy.children[0].className='mpi-brand-preview-kicker';copy.children[1].className='mpi-brand-preview-name';copy.children[2].className='mpi-brand-preview-tagline';preview.append(img,copy);form.append(preview);updateBrandPreview();}if(select.value==='__heroPhotos')drawHeroPhotos();else if(select.value)draw(draft[select.value],[select.value],form);
+  if(select.value==='branding'){
+   const preview=form.querySelector(':scope > .mpi-brand-preview');
+   const applyPlaceholder=null;
+   const fields=[...form.querySelectorAll(':scope > .mp-content-field')];
+   const columns=el('div');columns.className='mp-content-branding-columns';
+   for(let i=0;i<3;i++){const col=el('div');col.className='mp-content-branding-column';columns.append(col);}
+   fields.forEach((field,index)=>columns.children[index%3].append(field));
+   form.replaceChildren();
+   if(preview)form.append(preview);
+   form.append(columns);
+  }
+  const apply=el('button','Aplicar y ver el borrador');apply.type='button';apply.onclick=()=>{updating=true;try{fields();preview();say('Borrador actualizado. Pulsa Guardar y publicar para mostrarlo en la página.')}finally{updating=false}};form.append(apply)}
  select.onchange=render;window.addEventListener('mp:permissions',render);window.addEventListener('mp:draft-changed',()=>{if(!updating)render()});
  // La vista previa sigue siendo seleccionable, pero ya no expone rutas ni JSON.
  render();
