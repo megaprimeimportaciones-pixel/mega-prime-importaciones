@@ -174,7 +174,7 @@ async function renderVersions(id){
    selectedAgreement=agreementId;await loadAll();$('taAgreement').value=agreementId;await renderVersions(agreementId);
   }catch(error){status(error.message||'No se pudo importar el archivo.',true)}finally{button.disabled=false}
  });
- window.addEventListener('mp:permissions',()=>{navButton.hidden=!window.MP_can?.('manage_visibility');if(new URLSearchParams(location.search).get('tab')==='tradeAgreementsTab'&&MP.session&&window.MP_can?.('manage_visibility'))setTimeout(showTab,0)});
+ window.addEventListener('mp:permissions',()=>{const allowed=!!window.MP_can?.('manage_visibility');navButton.hidden=!allowed;if(!allowed)tab.hidden=true;if(new URLSearchParams(location.search).get('tab')==='tradeAgreementsTab'&&MP.session&&allowed)setTimeout(showTab,0)});\n window.addEventListener('mp:session-locked',()=>{navButton.hidden=true;tab.hidden=true});
  navButton.hidden=!window.MP_can?.('manage_visibility');
  const target=new URLSearchParams(location.search).get('tab');if(target==='tradeAgreementsTab'&&MP.session)setTimeout(showTab,0);
 })();
