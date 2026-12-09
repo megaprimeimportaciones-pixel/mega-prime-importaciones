@@ -14,7 +14,7 @@ Se conservó la lógica central de costeo por producto, prorrateo de flete/segur
 - CIF por producto = FOB del producto + participación de flete + participación de seguro.
 - Arancel = CIF por producto × tasa efectiva. Cuando se marca certificado, se aplica la tasa preferencial en lugar de sumar ambas.
 - FODINFA = CIF por producto × tasa ingresada.
-- IVA importación = base imponible estimada × tarifa de IVA. La base incorpora valor en aduana, arancel, FODINFA, tasa especial adicional, ICE y otros tributos ingresados; la inclusión de tasas especiales debe cotejarse con la DAI de cada operación.
+- IVA importación = base imponible estimada × tarifa de IVA. La base incorpora valor en aduana, arancel, FODINFA, ICE y otros tributos; la tasa especial adicional se incluye solo si se activa la casilla y consta como tasa o recargo en la DAI.
 - Margen: precio neto = costo unitario / (1 − margen).
 - Recargo: precio neto = costo unitario × (1 + recargo).
 - IVA de venta se añade al precio neto, no se cuenta como utilidad.
@@ -62,3 +62,5 @@ Panel de navegación: sidebar con emblema León y accesos a Dashboard, Importaci
 - La base estimada del IVA de importación incorpora la tasa especial adicional como recargo. Debe cotejarse con la DAI y los tributos que legalmente integren la base de cada subpartida.
 - El IVA de gastos locales y de venta se presenta separado; no se considera utilidad cuando es trasladado al cliente.
 - En carga masiva, peso y volumen se leen de las columnas de la plantilla sin sobrescribir los datos.
+
+La casilla «Incluir la tasa especial en la base del IVA» es opcional porque su tratamiento debe cotejarse con la liquidación DAI concreta; no se presume automáticamente que toda tasa adicional integra esa base.
