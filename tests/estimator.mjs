@@ -63,6 +63,7 @@ assert.match(html,/tariffAgreementOverview/);
 assert.match(html,/Archivo cargado/);
 assert.match(html,/Última actualización \/ publicación/);
 assert.match(html,/Vigencia registrada hasta/);
+assert.match(html,/Archivo de plantilla/);
 assert.match(html,/Pendiente de validación oficial/);
 assert.doesNotMatch(html,/href="\/panel\.html\?tab=tradeAgreementsTab"/,'La calculadora muestra solo el estado TLC; la administración queda en el panel.');
 assert.match(html,/ICE total línea USD/);
