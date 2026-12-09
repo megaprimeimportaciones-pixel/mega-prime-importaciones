@@ -4118,7 +4118,7 @@ async function lookupTariffsForItems(){
  }
  drawProducts();calculate();
  const decreeMatches=items.filter(p=>p.decree530Listed&&p.decree530DateApplicable).length;
- $('tariffLookupStatus').textContent='Consulta terminada: '+found+' referencias TLC, '+pending+' pendientes de validación oficial y '+decreeMatches+' subpartidas incluidas en el Anexo 1 del Decreto 530. '+(decreeLookupError?'Advertencia: no se pudo consultar la referencia tributaria: '+decreeLookupError.message+'. ':'') El IVA 0% requiere confirmar que el bien cumple la descripción y alcance legal; ISD 0% debe comprobarse en la operación de pago. '+(errors.length?'Errores: '+errors.join(' · '):'El arancel general no se modifica automáticamente.');
+ $('tariffLookupStatus').textContent='Consulta terminada: '+found+' referencias TLC, '+pending+' pendientes de validación oficial y '+decreeMatches+' subpartidas incluidas en el Anexo 1 del Decreto 530. '+(decreeLookupError?'Advertencia: no se pudo consultar la referencia tributaria: '+decreeLookupError.message+'. ':'')+' El IVA 0% requiere confirmar que el bien cumple la descripción y alcance legal; ISD 0% debe comprobarse en la operación de pago. '+(errors.length?'Errores: '+errors.join(' · '):'El arancel general no se modifica automáticamente.');
 }
 $('lookupTariffs').onclick=lookupTariffsForItems;
 $('originCountry').addEventListener('change',()=>{items.forEach(p=>p.preferenceVerified=false);calculate();void lookupTariffsForItems();});
