@@ -104,3 +104,30 @@ for (const [criterion,expectedA,expectedB] of [
 const zeroWeightNoExpense=calculateEstimate({mode:'importacion',items:[{qty:1,unit:10,weight:0,vat:0}],logistics:[{amount:0,treatment:'sin',rate:15,proration:'weight'}],costs:{fodinfa:0}});
 near(zeroWeightNoExpense.results[0].cost,10);
 console.log('OK: seis criterios de prorrateo conservan el total y los gastos en cero no bloquean el cálculo.');
+
+
+import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
+assert.equal(normalizeTariffCode('3925.90 00-00'),'3925900000');
+const pendingRecord={tariff_code:'3925900000',base_rate:20,base_rate_raw:'20',category_code:'A20',annual_rates:Array.from({length:20},(_,i)=>19-i),annual_schedule_raw:Array.from({length:20},(_,i)=>String(19-i)),effective_from:'2024-05-01',effective_to:'2044-04-30',validation_status:'pending_official_validation'};
+const pendingFta=evaluateChinaFtaRecord(pendingRecord,{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
+assert.equal(pendingFta.scheduleYear,3);
+assert.equal(pendingFta.rate,17);
+assert.equal(pendingFta.official,false);
+assert.equal(pendingFta.eligibleForPreference,false);
+const verifiedFta=evaluateChinaFtaRecord({...pendingRecord,validation_status:'verified'},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
+assert.equal(verifiedFta.eligibleForPreference,true);
+const noCertificate=evaluateChinaFtaRecord({...pendingRecord,validation_status:'verified'},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:false,originRequirementsConfirmed:true});
+assert.equal(noCertificate.eligibleForPreference,false);
+const excluded=evaluateChinaFtaRecord({...pendingRecord,category_code:'E',annual_schedule_raw:['E',...pendingRecord.annual_schedule_raw.slice(1)]},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
+assert.equal(excluded.rate,null);
+const mixed=evaluateChinaFtaRecord({...pendingRecord,annual_schedule_raw:['1/2',...pendingRecord.annual_schedule_raw.slice(1)]},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
+assert.equal(mixed.rate,null);
+const otherOrigin=evaluateChinaFtaRecord(pendingRecord,{originCountry:'Colombia',operationDate:'2026-12-08'});
+assert.equal(otherOrigin.found,false);
+const pendingCalc=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:20,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:false,tariffReferenceStatus:'pending_official_validation',vat:0}],costs:{fodinfa:0},vatCredit:false});
+assert.equal(pendingCalc.results[0].duty,20);
+assert.equal(pendingCalc.results[0].usedPreferential,false);
+const verifiedCalc=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:20,preferential:5,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',vat:0}],costs:{fodinfa:0},vatCredit:false});
+assert.equal(verifiedCalc.results[0].duty,5);
+assert.equal(verifiedCalc.results[0].usedPreferential,true);
+console.log('OK: consulta TLC por origen/fecha, cronograma, categoría E, tasas mixtas y bloqueo de preferencias no verificadas.');
