@@ -4172,7 +4172,7 @@ async function createProfessionalProductTemplate(){
  productTemplateColumns.forEach((c,i)=>{ws.getCell(1,i+1).note=notes[i];});
  for(let row=2;row<=501;row++){
   const cells=ws.getRow(row);cells.height=22;
-  cells.eachCell({includeEmpty:true},cell=>{cell.font={name:'Aptos',size:10,color:{argb:'FF17324A'}};cell.alignment={vertical:'middle',wrapText:false};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:row%2===0?'FFF3F7FA':'FFFFFFFF'}};cell.border={bottom:{style:'hair',color:{argb:'FFD8E1E8'}}};});
+  for(let col=1;col<=14;col++){const cell=ws.getCell(row,col);cell.font={name:'Aptos',size:10,color:{argb:'FF17324A'}};cell.alignment={vertical:'middle',wrapText:false};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:row%2===0?'FFF3F7FA':'FFFFFFFF'}};cell.border={bottom:{style:'hair',color:{argb:'FFD8E1E8'}}};}
   ws.getCell(row,3).numFmt='@';ws.getCell(row,4).numFmt='#,##0.####';ws.getCell(row,6).numFmt='#,##0.####';ws.getCell(row,7).numFmt='#,##0.####';
   [8,13,14].forEach(col=>ws.getCell(row,col).numFmt='"$" #,##0.00');[9,10,12].forEach(col=>ws.getCell(row,col).numFmt='0.00');
   ws.getCell(row,4).dataValidation={type:'decimal',operator:'greaterThan',formulae:[0],allowBlank:true,showErrorMessage:true,errorTitle:'Cantidad no válida',error:'Ingresa una cantidad mayor que cero.'};
