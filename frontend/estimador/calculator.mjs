@@ -21,7 +21,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       const economic=cashLine-(vatCredit?(impVat+localExpenseVat+freightExpenseVat):0);
       return {...p,share:allocation,cif,duty,fod,special,ice,other,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
     });
-    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.special+p.ice+p.other+p.impVat,0)+localVat+freightVat;
+    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.special+p.ice+p.other+p.impVat,0)+localVat+freightVat+logParts.reduce((s,x)=>s+x.vat,0);
     vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax+p.freightTax,0);
     cash=products.reduce((a,p)=>a+p.cash,0);
   }else{
