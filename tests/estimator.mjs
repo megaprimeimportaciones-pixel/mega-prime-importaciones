@@ -15,8 +15,8 @@ assert.equal(imp.results[0].cif,250);
 assert.equal(imp.results[0].duty,0);
 assert.equal(imp.results[0].fod,1.25);
 assert.equal(imp.results[0].special,5);
-assert.equal(imp.results[0].impVat,39.1875);
-assert.equal(imp.cash,334.4375);
+assert.equal(imp.results[0].importVatBase,266.25);\nassert.equal(imp.results[0].impVat,39.9375);
+assert.equal(imp.cash,335.1875);
 assert.equal(imp.base,286.25);
 assert.equal(imp.results[0].cost,143.125);
 assert.equal(imp.results[0].prices[0].net,178.90625);
@@ -64,3 +64,18 @@ near(logisticsCase.results[0].localTax,15);
 near(logisticsCase.taxes,15);
 near(logisticsCase.results[0].cost,215);
 assert.equal(logisticsCase.results[0].prices[0].profit,53.75);
+
+const split=calculateEstimate({mode:'importacion',items:[
+ {name:'A',qty:1,unit:100,weight:10,volume:1,duty:0,preferential:0,vat:0},
+ {name:'B',qty:3,unit:100,weight:30,volume:3,duty:0,preferential:0,vat:0}
+],logistics:[{name:'Flete local',amount:80,treatment:'sin',rate:15,proration:'weight'}],costs:{fodinfa:0},vatCredit:false,margins:{wholesale:10}});
+near(split.results[0].localNet,20);
+near(split.results[1].localNet,60);
+near(split.results.reduce((a,p)=>a+p.localNet,0),80);
+near(split.base,480);
+assert.throws(()=>calculateEstimate({mode:'importacion',items:[{qty:1,unit:10,weight:0,duty:0,vat:0}],logistics:[{amount:10,treatment:'sin',rate:0,proration:'weight'}]}),/peso total/);
+assert.throws(()=>calculateEstimate({mode:'importacion',items:[{qty:1,unit:10,duty:120,vat:0}]}),/arancel normal/);
+assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:10,vat:0}],costs:{localExpenses:-1}}),/igual o mayor que cero/);
+assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:10,vat:0}],saleVat:101}),/no puede superar/);
+assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:10,vat:0}],margins:{wholesale:100}}),/menor que 100/);
+console.log('OK: prorrateo por peso, conservación de totales, tasas fuera de rango y valores negativos.');
