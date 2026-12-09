@@ -32,3 +32,15 @@ Actualización de publicación: 2026-12-08. Despliegue de producción activado t
 \n## Regla de rentabilidad y tributos de venta\nLa utilidad unitaria siempre es precio neto de venta menos costo económico unitario. El IVA de venta y cualquier otro impuesto porcentual trasladado al cliente se calculan después sobre el precio neto, se muestran desglosados y se suman únicamente al total facturado. No se consideran ingresos ni utilidad. El margen real se calcula sobre venta neta, sin impuestos.\n
 
 Autenticación: cliente browser UMD de Supabase, con manejo visible de errores de inicio de sesión y confirmación de sesión antes de abrir la calculadora.
+
+## Módulos visuales y operativos incorporados desde la referencia RC7
+- Panel de control con emblema León Mega Prime y tarjetas FOB, CIF, desembolso y costo económico.
+- Gastos logísticos editables con tratamiento de IVA (sin IVA, importe IVA incluido o IVA adicional), tarifa y prorrateo por FOB, CIF, cantidad, peso, volumen o partes iguales.
+- Pagos internacionales: capital transferido separado de comisión bancaria, ISD y otros cargos; el capital no se duplica en el costo de mercadería.
+- Registro manual de liquidación SENAE (liquidado, liberado/pagado y saldo por pagar). Es un registro de conciliación y no se suma otra vez al costo estimado.
+- Enlace directo al buscador oficial de aranceles SENAE: https://mesadeservicios.aduana.gob.ec/arancel/
+- Plantilla Excel de carga masiva, importación de XLSX/XLS/CSV y reportes Excel y PDF.
+- El catálogo arancelario queda separado de la interfaz y sus tasas pendientes de validación no se aplican automáticamente.
+
+## Alcance y control
+El capital de transferencias es un pago del FOB y no un costo adicional. Comisiones, ISD, otros cargos bancarios y gastos logísticos se incluyen una sola vez. Los valores de liquidación SENAE se registran para cotejo, sin duplicar los tributos calculados. La herramienta es estimativa y no sustituye la DAI ni la validación oficial.
