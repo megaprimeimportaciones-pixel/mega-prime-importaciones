@@ -84,3 +84,19 @@ const specialExcluded=calculateEstimate({mode:'importacion',items:[{qty:1,unit:1
 const specialIncluded=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:0,preferential:0,certificate:false,vat:15}],costs:{specialRate:10,fodinfa:0},specialInVatBase:true,vatCredit:false});
 near(specialExcluded.results[0].impVat,15);
 near(specialIncluded.results[0].impVat,16.5);
+
+const prorationItems=[
+ {name:'A',qty:1,unit:100,weight:10,volume:1,duty:0,preferential:0,vat:0},
+ {name:'B',qty:2,unit:200,weight:30,volume:3,duty:0,preferential:0,vat:0}
+];
+for (const [criterion,expectedA,expectedB] of [
+ ['fob',24,96],['cif',24,96],['qty',40,80],['weight',30,90],['volume',30,90],['equal',60,60]
+]){
+ const result=calculateEstimate({mode:'importacion',items:prorationItems,logistics:[{amount:120,treatment:'sin',rate:15,proration:criterion}],costs:{fodinfa:0},vatCredit:false});
+ near(result.results[0].localNet,expectedA);
+ near(result.results[1].localNet,expectedB);
+ near(result.results.reduce((a,p)=>a+p.localNet,0),120);
+}
+const zeroWeightNoExpense=calculateEstimate({mode:'importacion',items:[{qty:1,unit:10,weight:0,vat:0}],logistics:[{amount:0,treatment:'sin',rate:15,proration:'weight'}],costs:{fodinfa:0}});
+near(zeroWeightNoExpense.results[0].cost,10);
+console.log('OK: seis criterios de prorrateo conservan el total y los gastos en cero no bloquean el cálculo.');
