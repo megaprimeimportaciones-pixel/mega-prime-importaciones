@@ -59,7 +59,7 @@
   const rows=await MP.table('trade_agreements','?select=*&order=title.asc');agreements=rows;
   $('taAgreement').innerHTML=rows.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.title)+' · '+esc(a.agreement_code)+'</option>').join('')+'<option value="__new__">+ Crear otro acuerdo comercial</option>';
   if(rows.length){selectedAgreement=selectedAgreement||rows[0].id;$('taAgreement').value=selectedAgreement;const current=rows.find(a=>a.id===selectedAgreement);if(current)$('taMethod').value=current.calculation_method||'annual_schedule';await renderAgreementList();await renderVersions(selectedAgreement)}
-  else{$('taAgreement').innerHTML='<option value="__new__">Crear primer acuerdo comercial</option>';renderEmpty()}
+  else{$('taAgreement').innerHTML='<option value="__new__">Crear primer acuerdo comercial</option>';['taOriginCode','taOriginName','taTitle','taCode'].forEach(k=>$(k).disabled=false);renderEmpty()}
  }
  function renderEmpty(){$('taAgreementList').innerHTML='<div class="ta-card">Todavía no hay acuerdos registrados. Carga el primer cronograma oficial.</div>'}
  async function renderAgreementList(){
@@ -70,7 +70,7 @@
    const title=document.createElement('h2');title.textContent=a.title+' · '+a.agreement_code;card.append(title);
    const p=document.createElement('p');p.className='ta-meta';p.textContent='Origen: '+(a.origin_country_name||a.origin_country)+' · Destino: '+a.destination_country+' · Cálculo: '+(a.calculation_method==='fixed_rate'?'Preferencia fija':'Desgravación anual');card.append(p);
    const meta=document.createElement('p');meta.className='ta-status';meta.textContent=v?'Versión '+v.version_no+' · '+(v.status==='published'?'PUBLICADA':v.status==='superseded'?'REEMPLAZADA':'BORRADOR / PENDIENTE DE APROBACIÓN'):'Sin versiones';card.append(meta);
-   const dates=document.createElement('p');dates.className='ta-meta';dates.textContent=v?'Fecha de carga: '+new Date(v.loaded_at).toLocaleString('es-EC')+' · Vigencia: '+v.effective_from+' hasta '+v.effective_to+' · Filas: '+v.valid_rows+'/'+v.total_rows+' válidas · Fuente oficial: '+(v.source_verified?'verificada':'pendiente de aprobación'):'No se ha cargado una plantilla.';card.append(dates);
+   const dates=document.createElement('p');dates.className='ta-meta';dates.textContent=v?'Archivo: '+v.source_file+' · Fecha de carga: '+new Date(v.loaded_at).toLocaleString('es-EC')+' · Vigencia: '+v.effective_from+' hasta '+v.effective_to+' · Filas: '+v.valid_rows+'/'+v.total_rows+' válidas · Fuente oficial: '+(v.source_verified?'verificada':'pendiente de aprobación'):'No se ha cargado una plantilla.';card.append(dates);
    const choose=document.createElement('button');choose.type='button';choose.textContent='Ver historial y diferencias';choose.addEventListener('click',()=>{selectedAgreement=a.id;$('taAgreement').value=a.id;renderVersions(a.id)});card.append(choose);host.append(card);
   }
  }
