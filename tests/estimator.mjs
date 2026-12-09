@@ -49,7 +49,7 @@ assert.equal(local.results[1].cost,26);
 const localWithOtherTaxes=calculateEstimate({mode:'compra_local',items:[{name:'Producto local',qty:2,unit:10,vat:15,ice:2,other:3}],costs:{},vatCredit:true,margins:{wholesale:10,occasional:20,retail:30}});
 near(localWithOtherTaxes.results[0].additionalTaxes,5);
 near(localWithOtherTaxes.taxes,8);
-near(localWithOtherTaxes.cash,31);
+near(localWithOtherTaxes.cash,28);
 near(localWithOtherTaxes.base,25);
 
 near(local.results[0].prices[0].net,14.95);
