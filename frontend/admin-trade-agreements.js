@@ -110,6 +110,7 @@ async function renderVersions(id){
    if(packed!==undefined&&packed!=='')annualRaw=arrayRaw(packed);
    else if(yearColumns.length)annualRaw=yearColumns.map(y=>String(row[y]??'').trim());
    else if(method==='fixed_rate'&&fixed===null)fixed=numRaw(get(row,'preferential_rate','tasa preferencial','tasa'));
+   if(method==='annual_schedule'&&!annualRaw.length&&['P','E'].includes(category.toUpperCase()))annualRaw=[category.toUpperCase()];
    const issues=[];
    if(!/^\d{10}$/.test(code))issues.push('Subpartida debe tener 10 dígitos.');
    if(!description)issues.push('Falta descripción.');
