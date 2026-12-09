@@ -29,3 +29,4 @@ Tabla Supabase: `public.import_estimates` (RLS owner/editor).
 Subdominio previsto: `estimador.megaprimeimportaciones.com`.
 
 Actualización de publicación: 2026-12-08. Despliegue de producción activado tras configurar Cloudflare Pages.
+\n## Regla de rentabilidad y tributos de venta\nLa utilidad unitaria siempre es precio neto de venta menos costo económico unitario. El IVA de venta y cualquier otro impuesto porcentual trasladado al cliente se calculan después sobre el precio neto, se muestran desglosados y se suman únicamente al total facturado. No se consideran ingresos ni utilidad. El margen real se calcula sobre venta neta, sin impuestos.\n
