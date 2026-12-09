@@ -1,47 +1,133 @@
+const ALLOWED_MODES = new Set(['importacion','compra_local']);
+const ALLOWED_PRORATION = new Set(['fob','cif','qty','weight','volume','equal']);
+const ALLOWED_TREATMENTS = new Set(['sin','incluye','mas']);
+
+function finiteNonNegative(value,label){
+  const n=Number(value ?? 0);
+  if(!Number.isFinite(n)||n<0) throw new Error(label+' debe ser un número válido igual o mayor que cero');
+  return n;
+}
+function percentage(value,label){
+  const n=finiteNonNegative(value,label);
+  if(n>100) throw new Error(label+' no puede superar el 100%');
+  return n;
+}
+function allocate(total,basis){
+  const sum=basis.reduce((a,v)=>a+v,0);
+  if(!(sum>0)) throw new Error('No se puede prorratear: la suma del criterio seleccionado es cero');
+  return basis.map(v=>total*v/sum);
+}
+
 export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=true,saleVat=15,otherSaleTax=0,method='margin',margins={}}){
-  if(!['importacion','compra_local'].includes(mode)) throw new Error('Modalidad no válida');
+  if(!ALLOWED_MODES.has(mode)) throw new Error('Modalidad no válida');
   if(!Array.isArray(items)||items.length===0) throw new Error('Añade al menos un producto');
-  const safeItems=items.map((p,i)=>{const qty=Number(p.qty),unit=Number(p.unit);if(!Number.isFinite(qty)||qty<=0)throw new Error('La cantidad del producto '+(i+1)+' debe ser mayor que cero');if(!Number.isFinite(unit)||unit<0)throw new Error('El costo unitario no puede ser negativo');return {...p,qty,unit};});
-  const val=(k)=>Math.max(0,Number(costs[k])||0),pct=(v)=>Math.min(100,Math.max(0,Number(v)||0)),rateSale=Math.min(100,Math.max(0,Number(saleVat)||0)),rateOther=Math.min(100,Math.max(0,Number(otherSaleTax)||0));
-  let products=[],taxes=0,vatPaid=0,cash=0;
+  if(!Array.isArray(logistics)) throw new Error('La lista de gastos logísticos no es válida');
+
+  const safeItems=items.map((p,i)=>{
+    const qty=finiteNonNegative(p.qty,'La cantidad del producto '+(i+1));
+    const unit=finiteNonNegative(p.unit,'El costo unitario del producto '+(i+1));
+    if(qty<=0) throw new Error('La cantidad del producto '+(i+1)+' debe ser mayor que cero');
+    return {
+      ...p,qty,unit,
+      weight:finiteNonNegative(p.weight,'El peso total del producto '+(i+1)),
+      volume:finiteNonNegative(p.volume,'El volumen total del producto '+(i+1)),
+      duty:percentage(p.duty,'El arancel normal del producto '+(i+1)),
+      preferential:percentage(p.preferential,'El arancel preferencial del producto '+(i+1)),
+      vat:percentage(p.vat,'El IVA del producto '+(i+1)),
+      ice:finiteNonNegative(p.ice,'El ICE del producto '+(i+1)),
+      other:finiteNonNegative(p.other,'Los otros tributos del producto '+(i+1))
+    };
+  });
+
+  const costKeys=['freight','freightVat','insurance','fodinfa','specialRate','local','localVat','otherLocal','localExpenses','localExpenseVat'];
+  const cleanCosts=Object.fromEntries(costKeys.map(k=>[k,finiteNonNegative(costs[k], 'El valor '+k)]));
+  const val=k=>cleanCosts[k]||0;
+  const rateSale=percentage(saleVat,'El IVA de venta');
+  const rateOther=percentage(otherSaleTax,'Los otros impuestos trasladados');
+  if(!['margin','markup'].includes(method)) throw new Error('El método de precio no es válido');
+  const cleanMargins=Object.fromEntries(['wholesale','occasional','retail'].map(k=>{
+    const n=percentage(margins[k], 'El margen '+k);
+    if(n>=100) throw new Error('El margen '+k+' debe ser menor que 100%');
+    return [k,n];
+  }));
+
+  const fobTotal=safeItems.reduce((a,p)=>a+p.qty*p.unit,0);
+  const fobShares=fobTotal>0?safeItems.map(p=>p.qty*p.unit/fobTotal):safeItems.map(()=>1/safeItems.length);
+  const freight=mode==='importacion'?val('freight'):0;
+  const insurance=mode==='importacion'?val('insurance'):0;
+  const cifValues=safeItems.map((p,i)=>p.qty*p.unit+(freight+insurance)*fobShares[i]);
   const logParts=safeItems.map(()=>({net:0,vat:0}));
-  for(const row of logistics){const amount=Math.max(0,Number(row.amount)||0),rate=pct(row.rate),base=row.treatment==='incluye'?amount/(1+rate/100):amount,vat=row.treatment==='incluye'?amount-base:row.treatment==='mas'?base*rate/100:0;let basis=safeItems.map(p=>row.proration==='qty'?p.qty:row.proration==='weight'?Number(p.weight)||0:row.proration==='volume'?Number(p.volume)||0:row.proration==='equal'?1:row.proration==='cif'?(p.qty*p.unit+((val('freight')+val('insurance'))*(p.qty*p.unit/Math.max(1,safeItems.reduce((a,z)=>a+z.qty*z.unit,0))))):p.qty*p.unit);let total=basis.reduce((a,v)=>a+v,0);if(total<=0){basis=safeItems.map(p=>p.qty*p.unit);total=basis.reduce((a,v)=>a+v,0);}if(total<=0){basis=safeItems.map(()=>1);total=basis.length;}basis.forEach((v,i)=>{logParts[i].net+=base*v/total;logParts[i].vat+=vat*v/total;});}
+
+  for(let rowIndex=0;rowIndex<logistics.length;rowIndex++){
+    const row=logistics[rowIndex]||{};
+    const amount=finiteNonNegative(row.amount,'El importe del gasto logístico '+(rowIndex+1));
+    const rate=percentage(row.rate,'La tarifa IVA del gasto logístico '+(rowIndex+1));
+    if(!ALLOWED_TREATMENTS.has(row.treatment)) throw new Error('El tratamiento IVA del gasto logístico '+(rowIndex+1)+' no es válido');
+    const proration=row.proration||'fob';
+    if(!ALLOWED_PRORATION.has(proration)) throw new Error('El criterio de prorrateo del gasto logístico '+(rowIndex+1)+' no es válido');
+    const base=row.treatment==='incluye'?amount/(1+rate/100):amount;
+    const vat=row.treatment==='incluye'?amount-base:row.treatment==='mas'?base*rate/100:0;
+    let basis;
+    if(proration==='weight'){
+      if(safeItems.some(p=>p.weight<=0)) throw new Error('Completa el peso total de todos los productos para prorratear el gasto '+(rowIndex+1)+' por peso');
+      basis=safeItems.map(p=>p.weight);
+    }else if(proration==='volume'){
+      if(safeItems.some(p=>p.volume<=0)) throw new Error('Completa el volumen total de todos los productos para prorratear el gasto '+(rowIndex+1)+' por volumen');
+      basis=safeItems.map(p=>p.volume);
+    }else if(proration==='qty') basis=safeItems.map(p=>p.qty);
+    else if(proration==='equal') basis=safeItems.map(()=>1);
+    else if(proration==='cif') basis=mode==='importacion'?cifValues:safeItems.map(p=>p.qty*p.unit);
+    else basis=safeItems.map(p=>p.qty*p.unit);
+    const netParts=allocate(base,basis),vatParts=allocate(vat,basis);
+    netParts.forEach((v,i)=>{logParts[i].net+=v;logParts[i].vat+=vatParts[i];});
+  }
+
+  let products=[],taxes=0,vatPaid=0,cash=0;
   if(mode==='importacion'){
-    const fobTotal=safeItems.reduce((a,p)=>a+p.qty*p.unit,0);
-    const share=p=>fobTotal>0?(p.qty*p.unit)/fobTotal:1/safeItems.length;
-    const freight=val('freight'),insurance=val('insurance'),freightVat=val('freightVat');
-    const localNet=val('local')+val('otherLocal'),localVat=val('localVat'),fodinfaRate=pct(val('fodinfa')),specialRate=pct(val('specialRate'));
-    products=safeItems.map(p=>{
-      const allocation=share(p),fob=p.qty*p.unit,cif=fob+(freight+insurance)*allocation;
-      const duty=cif*pct(p.certificate?p.preferential:p.duty)/100;
-      const fod=cif*fodinfaRate/100,special=cif*specialRate/100,ice=valLine(p.ice),other=valLine(p.other);
-      const importVatBase=cif+duty+fod+ice+other,impVat=importVatBase*pct(p.vat)/100;
-      const localExpense=localNet*allocation+logParts[safeItems.indexOf(p)].net,localExpenseVat=localVat*allocation+logParts[safeItems.indexOf(p)].vat,freightExpenseVat=freightVat*allocation;
-      const cashLine=fob+(freight+insurance)*allocation+duty+fod+special+ice+other+impVat+localExpense+localExpenseVat+freightExpenseVat;
+    const fodinfaRate=percentage(val('fodinfa'),'FODINFA');
+    const specialRate=percentage(val('specialRate'),'La tasa especial adicional');
+    const localNet=val('local')+val('otherLocal'),localVat=val('localVat'),freightVat=val('freightVat');
+    products=safeItems.map((p,i)=>{
+      const fob=p.qty*p.unit,cif=cifValues[i],share=fobShares[i];
+      const duty=cif*(p.certificate?p.preferential:p.duty)/100;
+      const fod=cif*fodinfaRate/100,special=cif*specialRate/100,ice=p.ice,other=p.other;
+      // The generic additional rate is treated as a surcharge in the import VAT base.
+      // Confirm its inclusion against the actual DAI for the tariff line and operation.
+      const importVatBase=cif+duty+fod+special+ice+other;
+      const impVat=importVatBase*p.vat/100;
+      const localExpense=localNet*share+logParts[i].net;
+      const localExpenseVat=localVat*share+logParts[i].vat;
+      const freightExpenseVat=freightVat*share;
+      const cashLine=fob+(freight+insurance)*share+duty+fod+special+ice+other+impVat+localExpense+localExpenseVat+freightExpenseVat;
       const economic=cashLine-(vatCredit?(impVat+localExpenseVat+freightExpenseVat):0);
-      return {...p,share:allocation,cif,duty,fod,special,ice,other,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
+      return {...p,share,cif,duty,fod,special,ice,other,importVatBase,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
     });
-    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.special+p.ice+p.other+p.impVat,0)+localVat+freightVat+logParts.reduce((s,x)=>s+x.vat,0);
+    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.special+p.ice+p.other+p.impVat,0)+localVat+freightVat+logParts.reduce((a,x)=>a+x.vat,0);
     vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax+p.freightTax,0);
     cash=products.reduce((a,p)=>a+p.cash,0);
   }else{
-    const purchaseTotal=safeItems.reduce((a,p)=>a+p.qty*p.unit,0),expenseTotal=val('localExpenses'),expenseVat=val('localExpenseVat');
-    const share=p=>purchaseTotal>0?(p.qty*p.unit)/purchaseTotal:1/safeItems.length;
-    products=safeItems.map(p=>{
-      const purchase=p.qty*p.unit,allocation=share(p),purchaseVat=purchase*pct(p.vat)/100;
-      const localExpense=expenseTotal*allocation+logParts[safeItems.indexOf(p)].net,localExpenseVat=expenseVat*allocation+logParts[safeItems.indexOf(p)].vat;
+    const purchaseTotal=safeItems.reduce((a,p)=>a+p.qty*p.unit,0);
+    const expenseTotal=val('localExpenses'),expenseVat=val('localExpenseVat');
+    const shares=purchaseTotal>0?safeItems.map(p=>p.qty*p.unit/purchaseTotal):safeItems.map(()=>1/safeItems.length);
+    products=safeItems.map((p,i)=>{
+      const purchase=p.qty*p.unit,allocation=shares[i],purchaseVat=purchase*p.vat/100;
+      const localExpense=expenseTotal*allocation+logParts[i].net;
+      const localExpenseVat=expenseVat*allocation+logParts[i].vat;
       const cashLine=purchase+purchaseVat+localExpense+localExpenseVat;
       const economic=cashLine-(vatCredit?(purchaseVat+localExpenseVat):0);
       return {...p,share:allocation,impVat:purchaseVat,localNet:localExpense,localTax:localExpenseVat,cash:cashLine,cost:economic/p.qty};
     });
-    vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax,0);taxes=vatPaid;cash=products.reduce((a,p)=>a+p.cash,0);
+    vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax,0);
+    taxes=vatPaid;
+    cash=products.reduce((a,p)=>a+p.cash,0);
   }
+
   const base=products.reduce((a,p)=>a+p.cost*p.qty,0);
   const results=products.map(p=>({...p,prices:['wholesale','occasional','retail'].map(key=>{
-    const rate=Math.min(99.99,pct(margins[key])),net=method==='markup'?p.cost*(1+rate/100):p.cost/(1-rate/100);
+    const rate=cleanMargins[key];
+    const net=method==='markup'?p.cost*(1+rate/100):p.cost/(1-rate/100);
     const vatAmount=net*rateSale/100,otherTaxAmount=net*rateOther/100;
     return {label:key,net,vat:vatAmount,otherTax:otherTaxAmount,gross:net+vatAmount+otherTaxAmount,profit:net-p.cost,actualMargin:net>0?100*(net-p.cost)/net:0};
   })}));
-  return {mode,base,taxes,vatPaid,cash,results,vatCredit,method,saleTaxes:results.reduce((sum,p)=>sum+p.prices.reduce((s,x)=>s+x.vat+x.otherTax,0)*p.qty,0)};
+  return {mode,base,taxes,vatPaid,cash,results,vatCredit,method,saleTaxes:results.reduce((sum,p)=>sum+p.prices.reduce((a,x)=>a+x.vat+x.otherTax,0)*p.qty,0)};
 }
-function valLine(v){return Math.max(0,Number(v)||0);}
