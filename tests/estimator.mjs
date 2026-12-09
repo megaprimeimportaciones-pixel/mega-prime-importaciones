@@ -29,8 +29,8 @@ const local=calculateEstimate({
   margins:{wholesale:15,occasional:25,retail:35}
 });
 assert.equal(local.base,52);
-assert.equal(local.vatPaid,7.8);
-assert.equal(local.cash,59.8);
+near(local.vatPaid,7.8);
+near(local.cash,59.8);
 assert.equal(local.results[0].cost,13);
 assert.equal(local.results[1].cost,26);
 near(local.results[0].prices[0].net,14.95);
