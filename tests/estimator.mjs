@@ -103,6 +103,17 @@ try {
   await rm(tempDir,{recursive:true,force:true});
 }
 assert.match(html,/id="saleVat"[^>]*value="15"/);
+const adminCalculator=await readFile(new URL('../frontend/admin-calculator.js',import.meta.url),'utf8');
+assert.match(adminCalculator,/button\('Abrir Calculadora Premium'/);
+assert.match(adminCalculator,/window\.open\('\/estimador\/'/);
+assert.doesNotMatch(adminCalculator,/preliquidacion\.html\?desde=panel/,'El panel no debe abrir la calculadora anterior.');
+assert.doesNotMatch(adminCalculator,/preliquidacion-access/,'El panel no debe crear credenciales para el acceso antiguo.');
+assert.match(adminCalculator,/Administrar calculadora de materiales/);
+const retiredLanding=await readFile(new URL('../frontend/preliquidacion.html',import.meta.url),'utf8');
+assert.match(retiredLanding,/location\.replace\('\/estimador\/'\)/);
+assert.doesNotMatch(retiredLanding,/preliquidacion\.js/);
+const panelHTML=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
+assert.match(panelHTML,/admin-calculator\.js\?v=119/);
 const landing=await readFile(new URL('../frontend/calculadora-preliquidacion.html',import.meta.url),'utf8');
 assert.ok(landing.includes('href="/estimador/">Ingresar a la calculadora'));
 assert.ok(html.toLowerCase().includes('exceljs@4.4.0'),'La plantilla debe usar un generador XLSX compatible con estilos.');
