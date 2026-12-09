@@ -139,7 +139,7 @@ async function renderVersions(id){
   event.preventDefault();const button=$('taUploadForm').querySelector('button[type=submit]');if(button.disabled)return;button.disabled=true;lastDiff=null;$('taDiff').hidden=true;
   try{
    if(!await isOwner())throw Error('Solo el propietario puede cargar versiones.');
-   const file=$('taDataFile').files?.[0];if(!file)throw Error('Selecciona el archivo Excel o CSV oficial.');
+   const file=$('taDataFile').files?.[0];if(!file)throw Error('Selecciona el archivo Excel o CSV oficial.');const extension=String(file.name||'').toLowerCase().split('.').pop();if(!['xlsx','xls','csv'].includes(extension))throw Error('Solo se admiten archivos XLSX, XLS o CSV.');
    if(file.size>24*1024*1024)throw Error('El archivo supera el límite de 24 MB.');
    const method=$('taMethod').value,from=$('taFrom').value,to=$('taTo').value,sourceUrl=$('taSourceUrl').value.trim();
    if(!from||!to||to<from)throw Error('Revisa las fechas de vigencia.');
@@ -157,7 +157,7 @@ async function renderVersions(id){
    const versionNo=(versions[0]?.version_no||0)+1;
    const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer()),sha=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
    const path=MP.session.user.id+'/'+crypto.randomUUID()+'/'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-   await MP.request('/storage/v1/object/trade-agreements/'+path,{method:'POST',body:file,headers:{'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}});
+   const uploadMime=extension==='csv'?'text/csv':extension==='xls'?'application/vnd.ms-excel':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';await MP.request('/storage/v1/object/trade-agreements/'+path,{method:'POST',body:file,headers:{'Content-Type':uploadMime,'x-upsert':'false'}});
    const versionRows=await MP.insert('trade_agreement_versions',{agreement_id:agreementId,version_no:versionNo,calculation_method:method,status:'draft',source_file:file.name,source_sha256:sha,source_storage_path:path,source_url:sourceUrl,effective_from:from,effective_to:to,total_rows:parsed.rows.length,valid_rows:parsed.valid.length,invalid_rows:parsed.errors.length,source_verified:false,change_summary:{...comparison,yearColumns:parsed.yearColumns,invalidExamples:parsed.errors.slice(0,30)},notes:'Borrador importado. Pendiente de revisión y aprobación de la fuente oficial.',created_by:MP.session.user.id});
    const versionId=versionRows[0]?.id;if(!versionId)throw Error('No se pudo registrar la versión del acuerdo.');
    for(let offset=0;offset<parsed.valid.length;offset+=300){await MP.request('/rest/v1/trade_agreement_rates',{method:'POST',body:parsed.valid.slice(offset,offset+300).map(r=>({...r,version_id:versionId})),headers:{Prefer:'return=minimal'}});}
