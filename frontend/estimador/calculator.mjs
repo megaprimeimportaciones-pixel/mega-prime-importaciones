@@ -91,13 +91,13 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     const localNet=val('local')+val('otherLocal'),localVat=val('localVat'),freightVat=val('freightVat');
     products=safeItems.map((p,i)=>{
       const fob=p.qty*p.unit,cif=cifValues[i],share=fobShares[i];
-      const usePreferential=p.certificate===true&&p.originRequirementsConfirmed===true&&p.preferenceVerified===true&&p.tariffReferenceStatus==='verified'&&p.tariffOriginCountry===originCountry&&p.tariffOperationDate===operationDate&&['CN','CHINA','CHINA (REPÚBLICA POPULAR)'].includes(String(originCountry||'').trim().toUpperCase())&&Number.isFinite(Number(p.preferential))&&Number(p.preferential)<p.duty;
+      const usePreferential=p.certificate===true&&p.originRequirementsConfirmed===true&&p.preferenceVerified===true&&p.tariffReferenceStatus==='verified'&&p.tariffVerifiedCode===String(p.subpartida||'').replace(/\D/g,'')&&p.tariffOriginCountry===originCountry&&p.tariffOperationDate===operationDate&&['CN','CHINA','CHINA (REPÚBLICA POPULAR)'].includes(String(originCountry||'').trim().toUpperCase())&&Number.isFinite(Number(p.preferential))&&Number(p.preferential)<p.duty;
       const duty=cif*(usePreferential?p.preferential:p.duty)/100;
       const fod=cif*fodinfaRate/100,special=cif*specialRate/100,ice=p.ice,other=p.other;
       // The generic additional rate is treated as a surcharge in the import VAT base.
       // Confirm its inclusion against the actual DAI for the tariff line and operation.
       const importVatBase=cif+duty+fod+(specialInVatBase?special:0)+ice+other;
-      const decree530Applies=p.decree530Listed===true&&p.decree530EligibleConfirmed===true&&p.decree530DateApplicable===true&&p.decree530ConfirmedCode===p.decree530Code&&p.decree530ConfirmedDate===operationDate;
+      const decree530Applies=p.decree530Listed===true&&p.decree530EligibleConfirmed===true&&p.decree530DateApplicable===true&&p.decree530ConfirmedCode===p.decree530Code&&p.decree530Code===String(p.subpartida||'').replace(/\D/g,'')&&p.decree530ConfirmedDate===operationDate;
       const effectiveVatRate=decree530Applies?0:p.vat;
       const impVat=importVatBase*effectiveVatRate/100;
       const localExpense=localNet*share+logParts[i].net;
