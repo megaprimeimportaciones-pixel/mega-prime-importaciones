@@ -120,7 +120,7 @@ const noCertificate=evaluateChinaFtaRecord({...pendingRecord,validation_status:'
 assert.equal(noCertificate.eligibleForPreference,false);
 const excluded=evaluateChinaFtaRecord({...pendingRecord,category_code:'E',annual_schedule_raw:['E',...pendingRecord.annual_schedule_raw.slice(1)]},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
 assert.equal(excluded.rate,null);
-const mixed=evaluateChinaFtaRecord({...pendingRecord,annual_schedule_raw:['1/2',...pendingRecord.annual_schedule_raw.slice(1)]},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
+const mixed=evaluateChinaFtaRecord({...pendingRecord,annual_schedule_raw:[...pendingRecord.annual_schedule_raw.slice(0,2),'1/2',...pendingRecord.annual_schedule_raw.slice(3)]},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
 assert.equal(mixed.rate,null);
 const otherOrigin=evaluateChinaFtaRecord(pendingRecord,{originCountry:'Colombia',operationDate:'2026-12-08'});
 assert.equal(otherOrigin.found,false);
