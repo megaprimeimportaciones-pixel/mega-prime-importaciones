@@ -22,7 +22,9 @@ assert.equal(imp.results[0].cost,143.125);
 assert.equal(imp.results[0].prices[0].net,178.90625);
 near(imp.results[0].prices[0].vat,26.8359375);
 near(imp.results[0].prices[0].otherTax,5.3671875);
-near(imp.results[0].prices[0].gross,211.109375);\nnear(imp.results[0].prices[0].profit,35.78125);\nnear(imp.results[0].prices[0].actualMargin,20);
+near(imp.results[0].prices[0].gross,211.109375);
+near(imp.results[0].prices[0].profit,35.78125);
+near(imp.results[0].prices[0].actualMargin,20);
 
 const local=calculateEstimate({
   mode:'compra_local',
