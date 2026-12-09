@@ -363,7 +363,7 @@ assert.match(html,/name:'TCH \/ manejo terminal, referencia imagen',amount:0,tre
 assert.match(html,/class="product-file-tools"/);
 assert.doesNotMatch(html,/id="reports"/);
 assert.ok(html.indexOf('class="product-file-tools"')>html.indexOf('id="productSection"'));
-assert.match(html,/reportHeaders\.includes\('costo_unitario'\)/);
+assert.match(html,/headers\.includes\('costo_unitario'\)/);
 assert.match(html,/REPORTE DE RESULTADOS, no una plantilla de carga/);
 assert.match(html,/const bankFees=mode==='importacion'\?payments\.reduce/);
 assert.match(html,/\+\(Number\(p\.fee\)\|\|0\)\+\(Number\(p\.isd\)\|\|0\)\+\(Number\(p\.other\)\|\|0\)/);
