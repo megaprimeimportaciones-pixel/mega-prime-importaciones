@@ -127,7 +127,7 @@ assert.match(html,/window\.open\('about:blank','_blank'\)/);
 assert.match(html,/pdfBlob=doc\.output\('blob'\)/);
 assert.ok(html.indexOf('id="historyPanel"')<html.indexOf('id="operation"'),'El historial debe estar al inicio de la calculadora.');
 assert.match(html,/class="login-guide"/);
-assert.match(html,/Esta herramienta ofrece estimaciones de apoyo/);
+assert.match(html,/Esta herramienta ofrece estimaciones comerciales y tributarias/);
 assert.match(html,/id="calculatorAdminSettings"/);
 assert.match(html,/id="saveCalculatorSettings"/);
 assert.match(html,/from\('calculator_settings'\)/);
