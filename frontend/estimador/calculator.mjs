@@ -36,7 +36,7 @@ export function calculateEstimate({mode,items,costs={},vatCredit=true,saleVat=15
   }
   const base=products.reduce((a,p)=>a+p.cost*p.qty,0);
   const results=products.map(p=>({...p,prices:['wholesale','occasional','retail'].map(key=>{
-    const rate=pct(margins[key]),net=method==='markup'?p.cost*(1+rate/100):p.cost/(1-rate/100);
+    const rate=Math.min(99.99,pct(margins[key])),net=method==='markup'?p.cost*(1+rate/100):p.cost/(1-rate/100);
     return {label:key,net,gross:net*(1+rateSale/100),profit:net-p.cost};
   })}));
   return {mode,base,taxes,vatPaid,cash,results,vatCredit,method};
