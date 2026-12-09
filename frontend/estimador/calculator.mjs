@@ -61,6 +61,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
   for(let rowIndex=0;rowIndex<logistics.length;rowIndex++){
     const row=logistics[rowIndex]||{};
     const amount=finiteNonNegative(row.amount,'El importe del gasto logístico '+(rowIndex+1));
+    if(amount===0) continue;
     const rate=percentage(row.rate,'La tarifa IVA del gasto logístico '+(rowIndex+1));
     if(!ALLOWED_TREATMENTS.has(row.treatment)) throw new Error('El tratamiento IVA del gasto logístico '+(rowIndex+1)+' no es válido');
     const proration=row.proration||'fob';
