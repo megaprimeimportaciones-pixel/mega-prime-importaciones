@@ -145,7 +145,7 @@ assert.ok(html.includes('#operation .operation-grid{grid-template-columns:repeat
 assert.ok(html.includes('#costFields{grid-template-columns:repeat(3,minmax(0,1fr))'));
 assert.ok(html.includes('function syncModeUI()'));
 assert.ok(html.includes('function createLocalProductTemplate()'));
-assert.match(html,/Mega_Prime_Plantilla_Compra_Local\\.xlsx/);
+assert.ok(html.includes('Mega_Prime_Plantilla_Compra_Local.xlsx'));
 assert.match(html,/precio_neto_unitario_usd/);
 assert.ok(html.includes('body[data-mode="compra_local"]'));
 assert.match(html,/Productos de la compra local/);
