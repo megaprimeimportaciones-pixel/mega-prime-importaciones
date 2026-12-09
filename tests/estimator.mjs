@@ -60,7 +60,7 @@ assert.match(html,/from '\.\/trade-agreement-reference\.mjs'/);
 assert.match(html,/lookupTradeAgreement/);
 assert.match(html,/tariffAgreementOverview/);
 assert.match(html,/tariffAgreementOverview/);
-assert.match(html,/Fecha de carga/);
+assert.match(html,/Archivo cargado/);
 assert.match(html,/Última actualización \/ publicación/);
 assert.match(html,/Vigencia registrada hasta/);
 assert.match(html,/Pendiente de validación oficial/);
