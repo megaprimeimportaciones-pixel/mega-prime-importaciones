@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
 
@@ -37,3 +38,14 @@ assert.throws(()=>calculateEstimate({mode:'otra',items:[{qty:1,unit:1}]}),/Modal
 const capped=calculateEstimate({mode:'compra_local',items:[{qty:1,unit:1,vat:0}],vatCredit:false,method:'margin',margins:{wholesale:100}});
 assert.ok(Number.isFinite(capped.results[0].prices[0].net));
 console.log('OK: importación, compra local, IVA separado, márgenes, recargos y validaciones.');
+
+const html=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
+assert.match(html,/function show\(message\)/);
+assert.match(html,/from '\.\/calculator\.mjs'/);
+assert.match(html,/ICE total línea USD/);
+assert.match(html,/Otros tributos total línea USD/);
+const normalDuty=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:10,preferential:0,certificate:false,vat:0}],costs:{fodinfa:0},vatCredit:false,margins:{wholesale:10}});
+assert.equal(normalDuty.results[0].duty,10);
+const nonRecoverable=calculateEstimate({mode:'compra_local',items:[{qty:1,unit:100,vat:15}],costs:{},vatCredit:false,margins:{wholesale:10}});
+assert.equal(nonRecoverable.base,115);
+console.log('OK: UI, etiquetas, importación normal/preferencial, IVA recuperable y no recuperable.');
