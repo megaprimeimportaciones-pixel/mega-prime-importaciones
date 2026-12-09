@@ -64,3 +64,7 @@ Panel de navegación: sidebar con emblema León y accesos a Dashboard, Importaci
 - En carga masiva, peso y volumen se leen de las columnas de la plantilla sin sobrescribir los datos.
 
 La casilla «Incluir la tasa especial en la base del IVA» es opcional porque su tratamiento debe cotejarse con la liquidación DAI concreta; no se presume automáticamente que toda tasa adicional integra esa base.
+
+
+## Tarifa IVA de referencia
+La interfaz usa 13% como valor inicial general conforme a la tarifa publicada actualmente por el SRI al momento de esta auditoría (diciembre de 2026). La tarifa es editable por producto y por factura logística; no se fuerza a todas las mercancías o servicios. Las operaciones guardadas conservan la tarifa que tenían registrada.
