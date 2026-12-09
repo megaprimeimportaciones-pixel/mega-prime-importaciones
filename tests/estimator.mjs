@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
 import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
+import {evaluateAnnualAgreementRecord} from '../frontend/estimador/trade-agreement-reference.mjs';
 import {findResolution0112023,listResolution0112023} from '../frontend/estimador/legal-amendments.mjs';
 import {findDecree530Benefit,listDecree530Codes} from '../frontend/estimador/decree-530.mjs';
 
@@ -197,6 +198,13 @@ assert.equal(pendingCalc.results[0].usedPreferential,false);
 const verifiedCalc=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-08',items:[{qty:1,unit:100,duty:20,preferential:5,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffAgreementCode:'EC-CHINA',tariffVerifiedCode:'1234567890',subpartida:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-08',vat:0}],costs:{fodinfa:0},vatCredit:false});
 assert.equal(verifiedCalc.results[0].duty,5);
 assert.equal(verifiedCalc.results[0].usedPreferential,true);
+
+const categoryP=evaluateAnnualAgreementRecord({category_code:'P',base_rate_raw:'20',annual_schedule_raw:['P']},{id:'v1',version_no:2,status:'published',source_verified:true,effective_from:'2024-05-01',effective_to:'2044-04-30'},{agreement_code:'EC-CHINA',title:'TLC Ecuador–China'},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
+assert.equal(categoryP.rate,10);
+assert.equal(categoryP.eligibleForPreference,true);
+const categoryE=evaluateAnnualAgreementRecord({category_code:'E',base_rate_raw:'20',annual_schedule_raw:['E']},{id:'v1',version_no:2,status:'published',source_verified:true,effective_from:'2024-05-01',effective_to:'2044-04-30'},{agreement_code:'EC-CHINA',title:'TLC Ecuador–China'},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
+assert.equal(categoryE.rate,null);
+assert.equal(categoryE.eligibleForPreference,false);
 console.log('OK: consulta TLC por origen/fecha, cronograma, categoría E, tasas mixtas y bloqueo de preferencias no verificadas.');
 
 const changedOriginCalc=calculateEstimate({mode:'importacion',originCountry:'Colombia',operationDate:'2026-12-08',items:[{qty:1,unit:100,duty:20,preferential:5,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffOriginCountry:'China',tariffOperationDate:'2026-12-08',vat:0}],costs:{fodinfa:0},vatCredit:false});
