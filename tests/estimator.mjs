@@ -57,3 +57,9 @@ assert.equal(normalDuty.results[0].duty,10);
 const nonRecoverable=calculateEstimate({mode:'compra_local',items:[{qty:1,unit:100,vat:15}],costs:{},vatCredit:false,margins:{wholesale:10}});
 assert.equal(nonRecoverable.base,115);
 console.log('OK: UI, etiquetas, importación normal/preferencial, IVA recuperable y no recuperable.');
+
+const logisticsCase=calculateEstimate({mode:'importacion',items:[{name:'A',qty:1,unit:100,duty:0,preferential:0,certificate:false,vat:0,weight:10,volume:2}],logistics:[{name:'Flete local',amount:115,treatment:'incluye',rate:15,proration:'weight'}],costs:{fodinfa:0},vatCredit:false,margins:{wholesale:20}});
+near(logisticsCase.results[0].localNet,100);
+near(logisticsCase.results[0].localTax,15);
+near(logisticsCase.results[0].cost,215);
+assert.equal(logisticsCase.results[0].prices[0].profit,53.75);
