@@ -4105,7 +4105,7 @@ async function lookupTariffsForItems(){
  for(const {p,code} of candidates){
   try{
    const result=await lookupTradeAgreement(db,{tariffCode:code,originCountry:country,operationDate,certificatePresent:p.certificate===true,originRequirementsConfirmed:p.originRequirementsConfirmed===true});
-   p.tariffReferenceStatus=result.official?'verified':result.found?'pending_official_validation':'not_found';
+   p.tariffReferenceStatus=result.found&&result.official?'verified':result.found?'pending_official_validation':'not_found';
    p.tariffSourceStatus=result.sourceStatus||'';
    p.tariffVerifiedCode=code;
    p.tariffOriginCountry=country.trim().toUpperCase();
