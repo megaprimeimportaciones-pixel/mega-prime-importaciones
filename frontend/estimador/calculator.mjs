@@ -18,7 +18,7 @@ function allocate(total,basis){
   return basis.map(v=>total*v/sum);
 }
 
-export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=13,otherSaleTax=0,method='margin',margins={}}){
+export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=13,otherSaleTax=0,method='margin',margins={},originCountry='',operationDate=''}){
   if(!ALLOWED_MODES.has(mode)) throw new Error('Modalidad no válida');
   if(!Array.isArray(items)||items.length===0) throw new Error('Añade al menos un producto');
   if(!Array.isArray(logistics)) throw new Error('La lista de gastos logísticos no es válida');
@@ -91,7 +91,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     const localNet=val('local')+val('otherLocal'),localVat=val('localVat'),freightVat=val('freightVat');
     products=safeItems.map((p,i)=>{
       const fob=p.qty*p.unit,cif=cifValues[i],share=fobShares[i];
-      const usePreferential=p.certificate===true&&p.originRequirementsConfirmed===true&&p.preferenceVerified===true&&p.tariffReferenceStatus==='verified'&&Number.isFinite(Number(p.preferential))&&Number(p.preferential)<p.duty;
+      const usePreferential=p.certificate===true&&p.originRequirementsConfirmed===true&&p.preferenceVerified===true&&p.tariffReferenceStatus==='verified'&&p.tariffOriginCountry===originCountry&&p.tariffOperationDate===operationDate&&['CN','CHINA','CHINA (REPÚBLICA POPULAR)'].includes(String(originCountry||'').trim().toUpperCase())&&Number.isFinite(Number(p.preferential))&&Number(p.preferential)<p.duty;
       const duty=cif*(usePreferential?p.preferential:p.duty)/100;
       const fod=cif*fodinfaRate/100,special=cif*specialRate/100,ice=p.ice,other=p.other;
       // The generic additional rate is treated as a surcharge in the import VAT base.
