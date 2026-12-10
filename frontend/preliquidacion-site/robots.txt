@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://preliquidacion.megaprimeimportaciones.com/sitemap.xml
