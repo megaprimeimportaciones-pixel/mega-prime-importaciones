@@ -5,7 +5,7 @@ window.MP = (()=>{
  const storeEmail='megaprimeimportaciones@gmail.com';
  const calculatorEmail='megaprimeimportaciones+calculadora@gmail.com';
  let closing=false;let session=null;try{session=JSON.parse(sessionStorage.getItem(key)||'null')}catch{try{sessionStorage.removeItem(key)}catch{}}
- let publicContentCache=null,publicContentCacheAt=0,publicContentPromise=null;
+ let publicContentCache=null,publicContentCacheAt=0,publicContentPromise=null,publicContentGeneration=0;
  const PUBLIC_CONTENT_TTL=5*60*1000;
  async function optimizeImageUpload(file){
   if(!file || !file.type.startsWith('image/') || !['image/jpeg','image/png','image/webp'].includes(file.type) || file.size<500*1024 || typeof createImageBitmap!=='function') return file;
@@ -67,7 +67,7 @@ window.MP = (()=>{
    throw Error(detail);
   }
   if(path==='/rest/v1/rpc/publish_content'&&method==='POST'){
-   publicContentCache=null;publicContentCacheAt=0;
+   publicContentGeneration++;publicContentCache=null;publicContentCacheAt=0;publicContentPromise=null;
   }
   return v;
  }
@@ -86,11 +86,14 @@ window.MP = (()=>{
   async publicContent({force=false}={}){
    if(!force&&publicContentCache&&Date.now()-publicContentCacheAt<PUBLIC_CONTENT_TTL)return publicContentCache;
    if(publicContentPromise)return publicContentPromise;
-   publicContentPromise=request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false}).then(data=>{
+   const generation=publicContentGeneration;
+   const pending=request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false}).then(data=>{
     if(!data?.config)throw Error('Supabase no devolvió una publicación válida.');
-    publicContentCache=data;publicContentCacheAt=Date.now();return data;
-   }).finally(()=>{publicContentPromise=null});
-   return publicContentPromise;
+    if(generation===publicContentGeneration){publicContentCache=data;publicContentCacheAt=Date.now();}
+    return data;
+   }).finally(()=>{if(publicContentPromise===pending)publicContentPromise=null});
+   publicContentPromise=pending;
+   return pending;
   },
   async insert(name,body){return request('/rest/v1/'+name,{method:'POST',body,headers:{Prefer:'return=representation'}})},
   async update(name,id,body){return request('/rest/v1/'+name+'?id=eq.'+encodeURIComponent(id),{method:'PATCH',body})},
