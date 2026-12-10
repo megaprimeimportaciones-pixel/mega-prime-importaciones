@@ -199,9 +199,10 @@ assert(publicClient.includes('{auth:false}'),'Public data requests must not reus
 const storiesClient=readFileSync(new URL('stories.js',base),'utf8');
 assert(storiesClient.includes('MP.publicTable('),'Public stories must fetch posts with the anonymous client context.');
 assert(!readdirSync(base).includes('preliquidacion.js'),'El inicializador de la calculadora anterior debe estar retirado.');
-const preliquidationFunction=readFileSync(new URL('../backend/supabase/functions/preliquidacion-access/index.ts',base),'utf8');
-assert(preliquidationFunction.includes('legacy_calculator_retired'),'El endpoint heredado debe responder como retirado.');
-assert(preliquidationFunction.includes('status: 410'),'El endpoint heredado debe devolver HTTP 410.');
+const archivedPreliquidationFunction=readFileSync(new URL('../archive/legacy-preliquidacion/preliquidacion-access-index.ts',base),'utf8');
+assert(archivedPreliquidationFunction.includes('legacy_calculator_retired'),'El respaldo del endpoint heredado debe documentar su retirada.');
+assert(archivedPreliquidationFunction.includes('status: 410'),'El respaldo del endpoint heredado debe conservar la respuesta HTTP 410.');
+assert(!existsSync(new URL('../backend/supabase/functions/preliquidacion-access/index.ts',base)),'El código de la función heredada no debe permanecer en el árbol activo.');
 const storefrontHTML=readFileSync(new URL('index.html',base),'utf8');
 assert(!storefrontHTML.includes('data:image/'),'Las imágenes repetidas de la portada deben servirse como archivos estáticos reutilizables.');
 for(const asset of ['assets/mpi-emblem.webp','assets/mpi-wordmark.webp','assets/roof-accessories-reference.png'])assert(readFileSync(new URL(asset,base)).length>1000,'Debe existir el recurso optimizado '+asset);
