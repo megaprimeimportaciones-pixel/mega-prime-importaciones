@@ -19,3 +19,6 @@ Panel administrativo: se retiró el acceso heredado que apuntaba a una ruta 404;
 Modalidades diferenciadas: Importación muestra los campos aduaneros y de comercio exterior; Compra local oculta y deshabilita esos controles y utiliza precio neto de compra, IVA y tributos adicionales de línea cuando correspondan. La plantilla Excel de carga masiva se genera según la modalidad activa; el importador valida que el archivo corresponda a la modalidad seleccionada.
 
 Último ajuste: TCH / manejo terminal, referencia imagen; formulario de operación y costos en tres columnas compactas en escritorio, dos en tablet y adaptación móvil. La modalidad de importación y compra local conserva sus campos y cálculos diferenciados.
+
+
+Impresión directa: una tabla continua con paginación automática del navegador, encabezados repetidos y filas completas; A4 horizontal explícito de 297 × 210 mm. Se eliminó la división manual de seis productos por página que ocasionaba fragmentación de las celdas de rentabilidad.
