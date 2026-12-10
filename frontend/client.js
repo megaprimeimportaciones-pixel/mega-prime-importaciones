@@ -96,6 +96,7 @@ window.MP = (()=>{
    }
    if(file.size>50*1024*1024)throw Error('El archivo supera el límite de 50 MB.');
    const uploadFile=await optimizeImageUpload(file);
+   if(uploadFile.size>20*1024*1024)throw Error('El archivo supera el límite de 20 MB después de la optimización automática. Reduce sus dimensiones o comprímelo en tu computadora y vuelve a intentarlo.');
    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav'}[uploadFile.type];
    const path=session.user.id+'/'+crypto.randomUUID()+'.'+ext;
    // Cada carga usa una ruta UUID nueva: permite caché del navegador de un año sin servir versiones obsoletas.
