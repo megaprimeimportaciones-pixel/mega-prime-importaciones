@@ -66,6 +66,9 @@ window.MP = (()=>{
    if(path.startsWith('/auth/v1/token')&&v?.error_code==='invalid_credentials')throw Error('Usuario o contraseña incorrectos');
    throw Error(detail);
   }
+  if(path==='/rest/v1/rpc/publish_content'&&method==='POST'){
+   publicContentCache=null;publicContentCacheAt=0;
+  }
   return v;
  }
  function store(s){if(closing&&s)return;session=s; s?sessionStorage.setItem(key,JSON.stringify(s)):sessionStorage.removeItem(key)}
