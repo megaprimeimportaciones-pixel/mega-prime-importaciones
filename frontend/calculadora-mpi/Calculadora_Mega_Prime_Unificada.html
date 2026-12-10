@@ -2439,9 +2439,14 @@ init();
 (async()=>{
  try{
   const cfg=window.MP_CONFIG;if(!cfg?.url||!cfg?.anonKey)return;
-  const response=await fetch(cfg.url+'/rest/v1/rpc/public_content',{method:'POST',cache:'no-store',credentials:'omit',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+cfg.anonKey,'Content-Type':'application/json'},body:'{}'});
-  if(!response.ok)return;
-  const data=await response.json(),t=data?.config?.typography;if(!t)return;
+  const cacheKey='mpi_global_typography_v1';let t=null;
+  try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached?.typography&&Date.now()-Number(cached.savedAt)<900000)t=cached.typography}catch{}
+  if(!t){
+   const response=await fetch(cfg.url+'/rest/v1/rpc/public_content',{method:'POST',cache:'no-store',credentials:'omit',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+cfg.anonKey,'Content-Type':'application/json'},body:'{}'});
+   if(!response.ok)return;
+   const data=await response.json();t=data?.config?.typography;if(!t)return;
+   try{localStorage.setItem(cacheKey,JSON.stringify({typography:t,savedAt:Date.now()}))}catch{}
+  }
   const size=(key,fallback,min,max)=>Math.max(min,Math.min(max,Number(t[key])||fallback));
   const v={body:size('materialsBodyPx',16,12,20),small:size('materialsSmallPx',11,9,16),button:size('materialsButtonPx',14,12,18),title:size('materialsTitlePx',64,36,80),section:size('materialsSectionPx',11,9,18)};
   let style=document.getElementById('mpiMaterialsTypographyStyles');if(!style){style=document.createElement('style');style.id='mpiMaterialsTypographyStyles';document.head.append(style)}
