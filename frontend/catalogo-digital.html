@@ -894,6 +894,36 @@ if(window.parent===window && location.protocol.startsWith('http')){
    if(!data?.config)throw Error('Contenido no publicado');
    if(gate.hidden&&data.revision!=null&&data.revision===revision)return;
    const conf=data.config;
+   const typography=conf.typography||{};
+   const typeValue=(key,fallback,min,max)=>Math.max(min,Math.min(max,Number(typography[key])||fallback));
+   const catalogType={
+    body:typeValue('catalogBodyPx',16,12,20),
+    small:typeValue('catalogSmallPx',13,10,17),
+    button:typeValue('catalogButtonPx',15,12,19),
+    hero:typeValue('catalogHeroTitlePx',86,44,100),
+    section:typeValue('catalogSectionTitlePx',38,22,48),
+    card:typeValue('catalogCardTitlePx',29,18,38),
+    mobileHero:typeValue('catalogMobileHeroTitlePx',48,30,64),
+    mobileSection:typeValue('catalogMobileSectionTitlePx',28,20,38),
+    mobileCard:typeValue('catalogMobileCardTitlePx',22,16,30)
+   };
+   let catalogTypeStyle=document.getElementById('mpiCatalogTypography');
+   if(!catalogTypeStyle){catalogTypeStyle=document.createElement('style');catalogTypeStyle.id='mpiCatalogTypography';document.head.append(catalogTypeStyle)}
+   catalogTypeStyle.textContent=`
+    body{font-size:${catalogType.body}px!important}
+    .hero p,.catalog-tools .heading p,.card p,.meta span,.cta p,.footer,.footer p{font-size:${catalogType.body}px!important}
+    .eyebrow,.note,.meta b,.reviews-disclaimer{font-size:${catalogType.small}px!important}
+    .btn,.mini-btn,.card-actions button,button{font-size:${catalogType.button}px!important}
+    .hero h1{font-size:clamp(36px,6vw,${catalogType.hero}px)!important}
+    .catalog-tools .heading h2,.cta h3{font-size:${catalogType.section}px!important}
+    .card h3{font-size:${catalogType.card}px!important}
+    @media(max-width:650px){
+     .hero h1{font-size:${catalogType.mobileHero}px!important}
+     .catalog-tools .heading h2,.cta h3{font-size:${catalogType.mobileSection}px!important}
+     .card h3{font-size:${catalogType.mobileCard}px!important}
+    }
+   `;
+
    const categories=(conf.categories||[]).filter(c=>c?.visible!==false&&String(c?.name||'').trim());
    const allowed=new Set(categories.map(c=>c.name));
    const products=(conf.products||[]).filter(p=>p&&p.published!==false&&allowed.has(p.category)).map(p=>{
