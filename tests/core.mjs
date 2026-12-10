@@ -149,6 +149,7 @@ assert(publicHome.includes('CATÁLOGO DIGITAL'),'El catálogo digital debe perma
 assert(publicHome.includes('MutationObserver(organize)'),'El menú debe reconstruirse cuando el CMS actualice los enlaces.');
 assert(publicHome.includes("menu?.querySelector('a')"),'El menú desplegable debe conservar los enlaces secundarios después de reorganizar la barra.');
 const visibilityControls=readFileSync(new URL('visibility-controls.js',base),'utf8');
+assert(panel.includes('visibility-controls.js?v=122'),'El panel debe cargar la cuadrícula nueva de visibilidad.');
 assert(visibilityControls.includes('.nav .wrap a,#mpiNavMoreMenu a'),'Los enlaces secundarios deben respetar la visibilidad configurada desde el administrador.');
 assert(visibilityControls.includes('mp-visibility-grid'),'La visibilidad debe agruparse en una cuadrícula compacta.');
 assert(visibilityControls.includes('grid.append(l)'),'Cada opción debe insertarse como tarjeta dentro de la cuadrícula.');
