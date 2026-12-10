@@ -2478,6 +2478,40 @@ function applyLayoutV68(c){
  let sheet=document.getElementById('mpiV68LayoutStyles');if(!sheet){sheet=document.createElement('style');sheet.id='mpiV68LayoutStyles';document.head.append(sheet)}
  sheet.textContent='.head{padding-top:var(--mpi-admin-header-pad)!important;padding-bottom:var(--mpi-admin-header-pad)!important}.hero-carousel{min-height:var(--mpi-admin-hero-height)!important}.product img{height:var(--mpi-admin-product-height)!important}.corp-footer{padding-top:var(--mpi-admin-footer-top)!important}.mpi-brand-emblem{max-height:var(--mpi-admin-logo-height)!important;object-fit:contain}.nav .wrap{column-gap:var(--mpi-admin-nav-gap)!important}.corp-footer .corp-columns{grid-template-columns:repeat(var(--mpi-admin-footer-columns),minmax(0,1fr))!important;gap:var(--mpi-admin-footer-gap)!important}@media(max-width:900px){.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media(max-width:600px){.corp-footer .corp-columns{grid-template-columns:1fr!important}}@media(max-width:620px){.hero-carousel{min-height:auto!important}.product img{height:170px!important}}';
 }
+
+function applyTypographyV1(c){
+ const t=c.typography||{},root=document.documentElement;
+ const n=(v,d,min,max)=>Math.max(min,Math.min(max,Number(v)||d));
+ const values={
+  body:n(t.bodyPx,14,12,20),
+  small:n(t.smallPx,12,10,16),
+  button:n(t.buttonPx,14,12,18),
+  hero:n(t.heroTitlePx,62,32,76),
+  section:n(t.sectionTitlePx,25,18,42),
+  card:n(t.cardTitlePx,16,13,26),
+  mobileHero:n(t.mobileHeroTitlePx,34,26,48),
+  mobileSection:n(t.mobileSectionTitlePx,22,17,34),
+  mobileCard:n(t.mobileCardTitlePx,14,12,22)
+ };
+ for(const [key,value] of Object.entries(values))root.style.setProperty('--mpi-type-'+key,value+'px');
+ let sheet=document.getElementById('mpiGlobalTypographyV1');
+ if(!sheet){sheet=document.createElement('style');sheet.id='mpiGlobalTypographyV1';document.head.append(sheet)}
+ sheet.textContent=`
+ body{font-size:var(--mpi-type-body)!important}
+ p,li,label,.product p,.corp-body,.reviews-disclaimer,#calculadora p,#calculadora label{font-size:var(--mpi-type-body)!important}
+ .note,.reviews-disclaimer,.corp-muted{font-size:var(--mpi-type-small)!important}
+ button,.btn,.outline,.hero-open,.mini-btn,.nav a,.product button,#calculadora button{font-size:var(--mpi-type-button)!important}
+ .hero h1{font-size:clamp(32px,5vw,var(--mpi-type-hero))!important}
+ .section h2,.reviews-section h2,#calculadora h2{font-size:var(--mpi-type-section)!important}
+ .product h3,#calculadora h3{font-size:var(--mpi-type-card)!important}
+ @media(max-width:570px){
+  .hero h1{font-size:var(--mpi-type-mobileHero)!important}
+  .section h2,.reviews-section h2,#calculadora h2{font-size:var(--mpi-type-mobileSection)!important}
+  .product h3,#calculadora h3{font-size:var(--mpi-type-mobileCard)!important}
+ }
+ `;
+}
+
 function renderCategoriesCms(config){
  const vis=(config.categories||[]).filter(c=>c.visible!==false);
  if(!vis.some(x=>String(x.name)===category))category=vis[0]?.name||'Todos';
@@ -2591,7 +2625,7 @@ function applyTechnicalNotes(c){
 }
 function renderHeaderBrand(config){window.MPI_BRAND?.renderHeader(config)}
 function applyCore(c){
- setColors(c);applyLayoutV68(c);
+ setColors(c);applyLayoutV68(c);applyTypographyV1(c);
  document.title=c.seo.title||document.title;let rmeta=$('meta[name="robots"]');if(!rmeta){rmeta=el('meta');rmeta.name='robots';document.head.append(rmeta)}rmeta.content=c.seo.indexable===true?'index,follow':'noindex,nofollow';let meta=$('meta[name="description"]');if(!meta){meta=el('meta');meta.name='description';document.head.append(meta)}meta.content=c.seo.description||'';
  text('.top .wrap span:first-child',c.header.topLeft);text('.top .wrap span:last-child',c.header.topRight);
  const search=$('#searchInput');if(search)search.placeholder=c.header.search;
