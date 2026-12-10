@@ -120,7 +120,7 @@ const retiredLanding=await readFile(new URL('../frontend/preliquidacion.html',im
 assert.match(retiredLanding,/location\.replace\('https:\/\/megaprimeimportaciones\.com\/estimador\/'\)/);
 assert.doesNotMatch(retiredLanding,/preliquidacion\.js/);
 const panelHTML=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
-assert.match(panelHTML,/admin-calculator\.js\?v=127/);
+assert.match(panelHTML,/admin-calculator\.js\?v=128/);
 const landing=await readFile(new URL('../frontend/calculadora-preliquidacion.html',import.meta.url),'utf8');
 assert.ok(landing.includes('https://megaprimeimportaciones.com/estimador/'),'La landing antigua debe remitir a la ruta Premium verificada.');
 assert.ok(html.toLowerCase().includes('exceljs@4.4.0'),'La plantilla debe usar un generador XLSX compatible con estilos.');
