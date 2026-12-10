@@ -7,7 +7,7 @@
  const say=(message,error=false)=>{status.textContent=message;status.className=error?'error':'note'};
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
  const action=(label,fn,disabled=false)=>{const b=el('button','',label);b.type='button';b.disabled=disabled;b.addEventListener('click',async()=>{b.disabled=true;try{await fn()}catch(e){say(e.message||'No se pudo guardar el módulo.',true)}finally{b.disabled=false}});return b};
- async function patch(key,values){await MP.request('/rest/v1/module_registry?module_key=eq.'+encodeURIComponent(key),{method:'PATCH',body:values,headers:{Prefer:'return=minimal'}})}
+ async function patch(key,values){await MP.request('/rest/v1/module_registry?module_key=eq.'+encodeURIComponent(key),{method:'PATCH',body:values,headers:{Prefer:'return=minimal'}});try{localStorage.setItem('mp_modules_published',String(Date.now()))}catch{}}
 
  const adminTabs={
   brand_content:['contentTab'],
