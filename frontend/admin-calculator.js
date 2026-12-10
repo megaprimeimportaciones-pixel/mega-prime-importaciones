@@ -42,7 +42,7 @@
  control.dataset.moduleKey='calculators';
  control.dataset.permission='manage_visibility';
  nav.append(control);
- function stop(){authorizedAccount=pendingAccount=null;control.hidden=true;}
+ function stop(){authorizedAccount=pendingAccount=null;control.hidden=true;materialControl.hidden=true;}
  async function sync(){
   const account=candidate();
   if(!account){stop();return}
@@ -55,6 +55,7 @@
    authorizedAccount=['owner','editor'].includes(role)?account:null;
    const enabled=window.MP_enabledModules?.has('calculators')!==false;
    control.hidden=!authorizedAccount||!enabled;
+   materialControl.hidden=role!=='owner'||!enabled;
   }catch{stop()}
   finally{if(pendingAccount===account)pendingAccount=null}
  }
