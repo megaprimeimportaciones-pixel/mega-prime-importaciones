@@ -4254,18 +4254,112 @@ const sum=wb.addWorksheet('Resumen');sum.columns=[{width:38},{width:24},{width:2
 const lg=wb.addWorksheet('Gastos logisticos');lg.columns=[{header:'Concepto',key:'Concepto',width:40},{header:'Importe USD',key:'Importe',width:18},{header:'Tratamiento IVA',key:'IVA',width:20},{header:'Tarifa %',key:'Tarifa',width:14},{header:'Prorrateo',key:'Prorrateo',width:18}];addExcelReportBranding(wb,lg,'DETALLE DE GASTOS LOGÍSTICOS',5,logo);lg.addRow([]);lg.addRow(lg.columns.map(c=>c.header));excelStyleHeader(lg,4,5);logistics.forEach(x=>lg.addRow([x.name,x.amount,x.treatment,x.rate,x.proration]));for(let row=5;row<=lg.rowCount;row++)lg.getCell(row,2).numFmt='"$" #,##0.00';
 const tr=wb.addWorksheet('Transferencias');tr.columns=[{header:'Fecha',width:16},{header:'Beneficiario',width:28},{header:'Banco',width:22},{header:'Referencia',width:22},{header:'Capital USD',width:17},{header:'Comisión USD',width:17},{header:'ISD USD',width:15},{header:'Otros cargos USD',width:18},{header:'Comprobante',width:28}];addExcelReportBranding(wb,tr,'PAGOS INTERNACIONALES',9,logo);tr.addRow([]);tr.addRow(tr.columns.map(c=>c.header));excelStyleHeader(tr,4,9);payments.forEach(p=>tr.addRow([p.date,p.beneficiary,p.bank,p.ref,p.capital,p.fee,p.isd,p.other,p.voucher]));for(let row=5;row<=tr.rowCount;row++)for(let col=5;col<=8;col++)tr.getCell(row,col).numFmt='"$" #,##0.00';
 const buffer=await wb.xlsx.writeBuffer(),blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Mega_Prime_Reporte_'+new Date().toISOString().slice(0,10)+'.xlsx';a.click();URL.revokeObjectURL(url);$('reportMsg').textContent='Reporte Excel profesional generado con encabezados, pie de página, fecha de impresión y rentabilidad por producto.';}catch(error){$('reportMsg').textContent='No se pudo generar el Excel: '+error.message;}finally{button.disabled=false;}};
-async function generatePdf(printMode=false){if(!exportGuard())return;const r=calculate();if(!r)return;if(!window.jspdf?.jsPDF)return $('reportMsg').textContent='No se pudo cargar el generador PDF.';const printWindow=printMode?window.open('about:blank','_blank'):null;if(printMode&&!printWindow){show('El navegador bloqueó la ventana de impresión. Permite ventanas emergentes para esta página e inténtalo nuevamente.');return;}const button=$(printMode?'printReport':'pdfReport');button.disabled=true;try{const doc=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),logo=await getBrandLogoPng(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),printed=new Date().toLocaleString('es-EC');let y=48;
-const header=()=>{doc.setFillColor(9,29,48);doc.rect(0,0,W,34,'F');if(logo)doc.addImage(logo,'PNG',12,6,27,21);doc.setTextColor(255,226,166);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('MEGA PRIME IMPORTACIONES',45,15);doc.setFontSize(10);doc.setTextColor(225,236,246);doc.text('REPORTE DE COSTOS Y RENTABILIDAD',45,22);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Expediente: '+String($('caseName').value||'Sin nombre').slice(0,75),W-12,12,{align:'right'});doc.text('Impreso: '+printed,W-12,20,{align:'right'});};
-const footer=()=>{const total=doc.internal.getNumberOfPages();for(let page=1;page<=total;page++){doc.setPage(page);doc.setDrawColor(205,216,226);doc.line(12,H-13,W-12,H-13);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(85,104,120);doc.text('MEGA PRIME IMPORTACIONES · Documento de estimación',12,H-8);doc.text('Página '+page+' de '+total,W-12,H-8,{align:'right'});}};
-const newPage=()=>{doc.addPage();header();y=45;};
-header();doc.setFont('helvetica','normal');doc.setTextColor(30,49,66);doc.setFontSize(9);doc.text('Proveedor: '+($('supplier').value||'No especificado'),12,41);doc.text('Origen: '+($('originCountry').value||'No especificado'),110,41);doc.text('Fecha de operación: '+($('operationDate').value||'No especificada'),W-12,41,{align:'right'});
-const kpis=[['COSTO ECONÓMICO',r.base],['TRIBUTOS DE COMPRA',r.taxes],['IVA DE COMPRA',r.vatPaid],['DESEMBOLSO ESTIMADO',r.cash]];const gap=4,cardW=(W-24-gap*3)/4; kpis.forEach((k,i)=>{const x=12+i*(cardW+gap);doc.setFillColor(239,244,248);doc.roundedRect(x,y,cardW,19,2,2,'F');doc.setFontSize(7);doc.setTextColor(75,94,110);doc.text(k[0],x+4,y+6);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(16,40,64);doc.text(money(k[1]),x+4,y+14);});y+=27;
-doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(16,40,64);doc.text('RENTABILIDAD POR PRODUCTO',12,y);y+=5;
-const widths=[43,18,14,28,25,27,39,39,39],xpos=[12];for(let i=1;i<widths.length;i++)xpos.push(xpos[i-1]+widths[i-1]);const headers=['Producto','Cantidad','Paquetes','Peso bruto / neto','Costo unit.','Costo total','Mayorista','Eventual','PVP'];
-const drawTableHeader=()=>{doc.setFillColor(22,55,80);doc.rect(12,y,W-24,10,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(255,226,166);headers.forEach((h,i)=>doc.text(h,xpos[i]+2,y+6.5));y+=10;};drawTableHeader();
-for(const p of r.results){if(y>H-42)newPage(),drawTableHeader();doc.setFillColor(246,249,251);doc.rect(12,y,W-24,19,'F');doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(30,49,66);doc.text(doc.splitTextToSize(String(p.name||'Producto'),widths[0]-4),xpos[0]+2,y+5);doc.text(String(p.qty)+' '+String(p.unitLabel||'unidad'),xpos[1]+2,y+7);doc.text(String(p.packages||0),xpos[2]+2,y+7);const kgFormat=v=>new Intl.NumberFormat('es-EC',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(v)||0);doc.text([kgFormat(p.weight||p.grossWeight||0)+' kg bruto',kgFormat(p.netWeight||0)+' kg neto'],xpos[3]+2,y+5);doc.text(money(p.cost),xpos[4]+2,y+7);doc.text(money(p.cost*p.qty),xpos[5]+2,y+7);[p.prices[0],p.prices[1],p.prices[2]].forEach((v,j)=>{const lines=['Venta: '+money(v.gross),'Margen: '+v.actualMargin.toFixed(2)+'%','Utilidad: '+money(v.profit*p.qty)];doc.setFontSize(6.5);doc.text(lines,xpos[6+j]+2,y+5);});doc.setDrawColor(220,228,235);doc.line(12,y+19,W-12,y+19);y+=19;}
-y+=7;if(y>H-42)newPage();doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(16,40,64);doc.text('GASTOS LOGÍSTICOS',12,y);y+=6;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(40,58,74);if(!logistics.length)doc.text('No se registraron gastos logísticos.',12,y),y+=5;else logistics.forEach(x=>{if(y>H-24)newPage();doc.text(String(x.name||'Gasto'),12,y);doc.text(money(x.amount),W-12,y,{align:'right'});y+=5;});
-if(y>H-32)newPage();y+=5;doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(16,40,64);doc.text('TRANSFERENCIAS INTERNACIONALES',12,y);y+=6;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(40,58,74);const capital=payments.reduce((a,p)=>a+(Number(p.capital)||0),0),fees=payments.reduce((a,p)=>a+(Number(p.fee)||0)+(Number(p.isd)||0)+(Number(p.other)||0),0);doc.text('Capital transferido: '+money(capital)+'   Gastos bancarios e ISD: '+money(fees),12,y);y+=6;doc.text('La utilidad se calcula sobre la venta neta menos el costo económico. Los impuestos trasladados al cliente no constituyen utilidad.',12,y);footer();const pdfBlob=doc.output('blob'),pdfUrl=URL.createObjectURL(pdfBlob),pdfName='Mega_Prime_Reporte_'+new Date().toISOString().slice(0,10)+'.pdf';if(printMode){printWindow.document.title=pdfName;printWindow.document.open();printWindow.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+pdfName+'</title><style>html,body{margin:0;width:100%;height:100%;background:#182635}iframe{border:0;width:100%;height:100%}</style></head><body><iframe id="mpiPdfPreview" src="'+pdfUrl+'" title="Reporte Mega Prime"></iframe><script>window.addEventListener("load",()=>{setTimeout(()=>{try{window.focus();window.print()}catch{}},700)});<\/script></body></html>');printWindow.document.close();$('reportMsg').textContent='Se abrió la vista de impresión. Desde el diálogo del dispositivo también puedes elegir Guardar como PDF.';}else{const a=document.createElement('a');a.href=pdfUrl;a.download=pdfName;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();$('reportMsg').textContent='PDF descargado. Puedes guardarlo en el equipo o dispositivo móvil.';}setTimeout(()=>URL.revokeObjectURL(pdfUrl),60000);}catch(error){$('reportMsg').textContent='No se pudo generar el PDF: '+error.message;}finally{button.disabled=false;}}
+async function generatePdf(printMode=false){
+ if(!exportGuard())return;
+ const r=calculate();if(!r)return;
+ if(!window.jspdf?.jsPDF){$('reportMsg').textContent='No se pudo cargar el generador PDF.';return;}
+ const printWindow=printMode?window.open('about:blank','_blank'):null;
+ if(printMode&&!printWindow){show('El navegador bloqueó la ventana de impresión. Permite ventanas emergentes para esta página e inténtalo nuevamente.');return;}
+ const button=$(printMode?'printReport':'pdfReport');button.disabled=true;
+ try{
+  const doc=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const logo=await getBrandLogoPng(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  const printed=new Date().toLocaleString('es-EC'),left=18,right=18,contentW=W-left-right;
+  const widths=[38,17,12,25,22,24,41,41,41],xpos=[left];
+  for(let i=1;i<widths.length;i++)xpos.push(xpos[i-1]+widths[i-1]);
+  const rowH=12.5;
+  let y=45;
+  const header=()=>{
+   doc.setFillColor(9,29,48);doc.rect(0,0,W,34,'F');
+   if(logo)doc.addImage(logo,'PNG',left,6,27,21);
+   doc.setTextColor(255,226,166);doc.setFont('helvetica','bold');doc.setFontSize(16);
+   doc.text('MEGA PRIME IMPORTACIONES',left+32,15);
+   doc.setFontSize(9.5);doc.setTextColor(225,236,246);doc.text('REPORTE DE COSTOS Y RENTABILIDAD',left+32,22);
+   doc.setFont('helvetica','normal');doc.setFontSize(7.5);
+   doc.text('Expediente: '+String($('caseName').value||'Sin nombre').slice(0,75),W-right,12,{align:'right'});
+   doc.text('Impreso: '+printed,W-right,20,{align:'right'});
+  };
+  const footer=()=>{
+   const total=doc.internal.getNumberOfPages();
+   for(let page=1;page<=total;page++){
+    doc.setPage(page);doc.setDrawColor(205,216,226);doc.line(left,H-13,W-right,H-13);
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(85,104,120);
+    doc.text('MEGA PRIME IMPORTACIONES · Documento de estimación',left,H-8);
+    doc.text('Página '+page+' de '+total,W-right,H-8,{align:'right'});
+   }
+  };
+  const newPage=()=>{doc.addPage();header();y=43;};
+  const drawTableHeader=()=>{
+   doc.setFillColor(22,55,80);doc.rect(left,y,contentW,9,'F');
+   const heads=['Producto','Cantidad','Paquetes','Peso bruto / neto','Costo unit.','Costo total','Mayorista','Eventual','PVP'];
+   doc.setFont('helvetica','bold');doc.setFontSize(6.8);doc.setTextColor(255,226,166);
+   heads.forEach((h,i)=>{const lines=doc.splitTextToSize(h,widths[i]-3);doc.text(lines,xpos[i]+1.5,y+(lines.length>1?3.2:5.8));});
+   y+=9;
+  };
+  header();
+  doc.setFont('helvetica','normal');doc.setTextColor(30,49,66);doc.setFontSize(8);
+  doc.text('Proveedor: '+($('supplier').value||'No especificado'),left,41);
+  doc.text('Origen: '+($('originCountry').value||'No especificado'),100,41);
+  doc.text('Fecha de operación: '+($('operationDate').value||'No especificada'),W-right,41,{align:'right'});
+  const kpis=[['COSTO ECONÓMICO',r.base],['TRIBUTOS DE COMPRA',r.taxes],['IVA DE COMPRA',r.vatPaid],['DESEMBOLSO ESTIMADO',r.cash]];
+  const gap=4,cardW=(contentW-gap*3)/4;
+  kpis.forEach((k,i)=>{
+   const x=left+i*(cardW+gap);doc.setFillColor(239,244,248);doc.roundedRect(x,y,cardW,18,2,2,'F');
+   doc.setFontSize(6.5);doc.setTextColor(75,94,110);doc.text(k[0],x+3.5,y+5.5);
+   doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(16,40,64);doc.text(money(k[1]),x+3.5,y+13.5);
+  });
+  y+=24;doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(16,40,64);
+  doc.text('RENTABILIDAD POR PRODUCTO',left,y);y+=4;drawTableHeader();
+  for(const p of r.results){
+   if(y+rowH>H-19){newPage();drawTableHeader();}
+   doc.setFillColor(246,249,251);doc.rect(left,y,contentW,rowH,'F');
+   doc.setFont('helvetica','normal');doc.setFontSize(6.8);doc.setTextColor(30,49,66);
+   const nameLines=doc.splitTextToSize(String(p.name||'Producto'),widths[0]-4).slice(0,2);
+   doc.text(nameLines,xpos[0]+2,y+4);
+   doc.text(doc.splitTextToSize(String(p.qty)+' '+String(p.unitLabel||'unidad'),widths[1]-3).slice(0,2),xpos[1]+1.5,y+5);
+   doc.text(String(p.packages||0),xpos[2]+1.5,y+5);
+   const kg=v=>new Intl.NumberFormat('es-EC',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(v)||0);
+   doc.text([kg(p.weight||p.grossWeight||0)+' kg bruto',kg(p.netWeight||0)+' kg neto'],xpos[3]+1.5,y+4);
+   doc.text(money(p.cost),xpos[4]+1.5,y+5);
+   doc.text(money(p.cost*p.qty),xpos[5]+1.5,y+5);
+   [p.prices[0],p.prices[1],p.prices[2]].forEach((v,j)=>{
+    const lines=['Venta: '+money(v.gross),'Margen: '+v.actualMargin.toFixed(2)+'%','Utilidad: '+money(v.profit*p.qty)];
+    doc.setFontSize(6.2);doc.text(lines,xpos[6+j]+1.5,y+3.8);
+   });
+   doc.setDrawColor(220,228,235);doc.line(left,y+rowH,W-right,y+rowH);y+=rowH;
+  }
+  y+=5;
+  if(y>H-48)newPage();
+  doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(16,40,64);doc.text('GASTOS LOGÍSTICOS',left,y);y+=5;
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(40,58,74);
+  if(!logistics.length){doc.text('No se registraron gastos logísticos.',left,y);y+=4;}
+  else logistics.forEach(x=>{
+   if(y>H-23){newPage();}
+   doc.text(String(x.name||'Gasto'),left,y);
+   doc.text(money(x.amount),W-right,y,{align:'right'});y+=4.2;
+  });
+  if(y>H-24)newPage();
+  y+=4;doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(16,40,64);
+  doc.text('TRANSFERENCIAS INTERNACIONALES',left,y);y+=5;
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(40,58,74);
+  const capital=payments.reduce((a,p)=>a+(Number(p.capital)||0),0);
+  const fees=payments.reduce((a,p)=>a+(Number(p.fee)||0)+(Number(p.isd)||0)+(Number(p.other)||0),0);
+  doc.text('Capital transferido: '+money(capital)+'   Gastos bancarios e ISD: '+money(fees),left,y);y+=4.5;
+  doc.setFontSize(7);doc.text('La utilidad se calcula sobre la venta neta menos el costo económico. Los impuestos trasladados al cliente no constituyen utilidad.',left,y);
+  footer();
+  const pdfBlob=doc.output('blob'),pdfUrl=URL.createObjectURL(pdfBlob),pdfName='Mega_Prime_Reporte_'+new Date().toISOString().slice(0,10)+'.pdf';
+  if(printMode){
+   printWindow.document.title=pdfName;printWindow.document.open();
+   printWindow.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+pdfName+'</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;width:100%;height:100%;background:#182635}iframe{display:block;border:0;width:100%;height:100%;background:#fff}</style></head><body><iframe id="mpiPdfPreview" src="'+pdfUrl+'" title="Reporte Mega Prime"></iframe><script>window.addEventListener("load",()=>{setTimeout(()=>{try{window.focus();window.print()}catch{}},700)});<\/script></body></html>');
+   printWindow.document.close();$('reportMsg').textContent='Se abrió la vista de impresión en A4 horizontal, con columnas compactas y filas ajustadas. Desde el diálogo también puedes elegir Guardar como PDF.';
+  }else{
+   const a=document.createElement('a');a.href=pdfUrl;a.download=pdfName;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+   $('reportMsg').textContent='PDF descargado en A4 horizontal, con márgenes equilibrados y filas compactas.';
+  }
+  setTimeout(()=>URL.revokeObjectURL(pdfUrl),60000);
+ }catch(error){$('reportMsg').textContent='No se pudo generar el PDF: '+error.message;}
+ finally{button.disabled=false;}
+}
 $('pdfReport').onclick=()=>generatePdf(false);
 $('printReport').onclick=()=>generatePdf(true);
 function syncModeUI(){
