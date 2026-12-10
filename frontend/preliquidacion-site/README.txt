@@ -22,3 +22,5 @@ Modalidades diferenciadas: Importación muestra los campos aduaneros y de comerc
 
 
 Impresión directa: una tabla continua con paginación automática del navegador, encabezados repetidos y filas completas; A4 horizontal explícito de 297 × 210 mm. Se eliminó la división manual de seis productos por página que ocasionaba fragmentación de las celdas de rentabilidad.
+
+Publicación de producción: la rama de Cloudflare Pages debe ser `main`; directorio de salida `frontend/preliquidacion-site`; comando de compilación y directorio raíz vacíos. Cualquier nuevo commit en `main` debe generar un despliegue de Production.
