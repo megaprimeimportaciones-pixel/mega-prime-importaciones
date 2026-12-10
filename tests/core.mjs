@@ -61,14 +61,14 @@ const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['int
 assert(panel.includes('cms_shared.js?v=118'),'El administrador debe cargar el CMS compartido actualizado.');
 assert(panel.includes('content-forms.js?v=136'),'El administrador debe cargar el editor de marca actualizado.');
 const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
-const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
+const typographyFormsSource=readFileSync(new URL('content-forms.js',base),'utf8');
 const publicIndex=readFileSync(new URL('index.html',base),'utf8');
 const digitalCatalog=readFileSync(new URL('catalogo-digital.html',base),'utf8');
 const preliquidation=readFileSync(new URL('preliquidacion-site/index.html',base),'utf8');
 const materialsCalc=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
 assert(cmsShared.includes('"typography"'),'El CMS debe conservar la configuración central de tipografía.');
-assert(contentForms.includes("typography:'Tipografía y tamaños de texto'"),'El administrador debe exponer la sección de tipografía.');
-assert(contentForms.includes('applyAdminTypography(draft.typography)'),'La tipografía debe aplicarse también al panel administrativo.');
+assert(typographyFormsSource.includes("typography:'Tipografía y tamaños de texto'"),'El administrador debe exponer la sección de tipografía.');
+assert(typographyFormsSource.includes('applyAdminTypography(draft.typography)'),'La tipografía debe aplicarse también al panel administrativo.');
 assert(publicIndex.includes('applyTypographyV1(c)'),'La tienda y su calculadora integrada deben aplicar la tipografía central.');
 assert(digitalCatalog.includes('mpiCatalogTypography'),'El catálogo digital debe aplicar la tipografía central.');
 assert(preliquidation.includes("db.rpc('public_content')")&&preliquidation.includes('applyGlobalTypography()'),'La calculadora Premium debe consumir la tipografía central.');
