@@ -86,13 +86,12 @@ window.MP = (()=>{
    const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav'];
    if(!file||!allowed.includes(file.type))throw Error('Admite JPG, PNG, WEBP, MP4, WEBM o audio MP3, M4A, OGG, WAV.');
    const isVideo=file.type.startsWith('video/');
-   if(isVideo&&file.size>25*1024*1024)throw Error('El video supera 25 MB. Comprímelo antes de subirlo.');
    if(isVideo){
     const report=await inspectVideoUpload(file);
     if(report.warnings?.length){
-     const advice='\n\nNo se subió el archivo. Recomendación: MP4 H.264 + AAC, 1280 × 720, 24–30 fps y máximo 12 MB. Comprímelo en tu computadora y vuelve a seleccionarlo.';
-     if(typeof window!=='undefined'&&typeof window.alert==='function')window.alert('Revisión del video:\n• '+report.warnings.join('\n• ')+advice);
-     throw Error('Carga cancelada para evitar transferencias innecesarias. Comprímelo y vuelve a intentarlo.');
+     const advice='\n\nRecomendación Mega Prime: MP4 H.264 + AAC, hasta 1280 × 720, 24–30 FPS constantes y tamaño preferido de 12 MB o menos.\n\nPulsa Aceptar para continuar con la carga de este archivo o Cancelar para comprimirlo en tu computadora.';
+     if(typeof window==='undefined'||typeof window.confirm!=='function')throw Error('El video necesita revisión antes de subirlo: '+report.warnings.join(' '));
+     if(!window.confirm('AVISO DE OPTIMIZACIÓN\n\n'+report.warnings.join('\n')+advice))throw Error('Carga cancelada. Comprime el video y vuelve a seleccionarlo.');
     }
    }
    if(file.size>50*1024*1024)throw Error('El archivo supera el límite de 50 MB.');
