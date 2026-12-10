@@ -114,7 +114,7 @@ assert.match(adminCalculator,/button\('Abrir Calculadora Premium'/);
 assert.match(adminCalculator,/window\.open\('\/estimador\/'/);
 assert.doesNotMatch(adminCalculator,/preliquidacion\.html\?desde=panel/,'El panel no debe abrir la calculadora anterior.');
 assert.doesNotMatch(adminCalculator,/preliquidacion-access/,'El panel no debe crear credenciales para el acceso antiguo.');
-assert.doesNotMatch(adminCalculator,/Administrar calculadora de materiales/,'No debe mostrarse el botón heredado que apunta a una ruta 404.');
+assert.match(adminCalculator,/Administrar calculadora de materiales/,'El propietario debe tener acceso a administrar la calculadora de materiales.');
 assert.doesNotMatch(adminCalculator,/calculadora-mpi\/Calculadora_Mega_Prime_Unificada\.html/,'El panel no debe conservar el iframe de la calculadora heredada.');
 const retiredLanding=await readFile(new URL('../frontend/preliquidacion.html',import.meta.url),'utf8');
 assert.match(retiredLanding,/location\.replace\('https:\/\/megaprimeimportaciones\.com\/estimador\/'\)/);
@@ -139,7 +139,6 @@ assert.ok(html.includes("orientation:'landscape'"),'El reporte debe conservar A4
 const deployedHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
 assert.ok(deployedHtml.includes('left=18,right=18,contentW=W-left-right'));
 assert.ok(deployedHtml.includes('const rowH=12.5'));
-const adminCalculator=await readFile(new URL('../frontend/admin-calculator.js',import.meta.url),'utf8');
 assert.ok(adminCalculator.includes('Administrar calculadora de materiales'));
 assert.ok(adminCalculator.includes('mpiCalculadoraSesion=async'));
 assert.ok(adminCalculator.includes('Calculadora_Mega_Prime_Unificada.html?web&admin'));
