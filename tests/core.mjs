@@ -58,8 +58,8 @@ for(const file of ['index.html','catalogo-digital.html']){
  for(const [i,s]of scripts.entries())new vm.Script(s[2],{filename:file+' inline '+i});
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
-assert(panel.includes('cms_shared.js?v=116'),'El administrador debe cargar el CMS compartido actualizado.');
-assert(panel.includes('content-forms.js?v=134'),'El administrador debe cargar el editor de marca actualizado.');
+assert(panel.includes('cms_shared.js?v=117'),'El administrador debe cargar el CMS compartido actualizado.');
+assert(panel.includes('content-forms.js?v=135'),'El administrador debe cargar el editor de marca actualizado.');
 assert(panel.includes('admin-panel-polish.css?v=7'),'El administrador debe cargar los estilos premium actualizados.');
 assert(panel.includes('panel.js?v=125'),'El administrador debe cargar el acceso predeterminado actualizado.');
 assert(panel.includes('<option value="owner" selected>Ingreso de administrador</option>'));
