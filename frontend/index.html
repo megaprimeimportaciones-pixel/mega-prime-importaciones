@@ -2688,7 +2688,7 @@ if(mpi81IsServer&&window.parent===window){
   busy=true;
   try{
    if(!window.MP?.request)throw Error('No se pudo iniciar la conexión con Supabase.');
-   const data=await MP.request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false});
+   const data=await MP.publicContent();
    if(!data?.config)throw Error('Supabase no devolvió una publicación válida.');
    if(ready&&data?.revision!=null&&data.revision===revision)return;
    if(!apply(data.config))throw Error('No se pudo aplicar la configuración publicada: '+String(window.MPI_LAST_CMS_ERROR?.message||'revisa la estructura de contenido'));
@@ -2699,9 +2699,9 @@ if(mpi81IsServer&&window.parent===window){
   finally{busy=false}
  }
  refreshPublished();
- setInterval(()=>{if(!document.hidden)refreshPublished()},45000);
+ setInterval(()=>{if(!document.hidden)refreshPublished()},300000);
  window.addEventListener('focus',refreshPublished);
- window.addEventListener('storage',e=>{if(['mp_catalog_published','mp_visibility_published',PUBLIC_CACHE_KEY].includes(e.key))refreshPublished()});
+ window.addEventListener('storage',e=>{if(['mp_catalog_published','mp_visibility_published',PUBLIC_CACHE_KEY].includes(e.key))MP.publicContent({force:true}).then(data=>{if(data?.config&&(!ready||data.revision!==revision)){if(apply(data.config)){revision=data.revision;ready=true;mpi81PublicReady();try{localStorage.setItem(PUBLIC_CACHE_KEY,JSON.stringify({revision,config:data.config,savedAt:Date.now()}))}catch{}}}}).catch(error=>console.warn('No se pudo actualizar la publicación tras un cambio entre pestañas:',error))});
 }
 })();
 
