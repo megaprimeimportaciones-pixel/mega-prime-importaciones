@@ -1,4 +1,5 @@
 name: Validar Mega Prime
+# La regresión también verifica el archivo histórico de la calculadora retirada.
 
 on:
   push:
