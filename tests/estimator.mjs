@@ -136,8 +136,13 @@ assert.ok(html.includes('left=18,right=18,contentW=W-left-right'),'El PDF debe u
 assert.ok(html.includes('widths=[38,17,12,25,22,24,41,41,41]'),'Las columnas del reporte deben tener anchos compactos y proporcionados.');
 assert.ok(html.includes('const rowH=12.5'),'Las filas del reporte deben evitar espacios verticales excesivos.');
 assert.ok(html.includes("orientation:'landscape'"),'El reporte debe conservar A4 horizontal para todas las columnas.');
-assert.ok(html.includes('@page{size:A4 landscape;margin:8mm}'),'La impresión directa debe declarar orientación horizontal en la página.');
+assert.ok(html.includes('@page{size:297mm 210mm;margin:8mm}'),'La impresión directa debe declarar orientación horizontal en la página.');
 assert.ok(html.includes('class="report-header"'),'La impresión directa debe generar un documento HTML propio.');
+assert.ok(html.includes('const productRows=r.results.map(productRow).join(\'\')'),'La tabla debe imprimirse completa, sin fragmentar manualmente los productos en bloques.');
+assert.ok(!html.includes('for(let i=0;i<r.results.length;i+=6)'),'No debe forzar saltos cada seis productos.');
+assert.ok(html.includes("const priceCell=(v,p)=>'<td>"),'Cada dato de rentabilidad debe permanecer dentro de su celda de tabla.');
+assert.ok(html.includes('break-inside:avoid;page-break-inside:avoid'),'Las filas de producto deben mantenerse juntas al paginar.');
+
 assert.ok(html.includes('const chunks=[];for(let i=0;i<r.results.length;i+=6)chunks.push(r.results.slice(i,i+6))'),'La impresión debe dividir los productos en bloques completos por hoja.');
 assert.ok(html.includes('.sheet{width:100%;min-height:190mm;break-after:page;page-break-after:always;overflow:hidden}'),'Cada hoja debe tener paginación explícita y evitar que la tabla se fragmente.');
 assert.ok(html.includes('class="continuation"'),'Las hojas siguientes deben identificar la continuación del reporte.');
@@ -148,7 +153,7 @@ assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los in
 assert.ok(!html.includes('<iframe id="mpiPdfPreview"'),'La impresión directa no debe usar el visor PDF incrustado.');
 
 const deployedHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
-assert.ok(deployedHtml.includes('@page{size:A4 landscape;margin:8mm}'),'La versión independiente debe incluir la corrección de impresión.');
+assert.ok(deployedHtml.includes('@page{size:297mm 210mm;margin:8mm}'),'La versión independiente debe incluir la corrección de impresión.');
 assert.ok(deployedHtml.includes('left=18,right=18,contentW=W-left-right'));
 assert.ok(deployedHtml.includes('const rowH=12.5'));
 assert.ok(adminCalculator.includes('Administrar calculadora de materiales'));
