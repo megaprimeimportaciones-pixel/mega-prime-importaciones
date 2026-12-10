@@ -383,7 +383,7 @@ const storiesCss=await readFile(new URL('../frontend/stories.css',import.meta.ur
 assert.match(storiesCss,/background:#ffffff; color:#0b2233/,'El contador de estados debe tener fondo blanco y número oscuro.');
 assert.match(storiesCss,/border:2px solid #ffffff/,'El contador debe conservar un borde blanco visible.');
 const panelHtml3=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
-assert.match(panelHtml3,/admin-panel-polish\.css\?v=6/);
+assert.match(panelHtml3,/admin-panel-polish\.css\?v=7/);
 assert.match(panelHtml3,/content-forms\.js\?v=134/);
 const storefrontHtml=await readFile(new URL('../frontend/index.html',import.meta.url),'utf8');
 assert.match(storefrontHtml,/stories\.css\?v=135/);
