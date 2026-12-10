@@ -115,7 +115,7 @@ assert.match(adminCalculator,/window\.open\('\/estimador\/'/);
 assert.doesNotMatch(adminCalculator,/preliquidacion\.html\?desde=panel/,'El panel no debe abrir la calculadora anterior.');
 assert.doesNotMatch(adminCalculator,/preliquidacion-access/,'El panel no debe crear credenciales para el acceso antiguo.');
 assert.match(adminCalculator,/Administrar calculadora de materiales/,'El propietario debe tener acceso a administrar la calculadora de materiales.');
-assert.match(adminCalculator,/calculadora-mpi\\/Calculadora_Mega_Prime_Unificada\\.html\\?web&admin/,'El panel debe abrir el administrador de materiales recuperado.');
+assert.ok(adminCalculator.includes('Calculadora_Mega_Prime_Unificada.html?web&admin'),'El panel debe abrir el administrador de materiales recuperado.');
 const retiredLanding=await readFile(new URL('../frontend/preliquidacion.html',import.meta.url),'utf8');
 assert.match(retiredLanding,/location\.replace\('https:\/\/megaprimeimportaciones\.com\/estimador\/'\)/);
 assert.doesNotMatch(retiredLanding,/preliquidacion\.js/);
