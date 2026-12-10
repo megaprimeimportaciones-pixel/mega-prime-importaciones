@@ -137,11 +137,9 @@ assert.ok(html.includes('widths=[38,18,18,26,20,22,39,40,40]'),'Las columnas del
 assert.ok(html.includes('const rowH=12.5'),'Las filas del reporte deben evitar espacios verticales excesivos.');
 assert.ok(html.includes("orientation:'landscape'"),'El reporte debe conservar A4 horizontal para todas las columnas.');
 assert.ok(html.includes('@page{size:A4 landscape;margin:10mm}'),'La vista previa debe iniciar en A4 horizontal.');
-assert.ok(html.includes('class="print-toolbar"'),'La vista previa debe mostrar controles de impresión.');
-assert.ok(html.includes('id="pageFormat"')&&html.includes('id="pageOrientation"')&&html.includes('id="pageMargin"')&&html.includes('id="pageScale"'),'Debe permitir controlar formato, orientación, márgenes y escala.');
-assert.ok(html.includes("byId('printNow').addEventListener('click'")&&html.includes('window.print()'),'El cuadro nativo debe abrirse al pulsar la configuración de impresión.');
+assert.ok(html.includes('window.addEventListener(\'load\',printWhenReady')&&html.includes('window.print();'),'La impresión debe abrir directamente el diálogo nativo del navegador.');
+assert.ok(!html.includes('class="print-toolbar"'),'No debe mostrarse una barra de impresión personalizada.');
 assert.ok(html.includes('width:277mm'),'El reporte debe aprovechar el ancho imprimible A4 horizontal sin desbordarse.');
-assert.ok(html.includes('.print-toolbar{display:none!important}'),'La barra de controles debe ocultarse al imprimir.');
 assert.ok(html.includes('class="report-header"'),'La impresión directa debe generar un documento HTML propio.');
 assert.ok(html.includes('const productRows=r.results.map(productRow).join(\'\')'),'La tabla debe imprimirse completa, sin fragmentar manualmente los productos en bloques.');
 assert.ok(!html.includes('for(let i=0;i<r.results.length;i+=6)'),'No debe forzar saltos cada seis productos.');
@@ -155,8 +153,6 @@ assert.ok(!html.includes('<iframe id="mpiPdfPreview"'),'La impresión directa no
 
 const deployedHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
 assert.ok(deployedHtml.includes('@page{size:A4 landscape;margin:10mm}'),'La versión independiente debe incluir el panel de impresión.');
-assert.ok(deployedHtml.includes('class="print-toolbar"'));
-assert.ok(deployedHtml.includes('left=18,right=18,contentW=W-left-right'));
 assert.ok(deployedHtml.includes('const rowH=12.5'));
 assert.ok(adminCalculator.includes('Administrar calculadora de materiales'));
 assert.ok(adminCalculator.includes('mpiCalculadoraSesion=async'));
