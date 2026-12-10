@@ -141,9 +141,9 @@ assert.ok(html.includes('class="report-header"'),'La impresión directa debe gen
 assert.ok(html.includes('p.prices.map(v=>priceCell(v,p)).join(\'\')'),'La impresión debe calcular la utilidad con la cantidad de cada producto.');
 assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los indicadores del reporte deben distribuirse en cuatro columnas.');
 assert.ok(!html.includes('<iframe id="mpiPdfPreview"'),'La impresión directa no debe usar el visor PDF incrustado.');
-assert.ok(deployedHtml.includes('@page{size:A4 landscape;margin:9mm}'),'La versión independiente debe incluir la corrección de impresión.');
 
 const deployedHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
+assert.ok(deployedHtml.includes('@page{size:A4 landscape;margin:9mm}'),'La versión independiente debe incluir la corrección de impresión.');
 assert.ok(deployedHtml.includes('left=18,right=18,contentW=W-left-right'));
 assert.ok(deployedHtml.includes('const rowH=12.5'));
 assert.ok(adminCalculator.includes('Administrar calculadora de materiales'));
