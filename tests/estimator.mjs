@@ -136,6 +136,12 @@ assert.ok(html.includes('left=18,right=18,contentW=W-left-right'),'El PDF debe u
 assert.ok(html.includes('widths=[38,17,12,25,22,24,41,41,41]'),'Las columnas del reporte deben tener anchos compactos y proporcionados.');
 assert.ok(html.includes('const rowH=12.5'),'Las filas del reporte deben evitar espacios verticales excesivos.');
 assert.ok(html.includes("orientation:'landscape'"),'El reporte debe conservar A4 horizontal para todas las columnas.');
+assert.ok(html.includes('@page{size:A4 landscape;margin:9mm}'),'La impresión directa debe declarar orientación horizontal en la página.');
+assert.ok(html.includes('class="report-header"'),'La impresión directa debe generar un documento HTML propio.');
+assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los indicadores del reporte deben distribuirse en cuatro columnas.');
+assert.ok(!html.includes('<iframe id="mpiPdfPreview"'),'La impresión directa no debe usar el visor PDF incrustado.');
+assert.ok(deployedHtml.includes('@page{size:A4 landscape;margin:9mm}'),'La versión independiente debe incluir la corrección de impresión.');
+
 const deployedHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
 assert.ok(deployedHtml.includes('left=18,right=18,contentW=W-left-right'));
 assert.ok(deployedHtml.includes('const rowH=12.5'));
