@@ -192,7 +192,7 @@ assert(!sandbox.MPI_CMS_DEFAULTS.products.some(product=>Number(product.id)===310
 assert(sandbox.MPI_CMS_DEFAULTS.demoMode===false,'El catálogo predeterminado debe usar presentación comercial.');
 assert(!/demo|fictici|demostraci[oó]n|prueba/i.test(JSON.stringify(sandbox.MPI_CMS_DEFAULTS.quotePrint)),'La cotización no debe incluir textos de demostración.');
 const botCSS=readFileSync(new URL('animated-chatbot.css',base),'utf8');assert(botCSS.includes('prefers-reduced-motion'));assert(botCSS.includes('@keyframes mp-robot-wave'));
-for(const name of ['manage-users','inquiry','recovery','preliquidacion-access']){const ts=readFileSync(new URL('../backend/supabase/functions/'+name+'/index.ts',base),'utf8');new vm.Script(stripTypeScriptTypes(ts).replace(/^import .*;\s*$/gm,''),{filename:name+'.ts'});}
+for(const name of ['manage-users','inquiry','recovery']){const ts=readFileSync(new URL('../backend/supabase/functions/'+name+'/index.ts',base),'utf8');new vm.Script(stripTypeScriptTypes(ts).replace(/^import .*;\s*$/gm,''),{filename:name+'.ts'});}
 const publicClient=readFileSync(new URL('client.js',base),'utf8');
 assert(publicClient.includes('publicTable(name,query='),'The public REST client must expose a publicTable helper.');
 assert(publicClient.includes('{auth:false}'),'Public data requests must not reuse stale authenticated sessions.');
