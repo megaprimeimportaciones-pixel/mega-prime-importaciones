@@ -2683,12 +2683,12 @@ if(mpi81IsServer&&window.parent===window){
    revision=cached.revision??null;ready=true;mpi81PublicReady();
   }
  }catch(cacheError){console.warn('La caché pública local no está disponible; se consultará Supabase.',cacheError)}
- async function refreshPublished(){
+ async function refreshPublished(force=false){
   if(busy)return;
   busy=true;
   try{
    if(!window.MP?.request)throw Error('No se pudo iniciar la conexión con Supabase.');
-   const data=await MP.publicContent();
+   const data=await MP.publicContent({force});
    if(!data?.config)throw Error('Supabase no devolvió una publicación válida.');
    if(ready&&data?.revision!=null&&data.revision===revision)return;
    if(!apply(data.config))throw Error('No se pudo aplicar la configuración publicada: '+String(window.MPI_LAST_CMS_ERROR?.message||'revisa la estructura de contenido'));
