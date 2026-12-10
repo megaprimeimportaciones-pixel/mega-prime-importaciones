@@ -4368,7 +4368,7 @@ async function generatePdf(printMode=false){
     return '<section class="sheet">'+header+summary+'<h2>RENTABILIDAD POR PRODUCTO</h2>'+tableHead+chunk.map(productRow).join('')+'</tbody></table>'+extra+'<footer class="report-footer"><span>MEGA PRIME IMPORTACIONES · Documento de estimación</span><span>Página '+(index+1)+' de '+chunks.length+'</span></footer></section>';
    }).join('');
    printWindow.document.title=pdfName;printWindow.document.open();
-   printWindow.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(pdfName)+'</title><style>
+   printWindow.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(pdfName)}</title><style>
 @page{size:A4 landscape;margin:8mm}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;width:100%;font-family:Arial,Helvetica,sans-serif;color:#203448;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -4402,7 +4402,7 @@ td{background:#f6f9fb;border-bottom:.25mm solid #dce4eb;font-size:6.1pt;line-hei
 .note{margin-top:1.5mm;color:#526779;font-size:6.2pt}
 .report-footer{margin-top:3mm;padding-top:1.5mm;border-top:.25mm solid #cdd8e2;font-size:6.2pt;color:#596b7b;display:flex;justify-content:space-between}
 @media screen{body{background:#e9edf1;padding:8mm}.sheet{background:#fff;max-width:281mm;margin:0 auto 8mm;padding:0 0 2mm;box-shadow:0 1mm 4mm #0002}}
-</style></head><body>'+pages+'<script>window.addEventListener("load",()=>setTimeout(()=>{try{window.focus();window.print()}catch(e){document.body.insertAdjacentHTML("afterbegin","<p>No se pudo abrir la impresión automáticamente. Usa Ctrl+P.</p>")}},500));<\\/script></body></html>');
+</style></head><body>${pages}<script>window.addEventListener("load",()=>setTimeout(()=>{try{window.focus();window.print()}catch(e){document.body.insertAdjacentHTML("afterbegin","<p>No se pudo abrir la impresión automáticamente. Usa Ctrl+P.</p>")}},500));<\\/script></body></html>`);
    printWindow.document.close();
    $('reportMsg').textContent='Reporte paginado en hojas independientes A4 horizontal: máximo seis productos por hoja, sin dividir las columnas de rentabilidad.';
   }else{
