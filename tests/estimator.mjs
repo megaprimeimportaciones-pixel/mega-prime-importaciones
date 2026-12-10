@@ -143,7 +143,6 @@ assert.ok(!html.includes('for(let i=0;i<r.results.length;i+=6)'),'No debe forzar
 assert.ok(html.includes("const priceCell=(v,p)=>'<td>"),'Cada dato de rentabilidad debe permanecer dentro de su celda de tabla.');
 assert.ok(html.includes('break-inside:avoid;page-break-inside:avoid'),'Las filas de producto deben mantenerse juntas al paginar.');
 
-assert.ok(html.includes('const chunks=[];for(let i=0;i<r.results.length;i+=6)chunks.push(r.results.slice(i,i+6))'),'La impresión debe dividir los productos en bloques completos por hoja.');
 assert.ok(html.includes('.sheet{width:100%;min-height:190mm;break-after:page;page-break-after:always;overflow:hidden}'),'Cada hoja debe tener paginación explícita y evitar que la tabla se fragmente.');
 assert.ok(html.includes('class="continuation"'),'Las hojas siguientes deben identificar la continuación del reporte.');
 assert.ok(html.includes('class="products"'),'La tabla de cada hoja debe contener únicamente su bloque de productos.');
