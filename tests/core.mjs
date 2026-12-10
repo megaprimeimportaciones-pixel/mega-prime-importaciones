@@ -58,8 +58,22 @@ for(const file of ['index.html','catalogo-digital.html']){
  for(const [i,s]of scripts.entries())new vm.Script(s[2],{filename:file+' inline '+i});
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
-assert(panel.includes('cms_shared.js?v=117'),'El administrador debe cargar el CMS compartido actualizado.');
-assert(panel.includes('content-forms.js?v=135'),'El administrador debe cargar el editor de marca actualizado.');
+assert(panel.includes('cms_shared.js?v=118'),'El administrador debe cargar el CMS compartido actualizado.');
+assert(panel.includes('content-forms.js?v=136'),'El administrador debe cargar el editor de marca actualizado.');
+const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
+const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
+const publicIndex=readFileSync(new URL('index.html',base),'utf8');
+const digitalCatalog=readFileSync(new URL('catalogo-digital.html',base),'utf8');
+const preliquidation=readFileSync(new URL('preliquidacion-site/index.html',base),'utf8');
+const materialsCalc=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
+assert(cmsShared.includes('"typography"'),'El CMS debe conservar la configuración central de tipografía.');
+assert(contentForms.includes("typography:'Tipografía y tamaños de texto'"),'El administrador debe exponer la sección de tipografía.');
+assert(contentForms.includes('applyAdminTypography(draft.typography)'),'La tipografía debe aplicarse también al panel administrativo.');
+assert(publicIndex.includes('applyTypographyV1(c)'),'La tienda y su calculadora integrada deben aplicar la tipografía central.');
+assert(digitalCatalog.includes('mpiCatalogTypography'),'El catálogo digital debe aplicar la tipografía central.');
+assert(preliquidation.includes("db.rpc('public_content')")&&preliquidation.includes('applyGlobalTypography()'),'La calculadora Premium debe consumir la tipografía central.');
+assert(materialsCalc.includes('mpiGlobalTypographyMaterials'),'La calculadora de materiales debe consumir la tipografía central.');
+
 assert(panel.includes('admin-panel-polish.css?v=7'),'El administrador debe cargar los estilos premium actualizados.');
 assert(panel.includes('panel.js?v=125'),'El administrador debe cargar el acceso predeterminado actualizado.');
 assert(panel.includes('<option value="owner" selected>Ingreso de administrador</option>'));
