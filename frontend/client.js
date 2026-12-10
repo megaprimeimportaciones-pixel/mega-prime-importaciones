@@ -84,8 +84,15 @@ window.MP = (()=>{
   async table(name,query=''){const rows=await request('/rest/v1/'+name+query);if(!Array.isArray(rows))throw Error('No se pudo cargar la lista de '+name+'. La respuesta del servidor no es válida.');return rows},
   async publicTable(name,query=''){const rows=await request('/rest/v1/'+name+query,{auth:false});if(!Array.isArray(rows))throw Error('No se pudo cargar la lista pública de '+name+'. La respuesta del servidor no es válida.');return rows},
   async publicContent({force=false}={}){
-   if(!force&&publicContentCache&&Date.now()-publicContentCacheAt<PUBLIC_CONTENT_TTL)return publicContentCache;
-   if(publicContentPromise)return publicContentPromise;
+   if(force){
+    publicContentGeneration++;
+    publicContentCache=null;
+    publicContentCacheAt=0;
+    publicContentPromise=null;
+   }else{
+    if(publicContentCache&&Date.now()-publicContentCacheAt<PUBLIC_CONTENT_TTL)return publicContentCache;
+    if(publicContentPromise)return publicContentPromise;
+   }
    const generation=publicContentGeneration;
    const pending=request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false}).then(data=>{
     if(!data?.config)throw Error('Supabase no devolvió una publicación válida.');
