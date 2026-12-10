@@ -1,0 +1,32 @@
+name: Validar optimización de tienda
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'tests/**'
+      - '.github/workflows/validate-storefront.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validar sintaxis JavaScript
+        run: |
+          node --check frontend/client.js
+          node --check frontend/visibility-controls.js
+          node --check frontend/public-integrations.js
+          node --check frontend/stories.js
+      - name: Ejecutar pruebas funcionales existentes
+        run: |
+          node tests/core.mjs
+          node tests/estimator.mjs
