@@ -1,6 +1,7 @@
 (() => {
   const pageSize = 5;
-  let items = [], listPage = 0, index = 0, loadPromise, failed = false;
+  let items = [], listPage = 0, index = 0, loadPromise, failed = false, loadedAt = 0;
+  const STORIES_CACHE_TTL = 5 * 60 * 1000;
   let dialog, body, stage, details, status, player, pauseButton, soundButton, progress, timer, returnFocus;
 
   function make(tag, text, className) {
@@ -95,17 +96,23 @@
     }
   }
 
-  function refresh() {
+  function refresh(force = false) {
     if (!document.getElementById('inicio') || dialog?.open) return;
     if (loadPromise) return loadPromise;
+    if (!force && loadedAt && Date.now() - loadedAt < STORIES_CACHE_TTL) {
+      renderGrid();
+      return Promise.resolve(items);
+    }
     loadPromise = (async () => {
       try {
         const rows = await MP.publicTable('posts', '?published=eq.true&order=pinned.desc,created_at.desc,id.asc&limit=40');
         items = rows.filter(post => !post.expires_at || Date.parse(post.expires_at) > Date.now());
         failed = false;
+        loadedAt = Date.now();
       } catch { failed = true; }
       finally { loadPromise = null; }
       renderGrid();
+      return items;
     })();
     return loadPromise;
   }
