@@ -6,7 +6,8 @@
  // Registro central de módulos: solo expone al sitio público los módulos habilitados.
  // Si la consulta falla, se conserva el comportamiento actual y no se oculta nada.
  const moduleStyle=document.createElement('style');moduleStyle.textContent='[data-mp-module-hidden="true"]{display:none!important}';document.head.append(moduleStyle);
- let moduleRefreshBusy=false;
+ let moduleRefreshBusy=false,moduleRegistryCache=null,moduleRegistryCacheAt=0;
+ const MODULE_REGISTRY_TTL=5*60*1000;
  const moduleMap={
   brand_content:['.mpi-header-brand','.mpi-footer-brand','.mpi-header-name','.mpi-header-tagline','[data-mpi-module="brand_content"]'],
   catalog:['#catalogo','#categories','#heroFeature','#heroProductImage','#heroProductName','#heroCategory','#subcategories','#products','#filters','[data-mpi-module="catalog"]'],
@@ -15,34 +16,48 @@
   communication:['#videos','#mp-home-stories','[data-mpi-module="communication"]','#mp-assistant-dock','#mp-chat','#mp-chat-toggle','.mp-assistant-dock'],
   custom_sections:['[data-mpi-module="custom_sections"]','[data-mpi-custom-block]','.mpi-custom-block']
  };
- async function refreshModuleRegistry(){
-  if(moduleRefreshBusy||!window.MP?.publicTable)return;
-  moduleRefreshBusy=true;
-  try{
-   const rows=await MP.publicTable('module_registry','?select=module_key&enabled=eq.true');
-   if(!Array.isArray(rows))return;
-   const active=new Set(rows.map(row=>row.module_key));
-   window.MPI_MODULES_ACTIVE=Object.fromEntries(Object.keys(moduleMap).map(key=>[key,active.has(key)]));
-   for(const [key,selectors] of Object.entries(moduleMap)){
-    const disabled=!active.has(key);
-    for(const selector of selectors)document.querySelectorAll(selector).forEach(node=>{
+ function applyModuleVisibility(root=document){
+  if(!moduleRegistryCache)return;
+  const active=moduleRegistryCache;
+  for(const [key,selectors] of Object.entries(moduleMap)){
+   const disabled=!active.has(key);
+   for(const selector of selectors){
+    let nodes=[];
+    try{
+     if(root.nodeType===1&&root.matches(selector))nodes.push(root);
+     if(root.querySelectorAll)nodes.push(...root.querySelectorAll(selector));
+    }catch{}
+    nodes.forEach(node=>{
      if(disabled)node.setAttribute('data-mp-module-hidden','true');
      else node.removeAttribute('data-mp-module-hidden');
     });
    }
-   // Mantiene también los enlaces del menú alineados con el estado del módulo.
-   const moduleForAction={calculator:'calculators',cart:'quotes_sales',category:'catalog'};
-   for(const anchor of document.querySelectorAll('.nav .wrap a,#mpiNavMoreMenu a')){
-    const item=(window.MPI_CMS_ACTIVE?.header?.nav||window.MPI_CMS_DEFAULTS?.header?.nav||[]).find(n=>n.label===anchor.textContent.trim());
-    const key=item&&moduleForAction[item.action];
-    if(key&&!active.has(key))anchor.setAttribute('data-mp-module-hidden','true');
-    else if(key)anchor.removeAttribute('data-mp-module-hidden');
-   }
-   document.querySelectorAll('[data-mp-module-hidden]').forEach(node=>{
-    const key=Object.keys(moduleMap).find(k=>moduleMap[k].some(selector=>{try{return node.matches(selector)}catch{return false}}));
-    if(key&&active.has(key))node.removeAttribute('data-mp-module-hidden');
-   });
-   window.dispatchEvent(new CustomEvent('mpi:modules-updated',{detail:{active:[...active]}}));
+  }
+  // Mantiene también los enlaces del menú alineados con el estado del módulo.
+  const moduleForAction={calculator:'calculators',cart:'quotes_sales',category:'catalog'};
+  for(const anchor of document.querySelectorAll('.nav .wrap a,#mpiNavMoreMenu a')){
+   const item=(window.MPI_CMS_ACTIVE?.header?.nav||window.MPI_CMS_DEFAULTS?.header?.nav||[]).find(n=>n.label===anchor.textContent.trim());
+   const key=item&&moduleForAction[item.action];
+   if(key&&!active.has(key))anchor.setAttribute('data-mp-module-hidden','true');
+   else if(key)anchor.removeAttribute('data-mp-module-hidden');
+  }
+  document.querySelectorAll('[data-mp-module-hidden]').forEach(node=>{
+   const key=Object.keys(moduleMap).find(k=>moduleMap[k].some(selector=>{try{return node.matches(selector)}catch{return false}}));
+   if(key&&active.has(key))node.removeAttribute('data-mp-module-hidden');
+  });
+ }
+ async function refreshModuleRegistry(force=false){
+  if(moduleRefreshBusy||!window.MP?.publicTable)return;
+  if(!force&&moduleRegistryCache&&Date.now()-moduleRegistryCacheAt<MODULE_REGISTRY_TTL){applyModuleVisibility();return}
+  moduleRefreshBusy=true;
+  try{
+   const rows=await MP.publicTable('module_registry','?select=module_key&enabled=eq.true');
+   if(!Array.isArray(rows))return;
+   moduleRegistryCache=new Set(rows.map(row=>row.module_key));
+   moduleRegistryCacheAt=Date.now();
+   window.MPI_MODULES_ACTIVE=Object.fromEntries(Object.keys(moduleMap).map(key=>[key,moduleRegistryCache.has(key)]));
+   applyModuleVisibility();
+   window.dispatchEvent(new CustomEvent('mpi:modules-updated',{detail:{active:[...moduleRegistryCache]}}));
   }catch(error){console.warn('No se pudo sincronizar el registro público de módulos; se conserva la configuración existente.',error)}
   finally{moduleRefreshBusy=false}
  }
@@ -59,20 +74,25 @@
  }
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',apply);else apply();window.addEventListener('mpi:cms-updated',apply);window.addEventListener('mpi:products-updated',apply);
  let syncing=false;
- async function refreshPublic(){if(syncing||document.getElementById('contentTab')||new URLSearchParams(location.search).get('tool')==='calculator'||typeof window.MPI_APPLY_CMS!=='function')return;syncing=true;try{const published=await MP.request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false});if(published?.config)window.MPI_APPLY_CMS(published.config)}catch{}finally{syncing=false}}
- window.addEventListener('storage',event=>{if(['mp_visibility_published','mp_catalog_published'].includes(event.key))refreshPublic()});window.addEventListener('focus',refreshPublic);
- window.addEventListener('focus',refreshModuleRegistry);
- window.addEventListener('mpi:cms-updated',refreshModuleRegistry);
+ async function refreshPublic(force=false){if(syncing||document.getElementById('contentTab')||new URLSearchParams(location.search).get('tool')==='calculator'||typeof window.MPI_APPLY_CMS!=='function')return;syncing=true;try{const published=await MP.publicContent({force});if(published?.config)window.MPI_APPLY_CMS(published.config)}catch{}finally{syncing=false}}
+ window.addEventListener('storage',event=>{if(['mp_visibility_published','mp_catalog_published'].includes(event.key))refreshPublic(true);if(event.key==='mp_modules_published')refreshModuleRegistry(true)});window.addEventListener('focus',()=>refreshPublic());
+ window.addEventListener('focus',()=>refreshModuleRegistry());
+ window.addEventListener('mpi:cms-updated',()=>refreshModuleRegistry());
  window.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshModuleRegistry()});
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',refreshModuleRegistry,{once:true});else refreshModuleRegistry();
  setInterval(()=>{if(!document.hidden)refreshModuleRegistry()},300000);
- // Los módulos (calculadora, videoteca y estados) pueden montarse después del DOM inicial.
- // Observar inserciones permite aplicar la configuración central en cuanto aparezcan.
+ // Los elementos dinámicos heredan la última configuración de módulos en memoria.
+ // El observador ya no consulta Supabase: solo aplica localmente el estado almacenado.
  if('MutationObserver' in window&&document.body){
-  let moduleFrame=0;
+  let moduleFrame=0,addedRoots=[];
   const moduleObserver=new MutationObserver(records=>{
-   if(!records.some(record=>record.addedNodes&&record.addedNodes.length)||moduleFrame)return;
-   moduleFrame=requestAnimationFrame(()=>{moduleFrame=0;refreshModuleRegistry()});
+   for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)addedRoots.push(node);
+   if(!addedRoots.length||moduleFrame)return;
+   moduleFrame=requestAnimationFrame(()=>{
+    moduleFrame=0;
+    const roots=addedRoots;addedRoots=[];
+    roots.forEach(root=>applyModuleVisibility(root));
+   });
   });
   moduleObserver.observe(document.body,{childList:true,subtree:true});
   window.addEventListener('pagehide',()=>moduleObserver.disconnect(),{once:true});

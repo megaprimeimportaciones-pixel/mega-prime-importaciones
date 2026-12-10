@@ -4,7 +4,7 @@
  const safeURL=s=>{try{if(location.protocol==='file:'&&/^(?:\.\/)?uploads\/(?:media|products)\/[a-z0-9._-]+$/i.test(s))return new URL(s,location.href).href;const u=new URL(s,location.href);return ['https:','http:'].includes(u.protocol)&&(!s.startsWith('http:')||u.origin===location.origin)?u.href:''}catch{return ''}};
  function image(src){const i=el('img',undefined,'mp-photo');i.src=safeURL(src);i.alt='';i.loading='lazy';return i}
  function section(host,title,id){const s=el('section',undefined,'mp-section');s.id=id;s.append(el('h2',title));host.append(s);return s}
- let lastRev=-1,materialDialog;
+ let materialDialog;
  function materialPhoto(content){
   const photo=image(content.image);
   const trigger=el('button',undefined,'mp-material-image');
@@ -192,5 +192,5 @@
   document.body.append(b,box);
 }
  window.addEventListener('mpi:cms-updated',()=>{if(window.MPI_CMS_ACTIVE)render(MPI_CMS_ACTIVE)});
- window.addEventListener('DOMContentLoaded',()=>{if(location.protocol==='file:')window.MPI_APPLY_CMS?.(MPI_CMS_DEFAULTS);render(window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS);setInterval(async()=>{try{const data=await MP.request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false});if(data&&data.revision!==lastRev){lastRev=data.revision;window.MPI_APPLY_CMS?.(data.config)}}catch{}window.MP_refreshStories?.()},45000)});
+ window.addEventListener('DOMContentLoaded',()=>{if(location.protocol==='file:')window.MPI_APPLY_CMS?.(MPI_CMS_DEFAULTS);render(window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS);window.MP_refreshStories?.();setInterval(()=>{if(!document.hidden)window.MP_refreshStories?.()},300000);window.addEventListener('focus',()=>window.MP_refreshStories?.())});
 })();

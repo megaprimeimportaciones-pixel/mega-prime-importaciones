@@ -5,6 +5,8 @@ window.MP = (()=>{
  const storeEmail='megaprimeimportaciones@gmail.com';
  const calculatorEmail='megaprimeimportaciones+calculadora@gmail.com';
  let closing=false;let session=null;try{session=JSON.parse(sessionStorage.getItem(key)||'null')}catch{try{sessionStorage.removeItem(key)}catch{}}
+ let publicContentCache=null,publicContentCacheAt=0,publicContentPromise=null,publicContentGeneration=0;
+ const PUBLIC_CONTENT_TTL=5*60*1000;
  async function optimizeImageUpload(file){
   if(!file || !file.type.startsWith('image/') || !['image/jpeg','image/png','image/webp'].includes(file.type) || file.size<500*1024 || typeof createImageBitmap!=='function') return file;
   let bitmap;
@@ -64,6 +66,9 @@ window.MP = (()=>{
    if(path.startsWith('/auth/v1/token')&&v?.error_code==='invalid_credentials')throw Error('Usuario o contraseña incorrectos');
    throw Error(detail);
   }
+  if(path==='/rest/v1/rpc/publish_content'&&method==='POST'){
+   publicContentGeneration++;publicContentCache=null;publicContentCacheAt=0;publicContentPromise=null;
+  }
   return v;
  }
  function store(s){if(closing&&s)return;session=s; s?sessionStorage.setItem(key,JSON.stringify(s)):sessionStorage.removeItem(key)}
@@ -78,6 +83,25 @@ window.MP = (()=>{
   async recovery(email){return request('/auth/v1/recover?redirect_to='+encodeURIComponent(cfg.siteUrl+'/panel.html'),{method:'POST',body:{email},auth:false})},
   async table(name,query=''){const rows=await request('/rest/v1/'+name+query);if(!Array.isArray(rows))throw Error('No se pudo cargar la lista de '+name+'. La respuesta del servidor no es válida.');return rows},
   async publicTable(name,query=''){const rows=await request('/rest/v1/'+name+query,{auth:false});if(!Array.isArray(rows))throw Error('No se pudo cargar la lista pública de '+name+'. La respuesta del servidor no es válida.');return rows},
+  async publicContent({force=false}={}){
+   if(force){
+    publicContentGeneration++;
+    publicContentCache=null;
+    publicContentCacheAt=0;
+    publicContentPromise=null;
+   }else{
+    if(publicContentCache&&Date.now()-publicContentCacheAt<PUBLIC_CONTENT_TTL)return publicContentCache;
+    if(publicContentPromise)return publicContentPromise;
+   }
+   const generation=publicContentGeneration;
+   const pending=request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false}).then(data=>{
+    if(!data?.config)throw Error('Supabase no devolvió una publicación válida.');
+    if(generation===publicContentGeneration){publicContentCache=data;publicContentCacheAt=Date.now();}
+    return data;
+   }).finally(()=>{if(publicContentPromise===pending)publicContentPromise=null});
+   publicContentPromise=pending;
+   return pending;
+  },
   async insert(name,body){return request('/rest/v1/'+name,{method:'POST',body,headers:{Prefer:'return=representation'}})},
   async update(name,id,body){return request('/rest/v1/'+name+'?id=eq.'+encodeURIComponent(id),{method:'PATCH',body})},
   async remove(name,id){return request('/rest/v1/'+name+'?id=eq.'+encodeURIComponent(id),{method:'DELETE'})},
