@@ -150,6 +150,14 @@ assert(publicHome.includes('MutationObserver(organize)'),'El menú debe reconstr
 assert(publicHome.includes("menu?.querySelector('a')"),'El menú desplegable debe conservar los enlaces secundarios después de reorganizar la barra.');
 const visibilityControls=readFileSync(new URL('visibility-controls.js',base),'utf8');
 assert(visibilityControls.includes('.nav .wrap a,#mpiNavMoreMenu a'),'Los enlaces secundarios deben respetar la visibilidad configurada desde el administrador.');
+assert(visibilityControls.includes('mp-visibility-grid'),'La visibilidad debe agruparse en una cuadrícula compacta.');
+assert(visibilityControls.includes('grid.append(l)'),'Cada opción debe insertarse como tarjeta dentro de la cuadrícula.');
+assert(visibilityControls.includes('mp-visibility-label'),'El texto de cada control debe ocupar su propia columna.');
+const materials=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
+assert(materials.includes('id="materialType"'),'Debe existir la calculadora independiente de materiales de la tienda.');
+assert(materials.includes('mpi_materiales_config'),'La calculadora de materiales debe conservar su configuración propia en Supabase.');
+assert(materials.includes('id="mpiPublish"'),'La calculadora de materiales debe conservar su panel de configuración.');
+
 
 assert(!publicHome.includes("make('div',undefined,'mp-public-calc-card')"),'No debe generarse el banner superior de calculadora duplicado.');
 assert(publicHome.includes("document.getElementById('calculadora')?.remove()"),'El banner anterior de calculadora debe retirarse del DOM.');
