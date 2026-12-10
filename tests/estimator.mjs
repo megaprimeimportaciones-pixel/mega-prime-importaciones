@@ -204,7 +204,8 @@ assert.match(seoLanding,/<meta name="robots" content="index,follow/,'La página 
 assert.match(seoLanding,/<link rel="canonical" href="https:\/\/preliquidacion\.megaprimeimportaciones\.com\/calculadora-de-preliquidacion\/">/);
 assert.match(seoLanding,/<title>Calculadora de Preliquidación de Importaciones en Ecuador/);
 const seoHeaders=await readFile(new URL('../frontend/preliquidacion-site/_headers',import.meta.url),'utf8');
-assert.doesNotMatch(seoHeaders,/X-Robots-Tag:\s*noindex/,'No debe existir un noindex global que bloquee la página pública.');
+assert.doesNotMatch(seoHeaders,/^\/\*\s*\n(?:[^\n]*\n)*?\s*X-Robots-Tag:\s*noindex/im,'No debe existir un noindex global que bloquee la página pública.');
+assert.match(seoHeaders,/^\/\*\.mjs\s*\n(?:[^\n]*\n)*?\s*X-Robots-Tag:\s*noindex/im,'Los módulos JavaScript de la aplicación privada deben permanecer fuera de los resultados de búsqueda.');
 const seoRobots=await readFile(new URL('../frontend/preliquidacion-site/robots.txt',import.meta.url),'utf8');
 assert.match(seoRobots,/Sitemap: https:\/\/preliquidacion\.megaprimeimportaciones\.com\/sitemap\.xml/);
 const seoSitemap=await readFile(new URL('../frontend/preliquidacion-site/sitemap.xml',import.meta.url),'utf8');
