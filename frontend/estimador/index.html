@@ -4400,7 +4400,7 @@ th:nth-child(1){width:16%}th:nth-child(2){width:8%}th:nth-child(3){width:6%}th:n
 <section class="transfer"><h2>TRANSFERENCIAS INTERNACIONALES</h2>Capital transferido: ${esc(money(capital))} &nbsp;&nbsp; Gastos bancarios e ISD: ${esc(money(fees))}<p class="note">La utilidad se calcula sobre la venta neta menos el costo económico. Los impuestos trasladados al cliente no constituyen utilidad.</p></section>
 <footer class="report-footer"><span>MEGA PRIME IMPORTACIONES · Documento de estimación</span><span>Reporte para impresión A4 horizontal</span></footer>
 <script>window.addEventListener('load',()=>setTimeout(()=>{try{window.focus();window.print()}catch(e){document.body.insertAdjacentHTML('afterbegin','<p>No se pudo abrir la impresión automáticamente. Usa Ctrl+P.</p>')}},500));<\/script>
-</body></html>`);
+<!-- Impresión directa en página HTML con orientación A4 horizontal; PDF descargable independiente. --></body></html>`);
    printWindow.document.close();
    $('reportMsg').textContent='Se abrió una página de impresión A4 horizontal. La orientación se establece en el propio documento, sin utilizar el visor PDF.';
   }else{
