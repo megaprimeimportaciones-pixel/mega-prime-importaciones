@@ -8,13 +8,13 @@ Build settings existentes:
 - Build output directory: frontend/preliquidacion-site
 - Root directory: (vacío)
 
-La aplicación incluye su propio inicio de sesión Supabase y panel de parámetros exclusivo del propietario. Los roles se validan con staff_role(). Los expedientes se almacenan en public.import_estimates; la configuración se almacena en public.calculator_settings. La tienda principal no forma parte de este despliegue.
+La aplicación Premium utiliza Supabase Auth, valida roles con staff_role() y calculator_staff_access(), guarda expedientes en public.import_estimates y parámetros en public.calculator_settings. La tienda principal y la calculadora de materiales no forman parte de este despliegue.
 
-Archivos de ejecución: index.html, calculator.mjs, decree-530.mjs, legal-amendments.mjs, tariff-reference.mjs y trade-agreement-reference.mjs.
+Archivos de ejecución: index.html, calculator.mjs, decree-530.mjs, legal-amendments.mjs, tariff-reference.mjs y trade-agreement-reference.mjs. El antiguo shell preliquidacion.js fue retirado del directorio activo y archivado en archive/legacy-preliquidacion/.
 
 Release marker: Mega Prime Premium estimator · 2026-12-09 · build 5.
 
-Panel administrativo: se retiró el acceso heredado que apuntaba a una ruta 404; se conserva el botón de acceso a /estimador/ para la Calculadora Premium.
+Acceso: el subdominio sirve directamente esta aplicación Premium. Las páginas heredadas frontend/preliquidacion.html y frontend/calculadora-preliquidacion.html se conservan únicamente como redirecciones de compatibilidad.
 
 Modalidades diferenciadas: Importación muestra los campos aduaneros y de comercio exterior; Compra local oculta y deshabilita esos controles y utiliza precio neto de compra, IVA y tributos adicionales de línea cuando correspondan. La plantilla Excel de carga masiva se genera según la modalidad activa; el importador valida que el archivo corresponda a la modalidad seleccionada.
 
