@@ -198,6 +198,17 @@ assert.equal(tradeSyntax.status,0,tradeSyntax.stderr||'El módulo genérico TLC 
 assert.ok(html.indexOf('id="reports"')<html.indexOf('id="operation"'),'El módulo de carga debe aparecer al inicio de la calculadora.');
 assert.ok(html.includes("numberOr(get(r,'iva_pct'"),'El importador debe mantener el IVA de compra predeterminado.');
 const subdomainHTML=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
+assert.match(subdomainHTML,/<meta name="robots" content="noindex,nofollow">/,'La aplicación privada debe permanecer fuera de los resultados de búsqueda.');
+const seoLanding=await readFile(new URL('../frontend/preliquidacion-site/calculadora-de-preliquidacion/index.html',import.meta.url),'utf8');
+assert.match(seoLanding,/<meta name="robots" content="index,follow/,'La página informativa pública debe poder indexarse.');
+assert.match(seoLanding,/<link rel="canonical" href="https:\/\/preliquidacion\.megaprimeimportaciones\.com\/calculadora-de-preliquidacion\/">/);
+assert.match(seoLanding,/<title>Calculadora de Preliquidación de Importaciones en Ecuador/);
+const seoHeaders=await readFile(new URL('../frontend/preliquidacion-site/_headers',import.meta.url),'utf8');
+assert.doesNotMatch(seoHeaders,/X-Robots-Tag:\s*noindex/,'No debe existir un noindex global que bloquee la página pública.');
+const seoRobots=await readFile(new URL('../frontend/preliquidacion-site/robots.txt',import.meta.url),'utf8');
+assert.match(seoRobots,/Sitemap: https:\/\/preliquidacion\.megaprimeimportaciones\.com\/sitemap\.xml/);
+const seoSitemap=await readFile(new URL('../frontend/preliquidacion-site/sitemap.xml',import.meta.url),'utf8');
+assert.match(seoSitemap,/https:\/\/preliquidacion\.megaprimeimportaciones\.com\/calculadora-de-preliquidacion\//);
 assert.match(subdomainHTML,/id="calculatorAdminSettings"/);
 assert.match(subdomainHTML,/id="printReport"/);
 assert.match(subdomainHTML,/class="login-guide"/);
