@@ -41,6 +41,17 @@ assert.equal(sandbox.MP_SOCIAL.embed('https://www.tiktok.com/@cuenta/video/67183
 assert.equal(sandbox.MP_SOCIAL.embed('https://tiktok.com.evil.test/@x/video/123456789'),null);
 assert.equal(sandbox.MP_SOCIAL.url(''), '');
 await sandbox.MP.login('test@example.test','synthetic-password');assert.equal(sandbox.MP.session.user.id,'u1');assert(store.has('mp_session_v1'));
+let publicContentCalls=0;
+sandbox.fetch=async(path,options)=>{publicContentCalls++;return new Response(JSON.stringify({revision:publicContentCalls,config:{visibility:{}}}))};
+const publicContentFirst=await sandbox.MP.publicContent();
+const publicContentCached=await sandbox.MP.publicContent();
+assert.equal(publicContentCalls,1,'La caché pública debe reutilizar la respuesta dentro del TTL.');
+assert.equal(publicContentCached.revision,publicContentFirst.revision,'La respuesta en caché debe conservar la revisión.');
+await sandbox.MP.publicContent({force:true});
+assert.equal(publicContentCalls,2,'Una actualización forzada debe consultar el contenido publicado.');
+await sandbox.MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{},auth:false});
+await sandbox.MP.publicContent();
+assert.equal(publicContentCalls,4,'Publicar contenido debe invalidar la caché compartida.');
 await assert.rejects(()=>sandbox.MP.upload({type:'text/html',size:50}),/Admite/);
 await assert.rejects(()=>sandbox.MP.upload({type:'video/mp4',name:'video-pesado.mp4',size:60*1024*1024}),/video supera el máximo de 20 MB/);
 let upload=false;sandbox.fetch=async(path,options)=>{upload=options.method==='POST'&&path.includes('/storage/v1/object/media/u1/');return new Response('{}')};
