@@ -31,7 +31,7 @@ window.MP = (()=>{
   if(!file||!allowed[file.type])throw Error('Formato no admitido. Sube un video MP4 o WEBM.');
   const name=String(file.name||'').toLowerCase();
   if(!allowed[file.type].some(ext=>name.endsWith(ext)))throw Error('La extensión del archivo no coincide con su formato. Usa MP4 con .mp4 o WEBM con .webm.');
-  if(file.size>25*1024*1024)throw Error('El video supera el máximo de 25 MB. Comprímelo antes de subirlo.');
+  if(file.size>20*1024*1024)throw Error('El video supera el máximo de 20 MB. No se subió. Comprímelo en tu computadora y vuelve a seleccionarlo. Formato recomendado: MP4 H.264 + AAC, 1280 × 720, 24–30 fps y tasa de 1.5–2.5 Mbps.');
   if(file.size===0)throw Error('El archivo está vacío.');
   if(typeof document==='undefined'||typeof URL==='undefined'||!URL.createObjectURL)return {ok:true,warnings:['No se pudo inspeccionar la resolución en este navegador.']};
   const src=URL.createObjectURL(file);
@@ -43,6 +43,7 @@ window.MP = (()=>{
     video.src=src;
    });
    const warnings=[];
+   if(file.size>12*1024*1024)warnings.push('El video pesa '+(file.size/1048576).toFixed(1)+' MB. Se recomienda reducirlo a 12 MB o menos antes de subirlo.');
    if(!info.width||!info.height)throw Error('No se pudo identificar la resolución del video.');
    if(info.width<640||info.height<360)warnings.push('La resolución es inferior a 640 × 360; la imagen puede verse poco nítida.');
    if(info.width>1920||info.height>1080)warnings.push('El video supera Full HD. Para ahorrar almacenamiento, conviértelo a 1280 × 720 o 1920 × 1080.');
@@ -86,12 +87,20 @@ window.MP = (()=>{
    if(!file||!allowed.includes(file.type))throw Error('Admite JPG, PNG, WEBP, MP4, WEBM o audio MP3, M4A, OGG, WAV.');
    const isVideo=file.type.startsWith('video/');
    if(isVideo&&file.size>25*1024*1024)throw Error('El video supera 25 MB. Comprímelo antes de subirlo.');
-   if(isVideo)await inspectVideoUpload(file);
+   if(isVideo){
+    const report=await inspectVideoUpload(file);
+    if(report.warnings?.length&&typeof window!=='undefined'&&typeof window.confirm==='function'){
+     const advice='\n\nRecomendación: MP4 H.264 + AAC, 1280 × 720, 24–30 fps y máximo 12 MB.\n\n¿Deseas cancelar y comprimirlo ahora? Pulsa Cancelar para no subir el archivo.';
+     if(!window.confirm('Revisión del video:\n• '+report.warnings.join('\n• ')+advice))throw Error('Carga cancelada. Comprime el video y vuelve a seleccionarlo.');
+     throw Error('Para proteger la cuota de transferencia, no se subió el video con advertencias. Comprímelo y vuelve a intentarlo.');
+    }
+   }
    if(file.size>50*1024*1024)throw Error('El archivo supera el límite de 50 MB.');
    const uploadFile=await optimizeImageUpload(file);
    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav'}[uploadFile.type];
    const path=session.user.id+'/'+crypto.randomUUID()+'.'+ext;
-   await request('/storage/v1/object/media/'+path,{method:'POST',body:uploadFile,headers:{'Content-Type':uploadFile.type}});
+   // Cada carga usa una ruta UUID nueva: permite caché del navegador de un año sin servir versiones obsoletas.
+   await request('/storage/v1/object/media/'+path,{method:'POST',body:uploadFile,headers:{'Content-Type':uploadFile.type,'cache-control':'max-age=31536000'}});
    return cfg.url+'/storage/v1/object/public/media/'+path;
   }
  };
