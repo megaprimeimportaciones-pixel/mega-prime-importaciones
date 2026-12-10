@@ -42,7 +42,7 @@ assert.equal(sandbox.MP_SOCIAL.embed('https://tiktok.com.evil.test/@x/video/1234
 assert.equal(sandbox.MP_SOCIAL.url(''), '');
 await sandbox.MP.login('test@example.test','synthetic-password');assert.equal(sandbox.MP.session.user.id,'u1');assert(store.has('mp_session_v1'));
 await assert.rejects(()=>sandbox.MP.upload({type:'text/html',size:50}),/Admite/);
-await assert.rejects(()=>sandbox.MP.upload({type:'video/mp4',size:60*1024*1024}),/video supera 25 MB/);
+await assert.rejects(()=>sandbox.MP.upload({type:'video/mp4',name:'video-pesado.mp4',size:60*1024*1024}),/video supera el máximo de 20 MB/);
 let upload=false;sandbox.fetch=async(path,options)=>{upload=options.method==='POST'&&path.includes('/storage/v1/object/media/u1/');return new Response('{}')};
 await sandbox.MP.upload(Object.assign(new Blob(['test'],{type:'image/png'}),{}));assert(upload);
 vm.runInContext(readFileSync(new URL('vendor/xlsx.full.min.js',base),'utf8'),sandbox);
