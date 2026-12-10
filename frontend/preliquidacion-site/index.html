@@ -4489,9 +4489,14 @@ $('signin').onclick=async()=>{const button=$('signin'),msg=$('loginMsg');button.
 $('logout').onclick=async()=>{await db.auth.signOut();location.reload();};
 async function applyGlobalTypography(){
  try{
-  const {data,error}=await db.rpc('public_content');
-  if(error||!data?.config?.typography)return;
-  const t=data.config.typography;
+  const cacheKey='mpi_global_typography_v1';let t=null;
+  try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached?.typography&&Date.now()-Number(cached.savedAt)<900000)t=cached.typography}catch{}
+  if(!t){
+   const {data,error}=await db.rpc('public_content');
+   if(error||!data?.config?.typography)return;
+   t=data.config.typography;
+   try{localStorage.setItem(cacheKey,JSON.stringify({typography:t,savedAt:Date.now()}))}catch{}
+  }
   const clamp=(v,d,min,max)=>Math.max(min,Math.min(max,Number(v)||d));
   const sizes={
    body:clamp(t.preliquidationBodyPx,15,12,20),
