@@ -846,3 +846,30 @@ body > main {
 @media(max-width:600px){
  #workspace .tab :is(.grid,.fields,.form-grid,.settings-grid,.cards-grid,.editor-grid){grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Visibilidad pública: tarjetas uniformes en una cuadrícula compacta de tres columnas. */
+#publicVisibilityTab .mp-visibility-grid{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;
+ gap:10px 12px;width:100%;min-width:0;margin-top:12px
+}
+#publicVisibilityTab .mp-visibility-help{grid-column:1/-1;max-width:none!important;margin:8px 0 12px;color:#d2dfe4!important}
+#publicVisibilityTab .mp-visibility-switch{
+ display:grid!important;grid-template-columns:20px minmax(0,1fr) minmax(118px,auto);
+ align-items:center;gap:10px;min-width:0;min-height:66px;margin:0!important;padding:11px 12px;
+ border:1px solid rgba(164,190,202,.22);border-radius:11px;
+ background:linear-gradient(145deg,#142a35,#0d1e28);color:#f3f7f9!important
+}
+#publicVisibilityTab .mp-visibility-switch input[type=checkbox]{
+ display:block;width:19px!important;height:19px;min-height:19px;margin:0;accent-color:#e9bd50;justify-self:center
+}
+#publicVisibilityTab .mp-visibility-label{min-width:0;color:#f3f7f9;font-size:13px;font-weight:750;line-height:1.35;overflow-wrap:anywhere}
+#publicVisibilityTab .mp-visibility-switch button{
+ width:100%;min-width:0;min-height:39px;margin:0!important;padding:8px 10px;
+ border:1px solid rgba(233,189,80,.32);border-radius:9px;
+ background:#e2bd57;color:#111b22;font-size:12px;font-weight:850;white-space:normal
+}
+#publicVisibilityTab .mp-visibility-switch button.mp-switch-off{background:#243b47;color:#f2f6f8;border-color:#607986}
+#publicVisibilityTab .mp-visibility-heading{grid-column:1/-1;margin:12px 0 2px;color:#f0d18a;font-size:17px}
+@media(max-width:1050px){#publicVisibilityTab .mp-visibility-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#publicVisibilityTab .mp-visibility-grid{grid-template-columns:minmax(0,1fr)}#publicVisibilityTab .mp-visibility-switch{grid-template-columns:20px minmax(0,1fr) minmax(108px,auto);gap:8px;padding:10px}}
