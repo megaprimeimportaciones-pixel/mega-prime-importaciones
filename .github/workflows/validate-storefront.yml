@@ -1,6 +1,12 @@
 name: Validar optimización de tienda
 
 on:
+  push:
+    branches: [optimize/public-sync-requests-20261210]
+    paths:
+      - 'frontend/**'
+      - 'tests/**'
+      - '.github/workflows/validate-storefront.yml'
   pull_request:
     branches: [main]
     paths:
