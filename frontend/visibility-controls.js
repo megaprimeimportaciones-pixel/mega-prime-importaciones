@@ -75,7 +75,7 @@
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',apply);else apply();window.addEventListener('mpi:cms-updated',apply);window.addEventListener('mpi:products-updated',apply);
  let syncing=false;
  async function refreshPublic(force=false){if(syncing||document.getElementById('contentTab')||new URLSearchParams(location.search).get('tool')==='calculator'||typeof window.MPI_APPLY_CMS!=='function')return;syncing=true;try{const published=await MP.publicContent({force});if(published?.config)window.MPI_APPLY_CMS(published.config)}catch{}finally{syncing=false}}
- window.addEventListener('storage',event=>{if(['mp_visibility_published','mp_catalog_published'].includes(event.key))refreshPublic(true)});window.addEventListener('focus',()=>refreshPublic());
+ window.addEventListener('storage',event=>{if(['mp_visibility_published','mp_catalog_published'].includes(event.key))refreshPublic(true);if(event.key==='mp_modules_published')refreshModuleRegistry(true)});window.addEventListener('focus',()=>refreshPublic());
  window.addEventListener('focus',()=>refreshModuleRegistry());
  window.addEventListener('mpi:cms-updated',()=>refreshModuleRegistry());
  window.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshModuleRegistry()});
