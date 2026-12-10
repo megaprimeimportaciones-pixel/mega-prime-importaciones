@@ -192,5 +192,5 @@
   document.body.append(b,box);
 }
  window.addEventListener('mpi:cms-updated',()=>{if(window.MPI_CMS_ACTIVE)render(MPI_CMS_ACTIVE)});
- window.addEventListener('DOMContentLoaded',()=>{if(location.protocol==='file:')window.MPI_APPLY_CMS?.(MPI_CMS_DEFAULTS);render(window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS);setInterval(async()=>{try{const data=await MP.request('/rest/v1/rpc/public_content',{method:'POST',body:{},auth:false});if(data&&data.revision!==lastRev){lastRev=data.revision;window.MPI_APPLY_CMS?.(data.config)}}catch{}window.MP_refreshStories?.()},45000)});
+ window.addEventListener('DOMContentLoaded',()=>{if(location.protocol==='file:')window.MPI_APPLY_CMS?.(MPI_CMS_DEFAULTS);render(window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS);window.MP_refreshStories?.();setInterval(()=>{if(!document.hidden)window.MP_refreshStories?.()},300000);window.addEventListener('focus',()=>window.MP_refreshStories?.())});
 })();
