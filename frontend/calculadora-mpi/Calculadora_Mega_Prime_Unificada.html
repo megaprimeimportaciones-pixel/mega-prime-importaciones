@@ -2434,5 +2434,27 @@ async function init(){
 init();
 })();
 
-</script></body>
+</script>
+<script id="mpiGlobalTypographyMaterials">
+(async()=>{
+ try{
+  const cfg=window.MP_CONFIG;if(!cfg?.url||!cfg?.anonKey)return;
+  const response=await fetch(cfg.url+'/rest/v1/rpc/public_content',{method:'POST',cache:'no-store',credentials:'omit',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+cfg.anonKey,'Content-Type':'application/json'},body:'{}'});
+  if(!response.ok)return;
+  const data=await response.json(),t=data?.config?.typography;if(!t)return;
+  const size=(key,fallback,min,max)=>Math.max(min,Math.min(max,Number(t[key])||fallback));
+  const v={body:size('materialsBodyPx',16,12,20),small:size('materialsSmallPx',11,9,16),button:size('materialsButtonPx',14,12,18),title:size('materialsTitlePx',64,36,80),section:size('materialsSectionPx',11,9,18)};
+  let style=document.getElementById('mpiMaterialsTypographyStyles');if(!style){style=document.createElement('style');style.id='mpiMaterialsTypographyStyles';document.head.append(style)}
+  style.textContent=`
+   body{font-size:${v.body}px!important}
+   p,.subtitle,.tip,.help,.field label,.field input,.field select,.field textarea{font-size:${v.body}px!important}
+   .brand-tag,.section-label,.section-no{font-size:${v.section}px!important}
+   button,.btn,.action-btn{font-size:${v.button}px!important}
+   h1{font-size:clamp(36px,5vw,${v.title}px)!important}
+   small,.note{font-size:${v.small}px!important}
+  `;
+ }catch(error){console.warn('Se mantienen los tamaños originales de la calculadora de materiales.',error)}
+})();
+</script>
+</body>
 </html>
