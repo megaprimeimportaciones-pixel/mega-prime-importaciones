@@ -75,3 +75,8 @@ Para recuperar al propietario: comprobar identidad y control de la cuenta de hos
 Editar siempre esta carpeta, manteniendo el original como respaldo. Ejecutar `node tests/core.mjs`, las pruebas PostgreSQL de `tests/permissions.mjs` cuando cambien políticas, y luego `node scripts/package.mjs` para actualizar manifiesto y ZIP de código. El ZIP se genera desde una lista de carpetas, excluye Word, secretos, backups y el prototipo original. El repositorio Git local está inicializado; no hay sincronización automática fuera de este trabajo ni push remoto configurado. Ver `tests/VALIDACION.md` para la evidencia local, las pruebas externas pendientes y sus criterios de aceptación.
 
 Referencias técnicas: [RLS Supabase](https://supabase.com/docs/guides/database/postgres/row-level-security), [Auth Admin](https://supabase.com/docs/reference/javascript/auth-admin-createuser), [sesiones](https://supabase.com/docs/guides/auth/signout), [SheetJS](https://docs.sheetjs.com/docs/getting-started/installation/standalone/).
+
+
+### Impresión de reportes de la Calculadora Premium
+
+La impresión directa genera una página HTML de impresión con `@page { size: A4 landscape; margin: 9mm; }` para que el diálogo del navegador reciba la orientación horizontal desde el documento. La descarga de PDF conserva su generación independiente con jsPDF. La versión de `frontend/estimador/` y `frontend/preliquidacion-site/` debe mantenerse sincronizada.
