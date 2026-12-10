@@ -89,10 +89,10 @@ window.MP = (()=>{
    if(isVideo&&file.size>25*1024*1024)throw Error('El video supera 25 MB. Comprímelo antes de subirlo.');
    if(isVideo){
     const report=await inspectVideoUpload(file);
-    if(report.warnings?.length&&typeof window!=='undefined'&&typeof window.confirm==='function'){
-     const advice='\n\nRecomendación: MP4 H.264 + AAC, 1280 × 720, 24–30 fps y máximo 12 MB.\n\n¿Deseas cancelar y comprimirlo ahora? Pulsa Cancelar para no subir el archivo.';
-     if(!window.confirm('Revisión del video:\n• '+report.warnings.join('\n• ')+advice))throw Error('Carga cancelada. Comprime el video y vuelve a seleccionarlo.');
-     throw Error('Para proteger la cuota de transferencia, no se subió el video con advertencias. Comprímelo y vuelve a intentarlo.');
+    if(report.warnings?.length){
+     const advice='\n\nNo se subió el archivo. Recomendación: MP4 H.264 + AAC, 1280 × 720, 24–30 fps y máximo 12 MB. Comprímelo en tu computadora y vuelve a seleccionarlo.';
+     if(typeof window!=='undefined'&&typeof window.alert==='function')window.alert('Revisión del video:\n• '+report.warnings.join('\n• ')+advice);
+     throw Error('Carga cancelada para evitar transferencias innecesarias. Comprímelo y vuelve a intentarlo.');
     }
    }
    if(file.size>50*1024*1024)throw Error('El archivo supera el límite de 50 MB.');
