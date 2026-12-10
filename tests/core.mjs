@@ -59,7 +59,7 @@ for(const file of ['index.html','catalogo-digital.html']){
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
 assert(panel.includes('cms_shared.js?v=118'),'El administrador debe cargar el CMS compartido actualizado.');
-assert(panel.includes('content-forms.js?v=137'),'El administrador debe cargar el editor de marca actualizado.');
+assert(panel.includes('content-forms.js?v=138'),'El administrador debe cargar el editor de marca actualizado.');
 const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
 const typographyFormsSource=readFileSync(new URL('content-forms.js',base),'utf8');
 const publicIndex=readFileSync(new URL('index.html',base),'utf8');
