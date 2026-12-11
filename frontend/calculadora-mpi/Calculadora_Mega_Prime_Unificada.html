@@ -621,7 +621,7 @@ const MPI_FIELDS={
  marmA:['Marmoleado · ancho (m)',1.22],marmL1:['Marmoleado · largo A (m)',2.44],marmL2:['Marmoleado · largo B (m)',2.90],marmE:['Marmoleado · espesor (mm)',4.8],marmReserva:['Marmoleado · reserva (%)',22,0],
  wpcA:['WPC interior · ancho A (m)',0.17],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],
  yesoA:['Gypsum · ancho de plancha (m)',1.22],yesoL:['Gypsum · largo de plancha (m)',2.44],fibraA:['Fibrocemento · ancho de plancha (m)',1.22],fibraL:['Fibrocemento · largo de plancha (m)',2.44],vistaA:['Estructura vista · ancho de plancha (m)',0.60],vistaL:['Estructura vista · largo de plancha (m)',1.20],
- perfiles:['Paredes · largo de stud y track (m)',2.44],tornillos:['Gypsum · tornillos por caja',100]
+ perfiles:['Paredes · largo de stud y track (m)',2.44],tornillos:['Gypsum · tornillos por caja',100],adicionalPct:['Adicional general para todos los materiales (%)',0,0]
 };
 const mpiDefaults=Object.fromEntries(Object.entries(MPI_FIELDS).map(([k,v])=>[k,v[1]]));
 let mpiConfig={params:{...mpiDefaults},profiles:[],recipes:[],rules:[],formats:[]};
@@ -643,6 +643,12 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   const ro      = v => Math.round(v);         // ROUND (no ROUNDUP)
   const ceil100 = v => Math.ceil(v / 100) * 100;
   const mround  = (v, m) => Math.round(v / m) * m;
+  function mpiApplyAdditionalQty(qty,pct){
+    if(typeof qty!=='number'||!Number.isFinite(qty)||qty===0||!Number.isFinite(pct)||pct<=0)return qty;
+    const adjusted=qty*(1+pct/100);
+    return Number.isInteger(qty)?Math.ceil(adjusted-1e-10):Number(adjusted.toFixed(3));
+  }
+  window.MPI_applyAdditionalQty=mpiApplyAdditionalQty;
   const fmt = v => {
     if (typeof v === 'string') return v;
     if (v === null || isNaN(v)) return '—';
@@ -1334,12 +1340,15 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       catch(error){alert(nombre+' · '+error.message);return;}
     }
     const items=consolidar(detalles), area=detalles.reduce((n,d)=>n+d.area,0);
+    const adicionalPct=Number(mp('adicionalPct'))||0;
+    if(adicionalPct>0)for(const item of items)item.qty=mpiApplyAdditionalQty(item.qty,adicionalPct);
     const v=variantes[tipoActivo];
     const visibleVariant=document.querySelector('#v_'+tipoActivo+' .v-btn.active');
     const vLabel=v&&visibleVariant?' <span class="chip">'+mpiText(visibleVariant.textContent)+'</span>':'';
     const needsSep = ['pared_doble','pared_una_cara','fibrocemento'].includes(tipoActivo);
     const sepLabel = needsSep ? ` <span class="chip">SEP. ${sepStuds.toFixed(3)} m</span>` : '';
-    document.getElementById('resTitle').innerHTML = mpiText(tipoLabels[tipoActivo]) + vLabel + sepLabel;
+    const adicionalLabel=adicionalPct>0?` <span class="chip">ADICIONAL ${mpiNum(adicionalPct)} %</span>`:'';
+    document.getElementById('resTitle').innerHTML = mpiText(tipoLabels[tipoActivo]) + vLabel + sepLabel + adicionalLabel;
     document.getElementById('metaArea').textContent = area.toLocaleString('es-EC');
 
     items.sort((a,b)=>Number(a.code.slice(3))-Number(b.code.slice(3)));
@@ -1811,6 +1820,8 @@ function render(r,s,totals,missing){
  }
  materials.push(...tramos.values());
  for(const item of missing)materials.push({name:item.name||'Tramo sin nombre',qty:'Pendiente',unit:'Faltan medidas',price:null});
+ const adicionalPct=Number(window.MPI_CMS_ACTIVE?.materialAdditionalPct)||0;
+ if(adicionalPct>0)for(const item of materials)if(typeof item.qty==='number')item.qty=window.MPI_applyAdditionalQty(item.qty,adicionalPct);
  if(r.screws!==null&&!catalog.some(item=>item.id==='screws')){
    materials.push({name:'Fijaciones estimadas por densidad (referencia)',qty:r.screws,unit:'unidades',price:null});
  }
@@ -1820,7 +1831,7 @@ function render(r,s,totals,missing){
    return '<tr><td>'+esc(item.name)+'</td><td>'+esc(item.unit)+'</td><td>'+esc(String(item.qty))+'</td>'+dinero+'</tr>';
  }).join('');
  const subtotal=precios?'<tfoot><tr><th colspan="4">Subtotal de accesorios con precio</th><td>$'+fmt(catalog.reduce((sum,item)=>sum+item.qty*(item.price??0),0),2)+'</td></tr></tfoot>':'';
- el('r45Result').innerHTML='<div class="mpi45-table-scroll"><table class="mpi45-table"><caption>'+esc(s.project)+' · '+fmt(r.totalArea,2)+' m² · Reserva en planchas: '+fmt(s.reserve,1)+' %</caption><thead><tr><th>Material</th><th>Unidad</th><th>Cantidad</th>'+(precios?'<th>Precio/u.</th><th>Subtotal</th>':'')+'</tr></thead><tbody>'+rows+'</tbody>'+subtotal+'</table></div>';
+ el('r45Result').innerHTML='<div class="mpi45-table-scroll"><table class="mpi45-table"><caption>'+esc(s.project)+' · '+fmt(r.totalArea,2)+' m² · Reserva en planchas: '+fmt(s.reserve,1)+' %'+(adicionalPct>0?' · Adicional general: '+fmt(adicionalPct,2)+' %':'')+'</caption><thead><tr><th>Material</th><th>Unidad</th><th>Cantidad</th>'+(precios?'<th>Precio/u.</th><th>Subtotal</th>':'')+'</tr></thead><tbody>'+rows+'</tbody>'+subtotal+'</table></div>';
 }
 function calculate(){
  try{
@@ -2191,6 +2202,7 @@ function validate(raw){
  c.params={...mpiDefaults,...c.params};
  delete c.params.paso;
  for(const [k,[name,,min]] of Object.entries(MPI_FIELDS))check(positive(c.params[k],min??0.000001),'Revisa '+name+'.');
+ check(positive(c.params.adicionalPct,0,100),'El adicional general debe estar entre 0 y 100 %.');
  check(Number.isSafeInteger(c.params.tornillos),'La cantidad de tornillos por caja debe ser entera.');
  for(const [k,fallback] of [['formats',[]],['recipes',[]],['rules',[]],['profiles',models]]){
    c[k]??=structuredClone(fallback);check(Array.isArray(c[k])&&c[k].length<=250,'Revisa la sección '+k+'.');
@@ -2231,7 +2243,7 @@ function validate(raw){
 }
 function apply(c){
  mpiConfig=c;
- window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,technicalProfiles:c.profiles.filter(p=>p.verified)};
+ window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,technicalProfiles:c.profiles.filter(p=>p.verified),materialAdditionalPct:Number(c.params.adicionalPct)||0};
  for(const [id,key] of Object.entries({spcCaja:'caja',spcBarra:'barra',spcPaso:'pasoMetros',spcMerma:'merma',marmolMerma:'marmReserva'}))$(id).value=mp(key);
  function variant(system,key,text){document.querySelector('#v_'+system+' [data-v="'+key+'"]').textContent=text}
  for(const [key,p] of [['0.25','pvcA'],['0.30','pvcB']])variant('cielo_pvc',key,mpiNum(mp(p))+' × '+mpiNum(mp('pvcL'))+' m · '+mpiNum(mp('pvcE'))+' mm');
@@ -2272,6 +2284,7 @@ function render(){
  }
  fields.append(node('h2',section));
  if(section==='Medidas y formatos'){
+   fields.append(node('p','El adicional general se aplica al resultado de todos los sistemas y materiales, incluidos los sistemas nuevos y la lista de cubiertas. El valor 0 % conserva las cantidades actuales; el porcentaje adicional se suma después de las mermas propias de cada fórmula.'));
    const grid=node('div');grid.className='fields';fields.append(grid);
    for(const [k,[label]] of Object.entries(MPI_FIELDS))input(grid,label,draft.params,k,'number');
    fields.append(node('h2','Presentaciones adicionales'));
