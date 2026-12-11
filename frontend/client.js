@@ -6,7 +6,7 @@ window.MP = (()=>{
  const calculatorEmail='megaprimeimportaciones+calculadora@gmail.com';
  let closing=false;let session=null;try{session=JSON.parse(sessionStorage.getItem(key)||'null')}catch{try{sessionStorage.removeItem(key)}catch{}}
  let publicContentCache=null,publicContentCacheAt=0,publicContentPromise=null,publicContentGeneration=0;
- const PUBLIC_CONTENT_TTL=5*60*1000;
+ const PUBLIC_CONTENT_TTL=15*60*1000; // Reduce consultas repetidas de publicación; cambios nuevos se detectan al publicar o al vencer el TTL.
  async function optimizeImageUpload(file){
   if(!file || !file.type.startsWith('image/') || !['image/jpeg','image/png','image/webp'].includes(file.type) || file.size<500*1024 || typeof createImageBitmap!=='function') return file;
   let bitmap;
