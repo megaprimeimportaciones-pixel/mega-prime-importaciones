@@ -1820,11 +1820,11 @@ function render(r,s,totals,missing){
  }
  materials.push(...tramos.values());
  for(const item of missing)materials.push({name:item.name||'Tramo sin nombre',qty:'Pendiente',unit:'Faltan medidas',price:null});
- const adicionalPct=Number(window.MPI_CMS_ACTIVE?.materialAdditionalPct)||0;
- if(adicionalPct>0)for(const item of materials)if(typeof item.qty==='number')item.qty=window.MPI_applyAdditionalQty(item.qty,adicionalPct);
  if(r.screws!==null&&!catalog.some(item=>item.id==='screws')){
    materials.push({name:'Fijaciones estimadas por densidad (referencia)',qty:r.screws,unit:'unidades',price:null});
  }
+ const adicionalPct=Number(window.MPI_CMS_ACTIVE?.materialAdditionalPct)||0;
+ if(adicionalPct>0)for(const item of materials)if(typeof item.qty==='number')item.qty=window.MPI_applyAdditionalQty(item.qty,adicionalPct);
  const precios=catalog.some(item=>item.price!=null);
  const rows=materials.map(item=>{
    const dinero=precios?(item.price==null?'<td>—</td><td>—</td>':'<td>$'+fmt(item.price,2)+'</td><td>$'+fmt(item.qty*item.price,2)+'</td>'):'';
