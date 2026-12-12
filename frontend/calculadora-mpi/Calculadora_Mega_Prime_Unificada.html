@@ -797,8 +797,8 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     ["GYPL0015","Plancha regular de gypsum 5/8 pulgada · 1,22 × 2,44 m"],
     ["GYPL0009","Plancha RH (resistente a humedad) MPI 1/2 pulgada · 1,22 × 2,44 m"],
     ["GYPL0010","Plancha RH (resistente a humedad) MPI 5/8 pulgada · 1,22 × 2,44 m"],
-    ["GYPL0004","Plancha de gypsum · variante de catálogo GYPL0004"],
-    ["GYPL0005","Plancha de gypsum · variante de catálogo GYPL0005"],
+    ["GYPL0004","Plancha de gypsum Fire MPI UL tipo C · 1/2 pulgada × 1,22 × 2,44 m"],
+    ["GYPL0005","Plancha de gypsum Fire MPI UL tipo X · 5/8 pulgada × 1,22 × 2,44 m"],
     ["PETU0005","Perfil primario 0,70 mm × 3,66 m"],
     ["PETU0006","Perfil secundario 0,45 mm × 3,66 m"],
     ["PETU0001","Perfil ángulo galvanizado 0,45 mm × 3 m"],
@@ -841,7 +841,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     ["ANAC0004","Taco MPI N.º 6"],
     ["ACAC0052","Clip/vincha de unión para panel WPC"],
     ["PEGANTE","Pegante para instalación de paneles"],
-    ["ACWPC0012","Accesorio para instalación de WPC · código ACWPC0012"],
+    ["ACWPC0012","Panel ranurado WPC para exterior · código comercial ACWPC0012; ancho y largo según variante seleccionada"],
     ["MÁRMOL PVC 2,44X1,22MX4,80MM","Panel marmoleado PVC · 2,44 × 1,22 m × 4,8 mm"],
     ["MÁRMOL PVC 2,90X1,22MX4,80MM","Panel marmoleado PVC · 2,90 × 1,22 m × 4,8 mm"],
     ["Piso SPC (cajas completas)","Piso SPC · cajas completas"],
@@ -2278,7 +2278,8 @@ const admin=url.searchParams.has('admin')&&(!hosted||typeof adminBridge==='funct
 const web=url.searchParams.has('web')||(hosted&&(admin||document.documentElement.dataset.mpiDeploy==='supabase'));
 const localKey='mpi.materiales.config.v1';
 const builtins={...tipoLabels}, models=Object.entries(MPIRoof.MODELS).map(([id,m])=>({id,name:m.name,totalWidth:m.totalWidth,usefulWidth:m.width,lap:m.lap??'',lengths:m.lengths.join('; '),verified:!!m.lengths.length}));
-const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],pricing:{enabled:false,vatRate:15,items:{}}});
+const defaultProductNames=()=>Object.fromEntries([...codigosMPI].map(([sku,code])=>[code,descripcionProductosMPI.get(sku)||sku]));
+const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],productNames:defaultProductNames(),pricing:{enabled:false,vatRate:15,items:{}}});
 let draft, section='Medidas y formatos', version=0, connection, busy=false;
 const calc=document.querySelector('.container'), form=$('mpiEditor'), fields=$('mpiFields');
 const safeID=id=>/^[a-z][a-z0-9_]{1,39}$/.test(id)&&!['constructor','prototype','tostring','valueof'].includes(id);
@@ -2298,6 +2299,8 @@ function validate(raw){
  if(c.params?.pasoMetros===undefined && c.params?.paso!==undefined)c.params.pasoMetros=c.params.paso/100;
  c.params={...mpiDefaults,...c.params};
  delete c.params.paso;
+ c.productNames={...defaultProductNames(),...(c.productNames&&typeof c.productNames==='object'&&!Array.isArray(c.productNames)?c.productNames:{})};
+ for(const [code,name] of Object.entries(c.productNames))check([...codigosMPI.values()].includes(code)&&labelOk(name),'Nombre comercial inválido para '+code+'.');
  c.pricing={enabled:false,vatRate:15,items:{},...(c.pricing&&typeof c.pricing==='object'?c.pricing:{})};
  check(typeof c.pricing.enabled==='boolean','La opción de mostrar precios debe ser válida.');
  check(positive(c.pricing.vatRate,0,100),'El IVA debe estar entre 0 y 100 %.');
@@ -2346,6 +2349,7 @@ function validate(raw){
 }
 function apply(c){
  mpiConfig=c;
+ window.MPI_PRODUCT_NAMES={...defaultProductNames(),...(c.productNames||{})};
  window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,technicalProfiles:c.profiles.filter(p=>p.verified)};
  for(const [id,key] of Object.entries({spcCaja:'caja',spcBarra:'barra',spcPaso:'pasoMetros',spcMerma:'merma',marmolMerma:'marmReserva'}))$(id).value=mp(key);
  function variant(system,key,text){document.querySelector('#v_'+system+' [data-v="'+key+'"]').textContent=text}
@@ -2407,10 +2411,11 @@ function render(){
      draft.pricing.items[code]??={price:0,unit:defaultUnit};
      const descripcion=descripcionProductosMPI.get(clave)||'Descripción comercial pendiente de confirmar en el catálogo.';
      const box=group(fields,code+' · '+clave);
-     const title=node('div',descripcion);
-     title.className='mpi-price-product-name';
-     title.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;margin:2px 0 12px!important;padding:9px 11px!important;border-left:4px solid #c49a3a!important;border-radius:4px!important;background:#f2f5f7!important;color:#142e45!important;font-size:14px!important;font-weight:700!important;line-height:1.5!important;white-space:normal!important;min-height:24px!important';
-     box.append(title);
+     draft.productNames??=defaultProductNames();
+     const nameInput=input(box,'Nombre / descripción comercial',draft.productNames,code,'text');
+     nameInput.maxLength=120;
+     nameInput.placeholder='Escribe el nombre que te ayude a identificar el producto';
+     nameInput.style.fontWeight='600';
      input(box,'Precio de compra ($)',draft.pricing.items[code],'price','number');
      input(box,'Unidad comercial',draft.pricing.items[code],'unit','text',[['unidad','Unidad'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']]);
    }
