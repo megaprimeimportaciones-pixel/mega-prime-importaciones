@@ -791,6 +791,80 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     if (!codigo) throw new Error('Producto sin registrar: ' + clave);
     return codigo;
   }
+  const descripcionProductosMPI = new Map([
+    ["GYPL0011","Plancha Light MPI de gypsum 1/2 pulgada · 1,22 × 2,44 m"],
+    ["GYPL0002","Plancha exterior MPI de gypsum 1/2 pulgada · 1,22 × 2,44 m"],
+    ["GYPL0015","Plancha regular de gypsum 5/8 pulgada · 1,22 × 2,44 m"],
+    ["GYPL0009","Plancha RH (resistente a humedad) MPI 1/2 pulgada · 1,22 × 2,44 m"],
+    ["GYPL0010","Plancha RH (resistente a humedad) MPI 5/8 pulgada · 1,22 × 2,44 m"],
+    ["GYPL0004","Plancha de gypsum · variante de catálogo GYPL0004"],
+    ["GYPL0005","Plancha de gypsum · variante de catálogo GYPL0005"],
+    ["PETU0005","Perfil primario 0,70 mm × 3,66 m"],
+    ["PETU0006","Perfil secundario 0,45 mm × 3,66 m"],
+    ["PETU0001","Perfil ángulo galvanizado 0,45 mm × 3 m"],
+    ["ANTO0021","Tornillo punta broca para estructura ST 8 × 1/2 pulgada"],
+    ["ANTO0013","Tornillo broca estructural GR 8 × 1/2 pulgada"],
+    ["ANTO0025","Tornillo punta aguda para gypsum ST 6 × 1 pulgada"],
+    ["GYMA0020","Masilla MPI para gypsum · 20 kg"],
+    ["GYAC0034","Cinta de papel MPI · 77 m"],
+    ["ANTO0002","Clavo de acero para concreto 1,25 × 2 pulgadas"],
+    ["ANTO0009","Clavo de impacto con fulminante verde · 1 pulgada"],
+    ["PIEM0016","Empaste MPI para interiores · 20 kg"],
+    ["PIEM0017","Empaste MPI para exteriores · 20 kg"],
+    ["PIPI0030","Pintura MPI blanca para interiores/exteriores · galón"],
+    ["HECO0046","Lija de agua MPI N.º 180"],
+    ["GYAI0012","Lana de vidrio sin papel MPI · 18 m × 63,5 mm × 2,5 pulgadas"],
+    ["PLANCHA CIELO RASO ESTRUCTURA VISTA 60 × 120 CM - 0,08 MM","Plancha para cielo raso de estructura vista · 60 × 120 cm · 0,08 mm"],
+    ["PETU0010","Perfil Tee MPI principal · 12 pies × 15/16"],
+    ["PETU0012","Perfil Tee MPI · 4 pies × 15/16"],
+    ["PETU0011","Perfil Tee MPI · 2 pies × 15/16"],
+    ["PETU0002","Perfil ángulo AF blanco · 3 m"],
+    ["CIAC0001","Alambre galvanizado · libra × calibre 16"],
+    ["ANTO0011","Clavo negro para concreto · 20 mm"],
+    ["PERFIL STUD 0.45MM (3 5/8 – 2 1/2 – 1 5/8) X 2.44M","Perfil Stud 0,45 mm · 2,44 m (medidas según sistema)"],
+    ["PERFIL TRACK 0.45MM (3 5/8 – 2 1/2 – 1 5/8) X 2.44M","Perfil Track 0,45 mm · 2,44 m (medidas según sistema)"],
+    ["PERFIL STUD 0.45MM X 2.44M","Perfil Stud 0,45 mm × 2,44 m"],
+    ["PERFIL TRACK 0.45MM X 2.44M","Perfil Track 0,45 mm × 2,44 m"],
+    ["PLANCHA FIBRO. MPI 1,22X2,44M (8MM-10MM)","Plancha de fibrocemento MPI · 1,22 × 2,44 m · 8 o 10 mm"],
+    ["PERFIL STUD 0.70MM X 2.44M","Perfil Stud 0,70 mm × 2,44 m"],
+    ["PERFIL TRACK 0.70MM X 2.44M","Perfil Track 0,70 mm × 2,44 m"],
+    ["ANTO0016","Tornillo broca para fibrocemento GR 8 × 1 1/4 pulgadas"],
+    ["FIMA0003","Masilla elastomérica MPI · 5 kg"],
+    ["FIAC0004","Malla de fibra de vidrio · 45 m × 15 cm"],
+    ["FIAC0001","Cordón de espuma MPI gris · 1 m × 1/4 pulgada"],
+    ["GYMA0016","Pegamento MPI · 25 kg"],
+    ["PVC-595-25","Panel de cielo raso PVC · largo 5,95 m · ancho útil 25 cm"],
+    ["CIAC0019","Remate PVC blanco/color · perfil de 7 mm"],
+    ["PERFIL H PVC BLANCO/COLOR 5.95M","Perfil H para cielo raso PVC blanco/color · largo comercial 5,95 m"],
+    ["PARED WPC 16CMX2,95M","Panel ranurado WPC interior · ancho 16 cm × largo 2,95 m"],
+    ["PARED WPC 19.5CMX2,95M","Panel ranurado WPC interior · ancho 19,5 cm × largo 2,95 m"],
+    ["ANAC0004","Taco MPI N.º 6"],
+    ["ACAC0052","Clip/vincha de unión para panel WPC"],
+    ["PEGANTE","Pegante para instalación de paneles"],
+    ["ACWPC0012","Accesorio para instalación de WPC · código ACWPC0012"],
+    ["MÁRMOL PVC 2,44X1,22MX4,80MM","Panel marmoleado PVC · 2,44 × 1,22 m × 4,8 mm"],
+    ["MÁRMOL PVC 2,90X1,22MX4,80MM","Panel marmoleado PVC · 2,90 × 1,22 m × 4,8 mm"],
+    ["Piso SPC (cajas completas)","Piso SPC · cajas completas"],
+    ["Barrederas (piezas comerciales)","Barredera para piso · piezas comerciales"],
+    ["Clavos para barrederas (unidades)","Clavos para instalación de barrederas"],
+    ["PVC-595-30","Panel de cielo raso PVC · largo 5,95 m · ancho útil 30 cm"],
+    ["TEJA ESPAÑOLA PVC","Teja española de PVC"],
+    ["TEJA ROMA 1050 PVC","Teja Roma 1050 de PVC"],
+    ["CRESTA ALTA 1080","Cubierta PVC Cresta Alta 1080"],
+    ["CRESTA ALTA T1130","Cubierta PVC Cresta Alta T1130"],
+    ["CUMBRERA SUPERIOR","Cumbrera superior para cubierta"],
+    ["CUMBRERA DE 3 VIAS","Cumbrera de 3 vías para cubierta"],
+    ["CUMBRERA INCLINADA LIMATESA","Cumbrera inclinada / limatesa para cubierta"],
+    ["TAPA FRONTAL CUBIERTA","Tapa frontal para cubierta"],
+    ["TAPA LATERAL CUBIERTA","Tapa lateral para cubierta"],
+    ["TAPA JUNTAS DE PARED","Remate tapa juntas de pared para cubierta"],
+    ["REMATE LATERAL CUBIERTA","Remate lateral para cubierta"],
+    ["CUBIERTA LATERAL","Cubierta lateral / accesorio de borde"],
+    ["REMATE INFERIOR CUBIERTA","Remate inferior para cubierta"],
+    ["DEFLECTOR JUNTAS INTERIOR","Deflector interior de juntas para cubierta"],
+    ["TORNILLOS CUBIERTA CON ARANDELA","Tornillos para cubierta con arandela"],
+    ["ARANDELAS ADICIONALES CUBIERTA","Arandelas adicionales para cubierta"]
+  ]);
   function calcTumbadoGypsum(a, v) {
     const is58      = (v === 'regular_58' || v === 'humedad_58');
     const isHumedad = (v === 'humedad_12' || v === 'humedad_58');
@@ -2331,7 +2405,12 @@ function render(){
      const stripCodes=new Set(['MPI00044','MPI00061','MPI00063','MPI00066','MPI00067','MPI00068','MPI00069']);
      const defaultUnit=stripCodes.has(code)?'tira':'unidad';
      draft.pricing.items[code]??={price:0,unit:defaultUnit};
+     const descripcion=descripcionProductosMPI.get(clave)||'Descripción comercial pendiente de confirmar en el catálogo.';
      const box=group(fields,code+' · '+clave);
+     const detail=node('p',descripcion);
+     detail.className='mpi-price-product-description';
+     detail.style.cssText='margin:0 0 10px;color:#526171;font-size:13px;line-height:1.4;font-weight:500';
+     box.append(detail);
      input(box,'Precio de compra ($)',draft.pricing.items[code],'price','number');
      input(box,'Unidad comercial',draft.pricing.items[code],'unit','text',[['unidad','Unidad'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']]);
    }
