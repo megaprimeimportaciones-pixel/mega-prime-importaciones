@@ -2406,8 +2406,11 @@ function render(){
      const defaultUnit=stripCodes.has(code)?'tira':'unidad';
      draft.pricing.items[code]??={price:0,unit:defaultUnit};
      const descripcion=descripcionProductosMPI.get(clave)||'Descripción comercial pendiente de confirmar en el catálogo.';
-     const box=group(fields,code+' · '+clave+' — '+descripcion);
-     box.querySelector('legend').style.cssText='white-space:normal;max-width:100%;line-height:1.45;font-weight:700;color:#142e45;padding:0 4px';
+     const box=group(fields,code+' · '+clave);
+     const title=node('div',descripcion);
+     title.className='mpi-price-product-name';
+     title.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;margin:2px 0 12px!important;padding:9px 11px!important;border-left:4px solid #c49a3a!important;border-radius:4px!important;background:#f2f5f7!important;color:#142e45!important;font-size:14px!important;font-weight:700!important;line-height:1.5!important;white-space:normal!important;min-height:24px!important';
+     box.append(title);
      input(box,'Precio de compra ($)',draft.pricing.items[code],'price','number');
      input(box,'Unidad comercial',draft.pricing.items[code],'unit','text',[['unidad','Unidad'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']]);
    }
