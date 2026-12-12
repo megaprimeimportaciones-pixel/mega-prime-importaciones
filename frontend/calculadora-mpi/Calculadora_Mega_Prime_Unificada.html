@@ -1059,39 +1059,29 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 
   // ── 8. WPC INTERIORES ────────────────────────────────────────────
   // Orden: Mecánica primero, luego Adhesiva
-  function calcWPCInterior(a, v) {
-    const is17  = v.startsWith('17');
-    const isMec = v.endsWith('mecanica');
-    const paredQty = is17 ? ru(a / (mp('wpcA') * mp('wpcL')) * 1.05) : ru(a / (mp('wpcB') * mp('wpcL')) * 1.05);
-    const nombre   = is17 ? 'PARED WPC 17CMX2,95M' : 'PARED WPC 19.5CMX2,95M';
-    const pegante  = ru(a / 8.93);
-    const torn     = ru(3 * paredQty * 1.05);
-    const items = [{ code: codigoMPI(nombre), name: 'PARED WPC '+mpiNum(mp(is17?'wpcA':'wpcB')*100)+' CM × '+mpiNum(mp('wpcL'))+' M', qty: paredQty }];
-    if (isMec) {
-      items.push({ code: codigoMPI("ANTO0025"), name: 'TORNILLO PA GYPSUM ST 6X1PG', qty: torn });
-      items.push({ code: codigoMPI("ANAC0004"), name: 'TACO MPI N6',              qty: torn });
-      items.push({ code: codigoMPI("ACAC0052"), name: 'VINCHA UNION PARA WPC',       qty: torn });
-    } else {
-      items.push({ code: codigoMPI("PEGANTE"), name: 'PEGANTE', qty: pegante });
-    }
+  function calcWPCInterior(a, v, altura=2.90) {
+    const is17=v.startsWith('17'),isMec=v.endsWith('mecanica');
+    const ancho=mp(is17?'wpcA':'wpcB'), largo=mp('wpcL'), reserva=5, separacion=.40;
+    const longitudPared=a/altura;
+    const paneles=Math.ceil((longitudPared/ancho)*(1+reserva/100));
+    const lineasSoporte=Math.ceil(altura/separacion)+1;
+    const clips=Math.ceil(paneles*lineasSoporte);
+    const pegante=ru(a/8.93),torn=ru(3*paneles*1.05);
+    const nombre=is17?'PARED WPC 17CMX2,95M':'PARED WPC 19.5CMX2,95M';
+    const items=[{code:codigoMPI(nombre),name:'PANEL WPC '+mpiNum(ancho*100)+' CM × '+mpiNum(largo)+' M · '+paneles+' PANELES',qty:paneles}];
+    if(isMec){items.push({code:codigoMPI('ANTO0025'),name:'TORNILLO PA GYPSUM ST 6X1PG',qty:torn},{code:codigoMPI('ANAC0004'),name:'TACO MPI N6',qty:torn},{code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC · '+lineasSoporte+' LÍNEAS DE SOPORTE',qty:clips});}
+    else items.push({code:codigoMPI('PEGANTE'),name:'PEGANTE (RENDIMIENTO EXISTENTE)',qty:pegante});
     return items;
   }
 
   // ── 9. WPC EXTERIORES ────────────────────────────────────────────
   // Orden: Mecánica primero, luego Adhesiva
-  function calcWPCExterior(a, v) {
-    const isMec = v === 'mecanica';
-    const qty   = ru(a / (mp('extA') * mp('extL')) * 1.05);
-    const peg   = ru(a / 8.93);
-    const torn  = ru(3 * qty * 1.05);
-    const items = [{ code: codigoMPI("ACWPC0012"), name: 'PARED WPC EXTERIOR MADERA 2,6 × '+mpiNum(mp('extA')*100)+' CM × '+mpiNum(mp('extL'))+' M', qty }];
-    if (isMec) {
-      items.push({ code: codigoMPI("ANTO0025"), name: 'TORNILLO PA GYPSUM ST 6X1PG', qty: torn });
-      items.push({ code: codigoMPI("ANAC0004"), name: 'TACO MPI N6',              qty: torn });
-      items.push({ code: codigoMPI("ACAC0052"), name: 'VINCHA UNION PARA WPC',       qty: torn });
-    } else {
-      items.push({ code: codigoMPI("PEGANTE"), name: 'PEGANTE', qty: peg });
-    }
+  function calcWPCExterior(a, v, altura=2.90) {
+    const isMec=v==='mecanica',ancho=mp('extA'),largo=mp('extL'),longitudPared=a/altura;
+    const paneles=Math.ceil((longitudPared/ancho)*1.05),lineasSoporte=Math.ceil(altura/.40)+1,clips=Math.ceil(paneles*lineasSoporte),peg=ru(a/8.93),torn=ru(3*paneles*1.05);
+    const items=[{code:codigoMPI('ACWPC0012'),name:'PANEL WPC EXTERIOR '+mpiNum(ancho*100)+' CM × '+mpiNum(largo)+' M · '+paneles+' PANELES',qty:paneles}];
+    if(isMec)items.push({code:codigoMPI('ANTO0025'),name:'TORNILLO PA GYPSUM ST 6X1PG',qty:torn},{code:codigoMPI('ANAC0004'),name:'TACO MPI N6',qty:torn},{code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC · '+lineasSoporte+' LÍNEAS DE SOPORTE',qty:clips});
+    else items.push({code:codigoMPI('PEGANTE'),name:'PEGANTE (RENDIMIENTO EXISTENTE)',qty:peg});
     return items;
   }
 
@@ -1146,6 +1136,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   }
   function areaAmbiente(room){
     if(tipoActivo==='spc' && campo(room,'modo').value==='dim')return positivo(room,'largo')*positivo(room,'ancho');
+    if(['wpc_interior','wpc_exterior'].includes(tipoActivo)&&campo(room,'wpcModo').value==='ml')return positivo(room,'area')*positivo(room,'altura');
     return positivo(room,'area');
   }
   function ladosAmbiente(room,enfocar=true){
@@ -1174,10 +1165,13 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     room.querySelector('.tramos').append(row);
   }
   function actualizarRoom(room){
-    const spc=tipoActivo==='spc', dim=campo(room,'modo').value==='dim';
+    const spc=tipoActivo==='spc', dim=campo(room,'modo').value==='dim',wpc=['wpc_interior','wpc_exterior'].includes(tipoActivo);
     room.querySelector('.modo').hidden=!spc;
     room.querySelector('.dim').hidden=!spc||(!dim&&campo(room,'bordes').value!=='auto');
+    room.querySelector('.wpc-modo-label').hidden=!wpc;
     campo(room,'area').parentElement.hidden=spc&&dim;
+    campo(room,'area').parentElement.querySelector('label')?.replaceChildren(document.createTextNode(wpc&&campo(room,'wpcModo').value==='ml'?'Longitud de pared (m)':'Área a instalar (m²)'),campo(room,'area'));
+    campo(room,'altura').parentElement.hidden=!esPared()&&!wpc;
     campo(room,'altura').parentElement.hidden=!esPared();
     const usarLargo=campo(room,'usarLargoPVC');
     usarLargo.parentElement.hidden=tipoActivo!=='cielo_pvc';
@@ -1213,7 +1207,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     room.innerHTML='<legend></legend><label>Nombre del ambiente<input data-campo="nombre" placeholder="Ej. Sala"></label>'+
       '<label class="modo">Medición del piso<select data-campo="modo"><option value="dim">Largo × ancho</option><option value="area">Área medida</option></select></label>'+
       '<div class="dim">'+numero('largo','Largo (m)')+numero('ancho','Ancho (m)')+'</div>'+
-      numero('area','Área a instalar (m²)','0')+numero('altura','Altura de pared (m)','2.4')+'<label><input type="checkbox" data-campo="usarLargoPVC"> El cliente indicó el largo de instalación</label>'+numero('largoPVC','Largo en el sentido de instalación (m)')+
+      numero('area','Área a instalar (m²)','0')+'<label class="wpc-modo-label">Modo de medición WPC<select data-campo="wpcModo"><option value="m2">Metros cuadrados (m²)</option><option value="ml">Metros lineales (ML)</option></select></label>'+numero('altura','Altura de pared (m)','2.90')+'<label><input type="checkbox" data-campo="usarLargoPVC"> El cliente indicó el largo de instalación</label>'+numero('largoPVC','Largo en el sentido de instalación (m)')+
       '<div class="barrederas"><label>Barrederas<select data-campo="bordes"><option value="auto">Cuatro paredes completas</option><option value="medido">Tramos medidos, excluyendo puertas</option><option value="ninguno">Solo piso</option></select></label>'+
       '<div class="opcion-puerta"><label><input type="checkbox" data-campo="descontarPuerta"> Descontar una puerta de ancho conocido</label>'+
       '<div class="medida-puerta">'+numero('puerta','Ancho de la puerta (m)')+
@@ -1281,8 +1275,8 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       items=calcCieloPVC(area,Number(v),largo,mpiConfig.formats.find(f=>f.id===v));
 
     }
-    else if (tipoActivo === 'wpc_interior')     items = calcWPCInterior(area, v || '17_mecanica');
-    else if (tipoActivo === 'wpc_exterior')     items = calcWPCExterior(area, v || 'mecanica');
+    else if (tipoActivo === 'wpc_interior')     items = calcWPCInterior(area, v || '17_mecanica', altura);
+    else if (tipoActivo === 'wpc_exterior')     items = calcWPCExterior(area, v || 'mecanica', altura);
     else if (tipoActivo === 'marmoleado')       items = calcMarmoleado(area, v || '2.44');
 
     if(!Number.isFinite(area)||items.some(item=>typeof item.qty==='number'&&!Number.isFinite(item.qty)))throw Error('Revisa las medidas ingresadas.');
