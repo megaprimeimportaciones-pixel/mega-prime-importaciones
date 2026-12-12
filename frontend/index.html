@@ -2699,7 +2699,7 @@ if(mpi81IsServer&&window.parent===window){
   finally{busy=false}
  }
  refreshPublished();
- setInterval(()=>{if(!document.hidden)refreshPublished()},300000);
+ setInterval(()=>{if(!document.hidden)refreshPublished()},900000);
  window.addEventListener('focus',refreshPublished);
  window.addEventListener('storage',e=>{if(['mp_catalog_published','mp_visibility_published'].includes(e.key))MP.publicContent({force:true}).then(data=>{if(data?.config&&(!ready||data.revision!==revision)){if(apply(data.config)){revision=data.revision;ready=true;mpi81PublicReady();try{localStorage.setItem(PUBLIC_CACHE_KEY,JSON.stringify({revision,config:data.config,savedAt:Date.now()}))}catch{}}}}).catch(error=>console.warn('No se pudo actualizar la publicación tras un cambio entre pestañas:',error))});
 }
