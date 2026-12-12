@@ -483,8 +483,8 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
   <div class="variante-block" id="v_wpc_interior">
     <div class="variante-title">Tamaño y fijación</div>
     <div class="variante-tabs">
-      <button class="v-btn active" data-v="17_mecanica"  onclick="selVariante('wpc_interior',this)">17cm – Mecánica</button>
-      <button class="v-btn" data-v="17_adhesiva"         onclick="selVariante('wpc_interior',this)">17cm – Adhesiva</button>
+      <button class="v-btn active" data-v="16_mecanica"  onclick="selVariante('wpc_interior',this)">16cm – Mecánica</button>
+      <button class="v-btn" data-v="16_adhesiva"         onclick="selVariante('wpc_interior',this)">16cm – Adhesiva</button>
       <button class="v-btn" data-v="195_mecanica"        onclick="selVariante('wpc_interior',this)">19.5cm – Mecánica</button>
       <button class="v-btn" data-v="195_adhesiva"        onclick="selVariante('wpc_interior',this)">19.5cm – Adhesiva</button>
     </div>
@@ -616,10 +616,10 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 <script>
   // ── Estado global ────────────────────────────────────────────────
 const MPI_FIELDS={
- pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],remate:['PVC · largo del remate (m)',5.95],union:['PVC · largo de la unión (m)',5.95],
+ pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],remate:['PVC · largo del remate (m)',5.95],union:['Cielo PVC · largo comercial del perfil H (m)',5.95],
  caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],merma:['SPC · reserva (%)',0,0],
  marmA:['Marmoleado · ancho (m)',1.22],marmL1:['Marmoleado · largo A (m)',2.44],marmL2:['Marmoleado · largo B (m)',2.90],marmE:['Marmoleado · espesor (mm)',4.8],marmReserva:['Marmoleado · reserva (%)',22,0],
- wpcA:['WPC interior · ancho A (m)',0.17],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],
+ wpcA:['WPC interior · ancho A (m)',0.16],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],
  yesoA:['Gypsum · ancho de plancha (m)',1.22],yesoL:['Gypsum · largo de plancha (m)',2.44],fibraA:['Fibrocemento · ancho de plancha (m)',1.22],fibraL:['Fibrocemento · largo de plancha (m)',2.44],vistaA:['Estructura vista · ancho de plancha (m)',0.60],vistaL:['Estructura vista · largo de plancha (m)',1.20],
  perfiles:['Paredes · largo de stud y track (m)',2.44],tornillos:['Gypsum · tornillos por caja',100],adicionalGeneral:['Adicional general de materiales (%)',0,0]
 };
@@ -634,7 +634,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   const variantes = {
     cielo_pvc: '0.25', tumbado_gypsum: 'regular_12', cielo_estructura: '2x4',
     pared_doble: 'light_12',     pared_una_cara: 'light_12',
-    pegado_plancha: 'regular',   wpc_interior: '17_mecanica',
+    pegado_plancha: 'regular',   wpc_interior: '16_mecanica',
     wpc_exterior: 'mecanica',    marmoleado: '2.44'
   };
 
@@ -756,8 +756,8 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     ["GYMA0016", "MPI00041"],
     ["PVC-595-25", "MPI00042"],
     ["CIAC0019", "MPI00043"],
-    ["CIAC0039", "MPI00044"],
-    ["PARED WPC 17CMX2,95M", "MPI00045"],
+    ["PERFIL H PVC BLANCO/COLOR 5.95M", "MPI00044"],
+    ["PARED WPC 16CMX2,95M", "MPI00045"],
     ["PARED WPC 19.5CMX2,95M", "MPI00046"],
     ["ANAC0004", "MPI00047"],
     ["ACAC0052", "MPI00048"],
@@ -769,6 +769,22 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     ["Barrederas (piezas comerciales)", "MPI00054"],
     ["Clavos para barrederas (unidades)", "MPI00055"],
     ["PVC-595-30", "MPI00056"],
+    ["TEJA ESPAÑOLA PVC", "MPI00057"],
+    ["TEJA ROMA 1050 PVC", "MPI00058"],
+    ["CRESTA ALTA 1080", "MPI00059"],
+    ["CRESTA ALTA T1130", "MPI00060"],
+    ["CUMBRERA SUPERIOR", "MPI00061"],
+    ["CUMBRERA DE 3 VIAS", "MPI00062"],
+    ["CUMBRERA INCLINADA LIMATESA", "MPI00063"],
+    ["TAPA FRONTAL CUBIERTA", "MPI00064"],
+    ["TAPA LATERAL CUBIERTA", "MPI00065"],
+    ["TAPA JUNTAS DE PARED", "MPI00066"],
+    ["REMATE LATERAL CUBIERTA", "MPI00067"],
+    ["CUBIERTA LATERAL", "MPI00068"],
+    ["REMATE INFERIOR CUBIERTA", "MPI00069"],
+    ["DEFLECTOR JUNTAS INTERIOR", "MPI00070"],
+    ["TORNILLOS CUBIERTA CON ARANDELA", "MPI00071"],
+    ["ARANDELAS ADICIONALES CUBIERTA", "MPI00072"],
   ]);
   function codigoMPI(clave) {
     const codigo = codigosMPI.get(clave);
@@ -1052,7 +1068,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       { code: codigoMPI("PETU0001"), name: 'PERFIL ANGULO GALVANIZADO 0,45 MM X3M',     qty: ang },
       { code: codigoMPI("ANTO0021"), name: 'TORNILLO PA ESTRUCT. ST 8X1/2PG',           qty: tornE },
       { code: codigoMPI("CIAC0019"), name: 'REMATE PVC BLANCO/COLOR '+mpiNum(mp('remate'))+' M - 7MM',       qty: remate },
-      ...(union>0 ? [{ code: codigoMPI("CIAC0039"), name: 'UNIÓN PVC BLANCO/COLOR '+mpiNum(mp('union'))+' M - 7MM',        qty: union }] : []),
+      ...(union>0 ? [{ code: codigoMPI("PERFIL H PVC BLANCO/COLOR 5.95M"), name: 'PERFIL H PVC BLANCO/COLOR '+mpiNum(mp('union'))+' M - 7MM', qty: union }] : []),
       { code: codigoMPI("ANTO0011"), name: 'CLAVO NEGRO P/CONCRETO 20MM',               qty: cNeg },
     ];
   }
@@ -1060,14 +1076,14 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   // ── 8. WPC INTERIORES ────────────────────────────────────────────
   // Orden: Mecánica primero, luego Adhesiva
   function calcWPCInterior(a, v, altura=2.90) {
-    const is17=v.startsWith('17'),isMec=v.endsWith('mecanica');
-    const ancho=mp(is17?'wpcA':'wpcB'), largo=mp('wpcL'), reserva=5, separacion=.40;
+    const is16=v.startsWith('16'),isMec=v.endsWith('mecanica');
+    const ancho=mp(is16?'wpcA':'wpcB'), largo=mp('wpcL'), reserva=5, separacion=.40;
     const longitudPared=a/altura;
     const paneles=Math.ceil((longitudPared/ancho)*(1+reserva/100));
     const lineasSoporte=Math.ceil(altura/separacion)+1;
     const clips=Math.ceil(paneles*lineasSoporte);
     const pegante=ru(a/8.93),torn=ru(3*paneles*1.05);
-    const nombre=is17?'PARED WPC 17CMX2,95M':'PARED WPC 19.5CMX2,95M';
+    const nombre=is16?'PARED WPC 16CMX2,95M':'PARED WPC 19.5CMX2,95M';
     const items=[{code:codigoMPI(nombre),name:'PANEL WPC '+mpiNum(ancho*100)+' CM × '+mpiNum(largo)+' M · '+paneles+' PANELES',qty:paneles}];
     if(isMec){items.push({code:codigoMPI('ANTO0025'),name:'TORNILLO PA GYPSUM ST 6X1PG',qty:torn},{code:codigoMPI('ANAC0004'),name:'TACO MPI N6',qty:torn},{code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC · '+lineasSoporte+' LÍNEAS DE SOPORTE',qty:clips});}
     else items.push({code:codigoMPI('PEGANTE'),name:'PEGANTE (RENDIMIENTO EXISTENTE)',qty:pegante});
@@ -1207,7 +1223,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     room.innerHTML='<legend></legend><label>Nombre del ambiente<input data-campo="nombre" placeholder="Ej. Sala"></label>'+
       '<label class="modo">Medición del piso<select data-campo="modo"><option value="dim">Largo × ancho</option><option value="area">Área medida</option></select></label>'+
       '<div class="dim">'+numero('largo','Largo (m)')+numero('ancho','Ancho (m)')+'</div>'+
-      numero('area','Área a instalar (m²)','0')+'<label class="wpc-modo-label">Modo de medición WPC<select data-campo="wpcModo"><option value="m2">Metros cuadrados (m²)</option><option value="ml">Metros lineales (ML)</option></select></label>'+numero('altura','Altura de pared (m)','2.90')+'<label><input type="checkbox" data-campo="usarLargoPVC"> El cliente indicó el largo de instalación</label>'+numero('largoPVC','Largo en el sentido de instalación (m)')+
+      numero('area','Área a instalar (m²)','0')+'<label class="wpc-modo-label">Modo de medición WPC<select data-campo="wpcModo"><option value="m2">Metros cuadrados (m²)</option><option value="ml">Metros lineales (ML)</option></select></label>'+numero('altura','Altura de pared (m)','2.90')+'<label><input type="checkbox" data-campo="usarLargoPVC"> Indicar largo de instalación para calcular empalmes del perfil H</label>'+numero('largoPVC','Largo en sentido de instalación (m)')+'<small class="mpi-h-note">Perfil H PVC: largo comercial 5,95 m. Para calcular las uniones, indica el largo del ambiente cuando las planchas requieran empalme.</small>'+
       '<div class="barrederas"><label>Barrederas<select data-campo="bordes"><option value="auto">Cuatro paredes completas</option><option value="medido">Tramos medidos, excluyendo puertas</option><option value="ninguno">Solo piso</option></select></label>'+
       '<div class="opcion-puerta"><label><input type="checkbox" data-campo="descontarPuerta"> Descontar una puerta de ancho conocido</label>'+
       '<div class="medida-puerta">'+numero('puerta','Ancho de la puerta (m)')+
@@ -1275,7 +1291,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       items=calcCieloPVC(area,Number(v),largo,mpiConfig.formats.find(f=>f.id===v));
 
     }
-    else if (tipoActivo === 'wpc_interior')     items = calcWPCInterior(area, v || '17_mecanica', altura);
+    else if (tipoActivo === 'wpc_interior')     items = calcWPCInterior(area, v || '16_mecanica', altura);
     else if (tipoActivo === 'wpc_exterior')     items = calcWPCExterior(area, v || 'mecanica', altura);
     else if (tipoActivo === 'marmoleado')       items = calcMarmoleado(area, v || '2.44');
 
@@ -1529,19 +1545,20 @@ const TECH_MODELS=['cresta1080','t1130'];
 const technicalCache={cresta1080:{lengths:'',lap1080:''},t1130:{lengths:'',lapUnit:''}};
 let activeTechnicalModel='espanola';
 // V47: nombres tomados del esquema aportado. No se asignan rendimientos no confirmados.
+const ROOF_MODEL_CODES={espanola:'MPI00057',roma1050:'MPI00058',cresta1080:'MPI00059',t1130:'MPI00060'};
 const CAT_ACCESSORIES=[
- {id:'ridge',name:'Cumbrera superior',hint:'Caballete sobre la línea de cumbrera',method:'linear',unit:'pieza'},
- {id:'threeway',name:'Cumbrera de 3 vías',hint:'Unión de tres líneas de cumbrera / limatesa',method:'manual',unit:'unidad'},
- {id:'hip',name:'Cumbrera inclinada / limatesa',hint:'Arista inclinada, si la cubierta la requiere',method:'linear',unit:'pieza'},
- {id:'endcap',name:'Tapa frontal',hint:'Terminación frontal según modelo',method:'manual',unit:'unidad'},
- {id:'sidecap',name:'Tapa lateral',hint:'Terminación en extremo lateral',method:'manual',unit:'unidad'},
- {id:'walljoint',name:'Tapa juntas de pared',hint:'Encuentros con paredes',method:'linear',unit:'pieza'},
- {id:'sideflashing',name:'Remate lateral',hint:'Remate de bordes laterales',method:'linear',unit:'pieza'},
- {id:'sidecover',name:'Cubierta lateral',hint:'Protección de borde lateral',method:'linear',unit:'pieza'},
- {id:'bottom',name:'Remate inferior',hint:'Remate inferior o de alero',method:'linear',unit:'pieza'},
- {id:'innerdeflector',name:'Deflector de juntas interior',hint:'Encuentro interior / unión especial',method:'manual',unit:'unidad'},
- {id:'screws',name:'Tornillos con arandela y sello',hint:'Fijaciones con rendimiento confirmado',method:'area',unit:'unidad'},
- {id:'washers',name:'Arandelas adicionales',hint:'Solo si se venden por separado del tornillo',method:'manual',unit:'unidad'}
+ {id:'ridge',code:'MPI00061',name:'Cumbrera superior',hint:'Caballete sobre la línea de cumbrera',method:'linear',unit:'pieza'},
+ {id:'threeway',code:'MPI00062',name:'Cumbrera de 3 vías',hint:'Unión de tres líneas de cumbrera / limatesa',method:'manual',unit:'unidad'},
+ {id:'hip',code:'MPI00063',name:'Cumbrera inclinada / limatesa',hint:'Arista inclinada, si la cubierta la requiere',method:'linear',unit:'pieza'},
+ {id:'endcap',code:'MPI00064',name:'Tapa frontal',hint:'Terminación frontal según modelo',method:'manual',unit:'unidad'},
+ {id:'sidecap',code:'MPI00065',name:'Tapa lateral',hint:'Terminación en extremo lateral',method:'manual',unit:'unidad'},
+ {id:'walljoint',code:'MPI00066',name:'Tapa juntas de pared',hint:'Encuentros con paredes',method:'linear',unit:'pieza'},
+ {id:'sideflashing',code:'MPI00067',name:'Remate lateral',hint:'Remate de bordes laterales',method:'linear',unit:'pieza'},
+ {id:'sidecover',code:'MPI00068',name:'Cubierta lateral',hint:'Protección de borde lateral',method:'linear',unit:'pieza'},
+ {id:'bottom',code:'MPI00069',name:'Remate inferior',hint:'Remate inferior o de alero',method:'linear',unit:'pieza'},
+ {id:'innerdeflector',code:'MPI00070',name:'Deflector de juntas interior',hint:'Encuentro interior / unión especial',method:'manual',unit:'unidad'},
+ {id:'screws',code:'MPI00071',name:'Tornillos con arandela y sello',hint:'Fijaciones con rendimiento confirmado',method:'area',unit:'unidad'},
+ {id:'washers',code:'MPI00072',name:'Arandelas adicionales',hint:'Solo si se venden por separado del tornillo',method:'manual',unit:'unidad'}
 ];
 function catalogRowData(){return Array.from(el('r47AccessoryRows')?.querySelectorAll('tr[data-item]')||[]).map(tr=>({
  id:tr.dataset.item,include:tr.querySelector('[data-c="include"]').checked,
@@ -1571,7 +1588,10 @@ function computeCatalog(rows,area,strict=true){
   let price=null;if(String(a.price).trim()!==''){
    price=Number(a.price);if(!Number.isFinite(price)||price<0||price>1000000){if(strict)throw Error('Revisa el precio de '+item.name+'.');else price=null;}
   }
-  picked.push({name:item.name,id:item.id,method:a.method,qty,unit:item.unit,price,length:a.length,useful:a.useful});
+  const masterPrice=Number(window.MPI_PRICE_CATALOG?.[item.code]?.price);
+  if(window.MPI_SHOW_PRICES===true&&Number.isFinite(masterPrice)&&masterPrice>0)price=masterPrice;
+  else if(window.MPI_SHOW_PRICES!==true)price=null;
+  picked.push({code:item.code,name:item.name,id:item.id,method:a.method,qty,unit:item.unit,price,length:a.length,useful:a.useful});
  }
  if(picked.some(a=>a.id==='screws')&&picked.some(a=>a.id==='washers')){
   // Aclaración visual: tornillos suelen venir con arandela, pero puede haber extras.
@@ -1801,8 +1821,11 @@ function planeState(){return [...el('r45Planes').children].map(r=>currentPlaneDa
 function accessories(){return [...el('r45AccRows').children].map(r=>Object.fromEntries(['name','length','useful'].map(k=>[k,r.querySelector('[data-a="'+k+'"]').value])));}
 function state(){const m=model(),id=el('r45Model').value;const lengths=needsSetup(id)?parseCommercialLengths(el('r48Lengths').value):m.lengths.slice();const lap=needsSetup(id)?technicalLap(id):m.lap;return {version:48,tech:needsSetup(id)?{lengths:el('r48Lengths').value,lap1080:el('r48Lap1080').value,lapUnit:el('r48LapUnit').value}:{},catalogAccessories:catalogRowData(),project:el('r45Project').value.trim(),model:id,totalWidth:m.totalWidth,width:m.width,lap:lap===null?'':lap,lengths,joints:el('r45Joints').checked,density:el('r45Density').value==='0'?'':el('r45Density').value, reserve:el('r45Reserve').value,planes:planeState(),accessories:accessories(),hipDraft:Object.fromEntries(['Length','Width','Ridge','Rise','Measured'].map(k=>[k.toLowerCase(),el('r45Hip'+k).value])),hipConfirmed:el('r45HipConfirm').checked};}
 function render(r,s,totals,missing){
+ const modelCode=ROOF_MODEL_CODES[s.model]||null;
+ const modelPrice=Number(window.MPI_PRICE_CATALOG?.[modelCode]?.price);
  const materials=Object.keys(totals).sort((a,b)=>Number(b)-Number(a)).map(length=>({
-   name:engine.modelLabel(s)+' · '+fmt(length)+' m', qty:totals[length], unit:'planchas', price:null
+   code:modelCode,name:engine.modelLabel(s)+' · '+fmt(length)+' m',qty:totals[length],unit:'planchas',
+   price:window.MPI_SHOW_PRICES===true&&Number.isFinite(modelPrice)&&modelPrice>0?modelPrice:null
  }));
  const catalog=prepared.catalogItems;
  materials.push(...catalog);
@@ -1817,12 +1840,12 @@ function render(r,s,totals,missing){
  if(r.screws!==null&&!catalog.some(item=>item.id==='screws')){
    materials.push({name:'Fijaciones estimadas por densidad (referencia)',qty:r.screws,unit:'unidades',price:null});
  }
- const precios=catalog.some(item=>item.price!=null);
+ const precios=window.MPI_SHOW_PRICES===true&&materials.some(item=>item.price!=null);
  const rows=materials.map(item=>{
    const dinero=precios?(item.price==null?'<td>—</td><td>—</td>':'<td>$'+fmt(item.price,2)+'</td><td>$'+fmt(item.qty*item.price,2)+'</td>'):'';
    return '<tr><td>'+esc(item.name)+'</td><td>'+esc(item.unit)+'</td><td>'+esc(String(item.qty))+'</td>'+dinero+'</tr>';
  }).join('');
- const subtotal=precios?'<tfoot><tr><th colspan="4">Subtotal de accesorios con precio</th><td>$'+fmt(catalog.reduce((sum,item)=>sum+item.qty*(item.price??0),0),2)+'</td></tr></tfoot>':'';
+ const subtotal=precios ? '<tfoot><tr><th colspan="4">Subtotal de materiales con precio</th><td>$' + fmt(materials.reduce((sum,item)=>sum+(Number(item.qty)||0)*(item.price??0),0),2) + '</td></tr></tfoot>' : '';
  el('r45Result').innerHTML='<div class="mpi45-table-scroll"><table class="mpi45-table"><caption>'+esc(s.project)+' · '+fmt(r.totalArea,2)+' m² · Reserva en planchas: '+fmt(s.reserve,1)+' %</caption><thead><tr><th>Material</th><th>Unidad</th><th>Cantidad</th>'+(precios?'<th>Precio/u.</th><th>Subtotal</th>':'')+'</tr></thead><tbody>'+rows+'</tbody>'+subtotal+'</table></div>';
 }
 function calculate(){
@@ -2248,7 +2271,7 @@ function apply(c){
  document.querySelector('#v_cielo_pvc h3').textContent='Presentación del cielo raso · ancho útil';
  variant('cielo_estructura','2x4',mpiNum(mp('vistaA'))+' × '+mpiNum(mp('vistaL'))+' m · 0,08 mm');
  for(const [key,p] of [['2.44','marmL1'],['2.9','marmL2']])variant('marmoleado',key,'Panel '+mpiNum(mp(p))+' m');
- for(const [key,p] of [['17','wpcA'],['195','wpcB']])for(const mode of ['mecanica','adhesiva'])variant('wpc_interior',key+'_'+mode,mpiNum(mp(p)*100)+' cm · '+(mode==='mecanica'?'Mecánica':'Adhesiva'));
+ for(const [key,p] of [['16','wpcA'],['195','wpcB']])for(const mode of ['mecanica','adhesiva'])variant('wpc_interior',key+'_'+mode,mpiNum(mp(p)*100)+' cm · '+(mode==='mecanica'?'Mecánica':'Adhesiva'));
  for(const f of c.formats){
    const b=node('button',f.name+' · '+mpiNum(f.width)+' × '+mpiNum(f.length)+' m · '+mpiNum(f.thickness)+' mm');
    b.className='v-btn';b.type='button';b.dataset.v=f.id;b.onclick=()=>selVariante(f.system,b);
@@ -2297,7 +2320,9 @@ function render(){
    input(fields,'Mostrar precios al público',draft.pricing,'enabled','checkbox');
    input(fields,'IVA (%)',draft.pricing,'vatRate','number');
    for(const [clave,code] of codigosMPI){
-     draft.pricing.items[code]??={price:0,unit:'unidad'};
+     const stripCodes=new Set(['MPI00044','MPI00061','MPI00063','MPI00066','MPI00067','MPI00068','MPI00069']);
+     const defaultUnit=stripCodes.has(code)?'tira':'unidad';
+     draft.pricing.items[code]??={price:0,unit:defaultUnit};
      const box=group(fields,code+' · '+clave);
      input(box,'Precio de compra ($)',draft.pricing.items[code],'price','number');
      input(box,'Unidad comercial',draft.pricing.items[code],'unit','text',[['unidad','Unidad'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']]);
@@ -2358,18 +2383,18 @@ form.onsubmit=async ev=>{
    if(web){
      const jwt=await token();
      const publicConfig=structuredClone(config);delete publicConfig.pricing;
-     const rows=await api('/rest/v1/mpi_materiales_config?id=eq.1&revision=eq.'+version+'&select=revision',{
-       method:'PATCH',headers:{Authorization:'Bearer '+jwt,Prefer:'return=representation'},
-       body:JSON.stringify({config:publicConfig})
+     const priceRows=Object.entries(config.pricing.items||{}).map(([code,p])=>({code,price:p.price,unit:p.unit}));
+     const saved=await api('/rest/v1/rpc/save_mpi_material_calculator',{
+       method:'POST',headers:{Authorization:'Bearer '+jwt},
+       body:JSON.stringify({p_config:publicConfig,p_expected_revision:version,p_prices:priceRows,p_show_prices:config.pricing.enabled,p_vat_rate:config.pricing.vatRate})
      });
-     check(rows.length===1,'No se guardaron cambios. Revisa tu permiso de administrador o recarga si otro usuario publicó una versión.');
-     version=rows[0].revision;
-     const priceHeaders={Authorization:'Bearer '+jwt,Prefer:'resolution=merge-duplicates,return=minimal'};
-     const priceRows=Object.entries(config.pricing.items||{}).map(([code,p])=>({code,price:p.price,unit:p.unit,public_visible:config.pricing.enabled}));
-     if(priceRows.length)await api('/rest/v1/mpi_material_prices?on_conflict=code',{method:'POST',headers:priceHeaders,body:JSON.stringify(priceRows)});
-     await api('/rest/v1/mpi_material_price_settings?on_conflict=id',{method:'POST',headers:priceHeaders,body:JSON.stringify({id:1,show_prices:config.pricing.enabled,vat_rate:config.pricing.vatRate})});
+     check(Number.isInteger(saved?.revision),'Supabase no confirmó la publicación completa.');
+     version=saved.revision;
+     window.MPI_PRICE_CATALOG=structuredClone(config.pricing.items||{});
+     window.MPI_SHOW_PRICES=!!config.pricing.enabled;
+     window.MPI_PRICE_VAT_RATE=Number(config.pricing.vatRate);
    }else localStorage.setItem(localKey,JSON.stringify(config));
-   draft=config;message(web?'Configuración publicada. Los nuevos cálculos la cargarán al abrir la página.':'Cambios guardados en este navegador.');
+   draft=config;message(web?'Configuración y precios publicados en una sola operación.':'Cambios guardados en este navegador.');
  }catch(e){message(e.message)}finally{busy=false;$('mpiPublish').disabled=false}
 };
 
@@ -2458,6 +2483,9 @@ async function init(){
      ]);
      const show=!!settings?.[0]?.show_prices;
      draft.pricing={enabled:show,vatRate:Number(settings?.[0]?.vat_rate??15),items:Object.fromEntries((priceRows||[]).map(p=>[p.code,{price:Number(p.price),unit:p.unit}]))};
+     window.MPI_PRICE_CATALOG=structuredClone(draft.pricing.items);
+     window.MPI_SHOW_PRICES=!!draft.pricing.enabled;
+     window.MPI_PRICE_VAT_RATE=Number(draft.pricing.vatRate);
    }
    if(admin){
      $('mpiMode').textContent=web?'Configuración compartida de la web. Publica para aplicar los cambios.':'Modo local. Los cambios se guardan en este navegador.';
