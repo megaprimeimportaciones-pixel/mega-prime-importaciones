@@ -2173,7 +2173,7 @@ const admin=url.searchParams.has('admin')&&(!hosted||typeof adminBridge==='funct
 const web=url.searchParams.has('web')||(hosted&&(admin||document.documentElement.dataset.mpiDeploy==='supabase'));
 const localKey='mpi.materiales.config.v1';
 const builtins={...tipoLabels}, models=Object.entries(MPIRoof.MODELS).map(([id,m])=>({id,name:m.name,totalWidth:m.totalWidth,usefulWidth:m.width,lap:m.lap??'',lengths:m.lengths.join('; '),verified:!!m.lengths.length}));
-const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[]});
+const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],pricing:{enabled:false,vatRate:15,items:{}}});
 let draft, section='Medidas y formatos', version=0, connection, busy=false;
 const calc=document.querySelector('.container'), form=$('mpiEditor'), fields=$('mpiFields');
 const safeID=id=>/^[a-z][a-z0-9_]{1,39}$/.test(id)&&!['constructor','prototype','tostring','valueof'].includes(id);
@@ -2193,6 +2193,11 @@ function validate(raw){
  if(c.params?.pasoMetros===undefined && c.params?.paso!==undefined)c.params.pasoMetros=c.params.paso/100;
  c.params={...mpiDefaults,...c.params};
  delete c.params.paso;
+ c.pricing={enabled:false,vatRate:15,items:{},...(c.pricing&&typeof c.pricing==='object'?c.pricing:{})};
+ check(typeof c.pricing.enabled==='boolean','La opción de mostrar precios debe ser válida.');
+ check(positive(c.pricing.vatRate,0,100),'El IVA debe estar entre 0 y 100 %.');
+ check(c.pricing.items&&typeof c.pricing.items==='object'&&!Array.isArray(c.pricing.items),'La lista de precios no es válida.');
+ for(const [code,p] of Object.entries(c.pricing.items))check(codigosMPI.has(code)&&p&&typeof p==='object'&&positive(p.price,0,1000000)&&['unidad','metro_lineal','metro_cuadrado','caja','cartucho','barra','tira'].includes(p.unit),'Precio o unidad inválidos para '+code+'.');
  for(const [k,[name,,min]] of Object.entries(MPI_FIELDS))check(positive(c.params[k],min??0.000001),'Revisa '+name+'.');
  check(positive(c.params.adicionalGeneral,0,100),'El adicional general debe estar entre 0 y 100 %.');
  check(Number.isSafeInteger(c.params.tornillos),'La cantidad de tornillos por caja debe ser entera.');
@@ -2271,7 +2276,7 @@ function nextCode(){const codes=[...codigosMPI.values(),...draft.formats.map(f=>
 function preview(parent,text,fn){button(parent,'Probar con 20 m²',()=>{try{text.textContent='Cantidad calculada: '+fn()}catch(e){text.textContent=e.message}});parent.append(text)}
 function render(){
  fields.replaceChildren();$('mpiNav').replaceChildren();
- for(const name of ['Medidas y formatos','Cubiertas','Sistemas nuevos','Reglas de materiales']){
+ for(const name of ['Medidas y formatos','Precios','Cubiertas','Sistemas nuevos','Reglas de materiales']){
    button($('mpiNav'),name,()=>{section=name;render()}).setAttribute('aria-pressed',String(name===section));
  }
  fields.append(node('h2',section));
@@ -2286,6 +2291,16 @@ function render(){
      remove(box,draft.formats,f);
    }
    button(fields,'Añadir presentación',()=>{draft.formats.push({id:'fmt_'+crypto.randomUUID().slice(0,8),code:nextCode(),system:'cielo_pvc',name:'Nueva presentación',width:.25,length:5.95,thickness:8});render()});
+ }else if(section==='Precios'){
+   fields.append(node('p','Todos los precios comienzan en $0,00 y permanecen ocultos al público. Ingresa los valores comerciales cuando tengas tu lista definitiva.'));
+   input(fields,'Mostrar precios al público',draft.pricing,'enabled','checkbox');
+   input(fields,'IVA (%)',draft.pricing,'vatRate','number');
+   for(const [clave,code] of codigosMPI){
+     draft.pricing.items[code]??={price:0,unit:'unidad'};
+     const box=group(fields,code+' · '+clave);
+     input(box,'Precio de compra ($)',draft.pricing.items[code],'price','number');
+     input(box,'Unidad comercial',draft.pricing.items[code],'unit','text',[['unidad','Unidad'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']]);
+   }
  }else if(section==='Cubiertas'){
    fields.append(node('p','Separa los largos comerciales con punto y coma. Activa la ficha cuando las medidas estén confirmadas.'));
    for(const p of draft.profiles){
