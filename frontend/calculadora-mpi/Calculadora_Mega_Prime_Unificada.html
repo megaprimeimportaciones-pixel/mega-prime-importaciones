@@ -2362,12 +2362,17 @@ form.onsubmit=async ev=>{
    const config=validate(draft);
    if(web){
      const jwt=await token();
+     const publicConfig=structuredClone(config);delete publicConfig.pricing;
      const rows=await api('/rest/v1/mpi_materiales_config?id=eq.1&revision=eq.'+version+'&select=revision',{
        method:'PATCH',headers:{Authorization:'Bearer '+jwt,Prefer:'return=representation'},
-       body:JSON.stringify({config})
+       body:JSON.stringify({config:publicConfig})
      });
      check(rows.length===1,'No se guardaron cambios. Revisa tu permiso de administrador o recarga si otro usuario publicó una versión.');
      version=rows[0].revision;
+     const priceHeaders={Authorization:'Bearer '+jwt,Prefer:'resolution=merge-duplicates,return=minimal'};
+     const priceRows=Object.entries(config.pricing.items||{}).map(([code,p])=>({code,price:p.price,unit:p.unit,public_visible:config.pricing.enabled}));
+     if(priceRows.length)await api('/rest/v1/mpi_material_prices?on_conflict=code',{method:'POST',headers:priceHeaders,body:JSON.stringify(priceRows)});
+     await api('/rest/v1/mpi_material_price_settings?on_conflict=id',{method:'POST',headers:priceHeaders,body:JSON.stringify({id:1,show_prices:config.pricing.enabled,vat_rate:config.pricing.vatRate})});
    }else localStorage.setItem(localKey,JSON.stringify(config));
    draft=config;message(web?'Configuración publicada. Los nuevos cálculos la cargarán al abrir la página.':'Cambios guardados en este navegador.');
  }catch(e){message(e.message)}finally{busy=false;$('mpiPublish').disabled=false}
@@ -2449,6 +2454,16 @@ async function init(){
      try{const t=localStorage.getItem(localKey);if(t)saved=JSON.parse(t)}catch(e){if(e instanceof SyntaxError)throw Error('La configuración local guardada está dañada.')}
    }
    draft=validate(saved??fresh());
+   if(web){
+     const jwt=admin?await token():null;
+     const headers=jwt?{Authorization:'Bearer '+jwt}:{};
+     const [priceRows,settings]=await Promise.all([
+       api('/rest/v1/mpi_material_prices?select=code,price,unit,public_visible', {headers}),
+       api('/rest/v1/mpi_material_price_settings?id=eq.1&select=show_prices,vat_rate',{headers})
+     ]);
+     const show=!!settings?.[0]?.show_prices;
+     draft.pricing={enabled:show,vatRate:Number(settings?.[0]?.vat_rate??15),items:Object.fromEntries((priceRows||[]).map(p=>[p.code,{price:Number(p.price),unit:p.unit}]))};
+   }
    if(admin){
      $('mpiMode').textContent=web?'Configuración compartida de la web. Publica para aplicar los cambios.':'Modo local. Los cambios se guardan en este navegador.';
      $('mpiPublish').textContent=web?'Publicar en la web':'Guardar en este navegador';form.hidden=false;render();
