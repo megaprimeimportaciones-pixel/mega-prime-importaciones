@@ -669,7 +669,7 @@ function renderProducts(){
   const grid=document.getElementById('productGrid');
   const arr=filteredProducts();
   if(!arr.length){grid.innerHTML='<div class="empty">No se encontraron productos con ese filtro.</div>';return}
-  grid.innerHTML=arr.map((p,i)=>`<article class="card"><div class="card-media"><img src="${escapeCatalog(photo(p.img))}" alt="${escapeCatalog(p.name)}"><span class="chip">${escapeCatalog(p.category)}</span></div><div class="card-body"><small>${escapeCatalog(p.subcategory)}</small><h3>${escapeCatalog(p.name)}</h3><p>${escapeCatalog(p.desc)}</p><div class="meta"><div><b>Dato técnico</b><span>${escapeCatalog(p.line1)}</span></div><div><b>Presentación</b><span>${escapeCatalog(p.line2)}</span></div></div><div class="colors">${(p.colors||[]).slice(0,6).map(c=>`<span class="sw"><span class="dot" style="background:${COLOR_MAP[c]||'#74818a'}"></span>${escapeCatalog(c)}</span>`).join('')}</div><div class="card-actions"><button class="primary" onclick="openProduct(${Number(p.id)})">Ver ficha</button><a href="${whatsMessage(p)}" target="_blank" rel="noopener">Cotizar</a></div></div></article>`).join('');
+  grid.innerHTML=arr.map((p,i)=>`<article class="card"><div class="card-media"><img src="${escapeCatalog(photo(p.img))}" alt="${escapeCatalog(p.name)}" loading="lazy" decoding="async"><span class="chip">${escapeCatalog(p.category)}</span></div><div class="card-body"><small>${escapeCatalog(p.subcategory)}</small><h3>${escapeCatalog(p.name)}</h3><p>${escapeCatalog(p.desc)}</p><div class="meta"><div><b>Dato técnico</b><span>${escapeCatalog(p.line1)}</span></div><div><b>Presentación</b><span>${escapeCatalog(p.line2)}</span></div></div><div class="colors">${(p.colors||[]).slice(0,6).map(c=>`<span class="sw"><span class="dot" style="background:${COLOR_MAP[c]||'#74818a'}"></span>${escapeCatalog(c)}</span>`).join('')}</div><div class="card-actions"><button class="primary" onclick="openProduct(${Number(p.id)})">Ver ficha</button><a href="${whatsMessage(p)}" target="_blank" rel="noopener">Cotizar</a></div></div></article>`).join('');
 }
 function setCategory(cat){currentCategory=cat;currentSub='Todos';renderProducts()}
 function setSub(sub){currentSub=sub;renderProducts()}
@@ -781,7 +781,7 @@ function mpiBookProduct(p,sequence,totalProducts){
  return `<article class="mpi-book-mini" aria-label="Producto ${sequence} de ${totalProducts}: ${mpiSafe(p.name)}">
  ${MPI_BOOK_SETTINGS.showSequence===false?'':`<div class="mpi-mini-sequence">${mpiSafe(p.subcategory||p.category||'Producto')} · Producto ${sequence} de ${totalProducts}</div>`}
  ${main?`<img class="mpi-mini-photo" src="${mpiSafe(main)}" alt="${mpiSafe(p.name)}">`:'<div class="mpi-mini-photo mpi-mini-noimage">Fotografía pendiente</div>'}
- <div class="mpi-mini-thumbs">${thumbs.map(src=>`<img src="${mpiSafe(src)}" alt="Vista adicional">`).join('')}</div>
+ <div class="mpi-mini-thumbs">${thumbs.map(src=>`<img src="${mpiSafe(src)}" alt="Vista adicional" loading="lazy" decoding="async">`).join('')}</div>
  <h2 class="mpi-mini-name">${mpiSafe(p.name||'Producto')}</h2>
  ${MPI_BOOK_SETTINGS.showDescription===false?'':`<p class="mpi-mini-desc">${mpiSafe(mpiPrintSummary(description,Math.max(70,Math.min(270,Number(MPI_BOOK_SETTINGS.descriptionLength)||270))))}</p>`}
  ${MPI_BOOK_SETTINGS.showColors===false?'':'<div class="mpi-mini-label">Colores disponibles</div>'}
