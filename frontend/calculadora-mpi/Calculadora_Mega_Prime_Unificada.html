@@ -1131,6 +1131,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   const campo=(room,key)=>room.querySelector('[data-campo="'+key+'"]');
   const esPared=()=>['pared_doble','pared_una_cara','fibrocemento'].includes(tipoActivo);
   function invalidar(){
+    get('results').querySelector('.mpi-price-totals')?.remove();
     if(get('results').classList.contains('show'))get('pendiente').hidden=false;
     get('results').classList.remove('show');
     get('imprimir').disabled=true;
@@ -1346,6 +1347,8 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     document.getElementById('metaArea').textContent = area.toLocaleString('es-EC');
 
     items.sort((a,b)=>Number(a.code.slice(3))-Number(b.code.slice(3)));
+    const resultHead=document.querySelector('.results-table thead tr');resultHead.querySelectorAll('[data-price-column]').forEach(e=>e.remove());
+    if(mpiConfig.pricing?.enabled){for(const label of ['P. unitario','Subtotal']){const th=document.createElement('th');th.dataset.priceColumn='1';th.style.textAlign='right';th.textContent=label;resultHead.append(th);}}
     document.getElementById('resBody').innerHTML = items.map(it => {
       const isNa  = typeof it.qty === 'string' && it.qty !== '—';
       const esTornilloGypsum=it.code===codigoMPI('ANTO0025') && ['pared_doble','pared_una_cara','tumbado_gypsum'].includes(tipoActivo);
@@ -1353,9 +1356,12 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       const qCell = isNa
         ? `<td class="qty-na">${it.qty}</td>`
         : `<td class="qty-cell">${fmt(it.qty)}${esTornilloGypsum?" ud.":""}${cajas}</td>`;
-      return `<tr><td class="code-cell">${it.code}</td><td class="material-name">${mpiText(it.name)}</td>${qCell}</tr>`;
+      const pcfg=mpiConfig.pricing?.items?.[it.code],price=Number(pcfg?.price)||0;
+      const priceCells=mpiConfig.pricing?.enabled?`<td class="qty-cell">$${fmt(price)}</td><td class="qty-cell">$${fmt((Number(it.qty)||0)*price)}</td>`:'';
+      return `<tr><td class="code-cell">${it.code}</td><td class="material-name">${mpiText(it.name)}</td>${qCell}${priceCells}</tr>`;
     }).join('');
 
+    if(mpiConfig.pricing?.enabled){const subtotal=items.reduce((sum,it)=>sum+(Number(it.qty)||0)*(Number(mpiConfig.pricing.items?.[it.code]?.price)||0),0),iva=subtotal*(Number(mpiConfig.pricing.vatRate)||0)/100;let totals=get('results').querySelector('.mpi-price-totals');if(!totals){totals=document.createElement('div');totals.className='mpi-price-totals';get('results').append(totals);}totals.textContent='Subtotal: $'+fmt(subtotal)+' · IVA: $'+fmt(iva)+' · Total: $'+fmt(subtotal+iva);}else get('results').querySelector('.mpi-price-totals')?.remove();
     get('pendiente').hidden=true;get('imprimir').disabled=false;window.MP_materialWhatsAppSync?.();
     const res = document.getElementById('results');
     res.classList.remove('show'); void res.offsetWidth; res.classList.add('show');
