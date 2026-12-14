@@ -620,7 +620,7 @@ const MPI_FIELDS={
  caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],merma:['SPC · reserva (%)',0,0],
  marmA:['Marmoleado · ancho (m)',1.22],marmL1:['Marmoleado · largo A (m)',2.44],marmL2:['Marmoleado · largo B (m)',2.90],marmE:['Marmoleado · espesor (mm)',4.8],marmReserva:['Marmoleado · reserva (%)',22,0],
  wpcA:['WPC interior · ancho A (m)',0.16],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],
- yesoA:['Gypsum · ancho de plancha (m)',1.22],yesoL:['Gypsum · largo de plancha (m)',2.44],fibraA:['Fibrocemento · ancho de plancha (m)',1.22],fibraL:['Fibrocemento · largo de plancha (m)',2.44],vistaA:['Estructura vista · ancho de plancha (m)',0.60],vistaL:['Estructura vista · largo de plancha (m)',1.20],
+ yesoA:['Gypsum · ancho de plancha (m)',1.22],yesoL:['Gypsum · largo de plancha (m)',2.44],yesoReserva:['Gypsum · reserva de planchas (%)',5,0],fibraA:['Fibrocemento · ancho de plancha (m)',1.22],fibraL:['Fibrocemento · largo de plancha (m)',2.44],fibraReserva:['Fibrocemento · reserva de planchas (%)',5,0],vistaA:['Estructura vista · ancho de plancha (m)',0.60],vistaL:['Estructura vista · largo de plancha (m)',1.20],
  perfiles:['Paredes · largo de stud y track (m)',2.44],tornillos:['Gypsum · tornillos por caja',100],wpcReserva:['WPC interior · reserva para cortes (%)',5,0],roofReserve:['Tejas y cubiertas · reserva adicional (%)',0,0],adicionalGeneral:['Adicional general de materiales (%)',0,0]
 };
 const mpiDefaults=Object.fromEntries(Object.entries(MPI_FIELDS).map(([k,v])=>[k,v[1]]));
@@ -869,7 +869,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     const is58      = (v === 'regular_58' || v === 'humedad_58');
     const isHumedad = (v === 'humedad_12' || v === 'humedad_58');
 
-    const baseQty    = ru(a / (mp('yesoA') * mp('yesoL')) * 1.05);
+    const baseQty    = ru(a / (mp('yesoA') * mp('yesoL')) * (1+mp('yesoReserva')/100));
     const basePrim   = ru(a * 0.224);
     const baseSec    = ru(a * 0.448);
     const baseAng    = a * 0.35;
@@ -952,7 +952,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     const per = a / alt;
     const factor = 2; // doble forramiento
 
-    const planchaQty = ru(a * factor / (mp('yesoA') * mp('yesoL')) * 1.05);
+    const planchaQty = ru(a * factor / (mp('yesoA') * mp('yesoL')) * (1+mp('yesoReserva')/100));
     const stud  = ru(per / sep * alt / mp('perfiles') * 1.1);
     const track = ru((
       (alt <= 3 ? 2 * per / mp('perfiles') : 3 * per / mp('perfiles')) +
@@ -1005,7 +1005,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     const sep = sepStuds;
     const per = a / alt;
 
-    const planchaQty = ru(a / (mp('yesoA') * mp('yesoL')) * 1.05);
+    const planchaQty = ru(a / (mp('yesoA') * mp('yesoL')) * (1+mp('yesoReserva')/100));
     const stud  = ru(per / sep * alt / mp('perfiles') * 1.1);
     const track = ru((
       (alt <= 3 ? 2 * per / mp('perfiles') : 3 * per / mp('perfiles')) +
@@ -1052,7 +1052,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   function calcFibrocemento(a, alt) {
     const sep    = sepStuds;
     const per    = a / alt;
-    const plancha = ru(a / (mp('fibraA') * mp('fibraL')) * 1.05);
+    const plancha = ru(a / (mp('fibraA') * mp('fibraL')) * (1+mp('fibraReserva')/100));
     const stud   = ru(per / sep * alt / mp('perfiles') * 1.1);
     const track  = ru((
       (alt <= 2.44 ? 3 * per / mp('perfiles') : alt <= 3.66 ? 4 * per / mp('perfiles') : 5) +
