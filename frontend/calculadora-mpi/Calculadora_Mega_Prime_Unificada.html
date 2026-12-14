@@ -619,8 +619,8 @@ const MPI_FIELDS={
  pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],remate:['PVC · largo del remate (m)',5.95],union:['Cielo PVC · largo comercial del perfil H (m)',5.95],
  caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],merma:['SPC · reserva (%)',0,0],
  marmA:['Marmoleado · ancho (m)',1.22],marmL1:['Marmoleado · largo A (m)',2.44],marmL2:['Marmoleado · largo B (m)',2.90],marmE:['Marmoleado · espesor (mm)',4.8],marmReserva:['Marmoleado · reserva (%)',22,0],
- wpcA:['WPC interior · ancho A (m)',0.16],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],
- yesoA:['Gypsum · ancho de plancha (m)',1.22],yesoL:['Gypsum · largo de plancha (m)',2.44],yesoReserva:['Gypsum · reserva de planchas (%)',5,0],fibraA:['Fibrocemento · ancho de plancha (m)',1.22],fibraL:['Fibrocemento · largo de plancha (m)',2.44],fibraReserva:['Fibrocemento · reserva de planchas (%)',5,0],vistaA:['Estructura vista · ancho de plancha (m)',0.60],vistaL:['Estructura vista · largo de plancha (m)',1.20],
+ wpcA:['WPC interior · ancho A (m)',0.16],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],extReserva:['WPC exterior · reserva para cortes (%)',5,0],
+ yesoA:['Gypsum · ancho de plancha (m)',1.22],yesoL:['Gypsum · largo de plancha (m)',2.44],yesoReserva:['Gypsum · reserva de planchas (%)',5,0],fibraA:['Fibrocemento · ancho de plancha (m)',1.22],fibraL:['Fibrocemento · largo de plancha (m)',2.44],fibraReserva:['Fibrocemento · reserva de planchas (%)',5,0],vistaA:['Estructura vista · ancho de plancha (m)',0.60],vistaL:['Estructura vista · largo de plancha (m)',1.20],vistaReserva:['Estructura vista · reserva de planchas (%)',2,0],
  perfiles:['Paredes · largo de stud y track (m)',2.44],tornillos:['Gypsum · tornillos por caja',100],wpcReserva:['WPC interior · reserva para cortes (%)',5,0],roofReserve:['Tejas y cubiertas · reserva adicional (%)',0,0],adicionalGeneral:['Adicional general de materiales (%)',0,0]
 };
 const mpiDefaults=Object.fromEntries(Object.entries(MPI_FIELDS).map(([k,v])=>[k,v[1]]));
@@ -930,7 +930,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     const alam     = ru(a / 10);
     const clavoImp = mround(tee12 * 4, 100);
     const clavoNeg = mround(ang * 15, 100);
-    const panel    = ru(a * 1.02 / (mp('vistaA') * mp('vistaL'))); // Conserva el 2% adicional original
+    const panel    = ru(a * (1+mp('vistaReserva')/100) / (mp('vistaA') * mp('vistaL')));
     return [
       { code: codigoMPI("PLANCHA CIELO RASO ESTRUCTURA VISTA 60 × 120 CM - 0,08 MM"),        name: 'PLANCHA CIELO RASO ESTRUCTURA VISTA 60 × 120 CM - 0,08 MM', qty: panel },
       { code: codigoMPI("PETU0010"), name: 'PERFIL TEE MPI AF 12PGX15/16',     qty: tee12 },
@@ -1086,7 +1086,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   // ── 6. PEGADO DE PLANCHA / ENCHAPE ──────────────────────────────
   function calcPegadoPlancha(a, v) {
     const isHumedad  = v === 'humedad';
-    const planchaQty = ru(1.05 * a / (mp('yesoA')===1.22 && mp('yesoL')===2.44?2.98:mp('yesoA')*mp('yesoL')));
+    const planchaQty = ru((1+mp('yesoReserva')/100) * a / (mp('yesoA')===1.22 && mp('yesoL')===2.44?2.98:mp('yesoA')*mp('yesoL')));
     const peg        = ru(planchaQty / 8);
     const masilla    = a / 51 * 25 / 20 * 1.05;
     const tape       = a * 0.016 * 1.05;
@@ -1168,7 +1168,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   // Orden: Mecánica primero, luego Adhesiva
   function calcWPCExterior(a, v, altura=2.90) {
     const isMec=v==='mecanica',ancho=mp('extA'),largo=mp('extL'),longitudPared=a/altura;
-    const paneles=Math.ceil((longitudPared/ancho)*1.05),lineasSoporte=Math.ceil(altura/.40)+1,clips=Math.ceil(paneles*lineasSoporte),peg=ru(a/8.93),torn=ru(3*paneles*1.05);
+    const paneles=Math.ceil((longitudPared/ancho)*(1+mp('extReserva')/100)),lineasSoporte=Math.ceil(altura/.40)+1,clips=Math.ceil(paneles*lineasSoporte),peg=ru(a/8.93),torn=ru(3*paneles*1.05);
     const items=[{code:codigoMPI('ACWPC0012'),name:'PANEL WPC EXTERIOR '+mpiNum(ancho*100)+' CM × '+mpiNum(largo)+' M · '+paneles+' PANELES',qty:paneles}];
     if(isMec)items.push({code:codigoMPI('ANTO0025'),name:'TORNILLO PA GYPSUM ST 6X1PG',qty:torn},{code:codigoMPI('ANAC0004'),name:'TACO MPI N6',qty:torn},{code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC · '+lineasSoporte+' LÍNEAS DE SOPORTE',qty:clips});
     else items.push({code:codigoMPI('PEGANTE'),name:'PEGANTE (RENDIMIENTO EXISTENTE)',qty:peg});
