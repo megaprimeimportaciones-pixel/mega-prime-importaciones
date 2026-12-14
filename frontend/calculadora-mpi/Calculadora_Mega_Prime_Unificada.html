@@ -1636,6 +1636,7 @@ let CAT_ACCESSORIES=[
  {id:'screws',code:'MPI00071',name:'Tornillos con arandela y sello',hint:'Fijaciones con rendimiento confirmado',method:'area',unit:'unidad'},
  {id:'washers',code:'MPI00072',name:'Arandelas adicionales',hint:'Solo si se venden por separado del tornillo',method:'manual',unit:'unidad'}
 ];
+window.MPI_CAT_ACCESSORIES=CAT_ACCESSORIES;
 function catalogRowData(){return Array.from(el('r47AccessoryRows')?.querySelectorAll('tr[data-item]')||[]).map(tr=>({
  id:tr.dataset.item,include:tr.querySelector('[data-c="include"]').checked,
  method:tr.querySelector('[data-c="method"]').value,
@@ -2281,7 +2282,7 @@ const web=url.searchParams.has('web')||(hosted&&(admin||document.documentElement
 const localKey='mpi.materiales.config.v1';
 const builtins={...tipoLabels}, models=Object.entries(MPIRoof.MODELS).map(([id,m])=>({id,name:m.name,totalWidth:m.totalWidth,usefulWidth:m.width,lap:m.lap??'',lengths:m.lengths.join('; '),verified:!!m.lengths.length}));
 const defaultProductNames=()=>Object.fromEntries([...codigosMPI].map(([sku,code])=>[code,descripcionProductosMPI.get(sku)||sku]));
-const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],accessories:structuredClone(CAT_ACCESSORIES).map(a=>({...a,active:true})),familyAccessories:[],productNames:defaultProductNames(),pricing:{enabled:false,vatRate:15,items:{}}});
+const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],accessories:structuredClone(window.MPI_CAT_ACCESSORIES||[]).map(a=>({...a,active:true})),familyAccessories:[],productNames:defaultProductNames(),pricing:{enabled:false,vatRate:15,items:{}}});
 let draft, section='Medidas y formatos', version=0, connection, busy=false;
 const calc=document.querySelector('.container'), form=$('mpiEditor'), fields=$('mpiFields');
 const safeID=id=>/^[a-z][a-z0-9_]{1,39}$/.test(id)&&!['constructor','prototype','tostring','valueof'].includes(id);
@@ -2301,7 +2302,7 @@ function validate(raw){
  if(c.params?.pasoMetros===undefined && c.params?.paso!==undefined)c.params.pasoMetros=c.params.paso/100;
  c.params={...mpiDefaults,...c.params};
  delete c.params.paso;
- c.accessories=(Array.isArray(c.accessories)?c.accessories:structuredClone(CAT_ACCESSORIES)).map(a=>({...a,active:a.active!==false}));
+ c.accessories=(Array.isArray(c.accessories)?c.accessories:structuredClone(window.MPI_CAT_ACCESSORIES||[])).map(a=>({...a,active:a.active!==false}));
  c.familyAccessories=Array.isArray(c.familyAccessories)?c.familyAccessories:[];
  check(c.familyAccessories.length<=250,'Máximo 250 accesorios adicionales por familia.');
  const familyIds=new Set(),familyCodes=new Set(c.accessories.map(a=>a.code));
@@ -2360,7 +2361,7 @@ function validate(raw){
 }
 function apply(c){
  mpiConfig=c;
- CAT_ACCESSORIES=structuredClone(c.accessories||CAT_ACCESSORIES).filter(a=>a.active!==false);
+ CAT_ACCESSORIES=structuredClone(c.accessories||CAT_ACCESSORIES).filter(a=>a.active!==false);window.MPI_CAT_ACCESSORIES=CAT_ACCESSORIES;
  window.MPI_PRODUCT_NAMES={...defaultProductNames(),...(c.productNames||{})};
  window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,technicalProfiles:c.profiles.filter(p=>p.verified)};
  for(const [id,key] of Object.entries({spcCaja:'caja',spcBarra:'barra',spcPaso:'pasoMetros',spcMerma:'merma',marmolMerma:'marmReserva'}))$(id).value=mp(key);
