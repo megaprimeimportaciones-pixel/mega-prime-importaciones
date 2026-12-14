@@ -621,7 +621,7 @@ const MPI_FIELDS={
  marmA:['Marmoleado · ancho (m)',1.22],marmL1:['Marmoleado · largo A (m)',2.44],marmL2:['Marmoleado · largo B (m)',2.90],marmE:['Marmoleado · espesor (mm)',4.8],marmReserva:['Marmoleado · reserva (%)',22,0],
  wpcA:['WPC interior · ancho A (m)',0.16],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],
  yesoA:['Gypsum · ancho de plancha (m)',1.22],yesoL:['Gypsum · largo de plancha (m)',2.44],fibraA:['Fibrocemento · ancho de plancha (m)',1.22],fibraL:['Fibrocemento · largo de plancha (m)',2.44],vistaA:['Estructura vista · ancho de plancha (m)',0.60],vistaL:['Estructura vista · largo de plancha (m)',1.20],
- perfiles:['Paredes · largo de stud y track (m)',2.44],tornillos:['Gypsum · tornillos por caja',100],adicionalGeneral:['Adicional general de materiales (%)',0,0]
+ perfiles:['Paredes · largo de stud y track (m)',2.44],tornillos:['Gypsum · tornillos por caja',100],wpcReserva:['WPC interior · reserva para cortes (%)',5,0],roofReserve:['Tejas y cubiertas · reserva adicional (%)',0,0],adicionalGeneral:['Adicional general de materiales (%)',0,0]
 };
 const mpiDefaults=Object.fromEntries(Object.entries(MPI_FIELDS).map(([k,v])=>[k,v[1]]));
 let mpiConfig={params:{...mpiDefaults},profiles:[],recipes:[],rules:[],formats:[]};
@@ -1151,7 +1151,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   // Orden: Mecánica primero, luego Adhesiva
   function calcWPCInterior(a, v, altura=2.90) {
     const is16=v.startsWith('16'),isMec=v.endsWith('mecanica');
-    const ancho=mp(is16?'wpcA':'wpcB'), largo=mp('wpcL'), reserva=5, separacion=.40;
+    const ancho=mp(is16?'wpcA':'wpcB'), largo=mp('wpcL'), reserva=mp('wpcReserva'), separacion=.40;
     const longitudPared=a/altura;
     const paneles=Math.ceil((longitudPared/ancho)*(1+reserva/100));
     const lineasSoporte=Math.ceil(altura/separacion)+1;
@@ -1620,7 +1620,7 @@ const technicalCache={cresta1080:{lengths:'',lap1080:''},t1130:{lengths:'',lapUn
 let activeTechnicalModel='espanola';
 // V47: nombres tomados del esquema aportado. No se asignan rendimientos no confirmados.
 const ROOF_MODEL_CODES={espanola:'MPI00057',roma1050:'MPI00058',cresta1080:'MPI00059',t1130:'MPI00060'};
-const CAT_ACCESSORIES=[
+let CAT_ACCESSORIES=[
  {id:'ridge',code:'MPI00061',name:'Cumbrera superior',hint:'Caballete sobre la línea de cumbrera',method:'linear',unit:'pieza'},
  {id:'threeway',code:'MPI00062',name:'Cumbrera de 3 vías',hint:'Unión de tres líneas de cumbrera / limatesa',method:'manual',unit:'unidad'},
  {id:'hip',code:'MPI00063',name:'Cumbrera inclinada / limatesa',hint:'Arista inclinada, si la cubierta la requiere',method:'linear',unit:'pieza'},
@@ -1978,7 +1978,7 @@ window.MPI45={open,close,calculate,model,engine,
  }};
 function init(){
  buildAccessoryCatalog();
- el('r45Model').addEventListener('change',refreshModel);window.addEventListener('mpi:cms-updated',()=>{syncModels();refreshModel();});
+ el('r45Model').addEventListener('change',refreshModel);window.addEventListener('mpi:cms-updated',()=>{buildAccessoryCatalog();syncModels();refreshModel();});
  ['r48Lengths','r48Lap1080','r48LapUnit'].forEach(id=>el(id).addEventListener('input',()=>{rememberTechnical();technicalStatus();invalidate();}));
  el('r45Templates').addEventListener('click',e=>{const b=e.target.closest('button[data-template]');if(b)requestTemplate(b.dataset.template)});
  el('r45Keep').onclick=()=>{el('r45Replace').hidden=true;};
@@ -2279,7 +2279,7 @@ const web=url.searchParams.has('web')||(hosted&&(admin||document.documentElement
 const localKey='mpi.materiales.config.v1';
 const builtins={...tipoLabels}, models=Object.entries(MPIRoof.MODELS).map(([id,m])=>({id,name:m.name,totalWidth:m.totalWidth,usefulWidth:m.width,lap:m.lap??'',lengths:m.lengths.join('; '),verified:!!m.lengths.length}));
 const defaultProductNames=()=>Object.fromEntries([...codigosMPI].map(([sku,code])=>[code,descripcionProductosMPI.get(sku)||sku]));
-const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],productNames:defaultProductNames(),pricing:{enabled:false,vatRate:15,items:{}}});
+const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],accessories:structuredClone(CAT_ACCESSORIES).map(a=>({...a,active:true})),productNames:defaultProductNames(),pricing:{enabled:false,vatRate:15,items:{}}});
 let draft, section='Medidas y formatos', version=0, connection, busy=false;
 const calc=document.querySelector('.container'), form=$('mpiEditor'), fields=$('mpiFields');
 const safeID=id=>/^[a-z][a-z0-9_]{1,39}$/.test(id)&&!['constructor','prototype','tostring','valueof'].includes(id);
@@ -2299,13 +2299,17 @@ function validate(raw){
  if(c.params?.pasoMetros===undefined && c.params?.paso!==undefined)c.params.pasoMetros=c.params.paso/100;
  c.params={...mpiDefaults,...c.params};
  delete c.params.paso;
+ c.accessories=(Array.isArray(c.accessories)?c.accessories:structuredClone(CAT_ACCESSORIES)).map(a=>({...a,active:a.active!==false}));
+ check(c.accessories.length<=100,'No puedes administrar más de 100 accesorios.');
+ const accessoryIds=new Set(),accessoryCodes=new Set();
+ for(const a of c.accessories){check(safeID(a.id)&&labelOk(a.name)&&typeof a.hint==='string'&&a.hint.length<=180,'Revisa nombre e identificador del accesorio.');check(!accessoryIds.has(a.id),'Identificador duplicado: '+a.id);accessoryIds.add(a.id);check(/^MPI\d{5,9}$/.test(a.code),'Código MPI inválido en '+a.name+'.');check(!accessoryCodes.has(a.code),'Código MPI duplicado: '+a.code);accessoryCodes.add(a.code);check(['manual','linear','area'].includes(a.method)&&['unidad','pieza','tira','barra','metro_lineal','metro_cuadrado'].includes(a.unit),'Método o unidad inválidos en '+a.name+'.');}
  c.productNames={...defaultProductNames(),...(c.productNames&&typeof c.productNames==='object'&&!Array.isArray(c.productNames)?c.productNames:{})};
  for(const [code,name] of Object.entries(c.productNames))check([...codigosMPI.values()].includes(code)&&labelOk(name),'Nombre comercial inválido para '+code+'.');
  c.pricing={enabled:false,vatRate:15,items:{},...(c.pricing&&typeof c.pricing==='object'?c.pricing:{})};
  check(typeof c.pricing.enabled==='boolean','La opción de mostrar precios debe ser válida.');
  check(positive(c.pricing.vatRate,0,100),'El IVA debe estar entre 0 y 100 %.');
  check(c.pricing.items&&typeof c.pricing.items==='object'&&!Array.isArray(c.pricing.items),'La lista de precios no es válida.');
- const validPriceCodes=new Set([...codigosMPI.values(),...c.formats.map(f=>f.code),...c.recipes.flatMap(r=>r.rows.map(x=>x.code))]);
+ const validPriceCodes=new Set([...codigosMPI.values(),...c.formats.map(f=>f.code),...c.recipes.flatMap(r=>r.rows.map(x=>x.code)),...c.accessories.map(a=>a.code)]);
  for(const [code,p] of Object.entries(c.pricing.items))check(validPriceCodes.has(code)&&p&&typeof p==='object'&&positive(p.price,0,1000000)&&['unidad','metro_lineal','metro_cuadrado','caja','cartucho','barra','tira'].includes(p.unit),'Precio o unidad inválidos para '+code+'.');
  for(const [k,[name,,min]] of Object.entries(MPI_FIELDS))check(positive(c.params[k],min??0.000001),'Revisa '+name+'.');
  check(positive(c.params.adicionalGeneral,0,100),'El adicional general debe estar entre 0 y 100 %.');
@@ -2349,9 +2353,11 @@ function validate(raw){
 }
 function apply(c){
  mpiConfig=c;
+ CAT_ACCESSORIES=structuredClone(c.accessories||CAT_ACCESSORIES).filter(a=>a.active!==false);
  window.MPI_PRODUCT_NAMES={...defaultProductNames(),...(c.productNames||{})};
  window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,technicalProfiles:c.profiles.filter(p=>p.verified)};
  for(const [id,key] of Object.entries({spcCaja:'caja',spcBarra:'barra',spcPaso:'pasoMetros',spcMerma:'merma',marmolMerma:'marmReserva'}))$(id).value=mp(key);
+ if($('r45Reserve')&&$('r45Reserve').value==='')$('r45Reserve').value=String(mp('roofReserve'));
  function variant(system,key,text){document.querySelector('#v_'+system+' [data-v="'+key+'"]').textContent=text}
  for(const [key,p] of [['0.25','pvcA'],['0.30','pvcB']])variant('cielo_pvc',key,mpiNum(mp(p))+' × '+mpiNum(mp('pvcL'))+' m · '+mpiNum(mp('pvcE'))+' mm');
  document.querySelector('#v_cielo_pvc h3').textContent='Presentación del cielo raso · ancho útil';
@@ -2386,7 +2392,7 @@ function nextCode(){const codes=[...codigosMPI.values(),...draft.formats.map(f=>
 function preview(parent,text,fn){button(parent,'Probar con 20 m²',()=>{try{text.textContent='Cantidad calculada: '+fn()}catch(e){text.textContent=e.message}});parent.append(text)}
 function render(){
  fields.replaceChildren();$('mpiNav').replaceChildren();
- for(const name of ['Medidas y formatos','Precios','Cubiertas','Sistemas nuevos','Reglas de materiales']){
+ for(const name of ['Medidas y formatos','Precios','Cubiertas','Sistemas nuevos','Reglas de materiales','Accesorios y reservas']){
    button($('mpiNav'),name,()=>{section=name;render()}).setAttribute('aria-pressed',String(name===section));
  }
  fields.append(node('h2',section));
@@ -2443,6 +2449,16 @@ function render(){
      button(box,'Añadir material',()=>{r.rows.push({code:nextCode(),name:'',formula:'ceil(area * (1 + waste / 100) / (length * width))'});render()});remove(box,draft.recipes,r);
    }
    button(fields,'Añadir sistema',()=>{draft.recipes.push({id:'cfg_'+crypto.randomUUID().slice(0,8),name:'Nuevo sistema',width:1,length:1,waste:0,rows:[{code:nextCode(),name:'Panel (piezas)',formula:'ceil(area * (1 + waste / 100) / (length * width))'}]});render()});
+ }else if(section==='Accesorios y reservas'){
+   fields.append(node('p','Administra accesorios de tejas y reservas por familia. Los cambios se guardan con la publicación general.'));
+   const reserveGrid=node('div');reserveGrid.className='fields';fields.append(reserveGrid);
+   input(reserveGrid,'Reserva WPC interior (%)',draft.params,'wpcReserva','number');
+   input(reserveGrid,'Reserva adicional de cubiertas (%)',draft.params,'roofReserve','number');
+   input(reserveGrid,'Reserva de cortes SPC (%)',draft.params,'merma','number');
+   input(reserveGrid,'Reserva de panel marmoleado (%)',draft.params,'marmReserva','number');
+   fields.append(node('h3','Accesorios de tejas y cubiertas'));
+   for(const a of draft.accessories){const box=group(fields,a.code+' · '+a.id);input(box,'Nombre comercial',a,'name');input(box,'Descripción / característica',a,'hint');const grid=node('div');grid.className='fields';box.append(grid);input(grid,'Código MPI',a,'code');input(grid,'Método de cálculo',a,'method','text',[['manual','Cantidad manual'],['linear','Por longitud'],['area','Por m²']]);input(grid,'Unidad comercial',a,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado']]);input(grid,'Disponible en calculadora',a,'active','checkbox');remove(box,draft.accessories,a);}
+   button(fields,'Añadir accesorio',()=>{draft.accessories.push({id:'acc_'+crypto.randomUUID().slice(0,8),code:nextCode(),name:'Nuevo accesorio',hint:'Describe su uso y compatibilidad',method:'manual',unit:'unidad',active:true});render()});
  }else{
    fields.append(node('p','Modifica una línea existente por su código MPI. La fórmula recibe area (m²), height (m), stud (separación en m) y original (cantidad del cálculo base). La prueba usa 20 m², altura 2,4 m, separación 0,61 m y cantidad original 8.'));
    for(const r of draft.rules){
