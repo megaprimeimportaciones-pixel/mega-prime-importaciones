@@ -254,6 +254,10 @@ const materialCalcHtml=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Pr
 assert(materialCalcHtml.includes("'Accesorios y reservas'"),'El administrador debe exponer accesorios y reservas.');
 assert(materialCalcHtml.includes("'Accesorios por familia'"),'El administrador debe exponer accesorios por familia.');
 assert(materialCalcHtml.includes('familyAccessories'),'La configuración compartida debe persistir accesorios por familia.');
+assert(materialCalcHtml.includes('window.MPI_CAT_ACCESSORIES=CAT_ACCESSORIES'),'El administrador debe recibir el catálogo compartido sin depender del ámbito léxico del motor.');
+assert(materialCalcHtml.includes('CAT_ACCESSORIES=structuredClone(c.accessories||CAT_ACCESSORIES).filter(a=>a.active!==false);window.MPI_CAT_ACCESSORIES=CAT_ACCESSORIES;'),'La carga de configuración debe sincronizar el catálogo en la ventana global.');
+assert(materialCalcHtml.includes("section==='Accesorios por familia'"),'Debe existir el editor de accesorios por familia.');
+assert(materialCalcHtml.includes('draft.familyAccessories'),'Los accesorios por familia deben guardarse en el borrador de publicación.');
 assert(materialCalcHtml.includes("reserva=mp('wpcReserva')"),'La reserva WPC interior debe provenir de la configuración.');
 assert(materialCalcHtml.includes("reserva=mp('wpcReserva')") && materialCalcHtml.includes("mp('extReserva')"),'Las reservas de WPC interior y exterior deben ser configurables.');
 assert(materialCalcHtml.includes("mp('yesoReserva')") && materialCalcHtml.includes("mp('fibraReserva')"),'Gypsum y fibrocemento deben usar reservas configurables.');
