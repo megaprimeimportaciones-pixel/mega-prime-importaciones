@@ -1703,8 +1703,8 @@ function buildAccessoryCatalog(saved){
   const methods=item.method==='manual'?[['manual','Manual']]:item.method==='linear'?[['manual','Manual'],['linear','Por longitud']]:[['manual','Manual'],['area','Por m²']];
   tr.innerHTML=`<td data-label="Accesorio"><strong>${esc(item.name)}</strong><small>${esc(item.hint)}</small></td>
   <td data-label="Cálculo"><select aria-label="Método ${esc(item.name)}" data-c="method">${methods.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('')}</select></td>
-  <td data-label="Tramo medido (m)"><input type="number" min="0" max="10000" step="any" data-c="length" aria-label="Tramo medido ${esc(item.name)}" placeholder="—"></td>
-  <td data-label="Largo útil o fijaciones/m²"><input type="number" min="0" max="100" step="any" data-c="useful" aria-label="Cobertura o rendimiento ${esc(item.name)}" placeholder="—"></td>
+  <td data-label="Tramo medido (m)"><input type="number" min="0" max="10000" step="any" data-c="length" aria-label="Tramo medido ${esc(item.name)}" placeholder="—" value="${item.length??''}"></td>
+  <td data-label="Largo útil o fijaciones/m²"><input type="number" min="0" max="100" step="any" data-c="useful" aria-label="Cobertura o rendimiento ${esc(item.name)}" placeholder="—" value="${item.useful??''}"></td>
   <td data-label="Cantidad"><input type="number" min="1" max="1000000" step="1" data-c="qty" aria-label="Cantidad ${esc(item.name)}" placeholder="Manual"><small class="mpi47-qty-note"></small></td>
   <td data-label="Precio USD/u."><input type="number" min="0" max="1000000" step="0.01" data-c="price" aria-label="Precio ${esc(item.name)}" placeholder="Sin precio"></td>
   <td data-label="Incluir"><input type="checkbox" data-c="include" aria-label="Incluir ${esc(item.name)}"></td>`;
