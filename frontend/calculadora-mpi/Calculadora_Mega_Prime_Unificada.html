@@ -2304,8 +2304,8 @@ function validate(raw){
  c.accessories=(Array.isArray(c.accessories)?c.accessories:structuredClone(CAT_ACCESSORIES)).map(a=>({...a,active:a.active!==false}));
  c.familyAccessories=Array.isArray(c.familyAccessories)?c.familyAccessories:[];
  check(c.familyAccessories.length<=250,'Máximo 250 accesorios adicionales por familia.');
- const familyIds=new Set();
- for(const a of c.familyAccessories){check(safeID(a.id)&&Object.hasOwn(builtins,a.system)&&labelOk(a.name)&&/^MPI\\d{5,9}$/.test(a.code),'Revisa el accesorio adicional de familia.');check(!familyIds.has(a.id),'Identificador duplicado en accesorios por familia.');familyIds.add(a.id);checkFormula(a,['area','height','stud','original','length','width','waste'],{area:20,height:2.4,stud:.61,original:0,length:2.44,width:1.22,waste:5});}
+ const familyIds=new Set(),familyCodes=new Set(c.accessories.map(a=>a.code));
+ for(const a of c.familyAccessories){check(safeID(a.id)&&Object.hasOwn(builtins,a.system)&&labelOk(a.name)&&/^MPI\\d{5,9}$/.test(a.code),'Revisa el accesorio adicional de familia.');check(!familyIds.has(a.id),'Identificador duplicado en accesorios por familia.');familyIds.add(a.id);check(!familyCodes.has(a.code),'Código repetido entre accesorios.');familyCodes.add(a.code);checkFormula(a,['area','height','stud','original','length','width','waste'],{area:20,height:2.4,stud:.61,original:0,length:2.44,width:1.22,waste:5});}
  check(c.accessories.length<=100,'No puedes administrar más de 100 accesorios.');
  const accessoryIds=new Set(),accessoryCodes=new Set();
  for(const a of c.accessories){check(safeID(a.id)&&labelOk(a.name)&&typeof a.hint==='string'&&a.hint.length<=180,'Revisa nombre e identificador del accesorio.');check(!accessoryIds.has(a.id),'Identificador duplicado: '+a.id);accessoryIds.add(a.id);check(/^MPI\d{5,9}$/.test(a.code),'Código MPI inválido en '+a.name+'.');check(!accessoryCodes.has(a.code),'Código MPI duplicado: '+a.code);accessoryCodes.add(a.code);check(['manual','linear','area'].includes(a.method)&&['unidad','pieza','tira','barra','metro_lineal','metro_cuadrado'].includes(a.unit),'Método o unidad inválidos en '+a.name+'.');
@@ -2395,7 +2395,7 @@ function input(parent,title,obj,key,type='text',options){
  label.append(e);parent.append(label);return e;
 }
 function remove(parent,list,obj){button(parent,'Quitar',()=>{list.splice(list.indexOf(obj),1);render()})}
-function nextCode(){const codes=[...codigosMPI.values(),...draft.formats.map(f=>f.code),...draft.recipes.flatMap(r=>r.rows.map(x=>x.code)),...(draft.accessories||[]).map(a=>a.code)];draft.lastCode=Math.max(Number(draft.lastCode)||0,...codes.map(x=>Number(String(x).slice(3))||0))+1;return 'MPI'+String(draft.lastCode).padStart(5,'0')}
+function nextCode(){const codes=[...codigosMPI.values(),...draft.formats.map(f=>f.code),...draft.recipes.flatMap(r=>r.rows.map(x=>x.code)),...(draft.accessories||[]).map(a=>a.code),...(draft.familyAccessories||[]).map(a=>a.code)];draft.lastCode=Math.max(Number(draft.lastCode)||0,...codes.map(x=>Number(String(x).slice(3))||0))+1;return 'MPI'+String(draft.lastCode).padStart(5,'0')}
 function preview(parent,text,fn){button(parent,'Probar con 20 m²',()=>{try{text.textContent='Cantidad calculada: '+fn()}catch(e){text.textContent=e.message}});parent.append(text)}
 function render(){
  fields.replaceChildren();$('mpiNav').replaceChildren();
