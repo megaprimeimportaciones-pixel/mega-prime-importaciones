@@ -249,4 +249,16 @@ assert(preliquidationHTML.includes("location.replace('https://megaprimeimportaci
 assert(!preliquidationHTML.includes('preliquidacion.js'),'La ruta antigua no debe cargar el inicializador de la calculadora retirada.');
 assert(!readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/preliquidacion.html'),'El sitemap público debe excluir la calculadora privada.');
 
+
+const materialCalcHtml=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
+assert(materialCalcHtml.includes("'Accesorios y reservas'"),'El administrador debe exponer accesorios y reservas.');
+assert(materialCalcHtml.includes("'Accesorios por familia'"),'El administrador debe exponer accesorios por familia.');
+assert(materialCalcHtml.includes('familyAccessories'),'La configuración compartida debe persistir accesorios por familia.');
+assert(materialCalcHtml.includes("reserva=mp('wpcReserva')"),'La reserva WPC interior debe provenir de la configuración.');
+assert(materialCalcHtml.includes("reserva=mp('wpcReserva')") && materialCalcHtml.includes("mp('extReserva')"),'Las reservas de WPC interior y exterior deben ser configurables.');
+assert(materialCalcHtml.includes("mp('yesoReserva')") && materialCalcHtml.includes("mp('fibraReserva')"),'Gypsum y fibrocemento deben usar reservas configurables.');
+assert(materialCalcHtml.includes("mp('vistaReserva')"),'La estructura vista debe usar reserva configurable.');
+const materialScripts=[...materialCalcHtml.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)].filter(m=>!(/src\\s*=|type\\s*=\\s*["']module["']/i.test(m[1]))&&!/^\\s*$/.test(m[2]));
+for(const [i,s] of materialScripts.entries())new vm.Script(s[2],{filename:'calculadora materiales inline '+i});
+
 console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
