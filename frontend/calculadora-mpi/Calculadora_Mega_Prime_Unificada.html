@@ -2302,7 +2302,8 @@ function validate(raw){
  c.accessories=(Array.isArray(c.accessories)?c.accessories:structuredClone(CAT_ACCESSORIES)).map(a=>({...a,active:a.active!==false}));
  check(c.accessories.length<=100,'No puedes administrar más de 100 accesorios.');
  const accessoryIds=new Set(),accessoryCodes=new Set();
- for(const a of c.accessories){check(safeID(a.id)&&labelOk(a.name)&&typeof a.hint==='string'&&a.hint.length<=180,'Revisa nombre e identificador del accesorio.');check(!accessoryIds.has(a.id),'Identificador duplicado: '+a.id);accessoryIds.add(a.id);check(/^MPI\d{5,9}$/.test(a.code),'Código MPI inválido en '+a.name+'.');check(!accessoryCodes.has(a.code),'Código MPI duplicado: '+a.code);accessoryCodes.add(a.code);check(['manual','linear','area'].includes(a.method)&&['unidad','pieza','tira','barra','metro_lineal','metro_cuadrado'].includes(a.unit),'Método o unidad inválidos en '+a.name+'.');}
+ for(const a of c.accessories){check(safeID(a.id)&&labelOk(a.name)&&typeof a.hint==='string'&&a.hint.length<=180,'Revisa nombre e identificador del accesorio.');check(!accessoryIds.has(a.id),'Identificador duplicado: '+a.id);accessoryIds.add(a.id);check(/^MPI\d{5,9}$/.test(a.code),'Código MPI inválido en '+a.name+'.');check(!accessoryCodes.has(a.code),'Código MPI duplicado: '+a.code);accessoryCodes.add(a.code);check(['manual','linear','area'].includes(a.method)&&['unidad','pieza','tira','barra','metro_lineal','metro_cuadrado'].includes(a.unit),'Método o unidad inválidos en '+a.name+'.');
+ for(const k of ['length','useful','thickness'])if(a[k]!==undefined&&a[k]!=='' )check(positive(a[k],0,10000),'Medida inválida en '+a.name+'.');}
  c.productNames={...defaultProductNames(),...(c.productNames&&typeof c.productNames==='object'&&!Array.isArray(c.productNames)?c.productNames:{})};
  for(const [code,name] of Object.entries(c.productNames))check([...codigosMPI.values()].includes(code)&&labelOk(name),'Nombre comercial inválido para '+code+'.');
  c.pricing={enabled:false,vatRate:15,items:{},...(c.pricing&&typeof c.pricing==='object'?c.pricing:{})};
@@ -2357,7 +2358,7 @@ function apply(c){
  window.MPI_PRODUCT_NAMES={...defaultProductNames(),...(c.productNames||{})};
  window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,technicalProfiles:c.profiles.filter(p=>p.verified)};
  for(const [id,key] of Object.entries({spcCaja:'caja',spcBarra:'barra',spcPaso:'pasoMetros',spcMerma:'merma',marmolMerma:'marmReserva'}))$(id).value=mp(key);
- if($('r45Reserve')&&$('r45Reserve').value==='')$('r45Reserve').value=String(mp('roofReserve'));
+ if($('r45Reserve'))$('r45Reserve').value=String(mp('roofReserve'));
  function variant(system,key,text){document.querySelector('#v_'+system+' [data-v="'+key+'"]').textContent=text}
  for(const [key,p] of [['0.25','pvcA'],['0.30','pvcB']])variant('cielo_pvc',key,mpiNum(mp(p))+' × '+mpiNum(mp('pvcL'))+' m · '+mpiNum(mp('pvcE'))+' mm');
  document.querySelector('#v_cielo_pvc h3').textContent='Presentación del cielo raso · ancho útil';
@@ -2388,7 +2389,7 @@ function input(parent,title,obj,key,type='text',options){
  label.append(e);parent.append(label);return e;
 }
 function remove(parent,list,obj){button(parent,'Quitar',()=>{list.splice(list.indexOf(obj),1);render()})}
-function nextCode(){const codes=[...codigosMPI.values(),...draft.formats.map(f=>f.code),...draft.recipes.flatMap(r=>r.rows.map(x=>x.code))];draft.lastCode=Math.max(Number(draft.lastCode)||0,...codes.map(x=>Number(String(x).slice(3))||0))+1;return 'MPI'+String(draft.lastCode).padStart(5,'0')}
+function nextCode(){const codes=[...codigosMPI.values(),...draft.formats.map(f=>f.code),...draft.recipes.flatMap(r=>r.rows.map(x=>x.code)),...(draft.accessories||[]).map(a=>a.code)];draft.lastCode=Math.max(Number(draft.lastCode)||0,...codes.map(x=>Number(String(x).slice(3))||0))+1;return 'MPI'+String(draft.lastCode).padStart(5,'0')}
 function preview(parent,text,fn){button(parent,'Probar con 20 m²',()=>{try{text.textContent='Cantidad calculada: '+fn()}catch(e){text.textContent=e.message}});parent.append(text)}
 function render(){
  fields.replaceChildren();$('mpiNav').replaceChildren();
@@ -2457,7 +2458,7 @@ function render(){
    input(reserveGrid,'Reserva de cortes SPC (%)',draft.params,'merma','number');
    input(reserveGrid,'Reserva de panel marmoleado (%)',draft.params,'marmReserva','number');
    fields.append(node('h3','Accesorios de tejas y cubiertas'));
-   for(const a of draft.accessories){const box=group(fields,a.code+' · '+a.id);input(box,'Nombre comercial',a,'name');input(box,'Descripción / característica',a,'hint');const grid=node('div');grid.className='fields';box.append(grid);input(grid,'Código MPI',a,'code');input(grid,'Método de cálculo',a,'method','text',[['manual','Cantidad manual'],['linear','Por longitud'],['area','Por m²']]);input(grid,'Unidad comercial',a,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado']]);input(grid,'Disponible en calculadora',a,'active','checkbox');remove(box,draft.accessories,a);}
+   for(const a of draft.accessories){const box=group(fields,a.code+' · '+a.id);input(box,'Nombre comercial',a,'name');input(box,'Descripción / característica',a,'hint');const grid=node('div');grid.className='fields';box.append(grid);input(grid,'Código MPI',a,'code');input(grid,'Largo comercial (m)',a,'length','number');input(grid,'Ancho útil (m)',a,'useful','number');input(grid,'Espesor (mm)',a,'thickness','number');input(grid,'Método de cálculo',a,'method','text',[['manual','Cantidad manual'],['linear','Por longitud'],['area','Por m²']]);input(grid,'Unidad comercial',a,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado']]);input(grid,'Disponible en calculadora',a,'active','checkbox');remove(box,draft.accessories,a);}
    button(fields,'Añadir accesorio',()=>{draft.accessories.push({id:'acc_'+crypto.randomUUID().slice(0,8),code:nextCode(),name:'Nuevo accesorio',hint:'Describe su uso y compatibilidad',method:'manual',unit:'unidad',active:true});render()});
  }else{
    fields.append(node('p','Modifica una línea existente por su código MPI. La fórmula recibe area (m²), height (m), stud (separación en m) y original (cantidad del cálculo base). La prueba usa 20 m², altura 2,4 m, separación 0,61 m y cantidad original 8.'));
