@@ -259,6 +259,6 @@ assert(materialCalcHtml.includes("reserva=mp('wpcReserva')") && materialCalcHtml
 assert(materialCalcHtml.includes("mp('yesoReserva')") && materialCalcHtml.includes("mp('fibraReserva')"),'Gypsum y fibrocemento deben usar reservas configurables.');
 assert(materialCalcHtml.includes("mp('vistaReserva')"),'La estructura vista debe usar reserva configurable.');
 const materialScripts=materialCalcHtml.split('<script').slice(1).filter(part=>!part.slice(0,part.indexOf('>')).includes('src=')&&!part.slice(0,part.indexOf('>')).includes('type="module"')).map(part=>part.split('>')[1]?.split('</script>')[0]??'').filter(part=>part.trim());
-for(const [i,s] of materialScripts.entries())new vm.Script(s[2],{filename:'calculadora materiales inline '+i});
+for(const [i,s] of materialScripts.entries())new vm.Script(s,{filename:'calculadora materiales inline '+i});
 
 console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
