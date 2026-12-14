@@ -2317,7 +2317,7 @@ function validate(raw){
  check(positive(c.pricing.vatRate,0,100),'El IVA debe estar entre 0 y 100 %.');
  check(c.pricing.items&&typeof c.pricing.items==='object'&&!Array.isArray(c.pricing.items),'La lista de precios no es válida.');
  const validPriceCodes=new Set([...codigosMPI.values(),...c.formats.map(f=>f.code),...c.recipes.flatMap(r=>r.rows.map(x=>x.code)),...c.accessories.map(a=>a.code),...c.familyAccessories.map(a=>a.code)]);
- for(const [code,p] of Object.entries(c.pricing.items))check(validPriceCodes.has(code)&&p&&typeof p==='object'&&positive(p.price,0,1000000)&&['unidad','metro_lineal','metro_cuadrado','caja','cartucho','barra','tira'].includes(p.unit),'Precio o unidad inválidos para '+code+'.');
+ for(const [code,p] of Object.entries(c.pricing.items))check(validPriceCodes.has(code)&&p&&typeof p==='object'&&positive(p.price,0,1000000)&&['unidad','pieza','metro_lineal','metro_cuadrado','caja','cartucho','barra','tira'].includes(p.unit),'Precio o unidad inválidos para '+code+'.');
  for(const [k,[name,,min]] of Object.entries(MPI_FIELDS))check(positive(c.params[k],min??0.000001),'Revisa '+name+'.');
  check(positive(c.params.adicionalGeneral,0,100),'El adicional general debe estar entre 0 y 100 %.');
  check(Number.isSafeInteger(c.params.tornillos),'La cantidad de tornillos por caja debe ser entera.');
@@ -2430,8 +2430,9 @@ function render(){
      nameInput.placeholder='Escribe el nombre que te ayude a identificar el producto';
      nameInput.style.fontWeight='600';
      input(box,'Precio de venta ($)',draft.pricing.items[code],'price','number');
-     input(box,'Unidad comercial',draft.pricing.items[code],'unit','text',[['unidad','Unidad'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']]);
+     input(box,'Unidad comercial',draft.pricing.items[code],'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']]);
    }
+   for(const a of [...draft.accessories,...draft.familyAccessories]){draft.pricing.items[a.code]??={price:0,unit:['pieza','tira','barra','metro_lineal','metro_cuadrado'].includes(a.unit)?a.unit:'unidad'};const box=group(fields,a.code+' · '+a.name);input(box,'Precio de venta ($)',draft.pricing.items[a.code],'price','number');input(box,'Unidad comercial',draft.pricing.items[a.code],'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']]);}
  }else if(section==='Cubiertas'){
    fields.append(node('p','Separa los largos comerciales con punto y coma. Activa la ficha cuando las medidas estén confirmadas.'));
    for(const p of draft.profiles){
