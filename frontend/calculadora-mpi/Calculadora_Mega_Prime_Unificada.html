@@ -1981,7 +1981,8 @@ window.MPI45={open,close,calculate,model,engine,
  }};
 function init(){
  buildAccessoryCatalog();
- el('r45Model').addEventListener('change',refreshModel);window.addEventListener('mpi:cms-updated',()=>{CAT_ACCESSORIES=structuredClone(window.MPI_CAT_ACCESSORIES||CAT_ACCESSORIES).filter(a=>a.active!==false);buildAccessoryCatalog();syncModels();refreshModel();});
+ el('r45Model').addEventListener('change',refreshModel);// Keep the calculator engine catalog synchronized with the admin global catalog.
+window.addEventListener('mpi:cms-updated',()=>{CAT_ACCESSORIES=structuredClone(window.MPI_CAT_ACCESSORIES||CAT_ACCESSORIES).filter(a=>a.active!==false);buildAccessoryCatalog();syncModels();refreshModel();});
  ['r48Lengths','r48Lap1080','r48LapUnit'].forEach(id=>el(id).addEventListener('input',()=>{rememberTechnical();technicalStatus();invalidate();}));
  el('r45Templates').addEventListener('click',e=>{const b=e.target.closest('button[data-template]');if(b)requestTemplate(b.dataset.template)});
  el('r45Keep').onclick=()=>{el('r45Replace').hidden=true;};
