@@ -1428,6 +1428,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       catch(error){alert(nombre+' · '+error.message);return;}
     }
     const items=consolidar(detalles), area=detalles.reduce((n,d)=>n+d.area,0);
+    for(const item of items){const custom=mpiConfig.outputNames?.[item.code];if(typeof custom==='string'&&custom.trim())item.name=custom.trim();}
     const adicionalGeneral=Number(mp('adicionalGeneral'))||0;
     if(adicionalGeneral>0){for(const item of items)if(typeof item.qty==='number'&&Number.isFinite(item.qty))item.qty=Math.ceil(item.qty*(1+adicionalGeneral/100));}
     const v=variantes[tipoActivo];
@@ -2290,7 +2291,7 @@ const web=url.searchParams.has('web')||(hosted&&(admin||document.documentElement
 const localKey='mpi.materiales.config.v1';
 const builtins={...tipoLabels}, models=Object.entries(MPIRoof.MODELS).map(([id,m])=>({id,name:m.name,totalWidth:m.totalWidth,usefulWidth:m.width,lap:m.lap??'',lengths:m.lengths.join('; '),verified:!!m.lengths.length}));
 const defaultProductNames=()=>Object.fromEntries([...codigosMPI].map(([sku,code])=>[code,descripcionProductosMPI.get(sku)||sku]));
-const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],accessories:structuredClone(window.MPI_CAT_ACCESSORIES||[]).map(a=>({...a,active:true})),familyAccessories:[],productNames:defaultProductNames(),pricing:{enabled:false,vatRate:15,items:{}}});
+const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],accessories:structuredClone(window.MPI_CAT_ACCESSORIES||[]).map(a=>({...a,active:true})),familyAccessories:[],outputNames:{},productNames:defaultProductNames(),pricing:{enabled:false,vatRate:15,items:{}}});
 let draft, section='Medidas y formatos', version=0, connection, busy=false;
 const calc=document.querySelector('.container'), form=$('mpiEditor'), fields=$('mpiFields');
 const safeID=id=>/^[a-z][a-z0-9_]{1,39}$/.test(id)&&!['constructor','prototype','tostring','valueof'].includes(id);
@@ -2312,6 +2313,8 @@ function validate(raw){
  delete c.params.paso;
  c.accessories=(Array.isArray(c.accessories)?c.accessories:structuredClone(window.MPI_CAT_ACCESSORIES||[])).map(a=>({...a,active:a.active!==false}));
  c.familyAccessories=Array.isArray(c.familyAccessories)?c.familyAccessories:[];
+ c.outputNames=c.outputNames&&typeof c.outputNames==='object'&&!Array.isArray(c.outputNames)?c.outputNames:{};
+ for(const [code,name] of Object.entries(c.outputNames))check(/^MPI\\d{5,9}$/.test(code)&&labelOk(name),'Nombre de resultado inválido para '+code+'.');
  check(c.familyAccessories.length<=250,'Máximo 250 accesorios adicionales por familia.');
  const familyIds=new Set(),familyCodes=new Set(c.accessories.map(a=>a.code));
  for(const a of c.familyAccessories){check(safeID(a.id)&&Object.hasOwn(builtins,a.system)&&labelOk(a.name)&&/^MPI\d{5,9}$/.test(a.code),'Revisa el accesorio adicional de familia.');check(typeof a.description==='string'&&a.description.length<=180,'Descripción de accesorio inválida.');check(['unidad','pieza','tira','barra','metro_lineal','metro_cuadrado','caja','cartucho'].includes(a.unit),'Unidad comercial inválida.');for(const k of ['commercialLength','useful','thickness'])if(a[k]!==undefined&&a[k]!=='' )check(positive(a[k],0,10000),'Medida inválida en '+a.name+'.');check(!familyIds.has(a.id),'Identificador duplicado en accesorios por familia.');familyIds.add(a.id);check(!familyCodes.has(a.code),'Código repetido entre accesorios.');familyCodes.add(a.code);checkFormula(a,['area','height','stud','original','length','width','waste'],{area:20,height:2.4,stud:.61,original:0,length:2.44,width:1.22,waste:5});}
@@ -2408,7 +2411,7 @@ function nextCode(){const codes=[...codigosMPI.values(),...draft.formats.map(f=>
 function preview(parent,text,fn){button(parent,'Probar con 20 m²',()=>{try{text.textContent='Cantidad calculada: '+fn()}catch(e){text.textContent=e.message}});parent.append(text)}
 function render(){
  fields.replaceChildren();$('mpiNav').replaceChildren();
- for(const name of ['Medidas y formatos','Precios','Cubiertas','Sistemas nuevos','Reglas de materiales','Accesorios y reservas','Accesorios por familia']){
+ for(const name of ['Medidas y formatos','Precios','Cubiertas','Sistemas nuevos','Reglas de materiales','Accesorios y reservas','Accesorios por familia','Nombres de resultados']){
    button($('mpiNav'),name,()=>{section=name;render()}).setAttribute('aria-pressed',String(name===section));
  }
  fields.append(node('h2',section));
@@ -2476,6 +2479,12 @@ function render(){
    fields.append(node('h3','Accesorios de tejas y cubiertas'));
    for(const a of draft.accessories){const box=group(fields,a.code+' · '+a.id);input(box,'Nombre comercial',a,'name');input(box,'Descripción / característica',a,'hint');const grid=node('div');grid.className='fields';box.append(grid);input(grid,'Código MPI',a,'code');input(grid,'Largo comercial (m)',a,'length','number');input(grid,'Ancho útil (m)',a,'useful','number');input(grid,'Espesor (mm)',a,'thickness','number');input(grid,'Método de cálculo',a,'method','text',[['manual','Cantidad manual'],['linear','Por longitud'],['area','Por m²']]);input(grid,'Unidad comercial',a,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado']]);input(grid,'Disponible en calculadora',a,'active','checkbox');remove(box,draft.accessories,a);}
    button(fields,'Añadir accesorio',()=>{draft.accessories.push({id:'acc_'+crypto.randomUUID().slice(0,8),code:nextCode(),name:'Nuevo accesorio',hint:'Describe su uso y compatibilidad',method:'manual',unit:'unidad',active:true});render()});
+ }else if(section==='Nombres de resultados'){
+   fields.append(node('p','Edita los textos que aparecen en los resultados de materiales. Estos nombres no cambian códigos, cantidades ni fórmulas.'));
+   draft.outputNames??={};
+   const allCodes=new Map([...codigosMPI.values()].map(code=>[code,draft.productNames?.[code]||descripcionProductosMPI.get([...codigosMPI].find(x=>x[1]===code)?.[0])||code]));
+   for(const a of [...draft.accessories,...draft.familyAccessories])allCodes.set(a.code,a.name||a.code);
+   for(const [code,defaultName] of allCodes){const box=group(fields,code);const target=draft.outputNames;target[code]??=defaultName;const field=input(box,'Texto mostrado en resultados',target,code);field.maxLength=180;}
  }else if(section==='Accesorios por familia'){
    fields.append(node('p','Añade accesorios calculados por familia. Variables disponibles: area (m²), height (m), stud (m), length (m), width (m), waste (%) y original. Usa fórmulas verificables; no se asignan rendimientos comerciales automáticamente.'));
    for(const a of draft.familyAccessories){const box=group(fields,a.system+' · '+a.code);input(box,'Familia',a,'system','text',Object.entries(builtins));input(box,'Nombre comercial del accesorio',a,'name');input(box,'Descripción y característica',a,'description');input(box,'Código MPI',a,'code');const detail=node('div');detail.className='fields';box.append(detail);input(detail,'Unidad comercial',a,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho']]);input(detail,'Largo comercial (m)',a,'commercialLength','number');input(detail,'Medida útil (m)',a,'useful','number');input(detail,'Espesor (mm)',a,'thickness','number');input(box,'Fórmula de cantidad',a,'formula');preview(box,node('output'),()=>MPI_CalcRules.evaluate(a.formula,{area:20,height:2.4,stud:.61,original:0,length:2.44,width:1.22,waste:5}));remove(box,draft.familyAccessories,a);}
