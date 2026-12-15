@@ -272,6 +272,9 @@ assert(materialCalcHtml.includes("section==='Nombres de resultados'"),'Debe exis
 assert(materialCalcHtml.includes("outputGrid.className='mpi-output-grid'"),'Los nombres de resultados deben mostrarse en una cuadrícula dedicada.');
 assert(materialCalcHtml.includes('grid-template-columns:repeat(3,minmax(0,1fr))'),'La administración de nombres debe usar tres columnas en escritorio.');
 assert(materialCalcHtml.includes('@media(max-width:600px)'),'La cuadrícula debe adaptarse a móviles.');
+assert(materialCalcHtml.includes('class="mpi-pvc-only"'),'El texto y los campos de Perfil H deben estar agrupados como contenido exclusivo de PVC.');
+assert(materialCalcHtml.includes("classList.toggle('pvc-selected',tipoActivo==='cielo_pvc')"),'La selección de familia debe controlar la visibilidad de las opciones de Perfil H.');
+assert(materialCalcHtml.includes('.workspace.pvc-selected .mpi-pvc-only{display:block}'),'Las opciones de Perfil H solo deben mostrarse para Cielo Raso PVC.');
 assert(materialCalcHtml.includes("mpiConfig.outputNames?.[item.code]"),'Los nombres editados deben reflejarse en resultados sin cambiar fórmulas.');
 assert(materialCalcHtml.includes("group(fields,a.code+' · '+a.name)"),'Los accesorios deben identificarse por su nombre comercial en el administrador.');
 
