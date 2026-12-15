@@ -264,5 +264,9 @@ assert(materialCalcHtml.includes("reserva=mp('wpcReserva')"),'La reserva WPC int
 assert(materialCalcHtml.includes("reserva=mp('wpcReserva')") && materialCalcHtml.includes("mp('extReserva')"),'Las reservas de WPC interior y exterior deben ser configurables.');
 assert(materialCalcHtml.includes("mp('yesoReserva')") && materialCalcHtml.includes("mp('fibraReserva')"),'Gypsum y fibrocemento deben usar reservas configurables.');
 assert(materialCalcHtml.includes("mp('vistaReserva')"),'La estructura vista debe usar reserva configurable.');
+assert(materialCalcHtml.includes("pvcOmegaSep:['Cielo PVC · separación entre omegas (m)',0.60]"),'La separación de omegas de PVC debe ser administrable.');
+assert(materialCalcHtml.includes("Math.ceil(largoPlancha/separacionOmega-1e-10)-2"),'Los clips deben contar solo omegas interiores, excluyendo ambos extremos.');
+assert(materialCalcHtml.includes("CLIPS DE INSTALACIÓN CIELO PVC",'CLIPS DE INSTALACIÓN CIELO PVC'),'El clip debe tener producto y código comercial.');
+assert(materialCalcHtml.includes("clipsInstalacion=cielo*clipsPorPanel"),'Los clips deben multiplicarse por cada panel PVC calculado.');
 
 console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
