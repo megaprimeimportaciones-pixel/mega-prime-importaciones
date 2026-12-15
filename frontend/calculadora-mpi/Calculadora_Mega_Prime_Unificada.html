@@ -667,6 +667,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     document.querySelectorAll('.tipo-card').forEach(c => c.classList.remove('active'));
     el.classList.add('active');
     tipoActivo = el.dataset.tipo;
+    document.querySelector('.workspace').classList.toggle('pvc-selected',tipoActivo==='cielo_pvc');
     refrescarAmbientes();
     invalidar();
     const roofSelected = tipoActivo === 'cubiertas';
@@ -1304,7 +1305,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     room.innerHTML='<legend></legend><label>Nombre del ambiente<input data-campo="nombre" placeholder="Ej. Sala"></label>'+
       '<label class="modo">Medición del piso<select data-campo="modo"><option value="dim">Largo × ancho</option><option value="area">Área medida</option></select></label>'+
       '<div class="dim">'+numero('largo','Largo (m)')+numero('ancho','Ancho (m)')+'</div>'+
-      numero('area','Área a instalar (m²)','0')+'<label class="wpc-modo-label">Modo de medición WPC<select data-campo="wpcModo"><option value="m2">Metros cuadrados (m²)</option><option value="ml">Metros lineales (ML)</option></select></label>'+numero('altura','Altura de pared (m)','2.90')+'<label><input type="checkbox" data-campo="usarLargoPVC"> Indicar largo de instalación para calcular empalmes del perfil H</label>'+numero('largoPVC','Largo en sentido de instalación (m)')+'<small class="mpi-h-note">Perfil H PVC: largo comercial 5,95 m. Para calcular las uniones, indica el largo del ambiente cuando las planchas requieran empalme.</small>'+
+      numero('area','Área a instalar (m²)','0')+'<label class="wpc-modo-label">Modo de medición WPC<select data-campo="wpcModo"><option value="m2">Metros cuadrados (m²)</option><option value="ml">Metros lineales (ML)</option></select></label>'+numero('altura','Altura de pared (m)','2.90')+'<div class="mpi-pvc-only"><label><input type="checkbox" data-campo="usarLargoPVC"> Indicar largo de instalación para calcular empalmes del perfil H</label>'+numero('largoPVC','Largo en sentido de instalación (m)')+'<small class="mpi-h-note">Perfil H PVC: largo comercial 5,95 m. Para calcular las uniones, indica el largo del ambiente cuando las planchas requieran empalme.</small></div>'+
       '<div class="barrederas"><label>Barrederas<select data-campo="bordes"><option value="auto">Cuatro paredes completas</option><option value="medido">Tramos medidos, excluyendo puertas</option><option value="ninguno">Solo piso</option></select></label>'+
       '<div class="opcion-puerta"><label><input type="checkbox" data-campo="descontarPuerta"> Descontar una puerta de ancho conocido</label>'+
       '<div class="medida-puerta">'+numero('puerta','Ancho de la puerta (m)')+
@@ -2261,6 +2262,8 @@ function renumber(){results.querySelectorAll('.mpi-ai-row').forEach((row,i)=>{ro
 #mpiManager button{padding:8px 12px;margin:5px 5px 5px 0;color:#142e45;background:#faf6eb;border:1px solid #ae995f;border-radius:6px;cursor:pointer}
 #mpiManager button:disabled{cursor:not-allowed;color:#495667;background:#e6e6e6}
 #mpiManager .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px}
+.workspace .mpi-pvc-only{display:none}
+.workspace.pvc-selected .mpi-pvc-only{display:block}
 #mpiManager .mpi-output-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
 #mpiManager .mpi-output-grid fieldset{margin:0;min-width:0}
 @media(max-width:900px){#mpiManager .mpi-output-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
