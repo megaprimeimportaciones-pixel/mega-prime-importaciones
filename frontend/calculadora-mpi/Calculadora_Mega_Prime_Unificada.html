@@ -1981,7 +1981,7 @@ window.MPI45={open,close,calculate,model,engine,
  }};
 function init(){
  buildAccessoryCatalog();
- el('r45Model').addEventListener('change',refreshModel);window.addEventListener('mpi:cms-updated',()=>{buildAccessoryCatalog();syncModels();refreshModel();});
+ el('r45Model').addEventListener('change',refreshModel);window.addEventListener('mpi:cms-updated',()=>{CAT_ACCESSORIES=structuredClone(window.MPI_CAT_ACCESSORIES||CAT_ACCESSORIES).filter(a=>a.active!==false);buildAccessoryCatalog();syncModels();refreshModel();});
  ['r48Lengths','r48Lap1080','r48LapUnit'].forEach(id=>el(id).addEventListener('input',()=>{rememberTechnical();technicalStatus();invalidate();}));
  el('r45Templates').addEventListener('click',e=>{const b=e.target.closest('button[data-template]');if(b)requestTemplate(b.dataset.template)});
  el('r45Keep').onclick=()=>{el('r45Replace').hidden=true;};
@@ -2361,7 +2361,7 @@ function validate(raw){
 }
 function apply(c){
  mpiConfig=c;
- CAT_ACCESSORIES=structuredClone(c.accessories||CAT_ACCESSORIES).filter(a=>a.active!==false);window.MPI_CAT_ACCESSORIES=CAT_ACCESSORIES;
+ window.MPI_CAT_ACCESSORIES=structuredClone(c.accessories||window.MPI_CAT_ACCESSORIES||[]).filter(a=>a.active!==false);
  window.MPI_PRODUCT_NAMES={...defaultProductNames(),...(c.productNames||{})};
  window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,technicalProfiles:c.profiles.filter(p=>p.verified)};
  for(const [id,key] of Object.entries({spcCaja:'caja',spcBarra:'barra',spcPaso:'pasoMetros',spcMerma:'merma',marmolMerma:'marmReserva'}))$(id).value=mp(key);
