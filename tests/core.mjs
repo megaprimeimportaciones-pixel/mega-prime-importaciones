@@ -257,7 +257,7 @@ assert(materialCalcHtml.includes('familyAccessories'),'La configuración compart
 assert(materialCalcHtml.includes('window.MPI_CAT_ACCESSORIES=CAT_ACCESSORIES'),'El administrador debe recibir el catálogo compartido sin depender del ámbito léxico del motor.');
 assert(materialCalcHtml.includes('window.MPI_CAT_ACCESSORIES=structuredClone(c.accessories||window.MPI_CAT_ACCESSORIES||[]).filter(a=>a.active!==false);'),'El administrador debe actualizar el catálogo global sin asignar variables léxicas de otro script.');
 assert(!materialCalcHtml.includes('CAT_ACCESSORIES=structuredClone(c.accessories||CAT_ACCESSORIES)'),'El administrador no debe referenciar CAT_ACCESSORIES como variable local fuera del motor.');
-assert(materialCalcHtml.includes('CAT_ACCESSORIES=structuredClone(c.accessories||CAT_ACCESSORIES).filter(a=>a.active!==false);window.MPI_CAT_ACCESSORIES=CAT_ACCESSORIES;'),'La carga de configuración debe sincronizar el catálogo en la ventana global.');
+assert(materialCalcHtml.includes('window.MPI_CAT_ACCESSORIES=structuredClone(c.accessories||window.MPI_CAT_ACCESSORIES||[]).filter(a=>a.active!==false);'),'La carga de configuración debe sincronizar el catálogo global sin referencias fuera de ámbito.');
 assert(materialCalcHtml.includes("section==='Accesorios por familia'"),'Debe existir el editor de accesorios por familia.');
 assert(materialCalcHtml.includes('draft.familyAccessories'),'Los accesorios por familia deben guardarse en el borrador de publicación.');
 assert(materialCalcHtml.includes("reserva=mp('wpcReserva')"),'La reserva WPC interior debe provenir de la configuración.');
