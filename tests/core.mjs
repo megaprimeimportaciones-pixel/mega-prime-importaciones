@@ -269,6 +269,9 @@ assert(materialCalcHtml.includes("Math.ceil(largoPlancha/separacionOmega-1e-10)-
 assert(materialCalcHtml.includes("CLIPS DE INSTALACIÓN CIELO PVC",'CLIPS DE INSTALACIÓN CIELO PVC'),'El clip debe tener producto y código comercial.');
 assert(materialCalcHtml.includes("clipsInstalacion=cielo*clipsPorPanel"),'Los clips deben multiplicarse por cada panel PVC calculado.');
 assert(materialCalcHtml.includes("section==='Nombres de resultados'"),'Debe existir administración de nombres comerciales de resultados.');
+assert(materialCalcHtml.includes("outputGrid.className='mpi-output-grid'"),'Los nombres de resultados deben mostrarse en una cuadrícula dedicada.');
+assert(materialCalcHtml.includes('grid-template-columns:repeat(3,minmax(0,1fr))'),'La administración de nombres debe usar tres columnas en escritorio.');
+assert(materialCalcHtml.includes('@media(max-width:600px)'),'La cuadrícula debe adaptarse a móviles.');
 assert(materialCalcHtml.includes("mpiConfig.outputNames?.[item.code]"),'Los nombres editados deben reflejarse en resultados sin cambiar fórmulas.');
 assert(materialCalcHtml.includes("group(fields,a.code+' · '+a.name)"),'Los accesorios deben identificarse por su nombre comercial en el administrador.');
 
