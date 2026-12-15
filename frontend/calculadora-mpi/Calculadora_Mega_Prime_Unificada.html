@@ -616,7 +616,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 <script>
   // ── Estado global ────────────────────────────────────────────────
 const MPI_FIELDS={
- pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],remate:['PVC · largo del remate (m)',5.95],union:['Cielo PVC · largo comercial del perfil H (m)',5.95],
+ pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],pvcOmegaSep:['Cielo PVC · separación entre omegas (m)',0.60],remate:['PVC · largo del remate (m)',5.95],union:['Cielo PVC · largo comercial del perfil H (m)',5.95],
  caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],merma:['SPC · reserva (%)',0,0],
  marmA:['Marmoleado · ancho (m)',1.22],marmL1:['Marmoleado · largo A (m)',2.44],marmL2:['Marmoleado · largo B (m)',2.90],marmE:['Marmoleado · espesor (mm)',4.8],marmReserva:['Marmoleado · reserva (%)',22,0],
  wpcA:['WPC interior · ancho A (m)',0.16],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],extReserva:['WPC exterior · reserva para cortes (%)',5,0],
@@ -785,6 +785,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     ["DEFLECTOR JUNTAS INTERIOR", "MPI00070"],
     ["TORNILLOS CUBIERTA CON ARANDELA", "MPI00071"],
     ["ARANDELAS ADICIONALES CUBIERTA", "MPI00072"],
+    ["CLIPS DE INSTALACIÓN CIELO PVC", "MPI00073"],
   ]);
   function codigoMPI(clave) {
     const codigo = codigosMPI.get(clave);
@@ -848,6 +849,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     ["Barrederas (piezas comerciales)","Barredera para piso · piezas comerciales"],
     ["Clavos para barrederas (unidades)","Clavos para instalación de barrederas"],
     ["PVC-595-30","Panel de cielo raso PVC · largo 5,95 m · ancho útil 30 cm"],
+    ["CLIPS DE INSTALACIÓN CIELO PVC","Clips de Instalación para cielo raso PVC"],
     ["TEJA ESPAÑOLA PVC","Teja española de PVC"],
     ["TEJA ROMA 1050 PVC","Teja Roma 1050 de PVC"],
     ["CRESTA ALTA 1080","Cubierta PVC Cresta Alta 1080"],
@@ -1135,8 +1137,13 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       union=(arriba(largo/largoPlancha)-1)*arriba(transversal/mp('union'));
     }
     const cNeg   = mround(ang * 10, 100);
+    const separacionOmega=mp('pvcOmegaSep');
+    if(!Number.isFinite(separacionOmega)||separacionOmega<=0)throw new Error('La separación de omegas debe ser mayor que cero.');
+    const clipsPorPanel=Math.max(0,Math.ceil(largoPlancha/separacionOmega-1e-10)-2);
+    const clipsInstalacion=cielo*clipsPorPanel;
     return [
       { code: formato?.code??codigoMPI(key), name: (formato?.name??'Cielo raso PVC')+' · '+mpiNum(largoPlancha)+' × '+mpiNum(ancho)+' m útiles · '+mpiNum(formato?.thickness??mp('pvcE'))+' mm', qty: cielo },
+      { code: codigoMPI('CLIPS DE INSTALACIÓN CIELO PVC'), name: 'Clips de Instalación · '+clipsPorPanel+' por panel ('+mpiNum(separacionOmega*100)+' cm entre omegas; sin extremos)', qty: clipsInstalacion },
       { code: codigoMPI("PETU0005"), name: 'PRIMARIO 3,66M CAL 0,70MM',                 qty: prim },
       { code: codigoMPI("PETU0006"), name: 'PERFIL SECUNDARIO 0,45MMX3,66M',            qty: sec },
       { code: codigoMPI("PETU0001"), name: 'PERFIL ANGULO GALVANIZADO 0,45 MM X3M',     qty: ang },
