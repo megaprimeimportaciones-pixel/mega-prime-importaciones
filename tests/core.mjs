@@ -268,5 +268,8 @@ assert(materialCalcHtml.includes("pvcOmegaSep:['Cielo PVC · separación entre o
 assert(materialCalcHtml.includes("Math.ceil(largoPlancha/separacionOmega-1e-10)-2"),'Los clips deben contar solo omegas interiores, excluyendo ambos extremos.');
 assert(materialCalcHtml.includes("CLIPS DE INSTALACIÓN CIELO PVC",'CLIPS DE INSTALACIÓN CIELO PVC'),'El clip debe tener producto y código comercial.');
 assert(materialCalcHtml.includes("clipsInstalacion=cielo*clipsPorPanel"),'Los clips deben multiplicarse por cada panel PVC calculado.');
+assert(materialCalcHtml.includes("section==='Nombres de resultados'"),'Debe existir administración de nombres comerciales de resultados.');
+assert(materialCalcHtml.includes("mpiConfig.outputNames?.[item.code]"),'Los nombres editados deben reflejarse en resultados sin cambiar fórmulas.');
+assert(materialCalcHtml.includes("group(fields,a.code+' · '+a.name)"),'Los accesorios deben identificarse por su nombre comercial en el administrador.');
 
 console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
