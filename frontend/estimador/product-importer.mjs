@@ -116,7 +116,7 @@ export function mapProductRows(rows, mode = 'importacion') {
       grossWeight: local ? 0 : n('weight'),
       netWeight: local ? 0 : n('netWeight'),
       volume: local ? 0 : n('volume'),
-      duty: local ? 0 : n('duty'),
+      duty: local ? 0 : (cell(row, HEADER_ALIASES.duty) === undefined ? null : n('duty')),
       preferential: local ? 0 : n('preferential'),
       certificate: !local && ['si','sí','true','1','yes'].includes(certificate),
       vat: n('vat', 15),
@@ -126,7 +126,7 @@ export function mapProductRows(rows, mode = 'importacion') {
   });
   if (!imported.length) throw new Error('No se encontraron productos. Completa al menos una fila con nombre, cantidad y precio.');
   if (imported.some(p => !Number.isFinite(p.qty) || p.qty <= 0 || !Number.isFinite(p.unit) || p.unit < 0
-    || ![p.vat,p.ice,p.other,p.weight,p.netWeight,p.packages,p.fobPerPackage,p.volume,p.duty,p.preferential].every(Number.isFinite))) {
+    || ![p.vat,p.ice,p.other,p.weight,p.netWeight,p.packages,p.fobPerPackage,p.volume,p.preferential].every(Number.isFinite) || (!local && p.duty!==null && !Number.isFinite(p.duty)))) {
     throw new Error('Hay valores numéricos no válidos. Revisa cantidades, precios, IVA y tributos.');
   }
   if (!local && imported.some(p => p.subpartida && !/^\d{10}$/.test(p.subpartida.replace(/\D/g,'')))) {
