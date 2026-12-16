@@ -21,9 +21,8 @@ export function evaluateChinaFtaRecord(record,{originCountry,operationDate,certi
     return {found:true,eligibleForPreference:false,official:record.validation_status==='verified',rate:null,baseRate:record.base_rate,category:record.category_code,warning:'La fecha está fuera de la vigencia del cronograma registrado.'};
   }
   const start=validDate(from);
-  let year=date.getUTCFullYear()-start.getUTCFullYear()+1;
-  if(date.getUTCMonth()<start.getUTCMonth()||(date.getUTCMonth()===start.getUTCMonth()&&date.getUTCDate()<start.getUTCDate())) year--;
-  year=Math.max(1,Math.min(20,year));
+  // El año 1 es el año calendario de entrada en vigor; desde el año 2 cada etapa inicia el 1 de enero.
+  const year=Math.max(1,Math.min(20,date.getUTCFullYear()-start.getUTCFullYear()+1));
   const idx=year-1;
   const raw=record.annual_schedule_raw?.[idx]??null;
   const numeric=record.annual_rates?.[idx];
