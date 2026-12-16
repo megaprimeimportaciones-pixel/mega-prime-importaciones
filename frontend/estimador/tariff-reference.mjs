@@ -3,10 +3,15 @@ export function normalizeTariffCode(value){
 }
 
 function validDate(value){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||''))) throw new Error('La fecha de operación debe tener formato AAAA-MM-DD.');
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value||''))) throw new Error('La fecha de operación debe tener formato AAAA-MM-DD.');
   const d=new Date(value+'T00:00:00Z');
   if(Number.isNaN(d.valueOf())||d.toISOString().slice(0,10)!==value) throw new Error('La fecha de operación no es válida.');
   return d;
+}
+function agreementYear(start,date){
+  let elapsed=date.getUTCFullYear()-start.getUTCFullYear();
+  if(date.getUTCMonth()<start.getUTCMonth()||(date.getUTCMonth()===start.getUTCMonth()&&date.getUTCDate()<start.getUTCDate()))elapsed--;
+  return Math.max(1,Math.min(20,elapsed+1));
 }
 
 export function evaluateChinaFtaRecord(record,{originCountry,operationDate,certificatePresent=false,originRequirementsConfirmed=false}={}){
@@ -21,8 +26,7 @@ export function evaluateChinaFtaRecord(record,{originCountry,operationDate,certi
     return {found:true,eligibleForPreference:false,official:record.validation_status==='verified',rate:null,baseRate:record.base_rate,category:record.category_code,warning:'La fecha está fuera de la vigencia del cronograma registrado.'};
   }
   const start=validDate(from);
-  // El año 1 es el año calendario de entrada en vigor; desde el año 2 cada etapa inicia el 1 de enero.
-  const year=Math.max(1,Math.min(20,date.getUTCFullYear()-start.getUTCFullYear()+1));
+  const year=agreementYear(start,date);
   const idx=year-1;
   const raw=record.annual_schedule_raw?.[idx]??null;
   const numeric=record.annual_rates?.[idx];
