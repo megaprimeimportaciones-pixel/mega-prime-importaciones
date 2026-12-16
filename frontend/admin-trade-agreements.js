@@ -165,7 +165,8 @@ async function renderVersions(id){
    annualRaw=annualRaw.map(value=>{const numeric=numRaw(value);return numeric===null?String(value??'').trim():String(numeric)});
    const issues=[];
    if(!/^\d{10}$/.test(code))issues.push('Subpartida debe tener exactamente 10 dígitos.');
-   if(!description)issues.push('Falta descripción.');
+   // Algunas líneas oficiales pueden carecer de descripción; se conservan por su código y cronograma sin inventar texto.
+
    if(!baseRaw)issues.push('Falta arancel base.');if(method==='fixed_rate'&&base===null)issues.push('El arancel base debe ser numérico para comparar la preferencia fija.');
    if(!category)issues.push('Falta categoría.');
    if(method==='annual_schedule'&&!annualRaw.length)issues.push('Falta cronograma anual (o columnas con años).');
