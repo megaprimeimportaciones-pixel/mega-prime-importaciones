@@ -36,6 +36,7 @@ assert.equal(parsedProducts.products[0].name,'POLYCARBONATE SOLID SHEET +1UV');
 assert.equal(parsedProducts.products[0].sku,'PC-001');
 assert.equal(parsedProducts.products[0].subpartida,'3920610000');
 assert.equal(parsedProducts.products[0].qty,50);
+assert.equal(parseImportNumber('50,'),50);
 assert.equal(parsedProducts.products[0].unit,20.54);
 assert.equal(parsedProducts.products[1].name,'2 WALL POLYCARBONATE HOLLOW SHEET');
 assert.equal(parseImportNumber('1.234,56'),1234.56);
