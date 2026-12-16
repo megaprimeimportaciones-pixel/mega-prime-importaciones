@@ -127,6 +127,7 @@ const featureRenderer=publicHTML.slice(publicHTML.indexOf('function applyFeature
 assert(featureRenderer.includes('(s.cards||[]).forEach(item=>'),'El CMS debe renderizar los tres pasos de experiencia.');
 assert(!featureRenderer.includes(".filter(item=>!['calculator','calculadora'].includes(item.action))"),'La tarjeta de calculadora no debe excluirse del bloque de experiencia.');
 const videoLibrary=readFileSync(new URL('video-library.js',base),'utf8');
+assert(videoLibrary.includes("MP.publicTable('videos'"),'La videoteca pública debe consultar videos con acceso anónimo y no depender de una sesión administrativa.');
 const integrationDefaults=readFileSync(new URL('integrations-defaults.js',base),'utf8');
 assert(videoLibrary.includes('Math.min(4,Math.round(Number(settings().mainVideosLimit)||4))'),'La videoteca debe permitir hasta cuatro videos principales.');
 assert(videoLibrary.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los cuatro videos principales deben mostrarse en una fila de escritorio.');
