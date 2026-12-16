@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
-import {parseProductWorkbook,parseImportNumber} from '../frontend/estimador/product-importer.mjs';
+import {parseProductWorkbook,parseImportNumber,normalizeImportHeader} from '../frontend/estimador/product-importer.mjs';
 import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
 import {evaluateChinaFtaRecord as evaluatePreliquidationChinaFta} from '../frontend/preliquidacion-site/tariff-reference.mjs';
 import {evaluateAnnualAgreementRecord} from '../frontend/estimador/trade-agreement-reference.mjs';
@@ -29,6 +29,7 @@ const fakeXlsx={utils:{sheet_to_json(sheet,opts){
  return sheet.slice((opts.range||0)+1).map(row=>Object.fromEntries(header.map((key,i)=>[key,row[i]??''])));
 }}};
 const parsedProducts=parseProductWorkbook(fakeXlsx,{SheetNames:Object.keys(workbookSheets),Sheets:workbookSheets},'importacion');
+assert.equal(normalizeImportHeader('Producto / descripción'),'producto_descripcion');
 assert.equal(parsedProducts.sheetName,'Productos');
 assert.equal(parsedProducts.headerRow,1);
 assert.equal(parsedProducts.products.length,2);
