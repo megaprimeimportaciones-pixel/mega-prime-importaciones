@@ -48,7 +48,7 @@
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const normalize=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
  const get=(row,...keys)=>{const map=Object.fromEntries(Object.entries(row).map(([k,v])=>[normalize(k),v]));for(const key of keys){const k=normalize(key);if(Object.prototype.hasOwnProperty.call(map,k))return map[k]}return undefined};
- const numRaw=value=>{const raw=String(value??'').trim().replace(',','.').replace(/%$/,'').trim();return /^\d+(?:\.\d+)?$/.test(raw)?Number(raw):null};
+ const numRaw=value=>{const raw=String(value??'').trim().replace(',','.').replace(/%$/,'').trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw))return null;const n=Number(raw);return Number.isFinite(n)?(Math.abs(n)<1e-10?0:n):null};
  const tariffCodeRaw=value=>{if(value===null||value===undefined||value==='')return '';if(typeof value==='number'){if(!Number.isSafeInteger(value)||value<0)return '';return String(value)}const raw=String(value).trim();if(raw.startsWith('-'))return '';if(/[eE][+-]?\d+/.test(raw)){const n=Number(raw);return Number.isSafeInteger(n)&&n>=0?String(n):''}return raw.replace(/[.\s-]/g,'').replace(/[^0-9]/g,'')};
  const arrayRaw=value=>String(value??'').split(/[|;]/).map(x=>x.trim()).filter(Boolean);
  function showTab(){document.querySelectorAll('#workspace .tab').forEach(x=>x.hidden=x!==tab);tab.hidden=false;loadAll().catch(e=>status(e.message,true));}
@@ -98,10 +98,10 @@ async function renderVersions(id){
   if(!sheet)throw Error('No se identificaron encabezados reconocibles en ninguna hoja. Descarga el formato normalizado TLC y adapta las columnas del archivo oficial.');
   const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false,range:headerIndex});
   if(!rows.length)throw Error('El archivo no contiene filas de productos.');
-  const headers=Object.keys(rows[0]),yearColumns=headers.filter(h=>/^(19|20)\d{2}$/.test(String(h).trim())||/^(año|ano|year|etapa|stage|tasa|annual)[ _-]?\d{1,2}$/i.test(String(h).trim())).sort((a,b)=>{const ya=Number(String(a).match(/\d+/)?.[0]||0),yb=Number(String(b).match(/\d+/)?.[0]||0);return ya-yb;});
+  const headers=Object.keys(rows[0]),yearColumns=headers.filter(h=>{const key=normalize(h);return /^(19|20)\d{2}$/.test(key)||/^(ano|year|etapa|stage|tasa|annual)_?\d{1,2}$/.test(key)}).sort((a,b)=>{const ya=Number(normalize(a).match(/\d+/)?.[0]||0),yb=Number(normalize(b).match(/\d+/)?.[0]||0);return ya-yb;});
   const seen=new Set(),valid=[],errors=[];
   rows.forEach((row,index)=>{
-   const code=tariffCodeRaw(get(row,'tariff_code','subpartida','subpartida nacional','subpartida arancelaria','codigo arancelario','codigo arancelario nacional','codigo subpartida','codigo hs','codigo sa','hs code','national tariff code','national subheading','national tariff line code','national tariff line','tariff line','tariff line code','tariff line number','subheading','subheading code','codigo nandina','nandina'));
+   const code=tariffCodeRaw(get(row,'tariff_code','subpartida','subpartida nacional','subpartida arancelaria','codigo arancelario','codigo arancelario nacional','codigo subpartida','codigo hs','codigo sa','codigo sa 2021','hs code','national tariff code','national subheading','national tariff line code','national tariff line','tariff line','tariff line code','tariff line number','subheading','subheading code','codigo nandina','nandina'));
    const description=String(get(row,'description','descripcion','descripción','descripcion arancelaria','descripcion de la subpartida','descripcion nacional','product description','tariff description','hs description','description of goods')??'').trim();
    const category=String(get(row,'category_code','categoria','categoría','categoria de desgravacion','category','staging category','tariff elimination category')??'').trim();
    const baseRaw=String(get(row,'base_rate_raw','arancel base','arancel base (%)','arancel_nmf','base rate','base rate (%)','base tariff rate','base duty','tariff base','arancel general','base_rate','ad valorem')??'').trim();
@@ -112,6 +112,7 @@ async function renderVersions(id){
    else if(yearColumns.length)annualRaw=yearColumns.map(y=>String(row[y]??'').trim());
    else if(method==='fixed_rate'&&fixed===null)fixed=numRaw(get(row,'preferential_rate','tasa preferencial','tasa'));
    if(method==='annual_schedule'&&!annualRaw.length&&['P','E'].includes(category.toUpperCase()))annualRaw=[category.toUpperCase()];
+   annualRaw=annualRaw.map(value=>{const numeric=numRaw(value);return numeric===null?String(value??'').trim():String(numeric)});
    const issues=[];
    if(!/^\d{10}$/.test(code))issues.push('Subpartida debe tener exactamente 10 dígitos. En Excel, configura la columna como Texto y pega los códigos; no uses el controlador de relleno ni conviertas la partida a número. Si comienza con cero, ese cero debe conservarse.');
    if(!description)issues.push('Falta descripción.');
