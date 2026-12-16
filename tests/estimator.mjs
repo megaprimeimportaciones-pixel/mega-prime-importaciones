@@ -241,6 +241,7 @@ assert.ok(tradeReference.includes('La tasa se muestra únicamente como referenci
 const productImporterSource=await readFile(new URL('../frontend/estimador/product-importer.mjs',import.meta.url),'utf8');
 assert.ok(productImporterSource.includes("cell(row, HEADER_ALIASES.duty) === undefined ? null : n('duty')"),'La importación de productos no debe convertir la ausencia de arancel nacional en cero.');
 assert.ok(html.includes("const missingDuty=items.findIndex(p=>p.duty===null"),'La calculadora debe bloquear una liquidación cuando falta el arancel nacional SENAE, evitando tributos calculados a cero por defecto.');
+assert.ok(html.includes("k==='duty'?null:0"),'Al borrar el arancel nacional manualmente, el campo debe permanecer vacío y no convertirse en cero.');
 assert.ok(html.includes('No se usa la tasa base histórica del TLC como sustituto.'),'El arancel base del TLC no debe sustituir al arancel nacional vigente.');
 assert.ok(html.includes("ws.columns.forEach(col=>{col.numFmt='@'"),'La plantilla de importación debe aplicar formato Texto a columnas completas, sin precrear solo 500 filas.');
 assert.ok(html.includes("ws.autoFilter='A1:R1048576'"),'La plantilla de importación debe permitir filtrar todas las filas disponibles de Excel.');
