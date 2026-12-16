@@ -472,8 +472,8 @@ assert.match(html,/name:'TCH \/ manejo terminal, referencia imagen',amount:0,tre
 assert.match(html,/class="product-file-tools"/);
 assert.doesNotMatch(html,/id="reports"/);
 assert.ok(html.indexOf('class="product-file-tools"')>html.indexOf('id="productSection"'));
-assert.match(html,/headers\.includes\('costo_unitario'\)/);
-assert.match(html,/El archivo es un reporte de resultados, no una plantilla de carga/);
+assert.ok(productImporter.includes("headers.includes('costo_unitario')"),'El importador debe rechazar reportes de rentabilidad como si fueran plantillas de productos.');
+assert.ok(productImporter.includes('El archivo es un reporte de resultados, no una plantilla de carga'),'El importador debe distinguir los reportes de rentabilidad de las plantillas de carga.');
 assert.match(html,/const bankFees=mode==='importacion'\?payments\.reduce/);
 assert.match(html,/\+\(Number\(p\.fee\)\|\|0\)\+\(Number\(p\.isd\)\|\|0\)\+\(Number\(p\.other\)\|\|0\)/);
 const panelHTML2=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
