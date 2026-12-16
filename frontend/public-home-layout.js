@@ -319,7 +319,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
  // Menú principal compacto: mantiene las rutas existentes y agrupa enlaces secundarios.
  (()=>{
   const primary=/^(INICIO|CUBIERTAS|ACABADOS|HERRAMIENTAS|MAQUINARIAS|ACCESORIOS|CALCULADORA|CATÁLOGO DIGITAL)$/i;
-  const isPrimary=label=>{const name=String(label||'').trim().replace(/\\s+/g,' ');if(window.matchMedia('(max-width: 760px)').matches)return /^(INICIO|CUBIERTAS|CALCULADORA)$/i.test(name);return primary.test(name)};
+  const isPrimary=label=>{const name=String(label||'').trim().replace(/\s+/g,' ');if(window.matchMedia('(max-width: 760px)').matches)return /^(INICIO|CUBIERTAS|CALCULADORA)$/i.test(name);return primary.test(name)};
   let button=null,menu=null,observer=null;
   const style=document.createElement('style');
   style.id='mpi-nav-organizer-v1';
