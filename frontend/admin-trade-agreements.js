@@ -174,9 +174,9 @@ async function renderVersions(id){
   if(!rows.length)throw Error('El archivo no contiene filas de productos.');
   const headers=Object.keys(rows[0]),headerKeys=headers.map(normalize);
   const yearColumns=headers.filter(h=>{const key=normalize(h);return /^(19|20)\d{2}$/.test(key)||/^(ano|year|etapa|stage|tasa|annual)_?\d{1,2}$/.test(key)}).sort((a,b)=>{const ya=Number(normalize(a).match(/\d+/)?.[0]||0),yb=Number(normalize(b).match(/\d+/)?.[0]||0);return ya-yb;});
-  const officialEcuadorWorkbook=headerKeys.includes('codigo_sa_2021')&&headerKeys.some(h=>h==='arancel_base'||h.startsWith('arancel_base_'))&&headerKeys.some(h=>h==='categoria'||h.startsWith('categoria_'))&&yearColumns.length===20;
+  const officialEcuadorWorkbook=headerKeys.includes('codigo_sa_2021')&&headerKeys.some(h=>h==='arancel_base'||h.startsWith('arancel_base_'))&&headerKeys.some(h=>h==='categoria'||h.startsWith('categoria_'));
   if(officialEcuadorWorkbook){rows=rows.filter(row=>/^\d{10}$/.test(tariffCodeRaw(get(row,'codigo_sa_2021'))));if(rows.length!==8260)throw Error('El archivo TARIFF-ECUADOR-SPANISH no coincide con la estructura oficial esperada: se detectaron '+rows.length+' subpartidas nacionales de 10 dígitos (se esperaban 8.260). No se creó ninguna versión.');}
-  if(yearColumns.length&&yearColumns.length!==20&&officialEcuadorWorkbook)throw Error('El archivo oficial de Ecuador debe contener las 20 columnas del cronograma anual.');
+  if(officialEcuadorWorkbook&&yearColumns.length!==20)throw Error('El archivo oficial de Ecuador debe contener las 20 columnas del cronograma anual. Se encontraron '+yearColumns.length+'. No se importó ningún dato.');
   const seen=new Set(),valid=[],errors=[];
   rows.forEach((row,index)=>{
    const code=tariffCodeRaw(get(row,'tariff_code','subpartida','subpartida nacional','subpartida arancelaria','codigo arancelario','codigo arancelario nacional','codigo subpartida','codigo hs','codigo sa','codigo sa 2021','hs code','national tariff code','national subheading','national tariff line code','national tariff line','tariff line','tariff line code','tariff line number','subheading','subheading code','codigo nandina','nandina'));
