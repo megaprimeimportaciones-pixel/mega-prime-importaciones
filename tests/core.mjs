@@ -227,6 +227,9 @@ assert(publicClient.includes('publicTable(name,query='),'The public REST client 
 assert(publicClient.includes('{auth:false}'),'Public data requests must not reuse stale authenticated sessions.');
 const tariffAdmin=readFileSync(new URL('admin-trade-agreements.js',base),'utf8');
 assert(tariffAdmin.includes('const tariffCodeRaw=value=>'),'La importación TLC debe normalizar códigos arancelarios sin convertir notación científica en dígitos falsos.');
+assert(tariffAdmin.includes("Number(x.total_rows)===8260&&Number(x.valid_rows)===8260&&Number(x.invalid_rows)===0&&Boolean(x.source_storage_path)"),'El administrador debe identificar una versión íntegra con archivo fuente adjunto aunque exista una versión posterior defectuosa.');
+assert(tariffAdmin.includes("/rest/v1/rpc/publish_trade_agreement_version"),'El propietario debe poder confirmar y publicar desde el administrador la versión íntegra existente sin volver a cargar el Excel.');
+assert(tariffAdmin.includes('Confirma que revisaste el archivo oficial TARIFF-ECUADOR-SPANISH.xlsx'),'La publicación debe requerir confirmación expresa del propietario sobre la fuente oficial.');
 assert(tariffAdmin.includes('#tradeAgreementsTab .ta-card h2{color:#24384a!important;opacity:1!important}')||tariffAdmin.includes('#tradeAgreementsTab .ta-card h2{color:#24384a!important;opacity:1!important}'),'El administrador TLC debe mantener contraste legible en títulos, etiquetas y textos.');
 assert(tariffAdmin.includes('background:#fff!important;color:#172b3b!important'),'Los campos del formulario TLC deben tener fondo y texto de alto contraste.');
 assert(tariffAdmin.includes('outline:3px solid #e7b84f!important'),'Los campos TLC deben mostrar foco visible al navegar o editar.');
