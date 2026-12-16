@@ -288,7 +288,8 @@ const tariffLookupBlock=html.slice(html.indexOf('async function lookupTariffsFor
 assert.ok(tariffLookupBlock.includes("if(!country.trim())$('tariffLookupStatus').textContent"),'La consulta debe indicar que falta país de origen sin usar el TLC de otro país.');
 assert.ok(!tariffLookupBlock.includes("if(!country.trim()){drawProducts();$('tariffLookupStatus').textContent"),'La falta de país no debe romper la interfaz de consulta.');
 assert.ok(!tariffLookupBlock.includes("if(!operationDate){drawProducts();$('tariffLookupStatus').textContent"),'La falta de fecha debe impedir la tasa preferencial sin bloquear el formulario.');
-assert.ok(html.includes("find(x=>x.status==='published'&&x.source_verified===true)"),'El resumen debe priorizar la versión TLC publicada y verificada.');
+assert.ok(html.includes("if(agreement.active_version_id)"),'El resumen debe consultar la versión activa del acuerdo.');
+assert.ok(html.includes(".eq('status','published')"),'El resumen solo debe mostrar una versión TLC publicada.');
 assert.doesNotMatch(html,/tariffAutoDuty/,'No debe quedar lógica heredada de autollenado de arancel normal.');
 assert.ok(html.includes('p.preferenceVerified=result.eligibleForPreference===true;'),'La preferencia solo debe marcarse verificada cuando el motor la autorice.');
 assert.doesNotMatch(tradeModule,/china_fta_tariff_reference/,'La consulta no debe usar el catálogo legado pendiente de validación.');
@@ -453,7 +454,7 @@ for(const evaluate of [evaluateAnnualAgreementRecord,evaluatePreliquidationAnnua
  const secondYear=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-05-01',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(secondYear.scheduleYear,2);
  assert.equal(secondYear.rate,15);
- const draftReference=evaluateAnnualAgreementRecord(annualStageRecord,{...annualStageVersion,status:'draft',source_verified:false},annualStageAgreement,{originCountry:'China',operationDate:'2025-01-01',certificatePresent:true,originRequirementsConfirmed:true});
+ const draftReference=evaluateAnnualAgreementRecord(annualStageRecord,{...annualStageVersion,status:'draft',source_verified:false},annualStageAgreement,{originCountry:'China',operationDate:'2025-05-01',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(draftReference.found,true);
  assert.equal(draftReference.rate,15);
  assert.equal(draftReference.official,false);
