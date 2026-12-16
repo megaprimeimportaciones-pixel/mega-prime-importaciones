@@ -100,7 +100,7 @@
     card.append(approve);
    }
    if(v?.source_storage_path){const download=document.createElement('button');download.type='button';download.textContent='Descargar archivo cargado';download.addEventListener('click',async()=>{download.disabled=true;try{const signed=await MP.request('/storage/v1/object/sign/trade-agreements/'+v.source_storage_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:300}});const link=document.createElement('a');const signedPath=signed.signedURL||signed.signedUrl;if(!signedPath)throw Error('Supabase no devolvió el enlace temporal.');const storagePath=signedPath.startsWith('/storage/v1/')?signedPath:'/storage/v1/'+(signedPath.startsWith('/')?signedPath.slice(1):signedPath);link.href=/^https?:\/\//i.test(signedPath)?signedPath:MP_CONFIG.url+storagePath;link.target='_blank';link.rel='noopener';link.click()}catch(error){status('No se pudo generar el enlace temporal: '+error.message,true)}finally{download.disabled=false}});card.append(download)}
-   if(latest&&latest.status==='draft'){
+   if(latest&&latest.status==='draft'&&(!readyDraft||latest.id===readyDraft.id)){
     const draft=document.createElement('p');draft.className='ta-meta';draft.textContent='Borrador en revisión: versión '+latest.version_no+' · '+new Date(latest.loaded_at).toLocaleString('es-EC')+' · '+latest.invalid_rows+' filas con errores. La versión vigente se conserva hasta aprobar el borrador.';card.append(draft);
     if(latest.source_storage_path){
      const reprocess=document.createElement('button');reprocess.type='button';reprocess.textContent='Reprocesar archivo oficial ya cargado';
