@@ -3,18 +3,27 @@
  const nav=workspace.querySelector('nav');if(!nav)return;
  const tab=document.createElement('section');tab.id='tradeAgreementsTab';tab.className='tab';tab.hidden=true;tab.innerHTML=`
  <style>
- #tradeAgreementsTab .ta-card{background:#fff;border:1px solid #d9e2ea;border-radius:12px;padding:16px;margin:12px 0;color:#24384a}
+ #tradeAgreementsTab .ta-card{background:#fff;border:1px solid #cbd6e0;border-radius:12px;padding:16px;margin:12px 0;color:#24384a!important}
+ #tradeAgreementsTab .ta-card *,#tradeAgreementsTab .ta-card summary,#tradeAgreementsTab .ta-card p,#tradeAgreementsTab .ta-card strong{color:#24384a!important}
  #tradeAgreementsTab .ta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
- #tradeAgreementsTab label{display:flex;flex-direction:column;gap:5px;font-weight:650;font-size:.85rem}
- #tradeAgreementsTab input,#tradeAgreementsTab select{padding:9px;border:1px solid #bccbd7;border-radius:7px;min-width:0;width:100%}
- #tradeAgreementsTab .ta-meta{color:#607487;font-size:.84rem}
- #tradeAgreementsTab .ta-status{font-weight:700}
+ #tradeAgreementsTab label,#tradeAgreementsTab .ta-card label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:.88rem;color:#24384a!important}
+ #tradeAgreementsTab input,#tradeAgreementsTab select{padding:10px;border:1px solid #8da1b2;border-radius:7px;min-width:0;width:100%;min-height:44px;background:#fff!important;color:#172b3b!important;opacity:1!important;-webkit-text-fill-color:#172b3b!important}
+ #tradeAgreementsTab input::placeholder{color:#64788a!important;opacity:1}
+ #tradeAgreementsTab input:focus,#tradeAgreementsTab select:focus{outline:3px solid #e7b84f!important;outline-offset:1px;border-color:#8b650d}
+ #tradeAgreementsTab input[type=file]{background:#f4f7fa!important;color:#172b3b!important}
+ #tradeAgreementsTab .ta-meta{color:#526779!important;font-size:.86rem;line-height:1.5}
+ #tradeAgreementsTab .ta-status{font-weight:700;color:#24384a!important}
  #tradeAgreementsTab .ta-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
- #tradeAgreementsTab .ta-error{color:#a52b2b;white-space:pre-wrap}
- #tradeAgreementsTab .ta-good{color:#16734b}
- #tradeAgreementsTab table{width:100%;border-collapse:collapse}
- #tradeAgreementsTab th,#tradeAgreementsTab td{padding:8px;border-bottom:1px solid #e0e7ed;text-align:left;font-size:.82rem}
- #tradeAgreementsTab th{background:#edf3f7}
+ #tradeAgreementsTab .ta-error{color:#9b1c1c!important;white-space:pre-wrap}
+ #tradeAgreementsTab .ta-good{color:#12613f!important}
+ #tradeAgreementsTab a{color:#805600!important;text-decoration:underline}
+ #tradeAgreementsTab table{width:100%;border-collapse:collapse;color:#24384a!important}
+ #tradeAgreementsTab th,#tradeAgreementsTab td{padding:8px;border-bottom:1px solid #d5dfe7;text-align:left;font-size:.84rem;color:#24384a!important}
+ #tradeAgreementsTab th{background:#e8eff5!important;color:#172b3b!important}
+ #tradeAgreementsTab button{background:#173750!important;color:#fff!important;border:1px solid #31536d!important;border-radius:8px;padding:10px 14px;font-weight:700}
+ #tradeAgreementsTab button:disabled{opacity:.55}
+ #tradeAgreementsTab summary{color:#172b3b!important;cursor:pointer}
+ #tradeAgreementsTab .ta-meta strong{color:#172b3b!important}
  @media(max-width:760px){#tradeAgreementsTab .ta-grid{grid-template-columns:1fr}}
  </style>
  <h1>Acuerdos comerciales y preferencias TLC</h1>
