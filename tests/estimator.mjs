@@ -236,13 +236,15 @@ assert.ok(html.includes('#costFields{grid-template-columns:repeat(3,minmax(0,1fr
 assert.ok(html.includes('function syncModeUI()'));
 assert.ok(html.includes('function createLocalProductTemplate()'));
 const tradeReference=await readFile(new URL('../frontend/estimador/trade-agreement-reference.mjs',import.meta.url),'utf8');
-assert.ok(tradeReference.includes(".eq('total_rows',8260).eq('valid_rows',8260).eq('invalid_rows',0).not('source_storage_path','is',null)"),'La calculadora solo debe mostrar tasas de referencia de un borrador completo y respaldado por su archivo original.');
+assert.ok(tradeReference.includes(".eq('total_rows',8260).eq('valid_rows',8260).eq('invalid_rows',0).order('version_no'"),'La calculadora debe consultar el último borrador íntegro de 8.260 subpartidas, sin quedar bloqueada por una ruta de archivo asociada a otra versión con el mismo SHA.');
+assert.ok(tradeReference.includes("String(a.agreement_code||'').toUpperCase()==='EC-CHINA'"),'El arancel base del cronograma Ecuador–China debe servir como referencia general para otros orígenes, sin concederles la preferencia del TLC.');
+assert.ok(tradeReference.includes('No es una consulta en tiempo real de SENAE'),'La tasa base histórica debe identificarse como referencia y no como consulta nacional en tiempo real.');
 assert.ok(tradeReference.includes('La tasa se muestra únicamente como referencia de un borrador'),'Una tasa de borrador nunca debe aplicarse al cálculo.');
 const productImporterSource=await readFile(new URL('../frontend/estimador/product-importer.mjs',import.meta.url),'utf8');
 assert.ok(productImporterSource.includes("cell(row, HEADER_ALIASES.duty) === undefined ? null : n('duty')"),'La importación de productos no debe convertir la ausencia de arancel nacional en cero.');
 assert.ok(html.includes("const missingDuty=items.findIndex(p=>p.duty===null"),'La calculadora debe bloquear una liquidación cuando falta el arancel nacional SENAE, evitando tributos calculados a cero por defecto.');
 assert.ok(html.includes("k==='duty'?null:0"),'Al borrar el arancel nacional manualmente, el campo debe permanecer vacío y no convertirse en cero.');
-assert.ok(html.includes('No se usa la tasa base histórica del TLC como sustituto.'),'El arancel base del TLC no debe sustituir al arancel nacional vigente.');
+assert.ok(html.includes('Es una referencia del acuerdo; confirma posibles reformas posteriores en SENAE.'),'La tasa base del TLC debe quedar identificada como referencia y no como tarifa nacional en tiempo real.');
 assert.ok(html.includes("p.preferential=result.rate===null||result.rate===undefined?null:Number(result.rate)"),'Las tasas mixtas o categorías excluidas no deben mostrarse falsamente como 0%.');
 assert.ok(html.includes("value=\"'+(p.preferential??'')+'\" readonly"),'La tasa preferencial no disponible debe mostrarse vacía y no como cero.');
 assert.ok(html.includes("ws.columns.forEach(col=>{col.numFmt='@'"),'La plantilla de importación debe aplicar formato Texto a columnas completas, sin precrear solo 500 filas.');
