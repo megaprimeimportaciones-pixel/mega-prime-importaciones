@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
-import {parseProductWorkbook,parseImportNumber,normalizeImportHeader} from '../frontend/estimador/product-importer.mjs';
+import {parseProductWorkbook,parseImportNumber,normalizeImportHeader,mapProductRows} from '../frontend/estimador/product-importer.mjs';
 import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
 import {evaluateChinaFtaRecord as evaluatePreliquidationChinaFta} from '../frontend/preliquidacion-site/tariff-reference.mjs';
 import {evaluateAnnualAgreementRecord} from '../frontend/estimador/trade-agreement-reference.mjs';
