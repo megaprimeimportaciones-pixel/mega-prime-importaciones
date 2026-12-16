@@ -365,7 +365,7 @@ for (const [criterion,expectedA,expectedB] of [
  near(result.results[1].localNet,expectedB);
  near(result.results.reduce((a,p)=>a+p.localNet,0),120);
 }
-const zeroWeightNoExpense=calculateEstimate({mode:'importacion',items:[{qty:1,unit:10,weight:0,vat:0}],logistics:[{amount:0,treatment:'sin',rate:15,proration:'weight'}],costs:{fodinfa:0}});
+const zeroWeightNoExpense=calculateEstimate({mode:'importacion',items:[{qty:1,unit:10,weight:0,duty:0,vat:0}],logistics:[{amount:0,treatment:'sin',rate:15,proration:'weight'}],costs:{fodinfa:0}});
 near(zeroWeightNoExpense.results[0].cost,10);
 console.log('OK: seis criterios de prorrateo conservan el total y los gastos en cero no bloquean el cálculo.');
 
