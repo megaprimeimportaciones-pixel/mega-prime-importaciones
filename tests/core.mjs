@@ -242,6 +242,9 @@ assert(tariffAdmin.includes('rows.length!==8260'),'El importador debe comprobar 
 assert(tariffAdmin.includes('officialEcuadorWorkbook}'),'El importador debe informar cuando reconoce el Excel oficial original.');
 assert(tariffAdmin.includes('Archivo oficial TARIFF-ECUADOR-SPANISH reconocido directamente'),'El resultado debe identificar que el archivo original fue reconocido sin conversión a otra plantilla.');
 assert(tariffAdmin.includes('yearColumns.length!==20'),'El importador debe comprobar que el cronograma original tenga sus 20 años.');
+assert(tariffAdmin.includes("raw:true,cellDates:false,range:headerIndex"),'El importador debe leer las tasas desde los valores numéricos reales de Excel y no desde valores redondeados por formato de celda.');
+assert(tariffAdmin.includes('exactNumericHeaders=new Set([...yearColumns,...headers.filter(h=>exactNumericAliases.includes(normalize(h)))])'),'El importador debe conservar la precisión decimal real de las veinte tasas anuales y del arancel base.');
+assert(tariffAdmin.includes('displayRows.map((row,index)=>{const raw=rawRows[index]||{}'),'El importador debe conservar los códigos y textos tal como se muestran, pero usar la precisión original de las tasas.');
 assert(tariffAdmin.includes('parsed.valid.length!==8260'),'El administrador debe validar 8.260 registros válidos antes de adjuntar la fuente a un borrador.');
 assert(!tariffAdmin.includes("if(!description)issues.push('Falta descripción.')"),'Las subpartidas oficiales con descripción vacía no deben rechazarse si conservan código, arancel y cronograma.');
 assert(tariffAdmin.includes('Reprocesar archivo oficial ya cargado'),'El propietario debe poder reprocesar el archivo original ya guardado en Supabase sin volver a cargarlo desde su computadora.');
