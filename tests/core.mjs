@@ -234,6 +234,8 @@ assert(tariffAdmin.includes('codigo_sa_2021'),'El importador reconoce el encabez
 assert(tariffAdmin.includes('officialEcuadorWorkbook=headerKeys.includes(\'codigo_sa_2021\')'),'El importador debe reconocer el archivo oficial TARIFF-ECUADOR-SPANISH por sus encabezados originales.');
 assert(tariffAdmin.includes('rows=rows.filter(row=>{const sequence=get(row,\'no\')'),'El importador debe omitir filas de capítulos y partidas de 4/6 dígitos, conservando las líneas nacionales finales.');
 assert(tariffAdmin.includes('rows.length!==8260'),'El importador debe comprobar las 8.260 subpartidas finales del archivo oficial antes de guardar.');
+assert(tariffAdmin.includes('officialEcuadorWorkbook}'),'El importador debe informar cuando reconoce el Excel oficial original.');
+assert(tariffAdmin.includes('Archivo oficial TARIFF-ECUADOR-SPANISH reconocido directamente'),'El resultado debe identificar que el archivo original fue reconocido sin conversión a otra plantilla.');
 assert(tariffAdmin.includes('yearColumns.length!==20'),'El importador debe comprobar que el cronograma original tenga sus 20 años.');
 assert(tariffAdmin.includes('parsed.valid.length!==8260'),'El administrador debe validar 8.260 registros válidos antes de adjuntar la fuente a un borrador.');
 assert(tariffAdmin.includes('background:#fff!important;border:1px solid #cbd6e0'),'Las tarjetas de estado TLC deben mantener fondo y contraste legibles incluso dentro del panel oscuro.');
