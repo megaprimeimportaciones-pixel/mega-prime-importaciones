@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
 import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
+import {evaluateChinaFtaRecord as evaluatePreliquidationChinaFta} from '../frontend/preliquidacion-site/tariff-reference.mjs';
 import {evaluateAnnualAgreementRecord} from '../frontend/estimador/trade-agreement-reference.mjs';
 import {evaluateAnnualAgreementRecord as evaluatePreliquidationAnnual} from '../frontend/preliquidacion-site/trade-agreement-reference.mjs';
 import {findResolution0112023,listResolution0112023} from '../frontend/estimador/legal-amendments.mjs';
@@ -271,6 +272,15 @@ assert.equal(normalizeTariffCode('3925.90 00-00'),'3925900000');
 const pendingRecord={tariff_code:'3925900000',base_rate:20,base_rate_raw:'20',category_code:'A20',annual_rates:Array.from({length:20},(_,i)=>19-i),annual_schedule_raw:Array.from({length:20},(_,i)=>String(19-i)),effective_from:'2024-05-01',effective_to:'2044-04-30',validation_status:'pending_official_validation'};
 const pendingFta=evaluateChinaFtaRecord(pendingRecord,{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
 assert.equal(pendingFta.scheduleYear,3);
+const legacyStageRecord={...pendingRecord,annual_schedule_raw:['20','15','10','5','0'],annual_rates:[20,15,10,5,0],base_rate:20,validation_status:'verified'};
+for(const evaluate of [evaluateChinaFtaRecord,evaluatePreliquidationChinaFta]){
+ const second=evaluate(legacyStageRecord,{originCountry:'China',operationDate:'2025-01-01',certificatePresent:true,originRequirementsConfirmed:true});
+ assert.equal(second.scheduleYear,2);
+ assert.equal(second.rate,15);
+ const secondApril=evaluate(legacyStageRecord,{originCountry:'China',operationDate:'2025-04-30',certificatePresent:true,originRequirementsConfirmed:true});
+ assert.equal(secondApril.scheduleYear,2);
+ assert.equal(secondApril.rate,15);
+}
 assert.equal(pendingFta.rate,17);
 assert.equal(pendingFta.official,false);
 assert.equal(pendingFta.eligibleForPreference,false);
