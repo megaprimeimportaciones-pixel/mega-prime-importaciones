@@ -16,9 +16,8 @@ function annualResult(record,version,agreement,{originCountry,operationDate,cert
  if(!dateValid(operationDate))return {found:true,official:true,eligibleForPreference:false,rate:null,warning:'Indica una fecha de operación válida para consultar la vigencia.'};
  if(!dateValid(from)||!dateValid(to)||operationDate<from||operationDate>to)return {found:true,official:true,eligibleForPreference:false,rate:null,baseRate:numericRaw(record.base_rate_raw),category:record.category_code,effectiveFrom:from,effectiveTo:to,agreementTitle:agreement.title,versionNo:version.version_no,warning:'La fecha de operación está fuera de la vigencia de esta versión del acuerdo.'};
  const start=new Date(from+'T00:00:00Z'),date=new Date(operationDate+'T00:00:00Z');
- let year=date.getUTCFullYear()-start.getUTCFullYear()+1;
- if(date.getUTCMonth()<start.getUTCMonth()||(date.getUTCMonth()===start.getUTCMonth()&&date.getUTCDate()<start.getUTCDate()))year--;
- year=Math.max(1,Math.min(20,year));
+ // El año 1 es el año calendario de entrada en vigor; desde el año 2 cada etapa inicia el 1 de enero.
+ const year=Math.max(1,Math.min(20,date.getUTCFullYear()-start.getUTCFullYear()+1));
  const raw=record.annual_schedule_raw?.[year-1]??null;
  const baseRaw=String(record.base_rate_raw??'').trim(),base=numericRaw(baseRaw);
  const category=String(record.category_code||'');
