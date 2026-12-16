@@ -235,6 +235,9 @@ assert.ok(html.includes('#operation .operation-grid{grid-template-columns:repeat
 assert.ok(html.includes('#costFields{grid-template-columns:repeat(3,minmax(0,1fr))'));
 assert.ok(html.includes('function syncModeUI()'));
 assert.ok(html.includes('function createLocalProductTemplate()'));
+const tradeReference=await readFile(new URL('../frontend/estimador/trade-agreement-reference.mjs',import.meta.url),'utf8');
+assert.ok(tradeReference.includes(".eq('status','draft').order('version_no',{ascending:false})"),'La calculadora debe consultar el borrador más reciente para mostrar la tasa referencial mientras no exista versión publicada.');
+assert.ok(tradeReference.includes('La tasa se muestra únicamente como referencia de un borrador'),'Una tasa de borrador nunca debe aplicarse al cálculo.');
 assert.ok(html.includes("ws.columns.forEach(col=>{col.numFmt='@'"),'La plantilla de importación debe aplicar formato Texto a columnas completas, sin precrear solo 500 filas.');
 assert.ok(html.includes("ws.autoFilter='A1:R1048576'"),'La plantilla de importación debe permitir filtrar todas las filas disponibles de Excel.');
 assert.ok(!html.includes('row<=501'),'La plantilla de importación no debe imponer un límite artificial de 500 productos.');
@@ -391,6 +394,12 @@ for(const evaluate of [evaluateAnnualAgreementRecord,evaluatePreliquidationAnnua
  const secondYear=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-01-01',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(secondYear.scheduleYear,2);
  assert.equal(secondYear.rate,15);
+ const draftReference=evaluateAnnualAgreementRecord(annualStageRecord,{...annualStageVersion,status:'draft',source_verified:false},annualStageAgreement,{originCountry:'China',operationDate:'2025-01-01',certificatePresent:true,originRequirementsConfirmed:true});
+ assert.equal(draftReference.found,true);
+ assert.equal(draftReference.rate,15);
+ assert.equal(draftReference.official,false);
+ assert.equal(draftReference.eligibleForPreference,false);
+ assert.match(draftReference.warning,/borrador/i);
  const secondYearApril=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-04-30',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(secondYearApril.scheduleYear,2);
  assert.equal(secondYearApril.rate,15);
