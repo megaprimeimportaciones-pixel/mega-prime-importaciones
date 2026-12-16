@@ -3,8 +3,12 @@
  const nav=workspace.querySelector('nav');if(!nav)return;
  const tab=document.createElement('section');tab.id='tradeAgreementsTab';tab.className='tab';tab.hidden=true;tab.innerHTML=`
  <style>
- #tradeAgreementsTab .ta-card{background:#fff;border:1px solid #cbd6e0;border-radius:12px;padding:16px;margin:12px 0;color:#24384a!important}
- #tradeAgreementsTab .ta-card *,#tradeAgreementsTab .ta-card summary,#tradeAgreementsTab .ta-card p,#tradeAgreementsTab .ta-card strong{color:#24384a!important}
+ #tradeAgreementsTab .ta-card{background:#fff!important;border:1px solid #cbd6e0;border-radius:12px;padding:16px;margin:12px 0;color:#24384a!important;opacity:1!important}
+ #tradeAgreementsTab .ta-card *,#tradeAgreementsTab .ta-card summary,#tradeAgreementsTab .ta-card p,#tradeAgreementsTab .ta-card strong,#tradeAgreementsTab .ta-card h2{color:#24384a!important;opacity:1!important}
+ #tradeAgreementsTab .ta-card .ta-meta{color:#40566a!important}
+ #tradeAgreementsTab .ta-card .ta-status{color:#173750!important;font-weight:800}
+ #tradeAgreementsTab .ta-card a{color:#805600!important}
+ #tradeAgreementsTab .ta-card button{background:#173750!important;color:#fff!important}
  #tradeAgreementsTab .ta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
  #tradeAgreementsTab label,#tradeAgreementsTab .ta-card label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:.88rem;color:#24384a!important}
  #tradeAgreementsTab input,#tradeAgreementsTab select{padding:10px;border:1px solid #8da1b2;border-radius:7px;min-width:0;width:100%;min-height:44px;background:#fff!important;color:#172b3b!important;opacity:1!important;-webkit-text-fill-color:#172b3b!important}
@@ -132,9 +136,12 @@ async function renderVersions(id){
   const buffer=await file.arrayBuffer(),book=XLSX.read(buffer,{type:'array',cellDates:false});let sheet=null,headerIndex=-1;
   for(const name of book.SheetNames){const candidate=book.Sheets[name],matrix=XLSX.utils.sheet_to_json(candidate,{header:1,defval:'',raw:false}),index=matrix.findIndex(row=>{const names=row.map(normalize);return names.some(x=>['tariff_code','subpartida','subpartida_nacional','subpartida_arancelaria','codigo_arancelario','codigo_hs','hs_code','national_subheading','codigo_subpartida','tariff_line','tariff_line_code','national_tariff_line_code','national_tariff_line','tariff_line_number','subheading','subheading_code','codigo_sa','codigo_sa_2021','codigo_nandina','nandina'].includes(x))&&names.some(x=>['description','descripcion','descripcion_arancelaria','descripcion_de_la_subpartida','product_description','tariff_description','description_of_goods'].includes(x));});if(index>=0){sheet=candidate;headerIndex=index;break;}}
   if(!sheet)throw Error('No se identificaron encabezados reconocibles en ninguna hoja. Descarga el formato normalizado TLC y adapta las columnas del archivo oficial.');
-  const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false,range:headerIndex});
+  let rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false,range:headerIndex});
   if(!rows.length)throw Error('El archivo no contiene filas de productos.');
-  const headers=Object.keys(rows[0]),yearColumns=headers.filter(h=>{const key=normalize(h);return /^(19|20)\d{2}$/.test(key)||/^(ano|year|etapa|stage|tasa|annual)_?\d{1,2}$/.test(key)}).sort((a,b)=>{const ya=Number(normalize(a).match(/\d+/)?.[0]||0),yb=Number(normalize(b).match(/\d+/)?.[0]||0);return ya-yb;});
+  const headers=Object.keys(rows[0]),headerKeys=headers.map(normalize),officialEcuadorWorkbook=headerKeys.includes('codigo_sa_2021')&&headerKeys.includes('arancel_base')&&headerKeys.includes('categoria')&&headerKeys.some(h=>/^ano_?1$/.test(h));
+  const yearColumns=headers.filter(h=>{const key=normalize(h);return /^(19|20)\d{2}$/.test(key)||/^(ano|year|etapa|stage|tasa|annual)_?\d{1,2}$/.test(key)}).sort((a,b)=>{const ya=Number(normalize(a).match(/\d+/)?.[0]||0),yb=Number(normalize(b).match(/\d+/)?.[0]||0);return ya-yb;});
+  if(officialEcuadorWorkbook&&yearColumns.length!==20)throw Error('El archivo oficial de Ecuador debe contener las 20 columnas del cronograma anual. Se encontraron '+yearColumns.length+'. No se importó ningún dato.');
+  if(officialEcuadorWorkbook){rows=rows.filter(row=>{const sequence=get(row,'no');const code=tariffCodeRaw(get(row,'codigo_sa_2021'));return sequence!==''&&sequence!==null&&sequence!==undefined&&Number.isFinite(Number(sequence))&&/^\\d{10}$/.test(code)});if(rows.length!==8260)throw Error('El archivo TARIFF-ECUADOR-SPANISH no coincide con la estructura oficial esperada: se detectaron '+rows.length+' subpartidas finales de 10 dígitos (se esperaban 8.260). No se creó una versión.');}
   const seen=new Set(),valid=[],errors=[];
   rows.forEach((row,index)=>{
    const code=tariffCodeRaw(get(row,'tariff_code','subpartida','subpartida nacional','subpartida arancelaria','codigo arancelario','codigo arancelario nacional','codigo subpartida','codigo hs','codigo sa','codigo sa 2021','hs code','national tariff code','national subheading','national tariff line code','national tariff line','tariff line','tariff line code','tariff line number','subheading','subheading code','codigo nandina','nandina'));
@@ -150,7 +157,7 @@ async function renderVersions(id){
    if(method==='annual_schedule'&&!annualRaw.length&&['P','E'].includes(category.toUpperCase()))annualRaw=[category.toUpperCase()];
    annualRaw=annualRaw.map(value=>{const numeric=numRaw(value);return numeric===null?String(value??'').trim():String(numeric)});
    const issues=[];
-   if(!/^\d{10}$/.test(code))issues.push('Subpartida debe tener exactamente 10 dígitos. En Excel, configura la columna como Texto y pega los códigos; no uses el controlador de relleno ni conviertas la partida a número. Si comienza con cero, ese cero debe conservarse.');
+   if(!/^\d{10}$/.test(code))issues.push('Subpartida debe tener exactamente 10 dígitos.');
    if(!description)issues.push('Falta descripción.');
    if(!baseRaw)issues.push('Falta arancel base.');if(method==='fixed_rate'&&base===null)issues.push('El arancel base debe ser numérico para comparar la preferencia fija.');
    if(!category)issues.push('Falta categoría.');
