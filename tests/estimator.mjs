@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
 import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
 import {evaluateAnnualAgreementRecord} from '../frontend/estimador/trade-agreement-reference.mjs';
+import {evaluateAnnualAgreementRecord as evaluatePreliquidationAnnual} from '../frontend/preliquidacion-site/trade-agreement-reference.mjs';
 import {findResolution0112023,listResolution0112023} from '../frontend/estimador/legal-amendments.mjs';
 import {findDecree530Benefit,listDecree530Codes} from '../frontend/estimador/decree-530.mjs';
 
@@ -300,6 +301,24 @@ assert.equal(verifiedCalc.results[0].usedPreferential,true);
 const unverifiedDraft=evaluateAnnualAgreementRecord({category_code:'A0',base_rate_raw:'20',annual_schedule_raw:['10','5','0']},{id:'draft-v1',version_no:1,status:'draft',source_verified:false,effective_from:'2024-05-01',effective_to:'2044-04-30'},{agreement_code:'EC-CHINA',title:'TLC Ecuador–China'},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
 assert.equal(unverifiedDraft.official,false);
 assert.equal(unverifiedDraft.eligibleForPreference,false);
+const annualStageRecord={category_code:'A0',base_rate_raw:'20',annual_schedule_raw:['20','15','10','5','0']};
+const annualStageVersion={id:'verified-v1',version_no:1,status:'published',source_verified:true,effective_from:'2024-05-01',effective_to:'2044-04-30'};
+const annualStageAgreement={agreement_code:'EC-CHINA',title:'TLC Ecuador–China'};
+for(const evaluate of [evaluateAnnualAgreementRecord,evaluatePreliquidationAnnual]){
+ const firstYear=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2024-12-31',certificatePresent:true,originRequirementsConfirmed:true});
+ assert.equal(firstYear.scheduleYear,1);
+ assert.equal(firstYear.rate,20);
+ const secondYear=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-01-01',certificatePresent:true,originRequirementsConfirmed:true});
+ assert.equal(secondYear.scheduleYear,2);
+ assert.equal(secondYear.rate,15);
+ const secondYearApril=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-04-30',certificatePresent:true,originRequirementsConfirmed:true});
+ assert.equal(secondYearApril.scheduleYear,2);
+ assert.equal(secondYearApril.rate,15);
+ const thirdYear=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2026-01-01',certificatePresent:true,originRequirementsConfirmed:true});
+ assert.equal(thirdYear.scheduleYear,3);
+ assert.equal(thirdYear.rate,10);
+}
+console.log('OK: etapas TLC: año 1 en 2024 y cambios cada 1 de enero desde 2025, en ambos motores.');
 const expiredAgreement=evaluateAnnualAgreementRecord({category_code:'A0',base_rate_raw:'20',annual_schedule_raw:['10']},{id:'old-v1',version_no:1,status:'published',source_verified:true,effective_from:'2020-01-01',effective_to:'2024-12-31'},{agreement_code:'EC-TEST',title:'Acuerdo vencido'},{originCountry:'Test',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
 assert.equal(expiredAgreement.rate,null);
 assert.equal(expiredAgreement.eligibleForPreference,false);
