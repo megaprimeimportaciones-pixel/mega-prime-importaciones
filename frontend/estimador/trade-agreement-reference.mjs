@@ -13,7 +13,7 @@ function numericRaw(value){
 function dateValid(value){return /^\d{4}-\d{2}-\d{2}$/.test(String(value||''))&&!Number.isNaN(Date.parse(value+'T00:00:00Z'));}
 function annualResult(record,version,agreement,{originCountry,operationDate,certificatePresent,originRequirementsConfirmed}){
  const from=String(record.effective_from||version.effective_from||''),to=String(record.effective_to||version.effective_to||'');
- if(!dateValid(operationDate))return {found:true,official:true,eligibleForPreference:false,rate:null,warning:'Indica una fecha de operación válida para consultar la vigencia.'};
+ if(!dateValid(operationDate))return {found:true,official:version.source_verified===true,eligibleForPreference:false,rate:null,baseRate:numericRaw(record.base_rate_raw),baseRateRaw:record.base_rate_raw,category:record.category_code,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,sourceStatus:version.status,warning:'Se recuperó el arancel base del registro TLC. Indica una fecha de operación válida para consultar la tasa preferencial anual.'};
  if(!dateValid(from)||!dateValid(to)||operationDate<from||operationDate>to)return {found:true,official:true,eligibleForPreference:false,rate:null,baseRate:numericRaw(record.base_rate_raw),category:record.category_code,effectiveFrom:from,effectiveTo:to,agreementTitle:agreement.title,versionNo:version.version_no,warning:'La fecha de operación está fuera de la vigencia de esta versión del acuerdo.'};
  const start=new Date(from+'T00:00:00Z'),date=new Date(operationDate+'T00:00:00Z');
  // El año 1 es el año calendario de entrada en vigor; desde el año 2 cada etapa inicia el 1 de enero.
