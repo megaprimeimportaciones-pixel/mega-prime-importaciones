@@ -270,6 +270,12 @@ assert.equal(adminSyntax.status,0,adminSyntax.stderr||'El administrador TLC debe
 await rm(adminTemp,{force:true});
 const tradeModule=await readFile(new URL('../frontend/estimador/trade-agreement-reference.mjs',import.meta.url),'utf8');
 assert.ok(tradeModule.includes('lookupTradeAgreement'));
+assert.ok(tradeModule.includes(".eq('total_rows',8260).eq('valid_rows',8260).eq('invalid_rows',0).order('version_no'"),'La consulta TLC debe poder usar como referencia el último borrador completo y no bloquearse porque el archivo ya esté adjunto en otra versión con la misma huella.');
+assert.doesNotMatch(tradeModule,/not\('source_storage_path','is',null\)/,'La consulta de referencia no debe exigir source_storage_path para leer un borrador íntegro.');
+assert.ok(html.includes('p.duty=Number(result.baseRate);p.tariffAutoDuty=true;'),'La subpartida reconocida debe completar el arancel base de referencia cuando el usuario no ha ingresado uno manualmente.');
+assert.ok(html.includes("p.tariffAutoDuty&&String(country||'').trim().toUpperCase()!=='CHINA'"),'La tasa base automática del TLC debe retirarse si se cambia a un origen distinto de China.');
+assert.ok(html.includes("if(k==='subpartida'&&items[i].tariffAutoDuty){items[i].duty=null;items[i].tariffAutoDuty=false;}"),'Al cambiar la subpartida se debe descartar la tasa automática anterior y volver a consultar.');
+assert.ok(html.includes('p.preferenceVerified=result.eligibleForPreference===true;'),'La preferencia solo debe marcarse verificada cuando el motor la autorice.');
 assert.doesNotMatch(tradeModule,/china_fta_tariff_reference/,'La consulta no debe usar el catálogo legado pendiente de validación.');
 assert.ok(tradeModule.includes('fixed_preferential_rate'));
 const tradeModulePath=new URL('../frontend/estimador/trade-agreement-reference.mjs',import.meta.url);
