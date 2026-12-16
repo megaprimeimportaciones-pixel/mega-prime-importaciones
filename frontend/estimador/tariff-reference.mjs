@@ -3,7 +3,7 @@ export function normalizeTariffCode(value){
 }
 
 function validDate(value){
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value||''))) throw new Error('La fecha de operación debe tener formato AAAA-MM-DD.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||''))) throw new Error('La fecha de operación debe tener formato AAAA-MM-DD.');
   const d=new Date(value+'T00:00:00Z');
   if(Number.isNaN(d.valueOf())||d.toISOString().slice(0,10)!==value) throw new Error('La fecha de operación no es válida.');
   return d;
