@@ -75,7 +75,34 @@
    const dates=document.createElement('p');dates.className='ta-meta';dates.textContent=v?'Archivo: '+v.source_file+' · Fecha de carga: '+new Date(v.loaded_at).toLocaleString('es-EC')+' · Última actualización / publicación: '+(v.published_at?new Date(v.published_at).toLocaleString('es-EC'):'Pendiente de publicación')+' · Vigencia: '+v.effective_from+' hasta '+v.effective_to+' · Filas: '+v.valid_rows+'/'+v.total_rows+' válidas · Fuente oficial: '+(v.source_verified?'verificada':'pendiente de aprobación'):'No se ha publicado una plantilla; los borradores no afectan los cálculos.';card.append(dates);
    if(v?.source_url){const source=document.createElement('a');source.href=v.source_url;source.target='_blank';source.rel='noopener';source.textContent='Abrir fuente oficial ↗';card.append(source)}
    if(v?.source_storage_path){const download=document.createElement('button');download.type='button';download.textContent='Descargar archivo cargado';download.addEventListener('click',async()=>{download.disabled=true;try{const signed=await MP.request('/storage/v1/object/sign/trade-agreements/'+v.source_storage_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:300}});const link=document.createElement('a');const signedPath=signed.signedURL||signed.signedUrl;if(!signedPath)throw Error('Supabase no devolvió el enlace temporal.');const storagePath=signedPath.startsWith('/storage/v1/')?signedPath:'/storage/v1/'+(signedPath.startsWith('/')?signedPath.slice(1):signedPath);link.href=/^https?:\/\//i.test(signedPath)?signedPath:MP_CONFIG.url+storagePath;link.target='_blank';link.rel='noopener';link.click()}catch(error){status('No se pudo generar el enlace temporal: '+error.message,true)}finally{download.disabled=false}});card.append(download)}
-   if(latest&&latest.status==='draft'){const draft=document.createElement('p');draft.className='ta-meta';draft.textContent='Borrador en revisión: versión '+latest.version_no+' · '+new Date(latest.loaded_at).toLocaleString('es-EC')+' · '+latest.invalid_rows+' filas con errores. La versión vigente se conserva hasta aprobar el borrador.';card.append(draft)}
+   if(latest&&latest.status==='draft'){
+    const draft=document.createElement('p');draft.className='ta-meta';draft.textContent='Borrador en revisión: versión '+latest.version_no+' · '+new Date(latest.loaded_at).toLocaleString('es-EC')+' · '+latest.invalid_rows+' filas con errores. La versión vigente se conserva hasta aprobar el borrador.';card.append(draft);
+    if(!latest.source_storage_path){
+     const sourceInput=document.createElement('input');sourceInput.type='file';sourceInput.accept='.xlsx,.xls,.csv';sourceInput.hidden=true;sourceInput.setAttribute('aria-label','Archivo fuente original del borrador TLC');
+     const attach=document.createElement('button');attach.type='button';attach.textContent='Adjuntar archivo fuente al borrador existente';
+     attach.addEventListener('click',()=>sourceInput.click());
+     sourceInput.addEventListener('change',async()=>{
+      const file=sourceInput.files?.[0];if(!file)return;attach.disabled=true;
+      let uploadedPath='';
+      try{
+       if(!await isOwner())throw Error('Solo el propietario puede adjuntar el archivo fuente.');
+       const extension=String(file.name||'').toLowerCase().split('.').pop();if(!['xlsx','xls','csv'].includes(extension))throw Error('Selecciona un archivo XLSX, XLS o CSV.');
+       if(file.size>24*1024*1024)throw Error('El archivo supera el límite de 24 MB.');
+       const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer()),sha=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+       if(!latest.source_sha256||sha.toLowerCase()!==String(latest.source_sha256).toLowerCase())throw Error('El archivo no coincide con la huella SHA-256 del borrador. No se adjuntó ni modificó ningún dato.');
+       const path=MP.session.user.id+'/'+crypto.randomUUID()+'/'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');uploadedPath=path;
+       const mime=extension==='csv'?'text/csv':extension==='xls'?'application/vnd.ms-excel':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+       await MP.request('/storage/v1/object/trade-agreements/'+path,{method:'POST',body:file,headers:{'Content-Type':mime,'x-upsert':'false'}});
+       try{await MP.update('trade_agreement_versions',latest.id,{source_storage_path:path})}
+       catch(error){try{await MP.request('/storage/v1/object/trade-agreements/'+path,{method:'DELETE'})}catch{}uploadedPath='';throw error}
+       status('Archivo fuente adjuntado al borrador existente. La huella coincide exactamente. No se creó otra versión ni se publicó el TLC.');
+       await loadAll();
+      }catch(error){status('No se pudo adjuntar el archivo fuente: '+error.message,true)}
+      finally{attach.disabled=false;sourceInput.value=''}
+     });
+     card.append(sourceInput,attach);
+    }
+   }
    const choose=document.createElement('button');choose.type='button';choose.textContent='Ver historial y diferencias';choose.addEventListener('click',()=>{selectedAgreement=a.id;$('taAgreement').value=a.id;renderVersions(a.id)});card.append(choose);host.append(card);
   }
  }
