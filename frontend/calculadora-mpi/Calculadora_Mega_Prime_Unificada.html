@@ -616,8 +616,8 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 <script>
   // ── Estado global ────────────────────────────────────────────────
 const MPI_FIELDS={
- pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],pvcOmegaSep:['Cielo PVC · separación entre omegas (m)',0.60],remate:['PVC · largo del remate (m)',5.95],union:['Cielo PVC · largo comercial del perfil H (m)',5.95],
- caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],merma:['SPC · reserva (%)',0,0],
+ pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],pvcOmegaSep:['Cielo PVC · separación entre omegas / clips (m)',0.60],remate:['PVC · largo del remate (m)',5.95],union:['Cielo PVC · largo comercial del perfil H (m)',5.95],
+ caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],wpcIntSep:['WPC interior · separación entre omegas / líneas de soporte (m)',0.40],wpcExtSep:['WPC exterior · separación entre omegas / líneas de soporte (m)',0.40],merma:['SPC · reserva (%)',0,0],
  marmA:['Marmoleado · ancho (m)',1.22],marmL1:['Marmoleado · largo A (m)',2.44],marmL2:['Marmoleado · largo B (m)',2.90],marmE:['Marmoleado · espesor (mm)',4.8],marmReserva:['Marmoleado · reserva (%)',22,0],
  wpcA:['WPC interior · ancho A (m)',0.16],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],extReserva:['WPC exterior · reserva para cortes (%)',5,0],
  yesoA:['Gypsum · ancho de plancha (m)',1.22],yesoL:['Gypsum · largo de plancha (m)',2.44],yesoReserva:['Gypsum · reserva de planchas (%)',5,0],fibraA:['Fibrocemento · ancho de plancha (m)',1.22],fibraL:['Fibrocemento · largo de plancha (m)',2.44],fibraReserva:['Fibrocemento · reserva de planchas (%)',5,0],vistaA:['Estructura vista · ancho de plancha (m)',0.60],vistaL:['Estructura vista · largo de plancha (m)',1.20],vistaReserva:['Estructura vista · reserva de planchas (%)',2,0],
@@ -1159,7 +1159,8 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   // Orden: Mecánica primero, luego Adhesiva
   function calcWPCInterior(a, v, altura=2.90) {
     const is16=v.startsWith('16'),isMec=v.endsWith('mecanica');
-    const ancho=mp(is16?'wpcA':'wpcB'), largo=mp('wpcL'), reserva=mp('wpcReserva'), separacion=.40;
+    const ancho=mp(is16?'wpcA':'wpcB'), largo=mp('wpcL'), reserva=mp('wpcReserva'), separacion=mp('wpcIntSep');
+    if(!Number.isFinite(separacion)||separacion<=0)throw new Error('La separación de soportes WPC interior debe ser mayor que cero.');
     const longitudPared=a/altura;
     const paneles=Math.ceil((longitudPared/ancho)*(1+reserva/100));
     const lineasSoporte=Math.ceil(altura/separacion)+1;
@@ -1176,7 +1177,8 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   // Orden: Mecánica primero, luego Adhesiva
   function calcWPCExterior(a, v, altura=2.90) {
     const isMec=v==='mecanica',ancho=mp('extA'),largo=mp('extL'),longitudPared=a/altura;
-    const paneles=Math.ceil((longitudPared/ancho)*(1+mp('extReserva')/100)),lineasSoporte=Math.ceil(altura/.40)+1,clips=Math.ceil(paneles*lineasSoporte),peg=ru(a/8.93),torn=ru(3*paneles*1.05);
+    const separacion=mp('wpcExtSep');if(!Number.isFinite(separacion)||separacion<=0)throw new Error('La separación de soportes WPC exterior debe ser mayor que cero.');
+    const paneles=Math.ceil((longitudPared/ancho)*(1+mp('extReserva')/100)),lineasSoporte=Math.ceil(altura/separacion)+1,clips=Math.ceil(paneles*lineasSoporte),peg=ru(a/8.93),torn=ru(3*paneles*1.05);
     const items=[{code:codigoMPI('ACWPC0012'),name:'PANEL WPC EXTERIOR '+mpiNum(ancho*100)+' CM × '+mpiNum(largo)+' M · '+paneles+' PANELES',qty:paneles}];
     if(isMec)items.push({code:codigoMPI('ANTO0025'),name:'TORNILLO PA GYPSUM ST 6X1PG',qty:torn},{code:codigoMPI('ANAC0004'),name:'TACO MPI N6',qty:torn},{code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC · '+lineasSoporte+' LÍNEAS DE SOPORTE',qty:clips});
     else items.push({code:codigoMPI('PEGANTE'),name:'PEGANTE (RENDIMIENTO EXISTENTE)',qty:peg});
@@ -2483,6 +2485,11 @@ function render(){
    input(reserveGrid,'Reserva adicional de cubiertas (%)',draft.params,'roofReserve','number');
    input(reserveGrid,'Reserva de cortes SPC (%)',draft.params,'merma','number');
    input(reserveGrid,'Reserva de panel marmoleado (%)',draft.params,'marmReserva','number');
+   fields.append(node('h3','Separaciones de fijación y soportes'));
+   fields.append(node('p','Estas distancias alimentan las fórmulas de clips, omegas y fijaciones. Los valores iniciales conservan el cálculo actual.'));
+   const spacingGrid=node('div');spacingGrid.className='fields';fields.append(spacingGrid);
+   for(const key of ['pvcOmegaSep','wpcIntSep','wpcExtSep','pasoMetros'])input(spacingGrid,MPI_FIELDS[key][0],draft.params,key,'number');
+   fields.append(node('p','Gypsum y fibrocemento utilizan la separación entre perfiles seleccionada en la calculadora (61 cm o 40,7 cm). SPC utiliza su separación de clavos configurada arriba.'));
    fields.append(node('h3','Accesorios de tejas y cubiertas'));
    for(const a of draft.accessories){const box=group(fields,a.code+' · '+a.name);input(box,'Nombre comercial',a,'name');input(box,'Descripción / característica',a,'hint');const grid=node('div');grid.className='fields';box.append(grid);input(grid,'Código MPI',a,'code');input(grid,'Largo comercial (m)',a,'length','number');input(grid,'Ancho útil (m)',a,'useful','number');input(grid,'Espesor (mm)',a,'thickness','number');input(grid,'Método de cálculo',a,'method','text',[['manual','Cantidad manual'],['linear','Por longitud'],['area','Por m²']]);input(grid,'Unidad comercial',a,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado']]);input(grid,'Disponible en calculadora',a,'active','checkbox');remove(box,draft.accessories,a);}
    button(fields,'Añadir accesorio',()=>{draft.accessories.push({id:'acc_'+crypto.randomUUID().slice(0,8),code:nextCode(),name:'Nuevo accesorio',hint:'Describe su uso y compatibilidad',method:'manual',unit:'unidad',active:true});render()});
