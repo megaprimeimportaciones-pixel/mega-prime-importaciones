@@ -49,7 +49,7 @@
  const normalize=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
  const get=(row,...keys)=>{const map=Object.fromEntries(Object.entries(row).map(([k,v])=>[normalize(k),v]));for(const key of keys){const k=normalize(key);if(Object.prototype.hasOwnProperty.call(map,k))return map[k]}return undefined};
  const numRaw=value=>{const raw=String(value??'').trim().replace(',','.').replace(/%$/,'').trim();return /^\d+(?:\.\d+)?$/.test(raw)?Number(raw):null};
- const tariffCodeRaw=value=>{if(value===null||value===undefined||value==='')return '';if(typeof value==='number'){if(!Number.isSafeInteger(value)||value<0)return '';return String(value)}const raw=String(value).trim();if(/[eE][+-]?\d+/.test(raw)){const n=Number(raw);return Number.isSafeInteger(n)&&n>=0?String(n):''}return raw.replace(/[.\s-]/g,'').replace(/[^0-9]/g,'')};
+ const tariffCodeRaw=value=>{if(value===null||value===undefined||value==='')return '';if(typeof value==='number'){if(!Number.isSafeInteger(value)||value<0)return '';return String(value)}const raw=String(value).trim();if(raw.startsWith('-'))return '';if(/[eE][+-]?\d+/.test(raw)){const n=Number(raw);return Number.isSafeInteger(n)&&n>=0?String(n):''}return raw.replace(/[.\s-]/g,'').replace(/[^0-9]/g,'')};
  const arrayRaw=value=>String(value??'').split(/[|;]/).map(x=>x.trim()).filter(Boolean);
  function showTab(){document.querySelectorAll('#workspace .tab').forEach(x=>x.hidden=x!==tab);tab.hidden=false;loadAll().catch(e=>status(e.message,true));}
  navButton.addEventListener('click',showTab);
