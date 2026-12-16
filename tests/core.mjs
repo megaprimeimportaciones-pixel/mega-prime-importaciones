@@ -171,6 +171,7 @@ assert(loginControls.includes('mp-password-control'),'El campo de contraseña de
 const publicHome=readFileSync(new URL('public-home-layout.js',base),'utf8');
 assert(publicHome.includes("window.matchMedia('(max-width: 760px)').matches"),'En móvil, la navegación debe compactar los enlaces principales y evitar que Catálogo Digital se superponga con Más opciones.');
 assert(publicHome.includes("/^(INICIO|CUBIERTAS|CALCULADORA)$/i.test(name)"),'En móvil, los accesos secundarios deben permanecer disponibles dentro de Más opciones.');
+assert(publicHome.includes('if(menu){for(const a of [...menu.querySelectorAll(\'a\')])if(isPrimary(a.textContent))nav.insertBefore(a,button||null)}'),'La navegación debe restaurar los enlaces principales al volver a escritorio.');
 assert(publicHome.includes('mpi-nav-more-button'),'La navegación debe agrupar los enlaces secundarios en Más opciones.');
 assert(publicHome.includes('MÁS OPCIONES'),'El menú desplegable debe tener una etiqueta clara.');
 assert(publicHome.includes('CATÁLOGO DIGITAL'),'El catálogo digital debe permanecer en el menú principal.');
