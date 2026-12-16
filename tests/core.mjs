@@ -236,9 +236,12 @@ assert(tariffAdmin.includes('background:#fff!important;color:#172b3b!important')
 assert(tariffAdmin.includes('outline:3px solid #e7b84f!important'),'Los campos TLC deben mostrar foco visible al navegar o editar.');
 assert(tariffAdmin.includes('codigo_sa_2021'),'El importador reconoce el encabezado Código SA 2021.');
 assert(tariffAdmin.includes('officialEcuadorWorkbook=headerKeys.includes(\'codigo_sa_2021\')'),'El importador debe reconocer el archivo oficial TARIFF-ECUADOR-SPANISH por sus encabezados originales.');
-assert(tariffAdmin.includes("rows=rows.filter(row=>/^\\d{10}$/.test(tariffCodeRaw(get(row,'codigo_sa_2021'))))"),'El importador debe omitir filas de capítulos y agrupaciones de 4/6 dígitos y conservar las 8.260 subpartidas finales.');
+assert(tariffAdmin.includes("rows=rows.filter(row=>officialTariffCodeRaw(get(row,'codigo_sa_2021'))!=='')"),'El importador debe omitir filas de agrupación y normalizar códigos oficiales numéricos de nueve dígitos a diez con cero inicial.');
+assert(tariffAdmin.includes("digits.length===9?digits.padStart(10,'0'):digits.length===10?digits:''"),'Los códigos SA2021 que Excel guarda como número deben recuperar el cero inicial sin inventar dígitos en capítulos de agrupación.');
+assert(tariffAdmin.includes("const code=officialEcuadorWorkbook?officialTariffCodeRaw(get(row,'codigo_sa_2021'))"),'Las subpartidas importadas deben usar el mismo normalizador oficial que el filtro de filas.');
 assert(tariffAdmin.includes("headerKeys.some(h=>h==='categoria'||h.startsWith('categoria_'))"),'El importador debe reconocer el encabezado oficial Categoría de desgravación.');
 assert(tariffAdmin.includes('yearColumns.length!==20'),'El importador debe reconocer los encabezados oficiales Año 1 (%) a Año 20 (%).');
+assert(tariffAdmin.includes('Reprocesar archivo oficial ya cargado'),'El administrador debe poder reprocesar el archivo oficial privado sin pedir otra copia al propietario.');
 assert(tariffAdmin.includes('rows.length!==8260'),'El importador debe comprobar las 8.260 subpartidas finales del archivo oficial antes de guardar.');
 assert(tariffAdmin.includes('officialEcuadorWorkbook}'),'El importador debe informar cuando reconoce el Excel oficial original.');
 assert(tariffAdmin.includes('Archivo oficial TARIFF-ECUADOR-SPANISH reconocido directamente'),'El resultado debe identificar que el archivo original fue reconocido sin conversión a otra plantilla.');
