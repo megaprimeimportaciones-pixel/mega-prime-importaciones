@@ -231,6 +231,12 @@ assert(tariffAdmin.includes('#tradeAgreementsTab .ta-card *,#tradeAgreementsTab 
 assert(tariffAdmin.includes('background:#fff!important;color:#172b3b!important'),'Los campos del formulario TLC deben tener fondo y texto de alto contraste.');
 assert(tariffAdmin.includes('outline:3px solid #e7b84f!important'),'Los campos TLC deben mostrar foco visible al navegar o editar.');
 assert(tariffAdmin.includes('codigo_sa_2021'),'El importador reconoce el encabezado Código SA 2021.');
+assert(tariffAdmin.includes('officialEcuadorWorkbook=headerKeys.includes(\'codigo_sa_2021\')'),'El importador debe reconocer el archivo oficial TARIFF-ECUADOR-SPANISH por sus encabezados originales.');
+assert(tariffAdmin.includes('rows=rows.filter(row=>{const sequence=get(row,\'no\')'),'El importador debe omitir filas de capítulos y partidas de 4/6 dígitos, conservando las líneas nacionales finales.');
+assert(tariffAdmin.includes('rows.length!==8260'),'El importador debe comprobar las 8.260 subpartidas finales del archivo oficial antes de guardar.');
+assert(tariffAdmin.includes('yearColumns.length!==20'),'El importador debe comprobar que el cronograma original tenga sus 20 años.');
+assert(tariffAdmin.includes('parsed.valid.length!==8260'),'El administrador debe validar 8.260 registros válidos antes de adjuntar la fuente a un borrador.');
+assert(tariffAdmin.includes('background:#fff!important;border:1px solid #cbd6e0'),'Las tarjetas de estado TLC deben mantener fondo y contraste legibles incluso dentro del panel oscuro.');
 assert(tariffAdmin.includes('sha.toLowerCase()!==String(latest.source_sha256).toLowerCase()'),'El administrador solo adjunta un archivo fuente cuya huella coincida con el borrador existente.');
 assert(tariffAdmin.includes("/storage/v1/object/trade-agreements/'+path"),'El archivo fuente TLC se conserva en el bucket privado de acuerdos comerciales.');
 assert(tariffAdmin.includes('No se creó otra versión ni se publicó el TLC.'),'Adjuntar el archivo fuente no debe crear una versión duplicada ni publicar automáticamente el TLC.');
