@@ -31,7 +31,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       ...p,qty,unit,
       weight:finiteNonNegative(p.weight,'El peso total del producto '+(i+1)),
       volume:finiteNonNegative(p.volume,'El volumen total del producto '+(i+1)),
-      duty:percentage(p.duty,'El arancel normal del producto '+(i+1)),
+      duty:p.duty===null||p.duty===undefined||p.duty===''?null:percentage(p.duty,'El arancel normal del producto '+(i+1)),
       preferential:percentage(p.preferential,'El arancel preferencial del producto '+(i+1)),
       vat:percentage(p.vat??15,'El IVA del producto '+(i+1)),
       ice:finiteNonNegative(p.ice,'El ICE del producto '+(i+1)),
@@ -91,7 +91,8 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     const localNet=val('local')+val('otherLocal'),localVat=val('localVat'),freightVat=val('freightVat');
     products=safeItems.map((p,i)=>{
       const fob=p.qty*p.unit,cif=cifValues[i],share=fobShares[i];
-      const usePreferential=p.certificate===true&&p.originRequirementsConfirmed===true&&p.preferenceVerified===true&&p.tariffReferenceStatus==='verified'&&p.tariffVerifiedCode===String(p.subpartida||'').replace(/\D/g,'')&&String(p.tariffOriginCountry||'').trim().toUpperCase()===String(originCountry||'').trim().toUpperCase()&&p.tariffOperationDate===operationDate&&Boolean(p.tariffAgreementCode)&&Number.isFinite(Number(p.preferential))&&Number(p.preferential)<p.duty;
+      const usePreferential=p.certificate===true&&p.originRequirementsConfirmed===true&&p.preferenceVerified===true&&p.tariffReferenceStatus==='verified'&&p.tariffVerifiedCode===String(p.subpartida||'').replace(/\D/g,'')&&String(p.tariffOriginCountry||'').trim().toUpperCase()===String(originCountry||'').trim().toUpperCase()&&p.tariffOperationDate===operationDate&&Boolean(p.tariffAgreementCode)&&p.preferential!==null&&p.preferential!==undefined&&Number.isFinite(Number(p.preferential));
+      if(!usePreferential&&p.duty===null)throw new Error('Ingresa el arancel normal del producto '+(i+1)+' cuando no corresponda aplicar una preferencia TLC verificada.');
       const duty=cif*(usePreferential?p.preferential:p.duty)/100;
       const fod=cif*fodinfaRate/100,special=cif*specialRate/100,ice=p.ice,other=p.other;
       // The generic additional rate is treated as a surcharge in the import VAT base.
