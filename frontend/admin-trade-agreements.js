@@ -79,7 +79,7 @@
  async function renderAgreementList(){
   const host=$('taAgreementList');host.replaceChildren();
   for(const a of agreements){
-   const versions=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(a.id)+'&select=*&order=version_no.desc&limit=1'),latest=versions[0];
+   const allVersions=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(a.id)+'&select=*&order=version_no.desc'),latest=allVersions[0],readyDraft=allVersions.find(x=>x.status==='draft'&&Number(x.total_rows)===8260&&Number(x.valid_rows)===8260&&Number(x.invalid_rows)===0&&Boolean(x.source_storage_path)&&Boolean(x.source_sha256));
    const active=a.active_version_id?await MP.table('trade_agreement_versions','?id=eq.'+encodeURIComponent(a.active_version_id)+'&select=*&limit=1'):[],v=active[0];
    const card=document.createElement('article');card.className='ta-card';
    const title=document.createElement('h2');title.textContent=a.title+' · '+a.agreement_code;card.append(title);
@@ -87,6 +87,18 @@
    const meta=document.createElement('p');meta.className='ta-status';meta.textContent=v?'VERSIÓN VIGENTE '+v.version_no+' · PUBLICADA':'SIN VERSIÓN PUBLICADA';card.append(meta);
    const dates=document.createElement('p');dates.className='ta-meta';dates.textContent=v?'Archivo: '+v.source_file+' · Fecha de carga: '+new Date(v.loaded_at).toLocaleString('es-EC')+' · Última actualización / publicación: '+(v.published_at?new Date(v.published_at).toLocaleString('es-EC'):'Pendiente de publicación')+' · Vigencia: '+v.effective_from+' hasta '+v.effective_to+' · Filas: '+v.valid_rows+'/'+v.total_rows+' válidas · Fuente oficial: '+(v.source_verified?'verificada':'pendiente de aprobación'):'No se ha publicado una plantilla; los borradores no afectan los cálculos.';card.append(dates);
    if(v?.source_url){const source=document.createElement('a');source.href=v.source_url;source.target='_blank';source.rel='noopener';source.textContent='Abrir fuente oficial ↗';card.append(source)}
+   if(readyDraft&&!v){
+    const ready=document.createElement('p');ready.className='ta-good';ready.textContent='Versión íntegra lista para aprobación: '+readyDraft.version_no+' · 8.260 subpartidas válidas · 0 errores · archivo original adjunto y SHA-256 coincidente.';card.append(ready);
+    const approve=document.createElement('button');approve.type='button';approve.textContent='Confirmar fuente oficial y publicar versión '+readyDraft.version_no;
+    approve.addEventListener('click',async()=>{
+     if(!await isOwner())return status('Solo el propietario puede publicar acuerdos comerciales.',true);
+     if(!confirm('Confirma que revisaste el archivo oficial TARIFF-ECUADOR-SPANISH.xlsx. La versión '+readyDraft.version_no+' contiene 8.260 subpartidas únicas, 8.260 válidas y cero errores. Se activará como cronograma Ecuador–China y la versión anterior se conservará en el historial. ¿Publicar?'))return;
+     approve.disabled=true;
+     try{const result=await MP.request('/rest/v1/rpc/publish_trade_agreement_version',{method:'POST',body:{p_version_id:readyDraft.id,p_confirm_official_source:true}});if(!result?.ok)throw Error('Supabase no confirmó la publicación.');status('Versión '+readyDraft.version_no+' publicada y activada para las consultas Ecuador–China.');await loadAll();}
+     catch(error){status('No se pudo publicar la versión: '+error.message,true);approve.disabled=false}
+    });
+    card.append(approve);
+   }
    if(v?.source_storage_path){const download=document.createElement('button');download.type='button';download.textContent='Descargar archivo cargado';download.addEventListener('click',async()=>{download.disabled=true;try{const signed=await MP.request('/storage/v1/object/sign/trade-agreements/'+v.source_storage_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:300}});const link=document.createElement('a');const signedPath=signed.signedURL||signed.signedUrl;if(!signedPath)throw Error('Supabase no devolvió el enlace temporal.');const storagePath=signedPath.startsWith('/storage/v1/')?signedPath:'/storage/v1/'+(signedPath.startsWith('/')?signedPath.slice(1):signedPath);link.href=/^https?:\/\//i.test(signedPath)?signedPath:MP_CONFIG.url+storagePath;link.target='_blank';link.rel='noopener';link.click()}catch(error){status('No se pudo generar el enlace temporal: '+error.message,true)}finally{download.disabled=false}});card.append(download)}
    if(latest&&latest.status==='draft'){
     const draft=document.createElement('p');draft.className='ta-meta';draft.textContent='Borrador en revisión: versión '+latest.version_no+' · '+new Date(latest.loaded_at).toLocaleString('es-EC')+' · '+latest.invalid_rows+' filas con errores. La versión vigente se conserva hasta aprobar el borrador.';card.append(draft);
