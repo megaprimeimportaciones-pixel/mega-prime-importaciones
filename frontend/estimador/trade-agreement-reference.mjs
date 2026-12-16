@@ -26,6 +26,7 @@ function annualResult(record,version,agreement,{originCountry,operationDate,cert
  let warning=null;
  if(category.toUpperCase()==='E'||String(raw||'').toUpperCase()==='E')warning='Categoría excluida del cronograma preferencial.';
  else if(rate===null)warning='La tasa del año es mixta, específica o no numérica. Requiere revisión manual.';
+ else if(version.status!=='published'||version.source_verified!==true)warning='La tasa se muestra únicamente como referencia de un borrador. No se aplica al cálculo hasta que el propietario publique la versión oficial.';
  else if(!certificatePresent||!originRequirementsConfirmed)warning='Para aplicar la preferencia deben verificarse el certificado, las reglas de origen y el transporte directo.';
  const eligibleForPreference=version.source_verified===true&&rate!==null&&base!==null&&rate<base&&certificatePresent===true&&originRequirementsConfirmed===true;
  return {found:true,official:version.source_verified===true,eligibleForPreference,rate,baseRate:base,baseRateRaw:record.base_rate_raw,category,scheduleYear:year,rawRate:raw,effectiveFrom:from,effectiveTo:to,sourceStatus:version.status,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,warning:warning||'Versión publicada y verificada. Conserva la documentación de origen para sustentar la preferencia.'};
@@ -41,13 +42,15 @@ function fixedResult(record,version,agreement,{operationDate,certificatePresent,
 export async function lookupTradeAgreement(db,{tariffCode,originCountry,operationDate,certificatePresent=false,originRequirementsConfirmed=false}={}){
  const code=normalizeTariffCode(tariffCode),country=countryKey(originCountry);
  if(!/^\d{10}$/.test(code))return {found:false,official:false,eligibleForPreference:false,rate:null,warning:'Ingresa una subpartida nacional de 10 dígitos.'};
- const {data:agreements,error:agreementError}=await db.from('trade_agreements').select('id,agreement_code,title,origin_country,origin_country_name,destination_country,calculation_method,active_version_id').eq('destination_country','EC').not('active_version_id','is',null);
+ const {data:agreements,error:agreementError}=await db.from('trade_agreements').select('id,agreement_code,title,origin_country,origin_country_name,destination_country,calculation_method,active_version_id').eq('destination_country','EC');
  if(agreementError)throw new Error('No se pudo consultar el registro de acuerdos comerciales: '+agreementError.message);
  const agreement=(agreements||[]).find(a=>String(a.origin_country||'').toUpperCase()===country||countryKey(a.origin_country_name)===country);
  if(!agreement)return {found:false,official:false,eligibleForPreference:false,rate:null,warning:'No existe una versión oficial publicada y verificada de un acuerdo comercial para el país de origen indicado. No se aplica preferencia.'};
- const {data:version,error:versionError}=await db.from('trade_agreement_versions').select('id,version_no,status,source_verified,effective_from,effective_to,calculation_method').eq('id',agreement.active_version_id).eq('status','published').maybeSingle();
- if(versionError)throw new Error('No se pudo leer la versión publicada: '+versionError.message);
- if(!version||version.source_verified!==true)return {found:false,official:false,eligibleForPreference:false,rate:null,warning:'El acuerdo no tiene una versión oficial publicada y verificada.'};
+ let version=null,versionError=null;
+ if(agreement.active_version_id){const result=await db.from('trade_agreement_versions').select('id,version_no,status,source_verified,effective_from,effective_to,calculation_method').eq('id',agreement.active_version_id).eq('status','published').maybeSingle();version=result.data;versionError=result.error;}
+ else{const result=await db.from('trade_agreement_versions').select('id,version_no,status,source_verified,effective_from,effective_to,calculation_method').eq('agreement_id',agreement.id).eq('status','draft').order('version_no',{ascending:false}).limit(1).maybeSingle();version=result.data;versionError=result.error;}
+ if(versionError)throw new Error('No se pudo leer la versión del acuerdo: '+versionError.message);
+ if(!version)return {found:false,official:false,eligibleForPreference:false,rate:null,warning:'El acuerdo no tiene un borrador ni una versión oficial para consultar.'};
  const {data:record,error:rateError}=await db.from('trade_agreement_rates').select('tariff_code,description,category_code,base_rate_raw,annual_schedule_raw,fixed_preferential_rate').eq('version_id',version.id).eq('tariff_code',code).maybeSingle();
  if(rateError)throw new Error('No se pudo consultar la subpartida en el acuerdo: '+rateError.message);
  if(!record)return {found:false,official:true,eligibleForPreference:false,rate:null,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,warning:'La subpartida no aparece en la versión publicada de este acuerdo.'};
