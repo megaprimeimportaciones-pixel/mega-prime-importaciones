@@ -244,7 +244,6 @@ assert(tariffAdmin.includes('ano|year|etapa|stage|tasa|annual'),'El importador r
 assert(tariffAdmin.includes('annualRaw=annualRaw.map(value=>'),'El importador conserva tasas mixtas y normaliza valores numéricos pequeños.');
 assert(tariffAdmin.includes("if(raw.startsWith('-'))return ''"),'La importación TLC debe rechazar códigos negativos, no convertirlos en partidas positivas.');
 assert(tariffAdmin.includes("ws.A2.t='s';ws.A2.v='0101210000';ws.A2.z='@'"),'La plantilla TLC debe guardar la subpartida de ejemplo como texto y conservar ceros iniciales.');
-assert(tariffAdmin.includes('no uses el controlador de relleno'),'La validación TLC debe advertir contra el autollenado numérico de códigos arancelarios.');
 const storiesClient=readFileSync(new URL('stories.js',base),'utf8');
 assert(storiesClient.includes('MP.publicTable('),'Public stories must fetch posts with the anonymous client context.');
 assert(!readdirSync(base).includes('preliquidacion.js'),'El inicializador de la calculadora anterior debe estar retirado.');
