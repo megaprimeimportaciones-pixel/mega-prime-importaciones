@@ -91,7 +91,8 @@ function textCell(row, aliases) {
 export function mapProductRows(rows, mode = 'importacion') {
   const local = mode === 'compra_local';
   const imported = [];
-  rows.forEach((sourceRow, index) => {\n    const row = Object.fromEntries(Object.entries(sourceRow).map(([key, value]) => [normalizeImportHeader(key), value]));
+  rows.forEach((sourceRow, index) => {
+    const row = Object.fromEntries(Object.entries(sourceRow).map(([key, value]) => [normalizeImportHeader(key), value]));
     const sku = textCell(row, HEADER_ALIASES.sku);
     const name = textCell(row, HEADER_ALIASES.name);
     const qtyRaw = cell(row, HEADER_ALIASES.qty);
