@@ -238,6 +238,9 @@ assert(tariffAdmin.includes('officialEcuadorWorkbook}'),'El importador debe info
 assert(tariffAdmin.includes('Archivo oficial TARIFF-ECUADOR-SPANISH reconocido directamente'),'El resultado debe identificar que el archivo original fue reconocido sin conversión a otra plantilla.');
 assert(tariffAdmin.includes('yearColumns.length!==20'),'El importador debe comprobar que el cronograma original tenga sus 20 años.');
 assert(tariffAdmin.includes('parsed.valid.length!==8260'),'El administrador debe validar 8.260 registros válidos antes de adjuntar la fuente a un borrador.');
+assert(!tariffAdmin.includes("if(!description)issues.push('Falta descripción.')"),'Las subpartidas oficiales con descripción vacía no deben rechazarse si conservan código, arancel y cronograma.');
+assert(tariffAdmin.includes('Reprocesar archivo oficial ya cargado'),'El propietario debe poder reprocesar el archivo original ya guardado en Supabase sin volver a cargarlo desde su computadora.');
+assert(tariffAdmin.includes("$('taUploadForm').requestSubmit()"),'El reproceso del archivo guardado debe pasar por la misma validación y comparación que una carga normal.');
 assert(tariffAdmin.includes('background:#fff!important;border:1px solid #cbd6e0'),'Las tarjetas de estado TLC deben mantener fondo y contraste legibles incluso dentro del panel oscuro.');
 assert(tariffAdmin.includes('sha.toLowerCase()!==String(latest.source_sha256).toLowerCase()'),'El administrador solo adjunta un archivo fuente cuya huella coincida con el borrador existente.');
 assert(tariffAdmin.includes("/storage/v1/object/trade-agreements/'+path"),'El archivo fuente TLC se conserva en el bucket privado de acuerdos comerciales.');
