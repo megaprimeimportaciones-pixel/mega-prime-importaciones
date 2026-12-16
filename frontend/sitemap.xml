@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Solo páginas comerciales públicas; la calculadora requiere credenciales y está excluida. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://megaprimeimportaciones.com/</loc></url>
-  <url><loc>https://megaprimeimportaciones.com/catalogo-digital.html</loc></url>
+  <url><loc>https://megaprimeimportaciones.com/</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://megaprimeimportaciones.com/catalogo-digital.html</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://megaprimeimportaciones.com/tejas-y-cubiertas-ecuador.html</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://megaprimeimportaciones.com/policarbonato-ecuador.html</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://megaprimeimportaciones.com/cielo-raso-pvc-ecuador.html</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://megaprimeimportaciones.com/paneles-wpc-ecuador.html</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://megaprimeimportaciones.com/pisos-spc-y-acabados.html</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://megaprimeimportaciones.com/herramientas-y-maquinarias-ecuador.html</loc><lastmod>2026-12-16</lastmod></url>
 </urlset>
