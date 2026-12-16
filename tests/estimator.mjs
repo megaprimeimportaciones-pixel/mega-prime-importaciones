@@ -289,7 +289,7 @@ assert.ok(!tariffLookupBlock.includes("if(!country.trim()){drawProducts();$('tar
 assert.ok(!tariffLookupBlock.includes("if(!operationDate){drawProducts();$('tariffLookupStatus').textContent"),'La falta de fecha no debe bloquear la consulta del arancel base.');
 assert.ok(html.includes("find(x=>x.status==='draft'&&Number(x.total_rows)===8260&&Number(x.valid_rows)===8260&&Number(x.invalid_rows)===0)"),'El resumen de calculadora debe mostrar la versión TLC completa y no el último borrador defectuoso.');
 assert.ok(html.includes("p.tariffAutoDuty&&String(country||'').trim().toUpperCase()!=='CHINA'"),'La tasa base automática del TLC debe retirarse si se cambia a un origen distinto de China.');
-assert.ok(html.includes("if(k==='subpartida'&&items[i].tariffAutoDuty){items[i].duty=null;items[i].tariffAutoDuty=false;}"),'Al cambiar la subpartida se debe descartar la tasa automática anterior y volver a consultar.');
+assert.ok(html.includes("if(k==='subpartida'&&(items[i].tariffAutoDuty||items[i].dutyManual!==true)){items[i].duty=null;items[i].tariffAutoDuty=false;}"),'Al cambiar la subpartida se debe descartar el arancel automático anterior y volver a consultar, incluso en expedientes antiguos con cero predeterminado.');
 assert.ok(html.includes('p.preferenceVerified=result.eligibleForPreference===true;'),'La preferencia solo debe marcarse verificada cuando el motor la autorice.');
 assert.doesNotMatch(tradeModule,/china_fta_tariff_reference/,'La consulta no debe usar el catálogo legado pendiente de validación.');
 assert.ok(tradeModule.includes('fixed_preferential_rate'));
