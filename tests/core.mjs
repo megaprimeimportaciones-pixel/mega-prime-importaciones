@@ -227,6 +227,7 @@ assert(publicClient.includes('publicTable(name,query='),'The public REST client 
 assert(publicClient.includes('{auth:false}'),'Public data requests must not reuse stale authenticated sessions.');
 const tariffAdmin=readFileSync(new URL('admin-trade-agreements.js',base),'utf8');
 assert(tariffAdmin.includes('const tariffCodeRaw=value=>'),'La importación TLC debe normalizar códigos arancelarios sin convertir notación científica en dígitos falsos.');
+assert(tariffAdmin.includes("if(raw.startsWith('-'))return ''"),'La importación TLC debe rechazar códigos negativos, no convertirlos en partidas positivas.');
 assert(tariffAdmin.includes("ws.A2.t='s';ws.A2.v='0101210000';ws.A2.z='@'"),'La plantilla TLC debe guardar la subpartida de ejemplo como texto y conservar ceros iniciales.');
 assert(tariffAdmin.includes('no uses el controlador de relleno'),'La validación TLC debe advertir contra el autollenado numérico de códigos arancelarios.');
 const storiesClient=readFileSync(new URL('stories.js',base),'utf8');
