@@ -341,6 +341,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
   const organize=()=>{
    const nav=document.querySelector('.nav .wrap');if(!nav)return;
    if(button&&button.parentElement!==nav){button.remove();menu?.remove();button=menu=null}
+   if(menu){for(const a of [...menu.querySelectorAll('a')])if(isPrimary(a.textContent))nav.insertBefore(a,button||null)}
    const links=[...nav.querySelectorAll(':scope > a')];
    const secondary=links.filter(a=>!primary.test(a.textContent.trim().replace(/\s+/g,' ')));
    if(!secondary.length&&!(button&&button.parentElement===nav&&menu?.querySelector('a'))){button?.remove();menu?.remove();button=menu=null;return}
