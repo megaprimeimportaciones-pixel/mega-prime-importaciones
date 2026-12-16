@@ -117,6 +117,7 @@ export function mapProductRows(rows, mode = 'importacion') {
       netWeight: local ? 0 : n('netWeight'),
       volume: local ? 0 : n('volume'),
       duty: local ? 0 : (cell(row, HEADER_ALIASES.duty) === undefined ? null : n('duty')),
+      dutyManual: !local && cell(row, HEADER_ALIASES.duty) !== undefined && cell(row, HEADER_ALIASES.duty) !== '',
       preferential: local ? 0 : n('preferential'),
       certificate: !local && ['si','sí','true','1','yes'].includes(certificate),
       vat: n('vat', 15),
