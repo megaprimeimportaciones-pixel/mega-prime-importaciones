@@ -319,6 +319,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
  // Menú principal compacto: mantiene las rutas existentes y agrupa enlaces secundarios.
  (()=>{
   const primary=/^(INICIO|CUBIERTAS|ACABADOS|HERRAMIENTAS|MAQUINARIAS|ACCESORIOS|CALCULADORA|CATÁLOGO DIGITAL)$/i;
+  const isPrimary=label=>{const name=String(label||'').trim().replace(/\\s+/g,' ');if(window.matchMedia('(max-width: 760px)').matches)return /^(INICIO|CUBIERTAS|CALCULADORA)$/i.test(name);return primary.test(name)};
   let button=null,menu=null,observer=null;
   const style=document.createElement('style');
   style.id='mpi-nav-organizer-v1';
@@ -357,7 +358,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
   };
   document.addEventListener('pointerdown',e=>{if(button&&!button.contains(e.target)&&menu&&!menu.contains(e.target))close()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&button?.getAttribute('aria-expanded')==='true'){close();button.focus()}});
-  window.addEventListener('resize',position);window.addEventListener('scroll',()=>{if(button?.getAttribute('aria-expanded')==='true')close()},{passive:true});
+  window.addEventListener('resize',()=>{organize();position()});window.addEventListener('scroll',()=>{if(button?.getAttribute('aria-expanded')==='true')close()},{passive:true});
   const start=()=>{organize();const nav=document.querySelector('.nav .wrap');if(nav&&!observer){observer=new MutationObserver(organize);observer.observe(nav,{childList:true,subtree:false})}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
   window.addEventListener('mpi:cms-updated',organize);
