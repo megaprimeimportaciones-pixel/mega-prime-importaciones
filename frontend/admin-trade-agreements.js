@@ -48,7 +48,7 @@
  <label>Fuente oficial (URL)<input id="taSourceUrl" type="url" placeholder="https://sitio-oficial.gob.ec/..." required></label>
  <label>Archivo oficial Excel o CSV<input id="taDataFile" type="file" accept=".xlsx,.xls,.csv" required></label>
  </div>
- <p class="ta-meta">Columnas mínimas: subpartida de 10 dígitos, descripción, arancel base y categoría. Para desgravación anual, incluye el cronograma en una columna o tasas por año. Para preferencia fija, incluye la tasa preferencial. Los formatos no reconocidos se rechazan; no se inventan tasas. Para importaciones desde China hacia Ecuador, utiliza el archivo TARIFF ECUADOR-SPANISH del <a href="https://www.produccion.gob.ec/cronogramas-de-desgravacion/" target="_blank" rel="noopener">portal oficial de cronogramas del MPCEIP</a> y confirma que el cronograma corresponde a la parte importadora.</p>
+ <p class="ta-meta">El archivo oficial original TARIFF-ECUADOR-SPANISH.xlsx se carga directamente, sin copiar ni convertir a otra plantilla: se omiten filas de capítulos y partidas de agrupación y se procesan únicamente las 8.260 subpartidas nacionales de 10 dígitos con sus 20 años. También se admiten formatos normalizados. Los formatos no reconocidos se rechazan; no se inventan tasas. Para importaciones desde China hacia Ecuador, utiliza el archivo TARIFF ECUADOR-SPANISH del <a href="https://www.produccion.gob.ec/cronogramas-de-desgravacion/" target="_blank" rel="noopener">portal oficial de cronogramas del MPCEIP</a> y confirma que el cronograma corresponde a la parte importadora.</p>
  <div class="ta-actions"><button type="submit">Validar, comparar y guardar borrador</button></div>
  </form></details>
  <div class="ta-card" id="taDiff" hidden></div>
@@ -174,7 +174,7 @@ async function renderVersions(id){
    if(issues.length){errors.push({row:index+2,code:code||'—',message:issues.join(' ')});return}
    valid.push({tariff_code:code,description,category_code:category,base_rate_raw:baseRaw,base_rate:base,annual_schedule_raw:annualRaw,annual_rates:annualRaw.map(numRaw),fixed_preferential_rate:fixed,row_status:'valid',validation_message:''});
   });
-  return {rows,valid,errors,yearColumns};
+  return {rows,valid,errors,yearColumns,officialEcuadorWorkbook};
  }
  async function fetchAllRates(versionId){const all=[];for(let offset=0;offset<100000;offset+=1000){const page=await MP.request('/rest/v1/trade_agreement_rates?version_id=eq.'+encodeURIComponent(versionId)+'&select=tariff_code,description,base_rate_raw,category_code,annual_schedule_raw,fixed_preferential_rate',{headers:{Range:offset+'-'+(offset+999),'Range-Unit':'items'}});if(!Array.isArray(page))throw Error('No se pudo comparar el historial de subpartidas.');all.push(...page);if(page.length<1000)break;}return all;}
  async function compareRows(agreementId,valid){
@@ -222,7 +222,7 @@ async function renderVersions(id){
    publish.addEventListener('click',async()=>{if(!document.getElementById('taConfirmOfficial')?.checked){status('Marca la confirmación de revisión oficial antes de publicar.',true);return}publish.disabled=true;try{const result=await MP.request('/rest/v1/rpc/publish_trade_agreement_version',{method:'POST',body:{p_version_id:versionId,p_confirm_official_source:true}});if(!result?.ok)throw Error('Supabase no confirmó la publicación.');status('Versión '+versionNo+' publicada. La calculadora consultará automáticamente este cronograma vigente.');await loadAll();await renderVersions(agreementId);}catch(error){status(error.message,true);publish.disabled=false}});
    $('taDiff').append(confirm,publish);
    if(parsed.errors.length){const exportErrors=document.createElement('button');exportErrors.type='button';exportErrors.textContent='Descargar reporte de errores CSV';exportErrors.addEventListener('click',()=>{const csv='Fila,Subpartida,Error\n'+parsed.errors.map(e=>[e.row,e.code,e.message].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='errores_TLC_version_'+versionNo+'.csv';a.click();URL.revokeObjectURL(url)});$('taDiff').append(exportErrors)}
-   status('Borrador guardado. La versión anterior sigue activa. Revisa las diferencias y aprueba solo después de comprobar la fuente oficial. '+(parsed.errors.length?'Se encontraron '+parsed.errors.length+' errores.':''));
+   status((parsed.officialEcuadorWorkbook?'Archivo oficial TARIFF-ECUADOR-SPANISH reconocido directamente: ':'')+'Borrador guardado. '+parsed.valid.length+' subpartidas válidas de '+parsed.rows.length+' filas; '+parsed.yearColumns.length+' columnas anuales. La versión anterior sigue activa hasta que el propietario confirme y publique. '+(parsed.errors.length?'Se encontraron '+parsed.errors.length+' errores.':''));
    selectedAgreement=agreementId;await loadAll();$('taAgreement').value=agreementId;await renderVersions(agreementId);
   }catch(error){status(error.message||'No se pudo importar el archivo.',true)}finally{button.disabled=false}
  });
