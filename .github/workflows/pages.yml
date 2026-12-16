@@ -1,4 +1,4 @@
-# Publicación incluye el nuevo reporte de impresión paginado A4 horizontal.
+# Publicación de producción: valida el motor y las pruebas antes de desplegar main.
 name: Publicar Mega Prime Importaciones
 
 on:
@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'frontend/**'
+      - 'tests/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
