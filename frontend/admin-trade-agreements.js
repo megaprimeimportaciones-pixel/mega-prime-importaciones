@@ -90,6 +90,21 @@
    if(v?.source_storage_path){const download=document.createElement('button');download.type='button';download.textContent='Descargar archivo cargado';download.addEventListener('click',async()=>{download.disabled=true;try{const signed=await MP.request('/storage/v1/object/sign/trade-agreements/'+v.source_storage_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:300}});const link=document.createElement('a');const signedPath=signed.signedURL||signed.signedUrl;if(!signedPath)throw Error('Supabase no devolvió el enlace temporal.');const storagePath=signedPath.startsWith('/storage/v1/')?signedPath:'/storage/v1/'+(signedPath.startsWith('/')?signedPath.slice(1):signedPath);link.href=/^https?:\/\//i.test(signedPath)?signedPath:MP_CONFIG.url+storagePath;link.target='_blank';link.rel='noopener';link.click()}catch(error){status('No se pudo generar el enlace temporal: '+error.message,true)}finally{download.disabled=false}});card.append(download)}
    if(latest&&latest.status==='draft'){
     const draft=document.createElement('p');draft.className='ta-meta';draft.textContent='Borrador en revisión: versión '+latest.version_no+' · '+new Date(latest.loaded_at).toLocaleString('es-EC')+' · '+latest.invalid_rows+' filas con errores. La versión vigente se conserva hasta aprobar el borrador.';card.append(draft);
+    if(latest.source_storage_path){
+     const reprocess=document.createElement('button');reprocess.type='button';reprocess.textContent='Reprocesar archivo oficial ya cargado';
+     reprocess.addEventListener('click',async()=>{reprocess.disabled=true;try{
+      if(!await isOwner())throw Error('Solo el propietario puede reprocesar el archivo oficial.');
+      const path=String(latest.source_storage_path).split('/').map(encodeURIComponent).join('/');
+      const response=await fetch(MP_CONFIG.url+'/storage/v1/object/trade-agreements/'+path,{headers:{apikey:MP_CONFIG.anonKey,Authorization:'Bearer '+MP.session.access_token}});
+      if(!response.ok)throw Error('No se pudo recuperar el archivo privado original (HTTP '+response.status+').');
+      const blob=await response.blob(),extension=String(latest.source_file||'TARIFF-ECUADOR-SPANISH.xlsx').toLowerCase().split('.').pop();
+      const file=new File([blob],latest.source_file||'TARIFF-ECUADOR-SPANISH.xlsx',{type:extension==='csv'?'text/csv':extension==='xls'?'application/vnd.ms-excel':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      const transfer=new DataTransfer();transfer.items.add(file);$('taDataFile').files=transfer.files;
+      selectedAgreement=a.id;$('taAgreement').value=a.id;$('taMethod').value=latest.calculation_method||'annual_schedule';$('taFrom').value=latest.effective_from;$('taTo').value=latest.effective_to;$('taSourceUrl').value=latest.source_url||'https://www.produccion.gob.ec/cronogramas-de-desgravacion/';
+      status('Archivo original recuperado del almacenamiento privado. Se procesará con el importador corregido; la versión anterior se conserva.');$('taUploadForm').requestSubmit();
+     }catch(error){status('No se pudo reprocesar el archivo original: '+error.message,true);reprocess.disabled=false}});
+     card.append(reprocess);
+    }
     if(!latest.source_storage_path){
      const sourceInput=document.createElement('input');sourceInput.type='file';sourceInput.accept='.xlsx,.xls,.csv';sourceInput.hidden=true;sourceInput.setAttribute('aria-label','Archivo fuente original del borrador TLC');
      const attach=document.createElement('button');attach.type='button';attach.textContent='Adjuntar archivo fuente al borrador existente';
