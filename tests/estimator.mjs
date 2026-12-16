@@ -224,6 +224,11 @@ assert.ok(html.includes('#operation .operation-grid{grid-template-columns:repeat
 assert.ok(html.includes('#costFields{grid-template-columns:repeat(3,minmax(0,1fr))'));
 assert.ok(html.includes('function syncModeUI()'));
 assert.ok(html.includes('function createLocalProductTemplate()'));
+assert.ok(html.includes("for(let col=1;col<=18;col++)ws.getCell(row,col).numFmt='@'"),'La plantilla de importación debe guardar todas las columnas de captura como texto para evitar conversiones automáticas.');
+assert.ok(html.includes("for(let col=1;col<=8;col++)ws.getCell(row,col).numFmt='@'"),'La plantilla de compra local debe conservar los valores pegados como texto.');
+assert.ok(html.includes('Pegado especial > Valores'),'Las instrucciones deben explicar cómo pegar datos desde cualquier Excel sin importar los formatos de origen.');
+assert.ok(productImporter.includes("raw: true, cellDates: false"),'El importador debe leer el valor de la celda sin aplicar formatos visuales de fecha o número de Excel.');
+assert.ok(html.includes('for(let col=1;col<=18;col++)example.getCell(2,col).numFmt=\'@\''),'La hoja de ejemplo debe usar el mismo formato literal de texto.');
 assert.ok(html.includes('Mega_Prime_Plantilla_Compra_Local.xlsx'));
 assert.match(html,/precio_neto_unitario_usd/);
 assert.ok(html.includes('body[data-mode="compra_local"]'));
