@@ -234,7 +234,7 @@ const tradeModulePath=new URL('../frontend/estimador/trade-agreement-reference.m
 const tradeSyntax=spawnSync(process.execPath,['--check',tradeModulePath.pathname],{encoding:'utf8'});
 assert.equal(tradeSyntax.status,0,tradeSyntax.stderr||'El módulo genérico TLC debe compilar.');
 assert.ok(html.indexOf('id="reports"')<html.indexOf('id="operation"'),'El módulo de carga debe aparecer al inicio de la calculadora.');
-const productImporter=await readFile(new URL('../frontend/estimador/product-importer.mjs',import.meta.url),'utf8');
+
 assert.ok(productImporter.includes("vat: n('vat', 15)"),'El importador debe mantener el IVA de compra predeterminado.');
 assert.ok(productImporter.includes("if (!name) throw new Error('Fila ' + (index + 2) + ': falta Producto / descripción. No se asignará un nombre genérico.')"),'El importador debe conservar el nombre de la plantilla y rechazar filas sin descripción, nunca sustituirlas por Producto 1, Producto 2, etc.');
 const subdomainHTML=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
