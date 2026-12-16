@@ -227,6 +227,9 @@ assert(publicClient.includes('publicTable(name,query='),'The public REST client 
 assert(publicClient.includes('{auth:false}'),'Public data requests must not reuse stale authenticated sessions.');
 const tariffAdmin=readFileSync(new URL('admin-trade-agreements.js',base),'utf8');
 assert(tariffAdmin.includes('const tariffCodeRaw=value=>'),'La importación TLC debe normalizar códigos arancelarios sin convertir notación científica en dígitos falsos.');
+assert(tariffAdmin.includes('#tradeAgreementsTab .ta-card *,#tradeAgreementsTab .ta-card summary,#tradeAgreementsTab .ta-card p,#tradeAgreementsTab .ta-card strong{color:#24384a!important}'),'El administrador TLC debe mantener contraste legible en títulos, etiquetas y textos.');
+assert(tariffAdmin.includes('background:#fff!important;color:#172b3b!important'),'Los campos del formulario TLC deben tener fondo y texto de alto contraste.');
+assert(tariffAdmin.includes('outline:3px solid #e7b84f!important'),'Los campos TLC deben mostrar foco visible al navegar o editar.');
 assert(tariffAdmin.includes('codigo_sa_2021'),'El importador reconoce el encabezado Código SA 2021.');
 assert(tariffAdmin.includes('sha.toLowerCase()!==String(latest.source_sha256).toLowerCase()'),'El administrador solo adjunta un archivo fuente cuya huella coincida con el borrador existente.');
 assert(tariffAdmin.includes("/storage/v1/object/trade-agreements/'+path"),'El archivo fuente TLC se conserva en el bucket privado de acuerdos comerciales.');
