@@ -228,6 +228,9 @@ assert(publicClient.includes('{auth:false}'),'Public data requests must not reus
 const tariffAdmin=readFileSync(new URL('admin-trade-agreements.js',base),'utf8');
 assert(tariffAdmin.includes('const tariffCodeRaw=value=>'),'La importación TLC debe normalizar códigos arancelarios sin convertir notación científica en dígitos falsos.');
 assert(tariffAdmin.includes('codigo_sa_2021'),'El importador reconoce el encabezado Código SA 2021.');
+assert(tariffAdmin.includes('sha.toLowerCase()!==String(latest.source_sha256).toLowerCase()'),'El administrador solo adjunta un archivo fuente cuya huella coincida con el borrador existente.');
+assert(tariffAdmin.includes("/storage/v1/object/trade-agreements/'+path"),'El archivo fuente TLC se conserva en el bucket privado de acuerdos comerciales.');
+assert(tariffAdmin.includes('No se creó otra versión ni se publicó el TLC.'),'Adjuntar el archivo fuente no debe crear una versión duplicada ni publicar automáticamente el TLC.');
 assert(tariffAdmin.includes('ano|year|etapa|stage|tasa|annual'),'El importador reconoce encabezados Año 1 a Año 20 con signos y saltos de línea.');
 assert(tariffAdmin.includes('annualRaw=annualRaw.map(value=>'),'El importador conserva tasas mixtas y normaliza valores numéricos pequeños.');
 assert(tariffAdmin.includes("if(raw.startsWith('-'))return ''"),'La importación TLC debe rechazar códigos negativos, no convertirlos en partidas positivas.');
