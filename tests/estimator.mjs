@@ -54,7 +54,14 @@ assert.ok(productTableBlock.includes('parseImportNumber(e.target.value'),'La ent
 assert.doesNotMatch(productTableBlock,/type="number"/,'La tabla manual no debe bloquear la coma decimal con inputs numéricos nativos.');
 const newItemBlock=productUIHtml.slice(productUIHtml.indexOf('function newItem(){'),productUIHtml.indexOf('function drawCosts(){'));
 assert.ok(newItemBlock.includes("name:''"),'Las filas nuevas deben iniciar sin nombres comerciales inventados.');
-assert.ok(productUIHtml.includes("$('add').onclick=()=>{items.push(newItem());"),'Añadir producto no debe generar nombres Producto 1, Producto 2, etc.');
+assert.ok(productUIHtml.includes("$('add').onclick=e=>{e.preventDefault();items.push(newItem());"),'Añadir producto debe crear una fila vacía sin nombres automáticos.');
+assert.ok(productUIHtml.includes("let mode='importacion',items=[]"),'La calculadora debe iniciar sin filas de productos precargadas.');
+assert.ok(productUIHtml.includes("items=Array.isArray(p.items)?p.items:[]"),'Una liquidación nueva debe conservar una lista de productos vacía.');
+assert.ok(productUIHtml.includes("$('newEstimate').type='button';$('newEstimate').onclick=e=>{e.preventDefault();e.stopPropagation();"),'Nueva liquidación debe ejecutarse como botón y evitar el envío accidental de formularios.');
+assert.ok(productUIHtml.includes('items:[],logistics:defaultLogistics(),payments:[]'),'Nueva liquidación debe limpiar productos, gastos logísticos y pagos.');
+assert.ok(productUIHtml.includes('modeDrafts={};applyPayload('),'Nueva liquidación debe limpiar los borradores temporales de cada modalidad.');
+assert.ok(productUIHtml.includes("if(!items.length){last=null;"),'Una liquidación vacía no debe calcular ni mostrar un producto ficticio.');
+assert.ok(productUIHtml.includes('Completa el nombre o descripción comercial del producto'),'No se debe calcular ni guardar una fila sin nombre comercial.');
 assert.ok(productTableBlock.includes('placeholder="Producto / descripción comercial"'),'El campo de nombre debe indicar que se ingrese el nombre real del producto.');
 assert.equal(parsedProducts.products[1].name,'2 WALL POLYCARBONATE HOLLOW SHEET');
 assert.equal(parseImportNumber('1.234,56'),1234.56);
