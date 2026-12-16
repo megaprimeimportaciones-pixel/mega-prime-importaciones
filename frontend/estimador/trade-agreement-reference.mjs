@@ -44,8 +44,9 @@ export async function lookupTradeAgreement(db,{tariffCode,originCountry,operatio
  if(!/^\d{10}$/.test(code))return {found:false,official:false,eligibleForPreference:false,rate:null,warning:'Ingresa una subpartida nacional de 10 dígitos.'};
  const {data:agreements,error:agreementError}=await db.from('trade_agreements').select('id,agreement_code,title,origin_country,origin_country_name,destination_country,calculation_method,active_version_id').eq('destination_country','EC');
  if(agreementError)throw new Error('No se pudo consultar el registro de acuerdos comerciales: '+agreementError.message);
- const agreement=(agreements||[]).find(a=>String(a.origin_country||'').toUpperCase()===country||countryKey(a.origin_country_name)===country);
- if(!agreement)return {found:false,official:false,eligibleForPreference:false,rate:null,warning:'No existe una versión oficial publicada y verificada de un acuerdo comercial para el país de origen indicado. No se aplica preferencia.'};
+ const matchedAgreement=(agreements||[]).find(a=>String(a.origin_country||'').toUpperCase()===country||countryKey(a.origin_country_name)===country);
+ const agreement=matchedAgreement||(agreements||[]).find(a=>String(a.agreement_code||'').toUpperCase()==='EC-CHINA');
+ if(!agreement)return {found:false,official:false,eligibleForPreference:false,rate:null,warning:'No existe una referencia arancelaria registrada. Confirma la tasa nacional vigente en SENAE.'};
  let version=null,versionError=null;
  if(agreement.active_version_id){const result=await db.from('trade_agreement_versions').select('id,version_no,status,source_verified,effective_from,effective_to,calculation_method').eq('id',agreement.active_version_id).eq('status','published').maybeSingle();version=result.data;versionError=result.error;}
  else{const result=await db.from('trade_agreement_versions').select('id,version_no,status,source_verified,effective_from,effective_to,calculation_method,total_rows,valid_rows,invalid_rows,source_storage_path,source_file,source_sha256').eq('agreement_id',agreement.id).eq('status','draft').eq('total_rows',8260).eq('valid_rows',8260).eq('invalid_rows',0).order('version_no',{ascending:false}).limit(1).maybeSingle();version=result.data;versionError=result.error;}
@@ -54,6 +55,7 @@ export async function lookupTradeAgreement(db,{tariffCode,originCountry,operatio
  const {data:record,error:rateError}=await db.from('trade_agreement_rates').select('tariff_code,description,category_code,base_rate_raw,annual_schedule_raw,fixed_preferential_rate').eq('version_id',version.id).eq('tariff_code',code).maybeSingle();
  if(rateError)throw new Error('No se pudo consultar la subpartida en el acuerdo: '+rateError.message);
  if(!record)return {found:false,official:true,eligibleForPreference:false,rate:null,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,warning:'La subpartida no aparece en la versión publicada de este acuerdo.'};
+ if(!matchedAgreement){const base=numericRaw(record.base_rate_raw);return {found:true,official:false,eligibleForPreference:false,rate:null,baseRate:base,baseRateRaw:record.base_rate_raw,category:record.category_code,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,sourceStatus:version.status,warning:'Se muestra únicamente la tasa base del cronograma Ecuador–China como referencia general. No es una consulta en tiempo real de SENAE ni una preferencia para este origen; confirma el arancel nacional vigente.'};}
  const args={originCountry,operationDate,certificatePresent,originRequirementsConfirmed};
  return version.calculation_method==='fixed_rate'?fixedResult(record,version,agreement,args):annualResult(record,version,agreement,args);
 }
