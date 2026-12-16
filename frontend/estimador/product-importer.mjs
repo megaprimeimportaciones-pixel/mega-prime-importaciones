@@ -21,7 +21,7 @@ const HEADER_ALIASES = {
 
 export function normalizeImportHeader(value) {
   return String(value ?? '').trim().toLowerCase().normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 }
 
@@ -31,19 +31,19 @@ export function parseImportNumber(value, fallback = 0, label = 'valor') {
     if (Number.isFinite(value)) return value;
     throw new Error(label + ' no es un número válido.');
   }
-  let raw = String(value).trim().replace(/[\\s\\u00a0$]/g, '');
+  let raw = String(value).trim().replace(/[\s\u00a0$]/g, '');
   if (!raw) return fallback;
-  raw = raw.replace(/\\.$/, '').replace(/,$/, '');
+  raw = raw.replace(/\.$/, '').replace(/,$/, '');
   const comma = raw.lastIndexOf(','), dot = raw.lastIndexOf('.');
   if (comma >= 0 && dot >= 0) {
-    if (comma > dot) raw = raw.replace(/\\./g, '').replace(',', '.');
+    if (comma > dot) raw = raw.replace(/\./g, '').replace(',', '.');
     else raw = raw.replace(/,/g, '');
   } else if (comma >= 0) {
     const decimals = raw.length - comma - 1;
     raw = decimals > 0 && decimals <= 4 ? raw.replace(',', '.') : raw.replace(/,/g, '');
   } else if (dot >= 0) {
     const decimals = raw.length - dot - 1;
-    if (decimals > 4) raw = raw.replace(/\\./g, '');
+    if (decimals > 4) raw = raw.replace(/\./g, '');
   }
   const result = Number(raw);
   if (!Number.isFinite(result)) throw new Error(label + ' no es un número válido: ' + value);
@@ -129,7 +129,7 @@ export function mapProductRows(rows, mode = 'importacion') {
     || ![p.vat,p.ice,p.other,p.weight,p.netWeight,p.packages,p.fobPerPackage,p.volume,p.duty,p.preferential].every(Number.isFinite))) {
     throw new Error('Hay valores numéricos no válidos. Revisa cantidades, precios, IVA y tributos.');
   }
-  if (!local && imported.some(p => p.subpartida && !/^\\d{10}$/.test(p.subpartida.replace(/\\D/g,'')))) {
+  if (!local && imported.some(p => p.subpartida && !/^\d{10}$/.test(p.subpartida.replace(/\D/g,'')))) {
     throw new Error('Cada subpartida ingresada debe contener exactamente 10 dígitos.');
   }
   return imported;
