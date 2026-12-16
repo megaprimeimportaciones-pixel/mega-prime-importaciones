@@ -278,6 +278,33 @@ assert(!catalogHTML.includes('fotografías son referenciales'),'El catálogo no 
 assert(catalogHTML.includes('https://megaprimeimportaciones.com/catalogo-digital.html'),'El catálogo debe declarar su URL canónica.');
 assert(catalogHTML.includes('name="description"'),'El catálogo debe incluir descripción SEO.');
 assert(catalogHTML.includes('name="robots" content="index,follow"'),'El catálogo debe ser indexable.');
+
+const seoLandingFiles=[
+ 'tejas-y-cubiertas-ecuador.html',
+ 'policarbonato-ecuador.html',
+ 'cielo-raso-pvc-ecuador.html',
+ 'paneles-wpc-ecuador.html',
+ 'pisos-spc-y-acabados.html',
+ 'herramientas-y-maquinarias-ecuador.html'
+];
+for(const file of seoLandingFiles){
+ const html=readFileSync(new URL(file,base),'utf8');
+ assert.match(html,/<title>[^<]{20,}<\\/title>/,'Cada landing SEO debe tener un título propio: '+file);
+ assert.match(html,/<meta name="description" content="[^"]{60,}">/,'Cada landing SEO debe tener una descripción útil: '+file);
+ assert.match(html,/<link rel="canonical" href="https:\\/\\/megaprimeimportaciones\\.com\\//,'Cada landing SEO debe declarar su URL canónica: '+file);
+ assert(html.includes('name="robots" content="index,follow,max-image-preview:large"'),'Las landing comerciales deben permitir indexación: '+file);
+ assert(html.includes('application/ld+json'),'Cada landing debe incluir datos estructurados: '+file);
+ assert(html.includes('/catalogo-digital.html'),'Cada landing debe enlazar al catálogo: '+file);
+ assert(html.includes('wa.me/593963796222'),'Cada landing debe permitir solicitar cotización: '+file);
+}
+assert(publicHomeHtml.includes('Tejas PVC, cubiertas y acabados en Ecuador'),'La portada debe orientar el título hacia las líneas comerciales principales.');
+assert(publicHomeHtml.includes('mpi-seo-directory'),'La portada debe enlazar visiblemente a las categorías SEO.');
+assert(publicHomeHtml.includes('application/ld+json')&&publicHomeHtml.includes('"Organization"'),'La portada debe declarar la organización con datos estructurados.');
+assert(catalogHTML.includes('mpi-seo-directory'),'El catálogo debe enlazar a las páginas de categorías.');
+const seoSitemap=readFileSync(new URL('sitemap.xml',base),'utf8');
+assert.equal((seoSitemap.match(/<url>/g)||[]).length,8,'El sitemap debe incluir las ocho páginas comerciales públicas.');
+for(const file of seoLandingFiles)assert(seoSitemap.includes('https://megaprimeimportaciones.com/'+file),'El sitemap debe incluir '+file);
+assert(!seoSitemap.includes('preliquidacion.html')&&!seoSitemap.includes('/estimador/'),'El sitemap no debe incluir calculadoras privadas o rutas antiguas.');
 const publicCalcLanding=readFileSync(new URL('calculadora-preliquidacion.html',base),'utf8');
 assert(publicCalcLanding.includes('name="robots" content="noindex,nofollow"'),'La antigua landing de la calculadora debe dejar de indexarse.');
 assert(publicCalcLanding.includes('https://megaprimeimportaciones.com/estimador/'),'La landing antigua debe remitir a la calculadora Premium vigente.');
