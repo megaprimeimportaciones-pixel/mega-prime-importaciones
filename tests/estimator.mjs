@@ -282,6 +282,7 @@ assert.ok(tradeModule.includes(".eq('total_rows',8260).eq('valid_rows',8260).eq(
 assert.doesNotMatch(tradeModule,/not\('source_storage_path','is',null\)/,'La consulta de referencia no debe exigir source_storage_path para leer un borrador íntegro.');
 assert.ok(html.includes('p.duty=Number(result.baseRate);p.tariffAutoDuty=true;'),'La subpartida reconocida debe completar el arancel base de referencia cuando el usuario no ha ingresado uno manualmente.');
 assert.ok(html.includes('p.dutyManual!==true'),'La consulta automática debe reemplazar los ceros heredados o predeterminados, pero respetar una tarifa que el usuario haya ingresado expresamente.');
+assert.ok(html.includes("if(k==='subpartida'&&normalizeTariffCode(e.target.value).length===10){clearTimeout(tariffLookupTimer);tariffLookupTimer=setTimeout(()=>{void lookupTariffsForItems();},250);}"),'La consulta TLC debe iniciarse automáticamente al escribir o pegar una subpartida completa de diez dígitos, sin esperar a que el usuario pulse otro botón.');
 assert.ok(html.includes("items[i].dutyManual=true"),'Cuando el usuario edita manualmente el arancel, el sistema debe conservar ese valor como decisión explícita.');
 const tariffLookupBlock=html.slice(html.indexOf('async function lookupTariffsForItems(){'),html.indexOf("$('lookupTariffs').onclick"));
 assert.ok(tariffLookupBlock.includes("if(!country.trim())$('tariffLookupStatus').textContent"),'La consulta debe seguir aunque no se haya seleccionado país, para recuperar el arancel base interno.');
