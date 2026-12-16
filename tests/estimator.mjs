@@ -48,6 +48,10 @@ const productTableBlock=productUIHtml.slice(productUIHtml.indexOf('function draw
 assert.ok(productTableBlock.includes('inputmode="decimal"'),'Los campos manuales de productos deben aceptar coma y punto decimal.');
 assert.ok(productTableBlock.includes('parseImportNumber(e.target.value'),'La entrada manual debe utilizar el mismo parser decimal que Excel.');
 assert.doesNotMatch(productTableBlock,/type="number"/,'La tabla manual no debe bloquear la coma decimal con inputs numéricos nativos.');
+const newItemBlock=productUIHtml.slice(productUIHtml.indexOf('function newItem(){'),productUIHtml.indexOf('function drawCosts(){'));
+assert.ok(newItemBlock.includes("name:''"),'Las filas nuevas deben iniciar sin nombres comerciales inventados.');
+assert.ok(productUIHtml.includes("$('add').onclick=()=>{items.push(newItem());"),'Añadir producto no debe generar nombres Producto 1, Producto 2, etc.');
+assert.ok(productTableBlock.includes('placeholder="Producto / descripción comercial"'),'El campo de nombre debe indicar que se ingrese el nombre real del producto.');
 assert.equal(parsedProducts.products[1].name,'2 WALL POLYCARBONATE HOLLOW SHEET');
 assert.equal(parseImportNumber('1.234,56'),1234.56);
 assert.equal(parseImportNumber('1,234.56'),1234.56);
