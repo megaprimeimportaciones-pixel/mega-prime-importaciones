@@ -137,7 +137,7 @@ export function mapProductRows(rows, mode = 'importacion') {
 
 export function parseProductWorkbook(XLSX, workbook, mode = 'importacion') {
   const selected = selectProductWorksheet(XLSX, workbook);
-  const rows = XLSX.utils.sheet_to_json(selected.sheet, { range: selected.headerRow, defval: '', raw: true, cellDates: false });
+  const rows = XLSX.utils.sheet_to_json(selected.sheet, { range: selected.headerRow, defval: '', raw: false, cellDates: false, dateNF: 'dd/mm/yyyy' });
   const headers = Object.keys(rows[0] || {}).map(normalizeImportHeader);
   const isLocalTemplate = selected.sheetName.toLowerCase().includes('compra local') || headers.includes('precio_neto_unitario_usd');
   if (mode === 'compra_local' && !isLocalTemplate && headers.some(k => ['subpartida','arancel_normal_pct','certificado_origen'].includes(k))) {
