@@ -50,7 +50,7 @@ assert.equal(parseImportNumber('1,234.56'),1234.56);
 assert.equal(parsedProducts.products[0].unit,20.54);
 assert.equal(parsedProducts.products[0].duty,null);
 assert.equal(parsedProducts.products[0].dutyManual,false);
-const explicitDutyRows=mapProductRows([{sku:'PC-003',name:'Producto con arancel manual',subpartida:'3925900000',qty:1,unit:20,arancel_normal_pct:'0'}],'importacion');
+const explicitDutyRows=mapProductRows([{sku:'PC-003',producto:'Producto con arancel manual',subpartida:'3925900000',cantidad:1,unit:20,arancel_normal_pct:'0'}],'importacion');
 assert.equal(explicitDutyRows[0].duty,0);
 assert.equal(explicitDutyRows[0].dutyManual,true);
 const productUIHtml=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
