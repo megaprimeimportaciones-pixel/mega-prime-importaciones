@@ -4121,8 +4121,8 @@ async function updateAgreementTemplateOverview(){
     const {data,error:versionError}=await db.from('trade_agreement_versions').select('version_no,status,source_file,loaded_at,effective_from,effective_to,total_rows,valid_rows,invalid_rows,source_verified,published_at').eq('id',agreement.active_version_id).eq('status','published').maybeSingle();
     if(versionError)throw versionError;version=data;
    }else if(owner){
-    const {data,error:versionError}=await db.from('trade_agreement_versions').select('version_no,status,source_file,loaded_at,effective_from,effective_to,total_rows,valid_rows,invalid_rows,source_verified,published_at').eq('agreement_id',agreement.id).order('version_no',{ascending:false}).limit(1).maybeSingle();
-    if(versionError)throw versionError;version=data;
+    const {data:versions,error:versionError}=await db.from('trade_agreement_versions').select('version_no,status,source_file,loaded_at,effective_from,effective_to,total_rows,valid_rows,invalid_rows,source_verified,published_at').eq('agreement_id',agreement.id).order('version_no',{ascending:false});
+    if(versionError)throw versionError;version=(versions||[]).find(x=>x.status==='draft'&&Number(x.total_rows)===8260&&Number(x.valid_rows)===8260&&Number(x.invalid_rows)===0)||(versions||[])[0]||null;
    }
    if(!version)continue;
    const published=version.status==='published'&&version.source_verified===true;
@@ -4139,14 +4139,14 @@ async function lookupTariffsForItems(){
  if(mode!=='importacion')return;
  const country=$('originCountry').value,operationDate=$('operationDate').value;
  items.forEach(p=>{if(p.tariffAutoDuty&&String(country||'').trim().toUpperCase()!=='CHINA'&&String(country||'').trim().toUpperCase()!=='CN'){p.duty=null;p.tariffAutoDuty=false;}p.preferenceVerified=false;p.preferential=null;p.tariffBaseRateRaw='';p.tariffRawRate=null;p.tariffOriginCountry='';p.tariffOperationDate='';p.tariffVerifiedCode='';p.tariffAgreementCode='';p.tariffAgreementTitle='';p.tariffVersionNo=null;p.decree530Listed=false;p.decree530DateApplicable=false;p.decree530Reference=null;});
- await updateAgreementTemplateOverview();
+ try{await updateAgreementTemplateOverview();}catch(error){$('tariffLookupStatus').textContent='No se pudo actualizar el resumen del TLC: '+error.message+' Se continuará con la consulta de tarifas.';}
  const candidates=items.map((p,i)=>({p,i,code:normalizeTariffCode(p.subpartida)})).filter(x=>x.code.length===10);
  let decreeRows=[],decreeLookupError=null;
  if(candidates.length){const lookup=await db.from('import_tax_benefit_reference').select('tariff_code,benefit_code,source_resolution,source_decree,published_on,effective_from,iva_rate,isd_rate,scope_note,annex_url,agreement_url,validation_status').in('tariff_code',candidates.map(x=>x.code));decreeRows=lookup.data||[];decreeLookupError=lookup.error;}
  const decreeMap=new Map(decreeRows.map(row=>[row.tariff_code,row]));
  for(const {p,code} of candidates){const row=decreeMap.get(code),benefit=row?findDecree530Benefit(code,operationDate):null;p.decree530Listed=!!(row&&benefit);p.decree530Reference=row||null;p.decree530Code=row?.tariff_code||'';p.decree530DateApplicable=!!(row&&benefit?.dateApplicable&&operationDate>=row.effective_from);if(!p.decree530DateApplicable){p.decree530EligibleConfirmed=false;p.decree530ConfirmedCode='';p.decree530ConfirmedDate='';}else if(p.decree530ConfirmedCode!==code||p.decree530ConfirmedDate!==operationDate){p.decree530EligibleConfirmed=false;p.decree530ConfirmedCode='';p.decree530ConfirmedDate='';}}
- if(!country.trim()){drawProducts();$('tariffLookupStatus').textContent='Indica el país de origen y la fecha de operación para consultar acuerdos comerciales vigentes.';return;}
- if(!operationDate){drawProducts();$('tariffLookupStatus').textContent='Indica la fecha de operación para determinar la vigencia y la tasa preferencial del acuerdo.';return;}
+ if(!country.trim())$('tariffLookupStatus').textContent='No se indicó país de origen. Se consultará únicamente el arancel base guardado como referencia en la base TLC Ecuador–China; no se aplicará ninguna preferencia. Para consultar la tasa anual, indica el origen y la fecha.';
+ if(!operationDate)$('tariffLookupStatus').textContent='No se indicó fecha de operación. Se consultará únicamente el arancel base guardado como referencia; la tasa preferencial anual requiere fecha.';
  if(!candidates.length){drawProducts();$('tariffLookupStatus').textContent='No hay subpartidas válidas de 10 dígitos para consultar.';return;}
  $('tariffLookupStatus').textContent='Consultando '+candidates.length+' subpartidas en las versiones completas de acuerdos comerciales…';
  let found=0,pending=0,errors=[];
