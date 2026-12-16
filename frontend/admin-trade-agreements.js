@@ -103,6 +103,13 @@
        if(file.size>24*1024*1024)throw Error('El archivo supera el límite de 24 MB.');
        const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer()),sha=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
        if(!latest.source_sha256||sha.toLowerCase()!==String(latest.source_sha256).toLowerCase())throw Error('El archivo no coincide con la huella SHA-256 del borrador. No se adjuntó ni modificó ningún dato.');
+       const parsed=await parseSource(file,latest.calculation_method||'annual_schedule');
+       if(parsed.errors.length||parsed.valid.length!==8260)throw Error('El archivo oficial debe producir exactamente 8.260 subpartidas válidas y cero errores. Resultado: '+parsed.valid.length+' válidas y '+parsed.errors.length+' errores. No se modificó el borrador.');
+       const stored=await fetchAllRates(latest.id),storedMap=new Map(stored.map(row=>[row.tariff_code,row]));
+       const equivalent=(a,b)=>{const na=numRaw(a),nb=numRaw(b);return na!==null&&nb!==null?Math.abs(na-nb)<1e-8:String(a??'').trim()===String(b??'').trim()};
+       let differences=0;
+       for(const row of parsed.valid){const old=storedMap.get(row.tariff_code);if(!old||old.description?.trim()!==row.description.trim()||old.category_code!==row.category_code||!equivalent(old.base_rate_raw,row.base_rate_raw)||JSON.stringify(old.annual_schedule_raw||[]).length!==JSON.stringify(row.annual_schedule_raw||[]).length||(old.annual_schedule_raw||[]).some((value,index)=>!equivalent(value,(row.annual_schedule_raw||[])[index]))){differences++;if(differences>10)break}}
+       if(stored.length!==8260||differences)throw Error('El archivo es oficial, pero los datos guardados en el borrador no coinciden completamente ('+differences+' diferencias detectadas). No se adjuntó el archivo ni se publicó. Se debe importar como una nueva versión revisada.');
        const path=MP.session.user.id+'/'+crypto.randomUUID()+'/'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');uploadedPath=path;
        const mime=extension==='csv'?'text/csv':extension==='xls'?'application/vnd.ms-excel':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
        await MP.request('/storage/v1/object/trade-agreements/'+path,{method:'POST',body:file,headers:{'Content-Type':mime,'x-upsert':'false'}});
@@ -169,7 +176,7 @@ async function renderVersions(id){
   });
   return {rows,valid,errors,yearColumns};
  }
- async function fetchAllRates(versionId){const all=[];for(let offset=0;offset<100000;offset+=1000){const page=await MP.request('/rest/v1/trade_agreement_rates?version_id=eq.'+encodeURIComponent(versionId)+'&select=tariff_code,base_rate_raw,category_code,annual_schedule_raw,fixed_preferential_rate',{headers:{Range:offset+'-'+(offset+999),'Range-Unit':'items'}});if(!Array.isArray(page))throw Error('No se pudo comparar el historial de subpartidas.');all.push(...page);if(page.length<1000)break;}return all;}
+ async function fetchAllRates(versionId){const all=[];for(let offset=0;offset<100000;offset+=1000){const page=await MP.request('/rest/v1/trade_agreement_rates?version_id=eq.'+encodeURIComponent(versionId)+'&select=tariff_code,description,base_rate_raw,category_code,annual_schedule_raw,fixed_preferential_rate',{headers:{Range:offset+'-'+(offset+999),'Range-Unit':'items'}});if(!Array.isArray(page))throw Error('No se pudo comparar el historial de subpartidas.');all.push(...page);if(page.length<1000)break;}return all;}
  async function compareRows(agreementId,valid){
   const agreementsForDiff=await MP.table('trade_agreements','?id=eq.'+encodeURIComponent(agreementId)+'&select=active_version_id');const activeId=agreementsForDiff[0]?.active_version_id;const previous=activeId?await MP.table('trade_agreement_versions','?id=eq.'+encodeURIComponent(activeId)+'&select=id,version_no,status,calculation_method'):await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(agreementId)+'&select=id,version_no,status,calculation_method&order=version_no.desc&limit=1');
   if(!previous.length)return {previousVersion:null,added:valid.length,removed:0,changed:0,unchanged:0};
