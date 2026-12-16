@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
+import {parseProductWorkbook,parseImportNumber} from '../frontend/estimador/product-importer.mjs';
 import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
 import {evaluateChinaFtaRecord as evaluatePreliquidationChinaFta} from '../frontend/preliquidacion-site/tariff-reference.mjs';
 import {evaluateAnnualAgreementRecord} from '../frontend/estimador/trade-agreement-reference.mjs';
@@ -12,6 +13,36 @@ import {findResolution0112023,listResolution0112023} from '../frontend/estimador
 import {findDecree530Benefit,listDecree530Codes} from '../frontend/estimador/decree-530.mjs';
 
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' != '+expected);
+
+const workbookSheets={
+ 'Instrucciones':[['PLANTILLA MEGA PRIME'],['Completa la hoja Productos']],
+ 'Productos':[
+  [''],
+  ['Código SKU','Producto / descripción','Tipo de adquisición','Subpartida (10 dígitos)','Cantidad comercial','Unidad comercial','FOB unitario (USD)'],
+  ['PC-001','POLYCARBONATE SOLID SHEET +1UV','Importado','3920610000','50,','unidad','20,54'],
+  ['PC-002','2 WALL POLYCARBONATE HOLLOW SHEET','Importado','3920610000',25,'unidad',87]
+ ]
+};
+const fakeXlsx={utils:{sheet_to_json(sheet,opts){
+ if(opts.header===1)return sheet;
+ const header=sheet[opts.range||0]||[];
+ return sheet.slice((opts.range||0)+1).map(row=>Object.fromEntries(header.map((key,i)=>[key,row[i]??''])));
+}}};
+const parsedProducts=parseProductWorkbook(fakeXlsx,{SheetNames:Object.keys(workbookSheets),Sheets:workbookSheets},'importacion');
+assert.equal(parsedProducts.sheetName,'Productos');
+assert.equal(parsedProducts.headerRow,1);
+assert.equal(parsedProducts.products.length,2);
+assert.equal(parsedProducts.products[0].name,'POLYCARBONATE SOLID SHEET +1UV');
+assert.equal(parsedProducts.products[0].sku,'PC-001');
+assert.equal(parsedProducts.products[0].subpartida,'3920610000');
+assert.equal(parsedProducts.products[0].qty,50);
+assert.equal(parsedProducts.products[0].unit,20.54);
+assert.equal(parsedProducts.products[1].name,'2 WALL POLYCARBONATE HOLLOW SHEET');
+assert.equal(parseImportNumber('1.234,56'),1234.56);
+assert.equal(parseImportNumber('1,234.56'),1234.56);
+assert.throws(()=>parseProductWorkbook(fakeXlsx,{SheetNames:['Productos'],Sheets:{Productos:[['Código SKU','Producto / descripción','Cantidad comercial','FOB unitario (USD)'],['PC-003','',1,5]]}},'importacion'),/falta Producto/);
+console.log('OK: importación Excel detecta la hoja Productos, conserva descripción/SKU/subpartida y lee cantidades decimales locales.');
+
 
 const imp = calculateEstimate({
   mode:'importacion',originCountry:'China',operationDate:'2026-12-08',
