@@ -6,7 +6,7 @@ const HEADER_ALIASES = {
   qty: ['cantidad','cantidad_comercial','quantity'],
   unitLabel: ['unidad','unidad_comercial','unit'],
   packages: ['numero_paquetes','numero_de_paquetes','paquetes','packages'],
-  unit: ['costo_unitario_usd','fob_unitario_usd','fob_unitario','precio_fob_unitario_usd','precio_unitario','precio_unitario_usd'],
+  unit: ['costo_unitario_usd','costo_unitario','fob_unitario_usd','fob_unitario','precio_fob_unitario_usd','precio_unitario','precio_unitario_usd','unit'],
   fobPerPackage: ['fob_por_paquete_usd','fob_por_paquete'],
   weight: ['peso_bruto_total_kg','peso_total_kg','peso_kg'],
   netWeight: ['peso_neto_total_kg','peso_neto'],
