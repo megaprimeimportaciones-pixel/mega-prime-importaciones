@@ -720,7 +720,7 @@ window.addEventListener('message',function(event){
   if(heroProducts.length)renderHero();renderProducts();
   if(document.getElementById('mpiBookPreview')?.classList.contains('open'))buildBooklet();
 });
-document.addEventListener('click',function(event){
+document.addEventListener('click',async function(event){
   const link=event.target.closest('a[href^="#solicitar-cotizacion-"]');
   if(!link)return;
   event.preventDefault();
