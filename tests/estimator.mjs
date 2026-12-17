@@ -499,6 +499,18 @@ assert.throws(()=>calculateEstimate({mode:'importacion',originCountry:'China',op
 const unverifiedDraft=evaluateAnnualAgreementRecord({category_code:'A0',base_rate_raw:'20',annual_schedule_raw:['10','5','0']},{id:'draft-v1',version_no:1,status:'draft',source_verified:false,effective_from:'2024-05-01',effective_to:'2044-04-30'},{agreement_code:'EC-CHINA',title:'TLC Ecuador–China'},{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
 assert.equal(unverifiedDraft.official,false);
 assert.equal(unverifiedDraft.eligibleForPreference,false);
+const mixedAnnual=evaluateAnnualAgreementRecord(
+ {category_code:'A17',base_rate_raw:'1 + USD 0.63/Kg',annual_schedule_raw:['0,9 + USD 0,6/kg']},
+ {id:'mixed-v1',version_no:1,status:'published',source_verified:true,effective_from:'2024-05-01',effective_to:'2044-04-30'},
+ {agreement_code:'EC-CHINA',title:'TLC Ecuador–China'},
+ {originCountry:'China',operationDate:'2024-05-01',certificatePresent:true,originRequirementsConfirmed:true}
+);
+assert.equal(mixedAnnual.baseRate,1);
+assert.equal(mixedAnnual.rate,0.9);
+assert.equal(mixedAnnual.baseComponents.specificAmount,0.63);
+assert.equal(mixedAnnual.preferentialComponents.specificAmount,0.6);
+assert.equal(mixedAnnual.preferentialComponents.specificUnit,'kg');
+assert.equal(mixedAnnual.eligibleForPreference,true);
 const mockAgreement={id:'agreement-ec-china',agreement_code:'EC-CHINA',title:'Tratado de Libre Comercio Ecuador–China',origin_country:'CN',origin_country_name:'China',destination_country:'EC',calculation_method:'annual_schedule',active_version_id:'published-v1'};
 const mockVersion={id:'published-v1',version_no:1,status:'published',source_verified:true,effective_from:'2024-05-01',effective_to:'2044-04-30',calculation_method:'annual_schedule'};
 const mockRate={tariff_code:'3925900000',description:'Los demás',category_code:'A20',base_rate_raw:'20.0000',annual_schedule_raw:['19','18','17','16','15','14','13','12','11','10','9','8','7','6','5','4','3','2','1','0'],fixed_preferential_rate:null};
