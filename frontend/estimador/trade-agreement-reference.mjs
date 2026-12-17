@@ -17,13 +17,16 @@ export function parseTariffComponents(value){
  const simple=raw.replace(/%/g,'').replace(',','.');
  if(/^[-+]?\d+(?:\.\d+)?(?:e[-+]?\d+)?$/i.test(simple)){
   const n=Number(simple);
+  if(n < -1e-10 || n > 100)return {adValoremRate:null,specificAmount:null,specificUnit:null,raw,unsupported:true};
   return {adValoremRate:Math.abs(n)<1e-10?0:n,specificAmount:0,specificUnit:null,raw};
  }
- const combined=raw.match(/^([-+]?\d+(?:[.,]\d+)?)\s*%?\s*\+\s*(?:USD\s*)?([-+]?\d+(?:[.,]\d+)?)\s*(.*)$/i);
- const pure=combined||raw.match(/^(?:USD\s*)?([-+]?\d+(?:[.,]\d+)?)\s*(.*)$/i);
+ const combined=raw.match(/^([-+]?\d+(?:[.,]\d+)?)\s*%?\s*\+\s*(?:(?:USD|US\$)\s*)?([-+]?\d+(?:[.,]\d+)?)\s*(.*)$/i);
+ if(raw.includes('+')&&!combined)return {adValoremRate:null,specificAmount:null,specificUnit:null,raw,unsupported:true};
+ const pure=combined||raw.match(/^(?:(?:USD|US\$)\s*)?([-+]?\d+(?:[.,]\d+)?)\s*(.*)$/i);
  if(!pure)return {adValoremRate:null,specificAmount:null,specificUnit:null,raw,unsupported:true};
  const ad=combined?Number(combined[1].replace(',','.')):0;
  const amount=Number((combined?combined[2]:pure[1]).replace(',','.'));
+ if(!Number.isFinite(ad)||!Number.isFinite(amount)||ad < -1e-10||ad>100||amount < -1e-10)return {adValoremRate:null,specificAmount:null,specificUnit:null,raw,unsupported:true};
  const tail=String(combined?combined[3]:pure[2]).toLowerCase().replace(/\.$/,'').trim();
  const unitCompact=tail.replace(/[^a-z]/g,'');
  let unit=null;
