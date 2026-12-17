@@ -69,7 +69,7 @@ const newItemBlock=productUIHtml.slice(productUIHtml.indexOf('function newItem()
 assert.ok(newItemBlock.includes("name:''"),'Las filas nuevas deben iniciar sin nombres comerciales inventados.');
 assert.ok(productUIHtml.includes("$('add').onclick=e=>{e.preventDefault();items.push(newItem());"),'Añadir producto debe crear una fila vacía sin nombres automáticos.');
 assert.ok(productUIHtml.includes("let mode='importacion',items=[]"),'La calculadora debe iniciar sin filas de productos precargadas.');
-assert.ok(productUIHtml.includes("items=Array.isArray(p.items)?p.items:[]"),'Una liquidación nueva debe conservar una lista de productos vacía.');
+assert.ok(productUIHtml.includes('items=ensureProductSkus(Array.isArray(p.items)?p.items:[])'),'Una liquidación nueva o restaurada debe conservar una lista vacía y normalizar códigos SKU.');
 assert.ok(productUIHtml.includes("$('newEstimate').type='button';$('newEstimate').onclick=e=>{e.preventDefault();e.stopPropagation();"),'Nueva liquidación debe ejecutarse como botón y evitar el envío accidental de formularios.');
 assert.ok(productUIHtml.includes("if(!items.length){last=null;"),'Una liquidación vacía debe limpiar resultados y no conservar el cálculo anterior.');
 assert.ok(productUIHtml.includes('createProductSku(items.map(p=>p.sku))'),'Los productos nuevos deben recibir SKU automático.');
@@ -231,6 +231,12 @@ assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los in
 assert.ok(!html.includes('<iframe id="mpiPdfPreview"'),'La impresión directa no debe usar el visor PDF incrustado.');
 
 const deployedHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
+const deployedImporter=await readFile(new URL('../frontend/preliquidacion-site/product-importer.mjs',import.meta.url),'utf8');
+const deployedCalculator=await readFile(new URL('../frontend/preliquidacion-site/calculator.mjs',import.meta.url),'utf8');
+assert.ok(deployedHtml.includes("import {parseProductWorkbook,createProductSku} from './product-importer.mjs';"),'La versión publicada debe importar el generador SKU del módulo desplegado.');
+assert.ok(deployedImporter.includes('export function createProductSku'),'El módulo publicado debe exportar el generador SKU.');
+assert.ok(deployedHtml.includes('items=ensureProductSkus(Array.isArray(p.items)?p.items:[])'),'La versión publicada no debe crear productos fantasma al abrir liquidaciones vacías.');
+assert.ok(deployedCalculator.includes('if(unit<=0)'),'El motor publicado debe rechazar precios unitarios iguales a cero.');
 assert.ok(deployedHtml.includes('@page{size:A4 landscape;margin:10mm}'),'La versión independiente debe incluir el panel de impresión.');
 assert.ok(deployedHtml.includes('const rowH=12.5'));
 assert.ok(adminCalculator.includes('Administrar calculadora de materiales'));
