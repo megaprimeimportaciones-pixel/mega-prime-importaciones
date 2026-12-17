@@ -1349,28 +1349,28 @@ img,video,svg{max-width:100%}
 </style>
 <link rel="stylesheet" href="brand-identity.css?v=20261205-brand-4">
 <script src="brand-identity.js?v=20261206-brand-5"></script>
-<style id="mpi-image-fit-v1">
-/* Imágenes promocionales: mostrar el arte completo sin cortar logotipos, textos ni medidas. */
+<style id="mpi-image-fit-v2">
+/* Mantener las dimensiones originales del carrusel; ajustar la imagen dentro del marco sin recortarla. */
 .hero-feature img#heroProductImage{
- display:block;width:100%;height:auto;max-height:min(62vh,560px);
+ display:block;width:100%;height:310px;max-height:none;
  aspect-ratio:auto;object-fit:contain;object-position:center;
- background:#0b1015;padding:0;
+ background:#101820;padding:0;
 }
 .products.product-carousel>.product img,
 #products img{
  display:block;width:100%;height:190px;object-fit:contain!important;
- object-position:center;background:#0b1015;padding:8px;
+ object-position:center;background:#101820;padding:8px;
 }
 #detailModal .detail-hero,.detail-hero{
- width:100%;height:clamp(230px,48vh,560px);object-fit:contain!important;
- object-position:center;background:#0b1015;padding:8px;
+ width:100%;height:clamp(255px,51dvh,570px);object-fit:contain!important;
+ object-position:center;background:#101820;padding:8px;
 }
-.thumbs img,.related img{object-fit:contain!important;background:#0b1015;padding:4px}
+.thumbs img,.related img{object-fit:contain!important;background:#101820;padding:4px}
 @media(max-width:850px){
- .hero-feature img#heroProductImage{max-height:62vh;height:auto;object-fit:contain}
+ .hero-feature img#heroProductImage{height:280px;max-height:none;object-fit:contain}
 }
 @media(max-width:450px){
- .hero-feature img#heroProductImage{max-height:58vh;height:auto;object-fit:contain}
+ .hero-feature img#heroProductImage{height:235px;max-height:none;object-fit:contain}
  .products.product-carousel>.product img,#products img{height:190px;object-fit:contain!important}
 }
 </style>
