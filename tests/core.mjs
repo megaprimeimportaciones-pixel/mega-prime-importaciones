@@ -94,8 +94,9 @@ const publicIndex=readFileSync(new URL('index.html',base),'utf8');
 const digitalCatalog=readFileSync(new URL('catalogo-digital.html',base),'utf8');
 const preliquidation=readFileSync(new URL('preliquidacion-site/index.html',base),'utf8');
 const materialsCalc=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
-const materialInlineScripts=[...materialsCalc.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m=>!(/src\s*=|type\s*=/i.test(m[1])));
-for(const [i,script] of materialInlineScripts.entries())new vm.Script(script[2],{filename:'Calculadora_Mega_Prime_Unificada.html inline '+i});
+const materialInlineScripts=[];let scriptCursor=0;
+while(true){const scriptOpen=materialsCalc.indexOf('<script',scriptCursor);if(scriptOpen<0)break;const scriptTagEnd=materialsCalc.indexOf('>',scriptOpen);const scriptClose=materialsCalc.indexOf('</script>',scriptTagEnd);if(scriptTagEnd<0||scriptClose<0)break;const attrs=materialsCalc.slice(scriptOpen+7,scriptTagEnd);if(!/(?:src|type)\\s*=|type\\s*=/i.test(attrs))materialInlineScripts.push(materialsCalc.slice(scriptTagEnd+1,scriptClose));scriptCursor=scriptClose+9;}
+for(const [i,script] of materialInlineScripts.entries())new vm.Script(script,{filename:'Calculadora_Mega_Prime_Unificada.html inline '+i});
 assert(cmsShared.includes('"typography"'),'El CMS debe conservar la configuración central de tipografía.');
 assert(typographyFormsSource.includes("typography:'Tipografía y tamaños de texto'"),'El administrador debe exponer la sección de tipografía.');
 assert(typographyFormsSource.includes('applyAdminTypography(draft.typography)'),'La tipografía debe aplicarse también al panel administrativo.');
