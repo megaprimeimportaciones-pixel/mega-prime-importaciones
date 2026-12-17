@@ -159,7 +159,7 @@ export function parseProductWorkbook(XLSX, workbook, mode = 'importacion') {
 
 export function createProductSku(existingSkus = [], now = new Date(), random = Math.random) {
   const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10).replace(/-/g, '');
-  const used = new Set(existingSkus.map(value => String(value || '').trim().toUpperCase()).filter(Boolean));
+  const used = new Set(Array.from(existingSkus || []).map(value => String(value || '').trim().toUpperCase()).filter(Boolean));
   const seed = Math.floor(random() * 2176782336);
   for (let attempt = 0; attempt < 1000; attempt++) {
     const suffix = ((seed + attempt) % 2176782336).toString(36).toUpperCase().padStart(6, '0').slice(-6);
