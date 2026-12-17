@@ -1349,30 +1349,16 @@ img,video,svg{max-width:100%}
 </style>
 <link rel="stylesheet" href="brand-identity.css?v=20261205-brand-4">
 <script src="brand-identity.js?v=20261206-brand-5"></script>
-<style id="mpi-image-fit-v2">
-/* Mantener las dimensiones originales del carrusel; ajustar la imagen dentro del marco sin recortarla. */
-.hero-feature img#heroProductImage{
- display:block;width:100%;height:310px;max-height:none;
- aspect-ratio:auto;object-fit:contain;object-position:center;
- background:#101820;padding:0;
-}
-.products.product-carousel>.product img,
-#products img{
- display:block;width:100%;height:190px;object-fit:contain!important;
- object-position:center;background:#101820;padding:8px;
-}
-#detailModal .detail-hero,.detail-hero{
- width:100%;height:clamp(255px,51dvh,570px);object-fit:contain!important;
- object-position:center;background:#101820;padding:8px;
-}
-.thumbs img,.related img{object-fit:contain!important;background:#101820;padding:4px}
-@media(max-width:850px){
- .hero-feature img#heroProductImage{height:280px;max-height:none;object-fit:contain}
-}
-@media(max-width:450px){
- .hero-feature img#heroProductImage{height:235px;max-height:none;object-fit:contain}
- .products.product-carousel>.product img,#products img{height:190px;object-fit:contain!important}
-}
+<style id="mpi-image-fit-v3">
+/* Marco visual: conserva el arte completo en primer plano y llena los laterales con el mismo arte desenfocado. */
+.mpi-media-frame{position:relative;isolation:isolate;display:block;width:100%;height:100%;min-width:0;overflow:hidden;background:#101820}
+.mpi-media-frame::before{content:"";position:absolute;inset:-22px;z-index:0;background-image:var(--mpi-media-image);background-size:cover;background-position:center;background-repeat:no-repeat;filter:blur(18px) brightness(.78);transform:scale(1.08)}
+.mpi-media-frame::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,rgba(8,16,24,.16),rgba(8,16,24,.04),rgba(8,16,24,.16))}
+.mpi-media-frame>img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain!important;object-position:center;background:transparent!important;padding:0!important}
+.hero-feature>.mpi-hero-media{height:310px}
+.products.product-carousel>.product .mpi-product-media,#products>.product .mpi-product-media{height:190px}
+@media(max-width:850px){.hero-feature>.mpi-hero-media{height:280px}}
+@media(max-width:450px){.hero-feature>.mpi-hero-media{height:235px}.products.product-carousel>.product .mpi-product-media,#products>.product .mpi-product-media{height:190px}}
 </style>
 </head><body>
 <div id="mpi81-publication-gate" role="status" aria-live="polite" hidden><div class="mpi81-gate-card"><h2>Mega Prime Importaciones</h2><p id="mpi81-gate-message">Cargando catálogo publicado…</p></div></div>
@@ -1383,7 +1369,7 @@ img,video,svg{max-width:100%}
   <span class="mpi-header-brand-copy" id="mpiHeaderBrandCopy"><span class="mpi-header-name" id="mpiHeaderName"><span class="mpi-brand-white">MEGA </span><span class="mpi-brand-prime">PRIME</span><span class="mpi-brand-white"> IMPORTACIONES</span></span><span class="mpi-header-tagline" id="mpiHeaderTagline"><span class="mpi-tagline-gold">CALIDAD</span><span class="mpi-tagline-dot"> · </span><span class="mpi-tagline-gold">CONFIANZA</span><span class="mpi-tagline-dot"> · </span><span class="mpi-tagline-gold">DURABILIDAD</span></span></span></a><form class="search" id="searchForm"><input id="searchInput" placeholder="Buscar productos, categorías, colores..." aria-label="Buscar productos"><button aria-label="Buscar">⌕</button></form><button type="button" class="outline mpi93-cart-button" onclick="openCart()" aria-label="Abrir cotización">🛒 <span class="mpi93-cart-label">Cotizar</span> (<span id="count">0</span>)</button></div></header>
 <nav class="nav"><div class="wrap"><a class="active" href="#inicio">INICIO</a><a href="#catalogo" onclick="setCategory('Cubiertas')">CUBIERTAS</a><a href="#catalogo" onclick="setCategory('Acabados')">ACABADOS</a><a href="#catalogo" onclick="setCategory('Herramientas')">HERRAMIENTAS</a><a href="#catalogo" onclick="setCategory('Maquinarias')">MAQUINARIAS</a><a href="#catalogo" onclick="setCategory('Accesorios')">ACCESORIOS</a><a href="#distribuidores">DISTRIBUIDORES</a><a href="#catalogo-digital" class="mpi-digital-nav" onclick="event.preventDefault();openDigitalCatalog()">CATÁLOGO DIGITAL</a></div></nav></div>
 
-<main><section class="hero hero-carousel" id="inicio" aria-label="Productos destacados en portada"><div class="wrap hero-split"><div class="hero-copy"><span class="hero-kicker mpi-hero-kicker"><img src="assets/mpi-emblem.webp" alt="" width="30" height="28" loading="eager"> SOLUCIONES PARA CONSTRUCCIÓN Y REMODELACIÓN</span><h1>IDEAS PARA<br><span class="gold">CONSTRUIR.</span><br>CUBIERTAS Y <span class="gold">ACABADOS.</span></h1><p>De la cubierta al último acabado: cubiertas, policarbonato, revestimientos, pisos, herramientas y maquinarias para proyectos de todos los tamaños. Descubre productos, calcula materiales y solicita tu cotización en un solo lugar.</p><div class="hero-actions"><a class="btn" href="#catalogo">EXPLORAR CATÁLOGO →</a></div><p class="hero-caption">Catálogo de productos y cotizaciones · Fotografías ilustrativas · Disponibilidad por confirmar</p></div><div class="hero-feature" id="heroFeature" aria-live="off"><div class="hero-feature-head"><span id="heroTag">CUBIERTAS</span><span id="heroCount">01 / 08</span></div><img id="heroProductImage" src="https://cwjzokilpccpaziaoktv.supabase.co/storage/v1/object/public/media/01-teja-espanola-pvc.webp" fetchpriority="high" decoding="async" width="1200" height="675" alt="Producto destacado"/><div class="hero-feature-bottom"><div><small id="heroCategory">CUBIERTAS</small><h2 id="heroProductName">Teja española PVC / ASA</h2></div><button class="hero-open" id="heroOpen" type="button">VER PRODUCTO ↗</button></div><div class="hero-controls"><button type="button" id="heroPrev" aria-label="Producto anterior">❮</button><div id="heroDots" class="hero-dots" aria-label="Seleccionar producto"></div><button type="button" id="heroNext" aria-label="Producto siguiente">❯</button><button type="button" id="heroPause" aria-label="Pausar carrusel">Ⅱ</button></div></div></div></section>
+<main><section class="hero hero-carousel" id="inicio" aria-label="Productos destacados en portada"><div class="wrap hero-split"><div class="hero-copy"><span class="hero-kicker mpi-hero-kicker"><img src="assets/mpi-emblem.webp" alt="" width="30" height="28" loading="eager"> SOLUCIONES PARA CONSTRUCCIÓN Y REMODELACIÓN</span><h1>IDEAS PARA<br><span class="gold">CONSTRUIR.</span><br>CUBIERTAS Y <span class="gold">ACABADOS.</span></h1><p>De la cubierta al último acabado: cubiertas, policarbonato, revestimientos, pisos, herramientas y maquinarias para proyectos de todos los tamaños. Descubre productos, calcula materiales y solicita tu cotización en un solo lugar.</p><div class="hero-actions"><a class="btn" href="#catalogo">EXPLORAR CATÁLOGO →</a></div><p class="hero-caption">Catálogo de productos y cotizaciones · Fotografías ilustrativas · Disponibilidad por confirmar</p></div><div class="hero-feature" id="heroFeature" aria-live="off"><div class="hero-feature-head"><span id="heroTag">CUBIERTAS</span><span id="heroCount">01 / 08</span></div><div class="mpi-media-frame mpi-hero-media" id="heroMediaFrame" style="--mpi-media-image:url('https://cwjzokilpccpaziaoktv.supabase.co/storage/v1/object/public/media/01-teja-espanola-pvc.webp')"><img id="heroProductImage" src="https://cwjzokilpccpaziaoktv.supabase.co/storage/v1/object/public/media/01-teja-espanola-pvc.webp" fetchpriority="high" decoding="async" width="1200" height="675" alt="Producto destacado"/></div><div class="hero-feature-bottom"><div><small id="heroCategory">CUBIERTAS</small><h2 id="heroProductName">Teja española PVC / ASA</h2></div><button class="hero-open" id="heroOpen" type="button">VER PRODUCTO ↗</button></div><div class="hero-controls"><button type="button" id="heroPrev" aria-label="Producto anterior">❮</button><div id="heroDots" class="hero-dots" aria-label="Seleccionar producto"></div><button type="button" id="heroNext" aria-label="Producto siguiente">❯</button><button type="button" id="heroPause" aria-label="Pausar carrusel">Ⅱ</button></div></div></div></section>
 <div class="wrap"><div class="benefits"><div class="benefit"><b>◈ Soluciones especializadas</b>Productos para tu proyecto</div><div class="benefit"><b>▣ Cotizaciones rápidas</b>Resumen imprimible</div><div class="benefit"><b>⌂ Cubiertas y accesorios</b>Calculadora orientativa</div><div class="benefit"><b>✦ Atención comercial</b>Solicita asesoría personalizada</div></div></div>
 <section class="section wrap"><h2>NUESTRAS <span>CATEGORÍAS</span></h2><div class="mpi77-cat-shell" aria-label="Carrusel de categorías">
 <button type="button" class="mpi77-cat-arrow" id="mpi77CatPrev" aria-label="Categoría anterior" title="Categorías anteriores">&#10094;</button>
@@ -1692,7 +1678,7 @@ function renderProducts(){
  else if(sort==='desc')a.sort((x,y)=>y.name.localeCompare(x.name,'es'));
  else if(opts.featuredFirst!==false)a.sort((x,y)=>Number(y.featured===true)-Number(x.featured===true));
  const count=document.getElementById('mpi80ProductCount');if(count)count.textContent=a.length+' productos'+(category!=='Todos'?' · '+category:'');
- document.getElementById('products').innerHTML=a.length?a.map(p=>`<article class="product">${p.featured===true?'<span class="mpi80-feature-badge">Destacado</span>':''}<img src="${escapeText(photo(p.img))}" alt="Imagen de ambientación ilustrativa para ${escapeText(p.name)}" loading="lazy"><div class="body"><h3>${escapeText(p.name)}</h3>${opts.showDescriptions===false?'':`<p>${escapeText(p.desc)}</p>`}<div class="price">${Number(p.price)>0?money(p.price):'Precio a cotizar'}</div><button class="view" onclick="openDetail(${p.id})">VER COLORES Y DETALLES →</button></div></article>`).join(''):'<p class="mpi80-product-empty">No hay productos para esta categoría o filtro. Selecciona otra categoría.</p>';
+ document.getElementById('products').innerHTML=a.length?a.map(p=>{const mediaUrl=photo(p.img);return `<article class="product">${p.featured===true?'<span class="mpi80-feature-badge">Destacado</span>':''}<div class="mpi-media-frame mpi-product-media" style="--mpi-media-image:url('${escapeText(mediaUrl)}')"><img src="${escapeText(mediaUrl)}" alt="Imagen de ambientación ilustrativa para ${escapeText(p.name)}" loading="lazy" decoding="async"></div><div class="body"><h3>${escapeText(p.name)}</h3>${opts.showDescriptions===false?'':`<p>${escapeText(p.desc)}</p>`}<div class="price">${Number(p.price)>0?money(p.price):'Precio a cotizar'}</div><button class="view" onclick="openDetail(${p.id})">VER COLORES Y DETALLES →</button></div></article>`}).join(''):'<p class="mpi80-product-empty">No hay productos para esta categoría o filtro. Selecciona otra categoría.</p>';
  document.getElementById('products').scrollLeft=0;requestAnimationFrame(()=>{updateProductCarouselControls();scheduleProductAutoplay()});
 }
 
@@ -2140,24 +2126,9 @@ function toggleReviewForm(){const f=document.getElementById('reviewForm');f.clas
  let index=0,paused=false,timer=null;
  const image=document.getElementById('heroProductImage'),dots=document.getElementById('heroDots');
  dots.innerHTML=featured.map((_,i)=>'<button type="button" aria-label="Ver destacado '+(i+1)+'"></button>').join('');
- const fitHeroToFrame=()=>{
-  try{
-   const w=Math.max(1,image.clientWidth||image.parentElement.clientWidth||720),h=Math.max(1,image.clientHeight||310),ratio=w/h;
-   const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=Math.max(1,Math.round(1440/ratio));
-   const ctx=canvas.getContext('2d');if(!ctx)return;
-   const iw=image.naturalWidth,ih=image.naturalHeight;if(!iw||!ih)return;
-   // Fondo desenfocado para llenar el marco sin franjas; el arte original queda completo encima.
-   const cover=Math.max(canvas.width/iw,canvas.height/ih),bw=iw*cover,bh=ih*cover;
-   ctx.save();ctx.filter='blur(24px)';ctx.drawImage(image,(canvas.width-bw)/2,(canvas.height-bh)/2,bw,bh);ctx.restore();
-   ctx.fillStyle='rgba(8,16,24,.2)';ctx.fillRect(0,0,canvas.width,canvas.height);
-   const pad=Math.round(canvas.width*.018),scale=Math.min((canvas.width-pad*2)/iw,(canvas.height-pad*2)/ih),fw=iw*scale,fh=ih*scale;
-   ctx.drawImage(image,(canvas.width-fw)/2,(canvas.height-fh)/2,fw,fh);
-   image.onload=()=>image.classList.remove('is-changing');image.src=canvas.toDataURL('image/webp',.84);
-  }catch(error){console.warn('No se pudo adaptar la imagen del carrusel; se conserva la original.',error);image.classList.remove('is-changing')}
- };
  const draw=(next)=>{index=(next+featured.length)%featured.length;const p=featured[index];image.classList.add('is-changing');
  document.getElementById('heroTag').textContent=p.cat.toUpperCase();document.getElementById('heroCategory').textContent=p.cat.toUpperCase();document.getElementById('heroProductName').textContent=p.name;document.getElementById('heroCount').textContent=String(index+1).padStart(2,'0')+' / '+String(featured.length).padStart(2,'0');
- image.alt='Imagen ilustrativa: '+p.name;image.onload=fitHeroToFrame;image.src=photo(p.img);
+ const heroUrl=photo(p.img);image.alt='Imagen ilustrativa: '+p.name;document.getElementById('heroMediaFrame')?.style.setProperty('--mpi-media-image',"url('"+heroUrl.replace(/'/g,"%27")+"')");image.onload=()=>image.classList.remove('is-changing');image.src=heroUrl;
  document.getElementById('heroOpen').onclick=()=>openDetail(p.id);[...dots.children].forEach((d,i)=>{d.classList.toggle('active',i===index);d.setAttribute('aria-pressed',i===index?'true':'false')});};
  const reset=()=>{clearInterval(timer);if(!paused&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>draw(index+1),Math.round(Math.max(2,Math.min(30,Number(window.MPI_CMS_ACTIVE?.hero?.intervalSeconds)||4.5))*1000))};
  document.getElementById('heroNext').onclick=()=>{draw(index+1);reset()};document.getElementById('heroPrev').onclick=()=>{draw(index-1);reset()};
