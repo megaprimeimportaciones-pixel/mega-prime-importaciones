@@ -32,7 +32,7 @@ export function resolveAppliedDuty(product,{originCountry='',operationDate=''}={
     &&Number.isFinite(Number(product?.preferential));
   if(usePreferential)return {source:'preferential',sourceLabel:'Preferencial TLC',rate:Number(product.preferential),components:product.tariffPreferentialComponents||{adValoremRate:Number(product.preferential),specificAmount:0,specificUnit:null},reason:'Preferencia verificada para esta subpartida, origen y fecha.'};
   if(product?.duty!==null&&product?.duty!==undefined&&product?.duty!==''){
-    return {source:'normal',sourceLabel:'Normal NMF · base TLC',rate:Number(product.duty),components:product.tariffBaseComponents||{adValoremRate:Number(product.duty),specificAmount:0,specificUnit:null},reason:product?.preferenceVerified?'No se cumplieron todos los controles de aplicación TLC; se conserva el arancel normal.':'No hay preferencia TLC elegible para esta línea; se utiliza la tarifa normal base del TLC precargado.'};
+    return {source:'normal',sourceLabel:'Normal NMF · base TLC',rate:Number(product.duty),components:product.dutyManual?{...(product.tariffBaseComponents||{}),adValoremRate:Number(product.duty)}:(product.tariffBaseComponents||{adValoremRate:Number(product.duty),specificAmount:0,specificUnit:null}),reason:product?.preferenceVerified?'No se cumplieron todos los controles de aplicación TLC; se conserva el arancel normal.':'No hay preferencia TLC elegible para esta línea; se utiliza la tarifa normal base del TLC precargado.'};
   }
   return {source:'missing',sourceLabel:'Pendiente de tarifa normal',rate:null,reason:'No hay preferencia TLC aplicable ni arancel normal ingresado.'};
 }
@@ -118,7 +118,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       const adValoremDuty=cif*Number(dutyComponents.adValoremRate??dutyDecision.rate)/100;
       const specificUnit=dutyComponents.specificUnit||null;
       let specificQuantity=0;
-      if(specificUnit==='kg')specificQuantity=p.netWeight||p.weight||0;
+      if(specificUnit==='kg')specificQuantity=p.netWeight||0;
       else if(specificUnit==='unit'||specificUnit==='pair')specificQuantity=p.qty;
       else if(specificUnit==='liter'||specificUnit==='gal')specificQuantity=finiteNonNegative(p.tariffSpecificQuantity,'La cantidad específica gravada del producto '+(i+1));
       if(Number(dutyComponents.specificAmount||0)>0&&!(specificQuantity>0))throw new Error('La subpartida del producto '+(i+1)+' tiene un componente específico '+specificUnit+'. Ingresa la cantidad gravada correspondiente; no se calculará ese tributo como si fuera solo un porcentaje.');
