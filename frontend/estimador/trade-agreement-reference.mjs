@@ -15,7 +15,7 @@ export function parseTariffComponents(value){
  const raw=String(value??'').trim().replace(/\\s+/g,' ');
  if(!raw||/^E$/i.test(raw))return {adValoremRate:null,specificAmount:null,specificUnit:null,raw};
  const simple=raw.replace(/%/g,'').replace(',','.');
- if(/^[-+]?\\d+(?:\\.\\d+)?$/.test(simple)){
+ if(/^[-+]?\\d+(?:\\.\\d+)?(?:e[-+]?\\d+)?$/i.test(simple)){
   const n=Number(simple);
   return {adValoremRate:Math.abs(n)<1e-10?0:n,specificAmount:0,specificUnit:null,raw};
  }
