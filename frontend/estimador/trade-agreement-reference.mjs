@@ -90,4 +90,4 @@ export async function lookupTradeAgreement(db,{tariffCode,originCountry,operatio
  const args={originCountry,operationDate,certificatePresent,originRequirementsConfirmed};
  return version.calculation_method==='fixed_rate'?fixedResult(record,version,agreement,args):annualResult(record,version,agreement,args);
 }
-export {normalizeTariffCode,parseTariffComponents,annualResult as evaluateAnnualAgreementRecord};
+export {normalizeTariffCode,annualResult as evaluateAnnualAgreementRecord};
