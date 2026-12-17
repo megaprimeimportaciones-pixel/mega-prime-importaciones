@@ -188,7 +188,7 @@ assert.match(html,/tariffVerifiedCode=code/);
 assert.match(html,/if\(k==='subpartida'\)/);
 assert.match(html,/void lookupTariffsForItems\(\)/);
 assert.match(html,/calculate\(\);void lookupTariffsForItems\(\);show\('Cálculo recuperado\.'/);
-assert.match(html,/Arancel normal % · ingreso manual/);
+assert.match(html,/Arancel normal % · base TLC automática/);
 assert.match(html,/consulta automáticamente la preferencia TLC desde la base interna/);
 assert.match(html,/op\.operationDate\|\|localISODate\(\)/);
 assert.match(html,/const localISODate=\(\)=>\{const d=new Date\(\);return new Date\(d\.getTime\(\)-d\.getTimezoneOffset\(\)\*60000\)\.toISOString\(\)\.slice\(0,10\);\}/);
