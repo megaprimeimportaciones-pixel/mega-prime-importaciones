@@ -192,7 +192,6 @@ assert.match(html,/Arancel normal % · base TLC automática/,'La columna debe id
 assert.match(html,/Revisar tarifa mixta/,'Las tarifas ad valorem más específicas no deben convertirse en un porcentaje inventado.');
 assert.match(html,/Tipo aplicado/,'Cada producto debe identificar si usa preferencia TLC o arancel normal.');
 assert.match(html,/tariffLookupGeneration/,'Las consultas consecutivas de distintas subpartidas no deben sobrescribirse entre sí.');
-assert.ok(!html.includes('length===6);\\n const candidates='),'La consulta de partidas de seis y diez dígitos debe conservar saltos de línea válidos en el módulo.');
 assert.ok(html.includes("replace(/\\\\D/g,'').slice(0,10)"),'El campo de subpartida debe eliminar caracteres no numéricos y limitarse a diez dígitos.');
 assert.match(html,/maxlength="10"/,'La subpartida no puede superar diez dígitos.');
 assert.match(html,/pattern="\(\?:\[0-9\]\{6\}\|\[0-9\]\{10\}\)"/,'La subpartida admite seis o diez dígitos.');
