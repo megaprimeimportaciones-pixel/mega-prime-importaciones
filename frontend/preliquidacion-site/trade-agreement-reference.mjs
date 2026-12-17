@@ -67,6 +67,7 @@ function annualResult(record,version,agreement,{originCountry,operationDate,cert
  let warning=null;
  if(category.toUpperCase()==='E'||String(raw??'').toUpperCase()==='E')warning='Categoría E: excluida del cronograma preferencial.';
  else if(rate===null||preferentialComponents.unsupported)warning='La tasa preferencial tiene una estructura no reconocida; no se aplicará automáticamente hasta validar sus componentes.';
+ else if(version.status!=='published'||version.source_verified!==true)warning='La tasa se muestra únicamente como referencia de un borrador. No se aplica al cálculo hasta que el propietario publique la versión oficial.';
  else if(!certificatePresent||!originRequirementsConfirmed)warning='Para aplicar la preferencia deben verificarse el certificado, las reglas de origen y el transporte directo.';
  const sameSpecificUnit=(preferentialComponents.specificUnit||null)===(baseComponents.specificUnit||null);
  const specificReduced=Number(preferentialComponents.specificAmount||0)<=Number(baseComponents.specificAmount||0);
