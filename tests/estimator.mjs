@@ -68,6 +68,8 @@ assert.deepEqual(parseTariffComponents('1% + USD 0.25 G.A.L.'),{adValoremRate:1,
 assert.deepEqual(parseTariffComponents('1 + USD 0.63/Kg'),{adValoremRate:1,specificAmount:0.63,specificUnit:'kg',raw:'1 + USD 0.63/Kg'});
 assert.equal(parseTariffComponents('E').adValoremRate,null);
 assert.deepEqual(parseTariffComponents('USD 0.63/Kg'),{adValoremRate:0,specificAmount:0.63,specificUnit:'kg',raw:'USD 0.63/Kg'});
+assert.deepEqual(parseTariffComponents('5 % + US$1.2 por kg'),{adValoremRate:5,specificAmount:1.2,specificUnit:'kg',raw:'5 % + US$1.2 por kg'});
+assert.equal(parseTariffComponents('0,8 + USD O,6/kg').unsupported,true,'Un OCR ambiguo no debe interpretarse como tarifa específica pura.');
 
 const productUIHtml=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
 const productTableBlock=productUIHtml.slice(productUIHtml.indexOf('function drawProducts(){'),productUIHtml.indexOf("$('products').addEventListener('change'"));
@@ -130,6 +132,7 @@ const galDutyCalc=calculateEstimate({
 });
 assert.equal(galDutyCalc.results[0].specificDuty,1);
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Bebida',qty:1,unit:10,duty:1,tariffBaseComponents:{adValoremRate:1,specificAmount:.25,specificUnit:'gal'},tariffSpecificQuantity:0,vat:0}],costs:{fodinfa:0},vatCredit:false}),/cantidad específica gravada/);
+assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Partida OCR',qty:1,unit:10,duty:1,dutyManual:true,tariffBaseComponents:{adValoremRate:null,specificAmount:null,specificUnit:null,raw:'0,8 + USD O,6/kg',unsupported:true},vat:0}],costs:{fodinfa:0},vatCredit:false}),/fórmula mixta no reconocida/);
 
 
 const mixedTariffs=calculateEstimate({
