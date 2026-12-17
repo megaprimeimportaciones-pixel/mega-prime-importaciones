@@ -82,6 +82,11 @@ assert(typographyFormsSource.includes("typography:'Tipografía y tamaños de tex
 assert(typographyFormsSource.includes('applyAdminTypography(draft.typography)'),'La tipografía debe aplicarse también al panel administrativo.');
 assert(publicIndex.includes('applyTypographyV1(c)'),'La tienda y su calculadora integrada deben aplicar la tipografía central.');
 assert(digitalCatalog.includes('mpiCatalogTypography'),'El catálogo digital debe aplicar la tipografía central.');
+assert(digitalCatalog.includes("const published=await window.MP.publicContent();"),'El catálogo independiente debe leer el contacto comercial publicado en Supabase antes de preparar una cotización.');
+assert(digitalCatalog.includes("window.MP_getDepartmentPhone(published?.config,'quote')"),'La cotización independiente debe usar el número oficial asignado a cotizaciones en el CMS.');
+assert(digitalCatalog.includes("popup.location.href='https://wa.me/'+number+'?text='+encodeURIComponent(message)"),'La ficha del catálogo debe abrir WhatsApp con el producto seleccionado.');
+assert(!digitalCatalog.includes("else alert('Para cotizar, utiliza el carrito de la tienda principal y configura el WhatsApp oficial.')"),'El catálogo independiente no debe dejar la cotización bloqueada en un aviso.');
+
 assert(preliquidation.includes("db.rpc('public_content')")&&preliquidation.includes('applyGlobalTypography()'),'La calculadora Premium debe consumir la tipografía central.');
 assert(materialsCalc.includes('mpiGlobalTypographyMaterials'),'La calculadora de materiales debe consumir la tipografía central.');
 
