@@ -32,7 +32,7 @@ export function resolveAppliedDuty(product,{originCountry='',operationDate=''}={
     &&Number.isFinite(Number(product?.preferential));
   if(usePreferential)return {source:'preferential',sourceLabel:'Preferencial TLC',rate:Number(product.preferential),components:product.tariffPreferentialComponents||{adValoremRate:Number(product.preferential),specificAmount:0,specificUnit:null},reason:'Preferencia verificada para esta subpartida, origen y fecha.'};
   if(product?.duty!==null&&product?.duty!==undefined&&product?.duty!==''){
-    return {source:'normal',sourceLabel:'Normal NMF · base TLC',rate:Number(product.duty),components:product.dutyManual?{...(product.tariffBaseComponents||{}),adValoremRate:Number(product.duty)}:(product.tariffBaseComponents||{adValoremRate:Number(product.duty),specificAmount:0,specificUnit:null}),reason:product?.preferenceVerified?'No se cumplieron todos los controles de aplicación TLC; se conserva el arancel normal.':'No hay preferencia TLC elegible para esta línea; se utiliza la tarifa normal base del TLC precargado.'};
+    return {source:'normal',sourceLabel:'Normal · base TLC',rate:Number(product.duty),components:product.dutyManual?{...(product.tariffBaseComponents||{}),adValoremRate:Number(product.duty)}:(product.tariffBaseComponents||{adValoremRate:Number(product.duty),specificAmount:0,specificUnit:null}),reason:product?.preferenceVerified?'No se cumplieron todos los controles de aplicación TLC; se conserva el arancel normal.':'No hay preferencia TLC elegible para esta línea; se utiliza la tarifa normal base del TLC precargado.'};
   }
   return {source:'missing',sourceLabel:'Pendiente de tarifa normal',rate:null,reason:'No hay preferencia TLC aplicable ni arancel normal ingresado.'};
 }
