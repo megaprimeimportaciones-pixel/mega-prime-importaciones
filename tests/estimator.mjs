@@ -367,7 +367,7 @@ assert.doesNotMatch(tradeModule,/total_rows|source_storage_path/,'El motor de co
 assert.doesNotMatch(html,/p\.duty=Number\(result\.baseRate\)|tariffAutoDuty/,'El cronograma TLC nunca debe rellenar la tarifa normal.');
 assert.ok(html.includes("if(k==='subpartida'&&normalizeTariffCode(e.target.value).length===10){clearTimeout(tariffLookupTimer);tariffLookupTimer=setTimeout(()=>{void lookupTariffsForItems();},250);}"),'La consulta TLC debe iniciarse automáticamente al escribir o pegar una subpartida completa de diez dígitos, sin esperar a que el usuario pulse otro botón.');
 assert.ok(html.includes("items[i].dutyManual=true"),'Cuando el usuario edita manualmente el arancel normal, el sistema debe conservar ese valor como decisión explícita.');
-assert.ok(html.includes("if(k==='subpartida'){items[i].duty=null;items[i].dutyManual=false;}"),'Al cambiar subpartida debe borrarse el arancel manual anterior para evitar arrastrarlo a otro producto.');
+assert.ok(html.includes("if(k==='subpartida'){e.target.value=String(e.target.value||'').replace(/\\\\D/g,'').slice(0,10);items[i].duty=null;items[i].dutyManual=false;}"),'Al cambiar subpartida debe limpiar el arancel anterior, filtrar caracteres y limitar el código a diez dígitos.');
 const tariffLookupBlock=html.slice(html.indexOf('async function lookupTariffsForItems(){'),html.indexOf("$('lookupTariffs').onclick"));
 assert.ok(tariffLookupBlock.includes("if(!country.trim())$('tariffLookupStatus').textContent"),'La consulta debe indicar que falta país de origen sin usar el TLC de otro país.');
 assert.ok(!tariffLookupBlock.includes("if(!country.trim()){drawProducts();$('tariffLookupStatus').textContent"),'La falta de país no debe romper la interfaz de consulta.');
