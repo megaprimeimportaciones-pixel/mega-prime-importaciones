@@ -3,7 +3,7 @@
 create or replace function public.calculator_staff_access()
 returns boolean language sql stable security definer
 set search_path=pg_catalog,public
-as $ select coalesce(public.staff_role() in ('owner','editor'),false); $;
+as $$ select coalesce(public.staff_role() in ('owner','editor'),false); $$;
 grant execute on function public.calculator_staff_access() to authenticated;
 
 create table if not exists public.calculator_settings (
