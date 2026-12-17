@@ -52,6 +52,10 @@ assert.equal(publicContentCalls,2,'Una actualización forzada debe consultar el 
 await sandbox.MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{},auth:false});
 await sandbox.MP.publicContent();
 assert.equal(publicContentCalls,4,'Publicar contenido debe invalidar la caché compartida.');
+const publicClientSource=readFileSync(new URL('../frontend/client.js',import.meta.url),'utf8');
+const storefrontSource=readFileSync(new URL('../frontend/index.html',import.meta.url),'utf8');
+assert.match(publicClientSource,/const PUBLIC_CONTENT_TTL=120000;/,'La caché de publicación debe expirar en dos minutos.');
+assert.ok(storefrontSource.includes('setInterval(()=>{if(!document.hidden)refreshPublished()},120000);'),'La tienda debe consultar cambios publicados cada dos minutos mientras está visible.');
 await assert.rejects(()=>sandbox.MP.upload({type:'text/html',size:50}),/Admite/);
 await assert.rejects(()=>sandbox.MP.upload({type:'video/mp4',name:'video-pesado.mp4',size:60*1024*1024}),/video supera el máximo de 20 MB/);
 let upload=false;sandbox.fetch=async(path,options)=>{upload=options.method==='POST'&&path.includes('/storage/v1/object/media/u1/');return new Response('{}')};
