@@ -84,7 +84,7 @@ assert(publicIndex.includes('applyTypographyV1(c)'),'La tienda y su calculadora 
 assert(digitalCatalog.includes('mpiCatalogTypography'),'El catálogo digital debe aplicar la tipografía central.');
 assert(digitalCatalog.includes('client.js?v=122'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
 assert(digitalCatalog.includes("const published=await window.MP.publicContent();"),'El catálogo independiente debe leer el contacto comercial publicado en Supabase antes de preparar una cotización.');
-assert(digitalCatalog.includes("window.MP_getDepartmentPhone(published?.config,'quote')"),'La cotización independiente debe usar el número oficial asignado a cotizaciones en el CMS.');
+assert(digitalCatalog.includes('const routeId=whatsapp.routes?.quoteId;')&&digitalCatalog.includes('const number=digits(selected?.number||whatsapp.number);'),'La cotización independiente debe respetar el número oficial asignado a cotizaciones en el CMS.');
 assert(digitalCatalog.includes("popup.location.href='https://wa.me/'+number+'?text='+encodeURIComponent(message)"),'La ficha del catálogo debe abrir WhatsApp con el producto seleccionado.');
 assert(!digitalCatalog.includes("else alert('Para cotizar, utiliza el carrito de la tienda principal y configura el WhatsApp oficial.')"),'El catálogo independiente no debe dejar la cotización bloqueada en un aviso.');
 assert(digitalCatalog.includes("document.addEventListener('click',async function(event)"),'La cotización del catálogo independiente debe poder consultar el contacto publicado sin bloquear el navegador.');
