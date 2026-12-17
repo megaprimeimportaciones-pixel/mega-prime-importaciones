@@ -5,7 +5,8 @@
  const host=window.location.hostname.toLowerCase();
  if(host==='megaprimeimportaciones-pixel.github.io'){
   const prefix='/mega-prime-importaciones';
-  const suffix=window.location.pathname.startsWith(prefix)?(window.location.pathname.slice(prefix.length)||'/'):'/';
+  const oldPath=window.location.pathname;
+  const suffix=(oldPath===prefix||oldPath.startsWith(prefix+'/'))?(oldPath.slice(prefix.length)||'/'):'/';
   window.location.replace('https://'+canonicalHost+suffix+window.location.search+window.location.hash);
   return;
  }
