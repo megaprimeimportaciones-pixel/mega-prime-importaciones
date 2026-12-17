@@ -200,7 +200,7 @@ assert.match(html,/!\['owner','editor'\]\.includes\(role\)/);
 const moduleStart=html.indexOf('<script type="module">')+'<script type="module">'.length;
 const moduleEnd=html.indexOf('</script>',moduleStart);
 const moduleSource=html.slice(moduleStart,moduleEnd);
-assert.ok(moduleSource.includes("import {calculateEstimate}"));
+assert.ok(moduleSource.includes("import {calculateEstimate,resolveAppliedDuty} from './calculator.mjs'"));
 assert.ok(moduleSource.includes("import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'"),'El cliente Supabase debe importarse como módulo ESM, sin depender de un global UMD que puede no cargar.');
 assert.doesNotMatch(moduleSource,/const \{createClient\}=window\.supabase/,'El inicio no debe depender del global window.supabase.');
 assert.ok(moduleSource.includes("storageKey:'mp_preliquidacion_auth_v2'"),'La calculadora debe iniciar con un espacio de sesión independiente para evitar tokens antiguos.');
