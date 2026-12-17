@@ -20,10 +20,12 @@ for(const f of readdirSync(new URL('../migraciones/',import.meta.url)).filter(f=
 const owner='10000000-0000-4000-8000-000000000001',editor='10000000-0000-4000-8000-000000000002';
 const os='20000000-0000-4000-8000-000000000001',es='20000000-0000-4000-8000-000000000002';
 await db.exec(`insert into auth.users values('${owner}'),('${editor}');insert into auth.sessions(id,user_id) values('${os}','${owner}'),('${es}','${editor}');insert into public.members(id,email,role) values('${owner}','owner@example.test','owner'),('${editor}','editor@example.test','editor');`);
+await db.exec(`insert into public.mpi_materiales_admin(user_id) values('${owner}'),('${editor}') on conflict do nothing`);
 async function as(id,session){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(id?{sub:id,session_id:session}:{})]);await db.exec('set role '+(id?'authenticated':'anon'))}
 async function denied(sql,args=[]){let failed=false;try{await db.query(sql,args)}catch{failed=true}assert(failed,'Se esperaba rechazo: '+sql)}
 await as(owner,os);assert.equal((await db.query('select public.staff_role() r')).rows[0].r,'owner');
 assert.equal((await db.query('select count(*)::int n from public.module_registry')).rows[0].n,8);
+const materialRevisionBeforeOwner=(await db.query('select revision from public.mpi_materiales_config where id=1')).rows[0].revision;await db.query('update public.mpi_materiales_config set config=config where id=1');assert.equal((await db.query('select revision from public.mpi_materiales_config where id=1')).rows[0].revision,materialRevisionBeforeOwner+1,'El propietario puede actualizar la configuración de materiales.');
 const config={schema:43,categories:[{name:'A',visible:true},{name:'B',visible:false}],products:[{id:1,category:'A',published:true},{id:2,category:'A',published:false},{id:3,category:'B',published:true}],reviews:{items:[]},customBlocks:[{visible:false,title:'oculto'}]};
 await db.query('select public.publish_content($1::jsonb,0)',[JSON.stringify(config)]);
 const invalidConfig={...config,whatsapp:{number:'593987654321',primaryId:'a',numbers:[{id:'a',number:'+593987654321',enabled:true},{id:'b',number:'+593987654321',enabled:true}]}};
