@@ -133,7 +133,7 @@ export function mapProductRows(rows, mode = 'importacion') {
     throw new Error('Hay valores numéricos no válidos. Revisa cantidades, precios, IVA y tributos.');
   }
   if (!local && imported.some(p => p.subpartida && !/^\d{10}$/.test(p.subpartida.replace(/\D/g,'')))) {
-    throw new Error('Cada subpartida ingresada debe contener exactamente 10 dígitos.');
+    throw new Error('Cada código debe contener 6 dígitos de partida o 10 dígitos de subpartida nacional. Para calcular tarifas se requiere el código nacional de 10 dígitos.');
   }
   return imported;
 }
