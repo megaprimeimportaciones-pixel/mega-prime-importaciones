@@ -115,8 +115,13 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       const usePreferential=dutyDecision.source==='preferential';
       if(dutyDecision.rate===null)throw new Error('Ingresa el arancel normal del producto '+(i+1)+' cuando no corresponda aplicar una preferencia TLC verificada.');
       const dutyComponents=dutyDecision.components||{adValoremRate:dutyDecision.rate,specificAmount:0,specificUnit:null};
-      const adValoremDuty=cif*Number(dutyComponents.adValoremRate??dutyDecision.rate)/100;
+      if(dutyComponents.unsupported)throw new Error('La tarifa del producto '+(i+1)+' contiene una fórmula mixta no reconocida. No se calculará como porcentaje simple; valida todos sus componentes en el arancel oficial.');
+      const adValoremRate=Number(dutyComponents.adValoremRate??dutyDecision.rate);
+      const specificAmount=Number(dutyComponents.specificAmount??0);
+      if(!Number.isFinite(adValoremRate)||adValoremRate<0||adValoremRate>100||!Number.isFinite(specificAmount)||specificAmount<0)throw new Error('La tarifa del producto '+(i+1)+' contiene componentes arancelarios inválidos.');
       const specificUnit=dutyComponents.specificUnit||null;
+      if(specificAmount>0&&!['kg','gal','liter','unit','pair'].includes(specificUnit))throw new Error('La unidad del componente específico de la tarifa del producto '+(i+1)+' no está reconocida.');
+      const adValoremDuty=cif*adValoremRate/100;
       let specificQuantity=0;
       if(specificUnit==='kg')specificQuantity=p.netWeight||0;
       else if(specificUnit==='unit'||specificUnit==='pair')specificQuantity=p.tariffSpecificQuantity>0?p.tariffSpecificQuantity:p.qty;
