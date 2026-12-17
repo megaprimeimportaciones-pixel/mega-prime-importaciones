@@ -28,20 +28,24 @@ grant select on public.mpi_material_price_settings to anon, authenticated;
 grant select,insert,update on public.mpi_material_price_settings to authenticated;
 
 drop policy if exists mpi_prices_owner_all on public.mpi_material_prices;
-drop policy if exists mpi_prices_public_read on public.mpi_material_prices;
-drop policy if exists mpi_prices_read_public_or_owner on public.mpi_material_prices;
 drop policy if exists mpi_prices_owner_insert on public.mpi_material_prices;
 drop policy if exists mpi_prices_owner_update on public.mpi_material_prices;
 drop policy if exists mpi_prices_owner_delete on public.mpi_material_prices;
 
-create policy mpi_prices_read_public_or_owner on public.mpi_material_prices
-for select to anon, authenticated
-using (
+drop policy if exists mpi_prices_public_read on public.mpi_material_prices;
+drop policy if exists mpi_prices_authenticated_read on public.mpi_material_prices;
+create policy mpi_prices_public_read on public.mpi_material_prices
+for select to anon using (
+  public_visible = true
+  and exists (select 1 from public.mpi_material_price_settings s where s.id=1 and s.show_prices=true)
+);
+create policy mpi_prices_authenticated_read on public.mpi_material_prices
+for select to authenticated using (
   (
     public_visible = true
     and exists (select 1 from public.mpi_material_price_settings s where s.id=1 and s.show_prices=true)
   )
-  or case when current_user = 'authenticated' then public.can_manage('manage_visibility') else false end
+  or public.can_manage('manage_visibility')
 );
 create policy mpi_prices_owner_insert on public.mpi_material_prices
 for insert to authenticated with check (public.can_manage('manage_visibility'));
@@ -52,17 +56,15 @@ create policy mpi_prices_owner_delete on public.mpi_material_prices
 for delete to authenticated using (public.can_manage('manage_visibility'));
 
 drop policy if exists mpi_price_settings_owner_all on public.mpi_material_price_settings;
-drop policy if exists mpi_price_settings_public_read on public.mpi_material_price_settings;
-drop policy if exists mpi_price_settings_read_public_or_owner on public.mpi_material_price_settings;
 drop policy if exists mpi_price_settings_owner_insert on public.mpi_material_price_settings;
 drop policy if exists mpi_price_settings_owner_update on public.mpi_material_price_settings;
 
-create policy mpi_price_settings_read_public_or_owner on public.mpi_material_price_settings
-for select to anon, authenticated
-using (
-  show_prices = true
-  or case when current_user = 'authenticated' then public.can_manage('manage_visibility') else false end
-);
+drop policy if exists mpi_price_settings_public_read on public.mpi_material_price_settings;
+drop policy if exists mpi_price_settings_authenticated_read on public.mpi_material_price_settings;
+create policy mpi_price_settings_public_read on public.mpi_material_price_settings
+for select to anon using (show_prices=true);
+create policy mpi_price_settings_authenticated_read on public.mpi_material_price_settings
+for select to authenticated using (show_prices=true or public.can_manage('manage_visibility'));
 create policy mpi_price_settings_owner_insert on public.mpi_material_price_settings
 for insert to authenticated with check (public.can_manage('manage_visibility'));
 create policy mpi_price_settings_owner_update on public.mpi_material_price_settings
