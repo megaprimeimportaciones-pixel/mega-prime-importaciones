@@ -121,7 +121,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       if(specificUnit==='kg')specificQuantity=p.netWeight||0;
       else if(specificUnit==='unit'||specificUnit==='pair')specificQuantity=p.qty;
       else if(specificUnit==='liter'||specificUnit==='gal')specificQuantity=finiteNonNegative(p.tariffSpecificQuantity,'La cantidad específica gravada del producto '+(i+1));
-      if(Number(dutyComponents.specificAmount||0)>0&&!(specificQuantity>0))throw new Error('La subpartida del producto '+(i+1)+' tiene un componente específico '+specificUnit+'. Ingresa la cantidad gravada correspondiente; no se calculará ese tributo como si fuera solo un porcentaje.');
+      if(Number(dutyComponents.specificAmount||0)>0&&!(specificQuantity>0))throw new Error('La subpartida del producto '+(i+1)+' tiene un componente específico '+specificUnit+'. Ingresa la cantidad específica gravada correspondiente; no se calculará ese tributo como si fuera solo un porcentaje.');
       const specificDuty=Number(dutyComponents.specificAmount||0)*specificQuantity;
       const duty=adValoremDuty+specificDuty;
       const fod=cif*fodinfaRate/100,special=cif*specialRate/100,ice=p.ice,other=p.other;
