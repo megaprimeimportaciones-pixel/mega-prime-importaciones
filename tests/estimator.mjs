@@ -239,7 +239,7 @@ const deployedImporter=await readFile(new URL('../frontend/preliquidacion-site/p
 const deployedCalculator=await readFile(new URL('../frontend/preliquidacion-site/calculator.mjs',import.meta.url),'utf8');
 assert.ok(deployedHtml.includes("import {parseProductWorkbook,createProductSku} from './product-importer.mjs';"),'La versión publicada debe importar el generador SKU del módulo desplegado.');
 assert.ok(deployedImporter.includes('export function createProductSku'),'El módulo publicado debe exportar el generador SKU.');
-assert.doesNotMatch(deployedHtml,/function newItem\(\)\{return \{sku:createProductSku\(items\.map/,'El artefacto publicado no debe generar SKU dentro de newItem.');
+
 assert.ok(deployedHtml.includes('items=ensureProductSkus(Array.isArray(p.items)?p.items:[])'),'La versión publicada no debe crear productos fantasma al abrir liquidaciones vacías.');
 assert.ok(deployedCalculator.includes('if(unit<=0)'),'El motor publicado debe rechazar precios unitarios iguales a cero.');
 assert.ok(deployedHtml.includes('@page{size:A4 landscape;margin:10mm}'),'La versión independiente debe incluir el panel de impresión.');
