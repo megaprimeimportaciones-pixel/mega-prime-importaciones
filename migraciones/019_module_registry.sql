@@ -14,6 +14,7 @@ create table if not exists public.module_registry (
 
 alter table public.module_registry enable row level security;
 revoke all on table public.module_registry from public;
+revoke all on table public.module_registry from anon;
 grant select on table public.module_registry to anon, authenticated;
 grant insert, update, delete on table public.module_registry to authenticated;
 
