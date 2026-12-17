@@ -27,6 +27,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     const qty=finiteNonNegative(p.qty,'La cantidad del producto '+(i+1));
     const unit=finiteNonNegative(p.unit,'El costo unitario del producto '+(i+1));
     if(qty<=0) throw new Error('La cantidad del producto '+(i+1)+' debe ser mayor que cero');
+    if(unit<=0) throw new Error('El costo unitario del producto '+(i+1)+' debe ser mayor que cero');
     return {
       ...p,qty,unit,
       weight:finiteNonNegative(p.weight,'El peso total del producto '+(i+1)),
