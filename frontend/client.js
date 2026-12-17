@@ -6,7 +6,7 @@ window.MP = (()=>{
  const calculatorEmail='megaprimeimportaciones+calculadora@gmail.com';
  let closing=false;let session=null;try{session=JSON.parse(sessionStorage.getItem(key)||'null')}catch{try{sessionStorage.removeItem(key)}catch{}}
  let publicContentCache=null,publicContentCacheAt=0,publicContentPromise=null,publicContentGeneration=0;
- const PUBLIC_CONTENT_TTL=15*60*1000;
+ const PUBLIC_CONTENT_TTL=120000;
  async function optimizeImageUpload(file){
   if(!file || !['image/jpeg','image/png','image/webp'].includes(file.type))return file;
   // En Node (pruebas automatizadas) no hay canvas del navegador; la conversión se ejecuta en navegadores reales.
