@@ -30,9 +30,9 @@ export function resolveAppliedDuty(product,{originCountry='',operationDate=''}={
     &&Boolean(product?.tariffAgreementCode)
     &&product?.preferential!==null&&product?.preferential!==undefined
     &&Number.isFinite(Number(product?.preferential));
-  if(usePreferential)return {source:'preferential',sourceLabel:'Preferencial TLC',rate:Number(product.preferential),reason:'Preferencia verificada para esta subpartida, origen y fecha.'};
+  if(usePreferential)return {source:'preferential',sourceLabel:'Preferencial TLC',rate:Number(product.preferential),components:product.tariffPreferentialComponents||{adValoremRate:Number(product.preferential),specificAmount:0,specificUnit:null},reason:'Preferencia verificada para esta subpartida, origen y fecha.'};
   if(product?.duty!==null&&product?.duty!==undefined&&product?.duty!==''){
-    return {source:'normal',sourceLabel:'Normal NMF · base TLC',rate:Number(product.duty),reason:product?.preferenceVerified?'No se cumplieron todos los controles de aplicación TLC; se conserva el arancel normal.':'No hay preferencia TLC elegible para esta línea; se utiliza la tarifa normal base del TLC precargado.'};
+    return {source:'normal',sourceLabel:'Normal NMF · base TLC',rate:Number(product.duty),components:product.dutyManual?{...(product.tariffBaseComponents||{}),adValoremRate:Number(product.duty)}:(product.tariffBaseComponents||{adValoremRate:Number(product.duty),specificAmount:0,specificUnit:null}),reason:product?.preferenceVerified?'No se cumplieron todos los controles de aplicación TLC; se conserva el arancel normal.':'No hay preferencia TLC elegible para esta línea; se utiliza la tarifa normal base del TLC precargado.'};
   }
   return {source:'missing',sourceLabel:'Pendiente de tarifa normal',rate:null,reason:'No hay preferencia TLC aplicable ni arancel normal ingresado.'};
 }
@@ -114,7 +114,16 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       const dutyDecision=resolveAppliedDuty(p,{originCountry,operationDate});
       const usePreferential=dutyDecision.source==='preferential';
       if(dutyDecision.rate===null)throw new Error('Ingresa el arancel normal del producto '+(i+1)+' cuando no corresponda aplicar una preferencia TLC verificada.');
-      const duty=cif*dutyDecision.rate/100;
+      const dutyComponents=dutyDecision.components||{adValoremRate:dutyDecision.rate,specificAmount:0,specificUnit:null};
+      const adValoremDuty=cif*Number(dutyComponents.adValoremRate??dutyDecision.rate)/100;
+      const specificUnit=dutyComponents.specificUnit||null;
+      let specificQuantity=0;
+      if(specificUnit==='kg')specificQuantity=p.netWeight||0;
+      else if(specificUnit==='unit'||specificUnit==='pair')specificQuantity=p.qty;
+      else if(specificUnit==='liter'||specificUnit==='gal')specificQuantity=finiteNonNegative(p.tariffSpecificQuantity,'La cantidad específica gravada del producto '+(i+1));
+      if(Number(dutyComponents.specificAmount||0)>0&&!(specificQuantity>0))throw new Error('La subpartida del producto '+(i+1)+' tiene un componente específico '+specificUnit+'. Ingresa la cantidad gravada correspondiente; no se calculará ese tributo como si fuera solo un porcentaje.');
+      const specificDuty=Number(dutyComponents.specificAmount||0)*specificQuantity;
+      const duty=adValoremDuty+specificDuty;
       const fod=cif*fodinfaRate/100,special=cif*specialRate/100,ice=p.ice,other=p.other;
       // The generic additional rate is treated as a surcharge in the import VAT base.
       // Confirm its inclusion against the actual DAI for the tariff line and operation.
@@ -127,7 +136,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       const freightExpenseVat=freightVat*share;
       const cashLine=fob+(freight+insurance)*share+duty+fod+special+ice+other+impVat+localExpense+localExpenseVat+freightExpenseVat;
       const economic=cashLine-(vatCredit?(impVat+localExpenseVat+freightExpenseVat):0);
-      return {...p,share,cif,duty,appliedDutyRate:dutyDecision.rate,appliedDutySource:dutyDecision.source,appliedDutyLabel:dutyDecision.sourceLabel,appliedDutyReason:dutyDecision.reason,usedPreferential:usePreferential,usedDecree530:decree530Applies,effectiveVatRate,fod,special,ice,other,importVatBase,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
+      return {...p,share,cif,duty,appliedDutyRate:dutyDecision.rate,appliedDutyComponents:dutyComponents,adValoremDuty,specificDuty,specificQuantity,specificUnit,appliedDutySource:dutyDecision.source,appliedDutyLabel:dutyDecision.sourceLabel,appliedDutyReason:dutyDecision.reason,usedPreferential:usePreferential,usedDecree530:decree530Applies,effectiveVatRate,fod,special,ice,other,importVatBase,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
     });
     taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.special+p.ice+p.other+p.impVat,0)+localVat+freightVat+logParts.reduce((a,x)=>a+x.vat,0);
     vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax+p.freightTax,0);
