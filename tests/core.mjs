@@ -93,6 +93,8 @@ const typographyFormsSource=readFileSync(new URL('content-forms.js',base),'utf8'
 const publicIndex=readFileSync(new URL('index.html',base),'utf8');
 const digitalCatalog=readFileSync(new URL('catalogo-digital.html',base),'utf8');
 const preliquidation=readFileSync(new URL('preliquidacion-site/index.html',base),'utf8');
+const legacyPreliquidation=readFileSync(new URL('preliquidation-site/index.html',base),'utf8');
+assert(legacyPreliquidation.includes('https://preliquidacion.megaprimeimportaciones.com/'),'La ruta inglesa obsoleta debe redirigir al subdominio activo.');
 const materialsCalc=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
 const configSource=readFileSync(new URL('config.js',base),'utf8');
 const materialInlineScripts=[];let scriptCursor=0;
