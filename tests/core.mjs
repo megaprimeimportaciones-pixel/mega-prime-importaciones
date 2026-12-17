@@ -23,6 +23,19 @@ assert.equal(sandbox.MP_getDepartmentPhone({whatsapp:{number:'593963796222'}},'q
 assert(sandbox.MPI_cleanConfig(sandbox.MPI_CMS_DEFAULTS).location);
 assert.equal(sandbox.MPI_cleanConfig(sandbox.MPI_CMS_DEFAULTS).chatbot.name,'Prime');
 assert.equal(sandbox.MPI_CMS_DEFAULTS.branding.name,'Mega Prime Importaciones');
+const calcRules=sandbox.MPI_CalcRules;
+assert.equal(calcRules.evaluate('ceil(area/0.6)',{area:10}),17,'El motor de reglas debe evaluar cantidades comerciales con redondeo seguro.');
+assert.throws(()=>calcRules.evaluate('window.alert(1)'),/Carácter no permitido/,'El motor no debe ejecutar código arbitrario.');
+assert.throws(()=>calcRules.evaluate('fetch(1)'),/Función no autorizada/,'El motor solo admite funciones matemáticas declaradas.');
+assert.throws(()=>calcRules.evaluate('area/0',{area:10}),/divide por cero/,'El motor debe rechazar divisiones inválidas.');
+const validMaterialRule={system:'wpc_interior',code:'clips',name:'Clips de instalación',expression:'ceil(area/0.6)',enabled:true,approved:true,sampleArea:10,sampleOriginal:0,sampleExpected:17};
+assert.equal(calcRules.validate([validMaterialRule]),true,'Las reglas aprobadas deben validar el resultado esperado.');
+assert.throws(()=>calcRules.validate([{...validMaterialRule,approved:false}]),/Aprueba la fórmula/,'No se debe activar una fórmula sin aprobación técnica.');
+const materialCalculatorHtml=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
+const embeddedRules=materialCalculatorHtml.match(/<script>\\s*(\\/\\* Mega Prime Import V93[\\s\\S]*?)<\\/script>/)?.[1]?.replace('/* Mega Prime Import V93:','/* Mega Prime Importaciones V93:');
+assert.ok(embeddedRules,'La calculadora independiente debe incluir su motor de reglas.');
+assert.equal(embeddedRules.trim(),readFileSync(new URL('calc-rules.js',base),'utf8').trim(),'La calculadora de la tienda y la independiente deben usar el mismo motor de reglas.');
+
 sandbox.document={getElementById:()=>null};
 for(const f of ['contact-settings.js','social-settings.js'])vm.runInContext(readFileSync(new URL(f,base),'utf8'),sandbox);
 const phones=JSON.parse(JSON.stringify(sandbox.MPI_CMS_DEFAULTS));
