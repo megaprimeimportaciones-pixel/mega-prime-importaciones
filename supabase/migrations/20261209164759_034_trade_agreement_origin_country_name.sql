@@ -1,0 +1,2 @@
+alter table public.trade_agreements add column if not exists origin_country_name text not null default '';
+update public.trade_agreements set origin_country_name='China' where agreement_code='EC-CHINA' and origin_country_name='';
