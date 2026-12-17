@@ -174,6 +174,8 @@ const moduleStart=html.indexOf('<script type="module">')+'<script type="module">
 const moduleEnd=html.indexOf('</script>',moduleStart);
 const moduleSource=html.slice(moduleStart,moduleEnd);
 assert.ok(moduleSource.includes("import {calculateEstimate}"));
+assert.ok(moduleSource.includes("import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'"),'El cliente Supabase debe importarse como módulo ESM, sin depender de un global UMD que puede no cargar.');
+assert.doesNotMatch(moduleSource,/const \{createClient\}=window\.supabase/,'El inicio no debe depender del global window.supabase.');
 assert.doesNotMatch(moduleSource,/;\\nimport/,'Los imports del módulo no deben contener secuencias \\n literales.');
 const tempDir=await mkdtemp(join(tmpdir(),'mpi-estimator-'));
 try {
