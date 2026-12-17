@@ -1258,7 +1258,7 @@ body:has(.modal.open) #whatsappFloat{display:none!important}
 #categories .category{position:relative;outline-offset:2px}
 #categories .category:focus-visible{outline:3px solid #eac46b}
 .mpi77-cat-status #mpi77CatStatus{font-variant-numeric:tabular-nums}
-#products.product-carousel>.product img{display:block!important;width:100%!important;max-width:none!important;height:auto!important;min-width:0;margin:0!important;padding:0!important;aspect-ratio:16/9;object-fit:contain!important;background:transparent;box-sizing:border-box}
+#products.product-carousel>.product img{display:block!important;flex:0 0 auto;width:100%!important;max-width:none!important;height:190px!important;min-height:190px!important;min-width:0;margin:0!important;padding:0!important;aspect-ratio:auto!important;object-fit:cover!important;object-position:center center!important;background:transparent;box-sizing:border-box}
 /* Productos destacados: las tarjetas responden a la cantidad elegida en admin */
 #products.product-carousel{grid-auto-columns:calc((100% - (var(--mpi80-desktop-cards,4) - 1)*17px)/var(--mpi80-desktop-cards,4))}
 #products.products.product-carousel>.product{flex:0 0 calc((100% - (var(--mpi80-desktop-cards,4) - 1)*17px)/var(--mpi80-desktop-cards,4));min-width:0}
