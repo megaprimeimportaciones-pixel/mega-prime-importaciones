@@ -1372,7 +1372,33 @@ img,video,svg{max-width:100%}
  #products>.product .mpi-product-media{height:190px}
 }
 </style>
-</head><body>
+<style id="mpi-image-fill-final">
+/* Corrección específica de todos los espacios laterales en las imágenes de categorías, productos y carrusel. */
+#categories .category .photo{
+ display:block!important;width:100%!important;min-width:100%!important;
+ height:145px!important;flex:0 0 145px!important;
+ background-size:cover!important;background-position:center center!important;
+ background-repeat:no-repeat!important;background-color:#102027!important;
+}
+#products .product img,.products.product-carousel>.product img{
+ display:block!important;width:100%!important;max-width:none!important;
+ height:190px!important;object-fit:cover!important;object-position:center center!important;
+ padding:0!important;margin:0!important;background:#102027!important;
+}
+.hero-feature>.mpi-hero-media,.hero-feature #heroMediaFrame{
+ display:block!important;width:100%!important;max-width:none!important;height:310px!important;
+ overflow:hidden!important;background:#102027!important;
+}
+.hero-feature #heroProductImage{
+ display:block!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;
+ object-fit:cover!important;object-position:center center!important;
+}
+@media(max-width:600px){
+ #categories .category .photo{height:165px!important;flex-basis:165px!important}
+ .hero-feature>.mpi-hero-media,.hero-feature #heroMediaFrame{height:235px!important}
+}
+</style></head><body>
 <div id="mpi81-publication-gate" role="status" aria-live="polite" hidden><div class="mpi81-gate-card"><h2>Mega Prime Importaciones</h2><p id="mpi81-gate-message">Cargando catálogo publicado…</p></div></div>
 <div class="top"><div class="wrap"><span>Construyendo un mejor futuro para Ecuador</span><span>Precios y disponibilidad sujetos a confirmación</span></div></div>
 <div class="mpi85-sticky-shell" id="mpi85StickyHeader">
