@@ -177,6 +177,9 @@ const moduleSource=html.slice(moduleStart,moduleEnd);
 assert.ok(moduleSource.includes("import {calculateEstimate}"));
 assert.ok(moduleSource.includes("import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'"),'El cliente Supabase debe importarse como módulo ESM, sin depender de un global UMD que puede no cargar.');
 assert.doesNotMatch(moduleSource,/const \{createClient\}=window\.supabase/,'El inicio no debe depender del global window.supabase.');
+assert.ok(moduleSource.includes("storageKey:'mp_preliquidacion_auth_v2'"),'La calculadora debe iniciar con un espacio de sesión independiente para evitar tokens antiguos.');
+assert.ok(moduleSource.includes("megaprimeimportaciones+calculadora@gmail.com"),'El acceso debe mapear el correo comercial a la cuenta de autenticación de la calculadora.');
+assert.ok(moduleSource.includes('email:normalizedEmail,password'),'El inicio de sesión debe usar el correo normalizado.');
 assert.doesNotMatch(moduleSource,/;\\nimport/,'Los imports del módulo no deben contener secuencias \\n literales.');
 const tempDir=await mkdtemp(join(tmpdir(),'mpi-estimator-'));
 try {
@@ -238,6 +241,8 @@ const deployedHtml=await readFile(new URL('../frontend/preliquidacion-site/index
 const deployedImporter=await readFile(new URL('../frontend/preliquidacion-site/product-importer.mjs',import.meta.url),'utf8');
 const deployedCalculator=await readFile(new URL('../frontend/preliquidacion-site/calculator.mjs',import.meta.url),'utf8');
 assert.ok(deployedHtml.includes("import {parseProductWorkbook,createProductSku} from './product-importer.mjs';"),'La versión publicada debe importar el generador SKU del módulo desplegado.');
+assert.ok(deployedHtml.includes("storageKey:'mp_preliquidacion_auth_v2'"),'El artefacto de producción debe usar la sesión aislada.');
+assert.ok(deployedHtml.includes('email:normalizedEmail,password'),'El artefacto de producción debe aplicar el correo normalizado.');
 assert.ok(deployedImporter.includes('export function createProductSku'),'El módulo publicado debe exportar el generador SKU.');
 
 assert.ok(deployedHtml.includes('items=ensureProductSkus(Array.isArray(p.items)?p.items:[])'),'La versión publicada no debe crear productos fantasma al abrir liquidaciones vacías.');
