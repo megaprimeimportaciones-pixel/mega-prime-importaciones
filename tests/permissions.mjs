@@ -62,4 +62,24 @@ await db.exec('reset role');const inquiry=(await db.query("insert into inquiries
 await as(null);assert.equal((await db.query('select * from videos')).rows.length,1);await denied("insert into videos(title,url) values('No','https://example.test/no.mp4')");await denied('select * from inquiry_messages');
 await as(owner,os);await db.query('insert into inquiry_messages(inquiry_id,actor,body) values($1,$2,$3)',[inquiry,owner,'Nota interna']);await denied('insert into inquiry_messages(inquiry_id,actor,body) values($1,$2,$3)',[inquiry,editor,'Actor incorrecto']);assert.equal((await db.query('select * from chat_notifications')).rows.length,1);
 await db.exec('reset role;set role service_role');const notice=(await db.query('select public.claim_chat_notification() n')).rows[0].n;assert.equal(notice.job.phone,'+593963796222');assert.equal(notice.inquiry.transcript[0].text,'Hola');
+await as(owner,os);
+await db.query("insert into public.mpi_material_prices(code,price,unit,public_visible) values('MPI00001',10,'unidad',true),('MPI00002',20,'unidad',false)");
+assert.equal((await db.query('select count(*)::int n from public.mpi_material_prices')).rows[0].n,2,'El propietario debe ver todos los precios, aunque estén ocultos al público.');
+await db.query('update public.mpi_material_price_settings set show_prices=true where id=1');
+await as(editor,es);
+assert.equal((await db.query('select count(*)::int n from public.mpi_material_prices')).rows[0].n,1,'El editor solo debe ver precios públicos cuando la visibilidad está activa.');
+await denied("insert into public.mpi_material_prices(code,price) values('MPI00003',30)");
+await denied("update public.mpi_material_prices set price=99 where code='MPI00001'");
+await denied("update public.mpi_material_price_settings set show_prices=false where id=1");
+await as(null);
+assert.equal((await db.query('select count(*)::int n from public.mpi_material_prices')).rows[0].n,1,'El visitante anónimo solo debe ver precios públicos cuando show_prices está activo.');
+assert.equal((await db.query('select count(*)::int n from public.mpi_material_price_settings')).rows[0].n,1,'La configuración de precios solo es pública cuando show_prices está activo.');
+await as(owner,os);
+await db.query('update public.mpi_material_price_settings set show_prices=false where id=1');
+await as(null);
+assert.equal((await db.query('select count(*)::int n from public.mpi_material_prices')).rows[0].n,0,'Al ocultar precios, el visitante no debe recibir ningún precio.');
+assert.equal((await db.query('select count(*)::int n from public.mpi_material_price_settings')).rows[0].n,0,'Al ocultar precios, la configuración tampoco debe ser pública.');
+await as(owner,os);
+assert.equal((await db.query('select count(*)::int n from public.mpi_material_prices')).rows[0].n,2,'Ocultar precios no debe borrar los datos privados del propietario.');
+
 await db.close();console.log('PASS PostgreSQL: migraciones base y RLS; roles, sesiones, conflictos, copias, estados, contactos, colas, videoteca pública/privada, conversaciones, respuestas con actor validado y cola de avisos WhatsApp.');
