@@ -39,21 +39,30 @@ function agreementYear(from,operationDate){
  return Math.max(1,Math.min(20,elapsed+1));
 }
 function annualResult(record,version,agreement,{originCountry,operationDate,certificatePresent,originRequirementsConfirmed}){
+ const baseRaw=String(record.base_rate_raw??'').trim();
+ const baseComponents=parseTariffComponents(baseRaw);
+ const base=baseComponents.adValoremRate;
  const from=String(record.effective_from||version.effective_from||''),to=String(record.effective_to||version.effective_to||'');
- if(!dateValid(operationDate))return {found:true,official:version.source_verified===true,eligibleForPreference:false,rate:null,baseRate:numericRaw(record.base_rate_raw),baseRateRaw:record.base_rate_raw,category:record.category_code,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,sourceStatus:version.status,warning:'Se recuperó el arancel base del registro TLC. Indica una fecha de operación válida para consultar la tasa preferencial anual.'};
- if(!dateValid(from)||!dateValid(to)||operationDate<from||operationDate>to)return {found:true,official:true,eligibleForPreference:false,rate:null,baseRate:numericRaw(record.base_rate_raw),category:record.category_code,effectiveFrom:from,effectiveTo:to,agreementTitle:agreement.title,versionNo:version.version_no,warning:'La fecha de operación está fuera de la vigencia de esta versión del acuerdo.'};
+ if(!dateValid(operationDate))return {found:true,official:version.source_verified===true,eligibleForPreference:false,rate:null,baseRate:base,baseRateRaw:record.base_rate_raw,baseComponents,preferentialComponents:null,category:record.category_code,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,sourceStatus:version.status,warning:'Se recuperó la tarifa normal base del TLC. Indica una fecha válida para consultar el cronograma preferencial.'};
+ if(!dateValid(from)||!dateValid(to)||operationDate<from||operationDate>to)return {found:true,official:true,eligibleForPreference:false,rate:null,baseRate:base,baseRateRaw:record.base_rate_raw,baseComponents,preferentialComponents:null,category:record.category_code,effectiveFrom:from,effectiveTo:to,agreementTitle:agreement.title,versionNo:version.version_no,warning:'La fecha de operación está fuera de la vigencia de esta versión del acuerdo. Se conserva como referencia la tarifa normal base.'};
  const year=agreementYear(from,operationDate);
  const raw=record.annual_schedule_raw?.[year-1]??null;
- const baseRaw=String(record.base_rate_raw??'').trim(),base=numericRaw(baseRaw);
+ const preferentialComponents=parseTariffComponents(raw);
  const category=String(record.category_code||'');
- const preferentialComponents=parseTariffComponents(raw);\n let rate=preferentialComponents.adValoremRate;
- if(category.toUpperCase()==='P'&&base!==null){rate=base*0.5;preferentialComponents.adValoremRate=rate;preferentialComponents.specificAmount=(baseComponents.specificAmount||0)*0.5;preferentialComponents.specificUnit=baseComponents.specificUnit;}
+ let rate=preferentialComponents.adValoremRate;
+ if(category.toUpperCase()==='P'&&base!==null){
+  rate=base*0.5;preferentialComponents.adValoremRate=rate;
+  preferentialComponents.specificAmount=(baseComponents.specificAmount||0)*0.5;
+  preferentialComponents.specificUnit=baseComponents.specificUnit;
+ }
  let warning=null;
- if(category.toUpperCase()==='E'||String(raw||'').toUpperCase()==='E')warning='Categoría excluida del cronograma preferencial.';
- else if(rate===null||preferentialComponents.unsupported)warning='La tasa preferencial tiene una estructura mixta o específica que requiere validar sus componentes.';
- else if(version.status!=='published'||version.source_verified!==true)warning='La tasa se muestra únicamente como referencia de un borrador. No se aplica al cálculo hasta que el propietario publique la versión oficial.';
+ if(category.toUpperCase()==='E'||String(raw??'').toUpperCase()==='E')warning='Categoría E: excluida del cronograma preferencial.';
+ else if(rate===null||preferentialComponents.unsupported)warning='La tasa preferencial tiene una estructura no reconocida; no se aplicará automáticamente hasta validar sus componentes.';
  else if(!certificatePresent||!originRequirementsConfirmed)warning='Para aplicar la preferencia deben verificarse el certificado, las reglas de origen y el transporte directo.';
- const sameSpecificUnit=(preferentialComponents.specificUnit||null)===(baseComponents.specificUnit||null);\n const specificReduced=Number(preferentialComponents.specificAmount||0)<=Number(baseComponents.specificAmount||0);\n const eligibleForPreference=version.source_verified===true&&category.toUpperCase()!=='E'&&String(raw??'').toUpperCase()!=='E'&&!preferentialComponents.unsupported&&sameSpecificUnit&&rate!==null&&base!==null&&rate<=base&&specificReduced&&(rate<base||Number(preferentialComponents.specificAmount||0)<Number(baseComponents.specificAmount||0))&&certificatePresent===true&&originRequirementsConfirmed===true;
+ const sameSpecificUnit=(preferentialComponents.specificUnit||null)===(baseComponents.specificUnit||null);
+ const specificReduced=Number(preferentialComponents.specificAmount||0)<=Number(baseComponents.specificAmount||0);
+ const componentsReduced=rate!==null&&base!==null&&rate<=base&&specificReduced&&(rate<base||Number(preferentialComponents.specificAmount||0)<Number(baseComponents.specificAmount||0));
+ const eligibleForPreference=version.source_verified===true&&category.toUpperCase()!=='E'&&String(raw??'').toUpperCase()!=='E'&&!preferentialComponents.unsupported&&sameSpecificUnit&&componentsReduced&&certificatePresent===true&&originRequirementsConfirmed===true;
  return {found:true,official:version.source_verified===true,eligibleForPreference,rate,baseRate:base,baseRateRaw:record.base_rate_raw,baseComponents,preferentialComponents,category,scheduleYear:year,rawRate:raw,effectiveFrom:from,effectiveTo:to,sourceStatus:version.status,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,warning:warning||'Versión publicada y verificada. Conserva la documentación de origen para sustentar la preferencia.'};
 }
 function fixedResult(record,version,agreement,{operationDate,certificatePresent,originRequirementsConfirmed}){
