@@ -523,7 +523,7 @@ assert.equal(publishedChina.baseRate,20);
 const automaticNormalDecision=resolveAppliedDuty({subpartida:'3925900000',duty:publishedChina.baseRate,dutyManual:false,preferential:publishedChina.rate,certificate:false,originRequirementsConfirmed:false,preferenceVerified:publishedChina.eligibleForPreference,tariffReferenceStatus:'verified',tariffVerifiedCode:'3925900000',tariffOriginCountry:'China',tariffOperationDate:'2026-12-16',tariffAgreementCode:'EC-CHINA'},{originCountry:'China',operationDate:'2026-12-16'});
 assert.equal(automaticNormalDecision.source,'normal');
 assert.equal(automaticNormalDecision.rate,20);
-assert.equal(automaticNormalDecision.sourceLabel,'Normal NMF · base TLC');
+assert.equal(automaticNormalDecision.sourceLabel,'Normal · base TLC');
 assert.equal(publishedChina.rate,17);
 assert.equal(publishedChina.official,true);
 assert.equal(publishedChina.eligibleForPreference,false);
