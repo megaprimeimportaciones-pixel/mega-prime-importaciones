@@ -153,3 +153,15 @@ export function parseProductWorkbook(XLSX, workbook, mode = 'importacion') {
   }
   return { sheetName: selected.sheetName, headerRow: selected.headerRow, products: mapProductRows(rows, mode) };
 }
+
+
+export function createProductSku(existingSkus = [], now = new Date(), random = Math.random) {
+  const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10).replace(/-/g, '');
+  const used = new Set(existingSkus.map(value => String(value || '').trim().toUpperCase()).filter(Boolean));
+  for (let attempt = 0; attempt < 1000; attempt++) {
+    const suffix = Math.floor(random() * 2176782336).toString(36).toUpperCase().padStart(6, '0').slice(-6);
+    const sku = 'MPI-' + date + '-' + suffix;
+    if (!used.has(sku)) return sku;
+  }
+  throw new Error('No se pudo generar un código SKU único. Inténtalo nuevamente.');
+}
