@@ -4145,7 +4145,8 @@ async function lookupTariffsForItems(){
  items.forEach(p=>{p.preferenceVerified=false;p.preferential=null;if(!p.dutyManual)p.duty=null;p.tariffNormalRate=null;p.tariffBaseRateRaw='';p.tariffBaseComponents=null;p.tariffPreferentialComponents=null;p.tariffRawRate=null;p.tariffOriginCountry='';p.tariffOperationDate='';p.tariffVerifiedCode='';p.tariffAgreementCode='';p.tariffAgreementTitle='';p.tariffVersionNo=null;p.decree530Listed=false;p.decree530DateApplicable=false;p.decree530Reference=null;});
  try{await updateAgreementTemplateOverview();}catch(error){$('tariffLookupStatus').textContent='No se pudo actualizar el resumen del TLC: '+error.message+' Se continuará con la consulta de tarifas.';}
  if(lookupGeneration!==tariffLookupGeneration)return;
- const sixDigitRows=items.map((p,i)=>({p,i,code:normalizeTariffCode(p.subpartida)})).filter(x=>x.code.length===6);\n const candidates=items.map((p,i)=>({p,i,code:normalizeTariffCode(p.subpartida)})).filter(x=>x.code.length===10);
+ const sixDigitRows=items.map((p,i)=>({p,i,code:normalizeTariffCode(p.subpartida)})).filter(x=>x.code.length===6);
+ const candidates=items.map((p,i)=>({p,i,code:normalizeTariffCode(p.subpartida)})).filter(x=>x.code.length===10);
  let decreeRows=[],decreeLookupError=null;
  if(candidates.length){const lookup=await db.from('import_tax_benefit_reference').select('tariff_code,benefit_code,source_resolution,source_decree,published_on,effective_from,iva_rate,isd_rate,scope_note,annex_url,agreement_url,validation_status').in('tariff_code',candidates.map(x=>x.code));decreeRows=lookup.data||[];decreeLookupError=lookup.error;}
  if(lookupGeneration!==tariffLookupGeneration)return;
@@ -4171,7 +4172,9 @@ async function lookupTariffsForItems(){
    p.tariffEffectiveTo=result.effectiveTo||null;
    p.tariffRawRate=result.rawRate??null;
    p.tariffBaseRateRaw=result.baseRateRaw??(result.baseRate===null||result.baseRate===undefined?'':String(result.baseRate));
-   p.tariffNormalRate=result.baseRate===null||result.baseRate===undefined?null:Number(result.baseRate);\n   p.tariffBaseComponents=result.baseComponents||null;\n   p.tariffPreferentialComponents=result.preferentialComponents||null;
+   p.tariffNormalRate=result.baseRate===null||result.baseRate===undefined?null:Number(result.baseRate);
+   p.tariffBaseComponents=result.baseComponents||null;
+   p.tariffPreferentialComponents=result.preferentialComponents||null;
    if(!p.dutyManual&&p.tariffNormalRate!==null&&Number.isFinite(p.tariffNormalRate))p.duty=p.tariffNormalRate;
    p.tariffAgreementCode=result.agreementCode||'';
    p.tariffAgreementTitle=result.agreementTitle||'';
