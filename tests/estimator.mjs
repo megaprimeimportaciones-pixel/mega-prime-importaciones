@@ -303,7 +303,7 @@ const productImporterSource=await readFile(new URL('../frontend/estimador/produc
 assert.ok(productImporterSource.includes("cell(row, HEADER_ALIASES.duty) === undefined ? null : n('duty')"),'La importación de productos no debe convertir la ausencia de arancel nacional en cero.');
 assert.doesNotMatch(html,/missingDuty=items\.findIndex/,'La tarifa normal no debe bloquear una liquidación cuando la preferencia TLC está verificada.');
 assert.ok(html.includes("k==='duty'?null:0"),'Al borrar el arancel normal manualmente, el campo debe permanecer vacío y no convertirse en cero.');
-assert.ok(html.includes('Ingresar si no aplica TLC'),'El campo normal debe ser manual y utilizarse solo cuando no se aplique una preferencia verificada.');
+assert.ok(html.includes('Base arancelaria consultada automáticamente en la versión precargada del TLC'),'La tarifa normal debe consultarse automáticamente en la base TLC precargada.');
 assert.ok(html.includes("p.preferential=result.rate===null||result.rate===undefined?null:Number(result.rate)"),'Las tasas mixtas o categorías excluidas no deben mostrarse falsamente como 0%.');
 assert.ok(html.includes("value=\"'+(p.preferential??'')+'\" readonly"),'La tasa preferencial no disponible debe mostrarse vacía y no como cero.');
 assert.ok(html.includes("ws.columns.forEach(col=>{col.numFmt='@'"),'La plantilla de importación debe aplicar formato Texto a columnas completas, sin precrear solo 500 filas.');
