@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { calculateEstimate } from '../frontend/estimador/calculator.mjs';
+import { calculateEstimate, resolveAppliedDuty } from '../frontend/estimador/calculator.mjs';
 import {parseProductWorkbook,parseImportNumber,normalizeImportHeader,mapProductRows,createProductSku} from '../frontend/estimador/product-importer.mjs';
 import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
 import {evaluateChinaFtaRecord as evaluatePreliquidationChinaFta} from '../frontend/preliquidacion-site/tariff-reference.mjs';
@@ -103,6 +103,25 @@ assert.equal(imp.results[0].impVat,39.9375);
 assert.equal(imp.cash,335.1875);
 assert.equal(imp.base,286.25);
 assert.equal(imp.results[0].cost,143.125);
+assert.equal(imp.results[0].appliedDutyRate,0);
+assert.equal(imp.results[0].appliedDutySource,'preferential');
+assert.equal(imp.results[0].appliedDutyLabel,'Preferencial TLC');
+
+const mixedTariffs=calculateEstimate({
+  mode:'importacion',originCountry:'China',operationDate:'2026-12-17',
+  items:[
+    {name:'Producto TLC',subpartida:'1234567890',qty:1,unit:100,duty:20,preferential:5,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffAgreementCode:'EC-CHINA',tariffVerifiedCode:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-17'},
+    {name:'Producto normal',subpartida:'9876543210',qty:1,unit:100,duty:15,preferential:0,certificate:false,originRequirementsConfirmed:false,preferenceVerified:false,tariffReferenceStatus:'verified',tariffAgreementCode:'EC-CHINA',tariffVerifiedCode:'9876543210',tariffOriginCountry:'China',tariffOperationDate:'2026-12-17'}
+  ],
+  costs:{},margins:{wholesale:10,occasional:20,retail:30}
+});
+assert.equal(mixedTariffs.results[0].appliedDutySource,'preferential');
+assert.equal(mixedTariffs.results[0].appliedDutyRate,5);
+assert.equal(mixedTariffs.results[0].duty,5);
+assert.equal(mixedTariffs.results[1].appliedDutySource,'normal');
+assert.equal(mixedTariffs.results[1].appliedDutyRate,15);
+assert.equal(mixedTariffs.results[1].duty,15);
+assert.equal(resolveAppliedDuty({subpartida:'1234567890',duty:18,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffVerifiedCode:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-17',tariffAgreementCode:'EC-CHINA'},{originCountry:'China',operationDate:'2026-12-18'}).source,'normal');
 assert.equal(imp.results[0].prices[0].net,178.90625);
 near(imp.results[0].prices[0].vat,26.8359375);
 near(imp.results[0].prices[0].otherTax,5.3671875);
@@ -141,6 +160,10 @@ assert.match(html,/function show\(message\)/);
 assert.match(html,/from '\.\/calculator\.mjs'/);
 assert.match(html,/from '\.\/trade-agreement-reference\.mjs'/);
 assert.match(html,/lookupTradeAgreement/);
+assert.match(html,/resolveAppliedDuty/,'La interfaz debe mostrar la tasa que realmente utiliza el motor.');
+assert.match(html,/Arancel aplicado %/,'Cada producto debe mostrar el porcentaje de arancel aplicado.');
+assert.match(html,/Tipo aplicado/,'Cada producto debe identificar si usa preferencia TLC o arancel normal.');
+assert.match(html,/tariffLookupGeneration/,'Las consultas consecutivas de distintas subpartidas no deben sobrescribirse entre sí.');
 assert.match(html,/tariffAgreementOverview/);
 assert.match(html,/tariffAgreementOverview/);
 assert.match(html,/Archivo cargado/);
