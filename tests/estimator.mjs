@@ -221,6 +221,7 @@ assert.match(html,/void lookupTariffsForItems\(\)/);
 assert.match(html,/calculate\(\);void lookupTariffsForItems\(\);show\('Cálculo recuperado\.'/);
 assert.match(html,/Arancel normal % · base TLC automática/);
 assert.match(html,/consulta automáticamente la tarifa base normal y el cronograma preferencial de la base TLC precargada/,'La interfaz debe explicar que la tarifa normal se recupera automáticamente del TLC y la preferencia solo se aplica cuando es elegible.');
+assert.match(html,/No se asignará ninguna tarifa automática hasta identificarlo/,'No se debe aplicar el TLC de China cuando falta país de origen.');
 assert.match(html,/op\.operationDate\|\|localISODate\(\)/);
 assert.match(html,/const localISODate=\(\)=>\{const d=new Date\(\);return new Date\(d\.getTime\(\)-d\.getTimezoneOffset\(\)\*60000\)\.toISOString\(\)\.slice\(0,10\);\}/);
 assert.match(html,/x\.rate===undefined\?15/);
