@@ -4238,12 +4238,20 @@ $('bulkFile').onchange=async e=>{
  const file=e.target.files?.[0];if(!file)return;
  try{
   if(!window.XLSX)throw new Error('No se cargó el lector Excel. Recarga la página e inténtalo nuevamente.');
-  const data=await file.arrayBuffer(),workbook=XLSX.read(data,{type:'array'});
-  const parsed=parseProductWorkbook(XLSX,workbook,mode),imported=parsed.products;
-  const previousItems=items;items=imported;drawProducts();
-  if(!calculate()){items=previousItems;drawProducts();calculate();throw new Error('No se importaron los datos porque uno o más productos no superaron la validación.');}
+  const workbook=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
+  const parsed=parseProductWorkbook(XLSX,workbook,mode);
+  const imported=parsed.products;
+  if(imported.some((p,i)=>!String(p.name||'').trim()||!Number.isFinite(p.qty)||p.qty<=0||!Number.isFinite(p.unit)||p.unit<=0)){
+   throw new Error('Cada fila utilizada debe incluir descripción, cantidad mayor que cero y costo unitario mayor que cero.');
+  }
+  const previousItems=items;
+  items=imported.map(p=>({...newItem(),...p,originRequirementsConfirmed:false}));
+  drawProducts();
   if(mode==='importacion')await lookupTariffsForItems();
-  $('reportMsg').textContent='Se cargaron '+items.length+' productos desde la hoja «'+parsed.sheetName+'» ('+(mode==='compra_local'?'compra local':'importación')+'). Se conservaron los nombres y códigos del archivo. Revisa los datos antes de guardar la liquidación.';
+  const calculated=calculate();
+  const missingDuty=mode==='importacion'&&items.some(p=>(p.duty===null||p.duty===undefined||p.duty==='')&&p.preferenceVerified!==true);
+  $('reportMsg').textContent='Se importaron '+items.length+' productos desde la hoja «'+parsed.sheetName+'». '+(calculated?'La liquidación se calculó correctamente. ':'Los productos quedaron cargados; revisa los datos pendientes antes de calcular. ')+(missingDuty?'Falta confirmar el arancel normal en las filas sin preferencia TLC oficialmente verificada. ':'')+'Revisa los productos antes de guardar.';
+  if(!calculated&&!missingDuty)$('reportMsg').textContent+=' La carga no se revirtió para que puedas corregir los campos indicados por la calculadora.';
  }catch(err){$('reportMsg').textContent='No se pudo importar: '+err.message;}
  finally{e.target.value='';}
 };
