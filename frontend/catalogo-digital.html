@@ -728,7 +728,23 @@ document.addEventListener('click',function(event){
   if(window.parent && window.parent!==window){
     if(suffix==='catalogo') window.parent.postMessage({type:'MPI_CATALOG_CART'},'*');
     else window.parent.postMessage({type:'MPI_CATALOG_QUOTE',id:Number(suffix)},'*');
-  }else alert('Para cotizar, utiliza el carrito de la tienda principal y configura el WhatsApp oficial.');
+  }else{
+    const popup=window.open('about:blank','_blank');
+    if(!popup){alert('Permite las ventanas emergentes para abrir la cotización por WhatsApp.');return;}
+    try{
+      const published=await window.MP.publicContent();
+      const number=window.MP_getDepartmentPhone(published?.config,'quote');
+      if(!number)throw Error('No hay un número oficial activo para cotizaciones. Contacta a Mega Prime desde la tienda principal.');
+      const product=products.find(item=>String(item.id)===suffix);
+      const message=product
+        ? 'Hola Mega Prime Importaciones. Quiero cotizar este producto: '+product.name+'. ¿Podrían confirmarme precio, medidas y disponibilidad?'
+        : 'Hola Mega Prime Importaciones. Quiero recibir información y cotizar productos de su catálogo digital.';
+      popup.location.href='https://wa.me/'+number+'?text='+encodeURIComponent(message);
+    }catch(error){
+      popup.close();
+      alert('No fue posible preparar la cotización: '+String(error?.message||error));
+    }
+  }
 });
 if(window.parent && window.parent!==window){window.parent.postMessage({type:'MPI_CATALOG_READY'},'*')}
 
