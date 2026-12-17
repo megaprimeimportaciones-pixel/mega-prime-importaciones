@@ -132,7 +132,7 @@ export function mapProductRows(rows, mode = 'importacion') {
     || ![p.vat,p.ice,p.other,p.weight,p.netWeight,p.packages,p.fobPerPackage,p.volume,p.preferential].every(Number.isFinite) || (!local && p.duty!==null && !Number.isFinite(p.duty)))) {
     throw new Error('Hay valores numéricos no válidos. Revisa cantidades, precios, IVA y tributos.');
   }
-  if (!local && imported.some(p => p.subpartida && !/^\d{10}$/.test(p.subpartida.replace(/\D/g,'')))) {
+  if (!local && imported.some(p => p.subpartida && !/^(?:\\d{6}|\\d{10})$/.test(p.subpartida.replace(/\\D/g,'')))) {
     throw new Error('Cada código debe contener 6 dígitos de partida o 10 dígitos de subpartida nacional. Para calcular tarifas se requiere el código nacional de 10 dígitos.');
   }
   return imported;
