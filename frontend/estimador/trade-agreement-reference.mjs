@@ -10,6 +10,22 @@ function numericRaw(value){
  const raw=String(value??'').trim().replace(',','.');
  return /^\d+(?:\.\d+)?$/.test(raw)?Number(raw):null;
 }
+
+export function parseTariffComponents(value){
+ const raw=String(value??'').trim().replace(/\\s+/g,' ');
+ if(!raw||/^E$/i.test(raw))return {adValoremRate:null,specificAmount:null,specificUnit:null,raw};
+ const simple=raw.replace(/%/g,'').replace(',','.');
+ if(/^[-+]?\\d+(?:\\.\\d+)?$/.test(simple)){
+  const n=Number(simple);
+  return {adValoremRate:Math.abs(n)<1e-10?0:n,specificAmount:0,specificUnit:null,raw};
+ }
+ const m=raw.match(/^\\s*([-+]?\\d+(?:[.,]\\d+)?)\\s*%?\\s*\\+\\s*(?:USD\\s*)?([-+]?\\d+(?:[.,]\\d+)?)\\s*(?:por\\s*)?(kg|kilo(?:gramos?)?|g\\.?a\\.?l\\.?|litros?|l|c\\s*\\/\\s*u|c\\/?u|por unidad|unidad(?:es)?|par(?:es)?)\\.?\\s*$/i);
+ if(!m)return {adValoremRate:null,specificAmount:null,specificUnit:null,raw,unsupported:true};
+ const ad=Number(m[1].replace(',','.')),specific=Number(m[2].replace(',','.'));
+ const unitRaw=m[3].toLowerCase().replace(/\\s/g,'');
+ const unit=/^kg|^kilo/.test(unitRaw)?'kg':/gal/.test(unitRaw)?'gal':/^l|litro/.test(unitRaw)?'liter':/par/.test(unitRaw)?'pair':'unit';
+ return {adValoremRate:Math.abs(ad)<1e-10?0:ad,specificAmount:Math.abs(specific)<1e-10?0:specific,specificUnit:unit,raw};
+}
 function dateValid(value){
  const s=String(value||'');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
@@ -30,22 +46,22 @@ function annualResult(record,version,agreement,{originCountry,operationDate,cert
  const raw=record.annual_schedule_raw?.[year-1]??null;
  const baseRaw=String(record.base_rate_raw??'').trim(),base=numericRaw(baseRaw);
  const category=String(record.category_code||'');
- let rate=raw===null?null:numericRaw(raw);
- if(category.toUpperCase()==='P'&&base!==null)rate=base*0.5;
+ const preferentialComponents=parseTariffComponents(raw);\n let rate=preferentialComponents.adValoremRate;
+ if(category.toUpperCase()==='P'&&base!==null){rate=base*0.5;preferentialComponents.adValoremRate=rate;preferentialComponents.specificAmount=(baseComponents.specificAmount||0)*0.5;preferentialComponents.specificUnit=baseComponents.specificUnit;}
  let warning=null;
  if(category.toUpperCase()==='E'||String(raw||'').toUpperCase()==='E')warning='Categoría excluida del cronograma preferencial.';
- else if(rate===null)warning='La tasa del año es mixta, específica o no numérica. Requiere revisión manual.';
+ else if(rate===null||preferentialComponents.unsupported)warning='La tasa preferencial tiene una estructura mixta o específica que requiere validar sus componentes.';
  else if(version.status!=='published'||version.source_verified!==true)warning='La tasa se muestra únicamente como referencia de un borrador. No se aplica al cálculo hasta que el propietario publique la versión oficial.';
  else if(!certificatePresent||!originRequirementsConfirmed)warning='Para aplicar la preferencia deben verificarse el certificado, las reglas de origen y el transporte directo.';
- const eligibleForPreference=version.source_verified===true&&category.toUpperCase()!=='E'&&String(raw??'').toUpperCase()!=='E'&&rate!==null&&base!==null&&rate<base&&certificatePresent===true&&originRequirementsConfirmed===true;
- return {found:true,official:version.source_verified===true,eligibleForPreference,rate,baseRate:base,baseRateRaw:record.base_rate_raw,category,scheduleYear:year,rawRate:raw,effectiveFrom:from,effectiveTo:to,sourceStatus:version.status,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,warning:warning||'Versión publicada y verificada. Conserva la documentación de origen para sustentar la preferencia.'};
+ const sameSpecificUnit=(preferentialComponents.specificUnit||null)===(baseComponents.specificUnit||null);\n const specificReduced=Number(preferentialComponents.specificAmount||0)<=Number(baseComponents.specificAmount||0);\n const eligibleForPreference=version.source_verified===true&&category.toUpperCase()!=='E'&&String(raw??'').toUpperCase()!=='E'&&!preferentialComponents.unsupported&&sameSpecificUnit&&rate!==null&&base!==null&&rate<=base&&specificReduced&&(rate<base||Number(preferentialComponents.specificAmount||0)<Number(baseComponents.specificAmount||0))&&certificatePresent===true&&originRequirementsConfirmed===true;
+ return {found:true,official:version.source_verified===true,eligibleForPreference,rate,baseRate:base,baseRateRaw:record.base_rate_raw,baseComponents,preferentialComponents,category,scheduleYear:year,rawRate:raw,effectiveFrom:from,effectiveTo:to,sourceStatus:version.status,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,warning:warning||'Versión publicada y verificada. Conserva la documentación de origen para sustentar la preferencia.'};
 }
 function fixedResult(record,version,agreement,{operationDate,certificatePresent,originRequirementsConfirmed}){
- const from=version.effective_from,to=version.effective_to,base=numericRaw(record.base_rate_raw),rate=numericRaw(record.fixed_preferential_rate);
+ const from=version.effective_from,to=version.effective_to,baseComponents=parseTariffComponents(record.base_rate_raw),preferentialComponents=parseTariffComponents(record.fixed_preferential_rate),base=baseComponents.adValoremRate,rate=preferentialComponents.adValoremRate;
  const inDate=dateValid(operationDate)&&operationDate>=from&&operationDate<=to;
  const category=String(record.category_code||'');
- const eligibleForPreference=version.source_verified===true&&inDate&&category.toUpperCase()!=='E'&&Number.isFinite(rate)&&base!==null&&rate<base&&certificatePresent===true&&originRequirementsConfirmed===true;
- return {found:true,official:version.source_verified===true,eligibleForPreference,rate:Number.isFinite(rate)?rate:null,baseRate:base,baseRateRaw:record.base_rate_raw,category,effectiveFrom:from,effectiveTo:to,sourceStatus:version.status,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,warning:!inDate?'La fecha está fuera de la vigencia del acuerdo.':category.toUpperCase()==='E'?'Categoría excluida del beneficio.':!certificatePresent||!originRequirementsConfirmed?'Verifica el certificado, las reglas de origen y el transporte directo.':'Preferencia fija publicada y verificada.'};
+ const sameSpecificUnit=(preferentialComponents.specificUnit||null)===(baseComponents.specificUnit||null);const specificReduced=Number(preferentialComponents.specificAmount||0)<=Number(baseComponents.specificAmount||0);const eligibleForPreference=version.source_verified===true&&inDate&&category.toUpperCase()!=='E'&&!preferentialComponents.unsupported&&sameSpecificUnit&&rate!==null&&base!==null&&rate<=base&&specificReduced&&(rate<base||Number(preferentialComponents.specificAmount||0)<Number(baseComponents.specificAmount||0))&&certificatePresent===true&&originRequirementsConfirmed===true;
+ return {found:true,official:version.source_verified===true,eligibleForPreference,rate:Number.isFinite(rate)?rate:null,baseRate:base,baseRateRaw:record.base_rate_raw,baseComponents,preferentialComponents,category,effectiveFrom:from,effectiveTo:to,sourceStatus:version.status,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,warning:!inDate?'La fecha está fuera de la vigencia del acuerdo.':category.toUpperCase()==='E'?'Categoría excluida del beneficio.':!certificatePresent||!originRequirementsConfirmed?'Verifica el certificado, las reglas de origen y el transporte directo.':'Preferencia fija publicada y verificada.'};
 }
 
 export async function lookupTradeAgreement(db,{tariffCode,originCountry,operationDate,certificatePresent=false,originRequirementsConfirmed=false}={}){
@@ -65,4 +81,4 @@ export async function lookupTradeAgreement(db,{tariffCode,originCountry,operatio
  const args={originCountry,operationDate,certificatePresent,originRequirementsConfirmed};
  return version.calculation_method==='fixed_rate'?fixedResult(record,version,agreement,args):annualResult(record,version,agreement,args);
 }
-export {normalizeTariffCode,annualResult as evaluateAnnualAgreementRecord};
+export {normalizeTariffCode,parseTariffComponents,annualResult as evaluateAnnualAgreementRecord};
