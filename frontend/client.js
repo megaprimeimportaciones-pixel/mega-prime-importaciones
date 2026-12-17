@@ -22,7 +22,7 @@ window.MP = (()=>{
    const context=canvas.getContext('2d',{alpha:true});
    if(!context)throw Error('No se pudo preparar la imagen para convertirla a WebP.');
    context.drawImage(bitmap,0,0,width,height);
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.82));
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.84));
    if(!blob||blob.type!=='image/webp')throw Error('El navegador no pudo generar el archivo WebP. No se subió la imagen original.');
    const base=String(file.name||'imagen').replace(/\\.[^.]+$/,'')||'imagen';
    return new File([blob],base+'.webp',{type:'image/webp',lastModified:Date.now()});
