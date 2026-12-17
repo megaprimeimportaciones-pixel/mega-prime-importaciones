@@ -733,14 +733,7 @@ document.addEventListener('click',async function(event){
     if(!popup){alert('Permite las ventanas emergentes para abrir la cotización por WhatsApp.');return;}
     try{
       const published=await window.MP.publicContent();
-      const whatsapp=published?.config?.whatsapp||{};
-      const rows=(Array.isArray(whatsapp.numbers)?whatsapp.numbers:[]).filter(row=>row?.enabled!==false);
-      const digits=value=>String(value||'').replace(/\\D/g,'');
-      const synced=digits(whatsapp.number);
-      const primary=rows.find(row=>digits(row.number)===synced)||rows.find(row=>row.id===whatsapp.primaryId)||rows[0];
-      const routeId=whatsapp.routes?.quoteId;
-      const selected=rows.find(row=>row.id===routeId)||primary;
-      const number=digits(selected?.number||whatsapp.number);
+      const number=window.MP_getDepartmentPhone(published?.config,'quote');
       if(!number)throw Error('No hay un número oficial activo para cotizaciones. Contacta a Mega Prime desde la tienda principal.');
       const product=products.find(item=>String(item.id)===suffix);
       const message=product
