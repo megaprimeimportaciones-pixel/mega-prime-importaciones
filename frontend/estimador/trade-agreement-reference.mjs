@@ -19,6 +19,13 @@ export function parseTariffComponents(value){
   const n=Number(simple);
   return {adValoremRate:Math.abs(n)<1e-10?0:n,specificAmount:0,specificUnit:null,raw};
  }
+ const pureSpecific=raw.match(/^\\s*(?:USD\\s*)?([-+]?\\d+(?:[.,]\\d+)?)\\s*(?:por\\s*)?(kg|kilo(?:gramos?)?|g\\.?a\\.?l\\.?|litros?|l|c\\s*\\/\\s*u|c\\/?u|por unidad|unidad(?:es)?|par(?:es)?)\\.?\\s*$/i);
+ if(pureSpecific){
+  const amount=Number(pureSpecific[1].replace(',','.'));
+  const unitRaw=pureSpecific[2].toLowerCase().replace(/\\s/g,'');
+  const unit=/^kg|^kilo/.test(unitRaw)?'kg':/gal/.test(unitRaw)?'gal':/^l|litro/.test(unitRaw)?'liter':/par/.test(unitRaw)?'pair':'unit';
+  return {adValoremRate:0,specificAmount:Math.abs(amount)<1e-10?0:amount,specificUnit:unit,raw};
+ }
  const m=raw.match(/^\\s*([-+]?\\d+(?:[.,]\\d+)?)\\s*%?\\s*\\+\\s*(?:USD\\s*)?([-+]?\\d+(?:[.,]\\d+)?)\\s*(?:por\\s*)?(kg|kilo(?:gramos?)?|g\\.?a\\.?l\\.?|litros?|l|c\\s*\\/\\s*u|c\\/?u|por unidad|unidad(?:es)?|par(?:es)?)\\.?\\s*$/i);
  if(!m)return {adValoremRate:null,specificAmount:null,specificUnit:null,raw,unsupported:true};
  const ad=Number(m[1].replace(',','.')),specific=Number(m[2].replace(',','.'));
