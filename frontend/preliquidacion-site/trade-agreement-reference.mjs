@@ -25,12 +25,13 @@ export function parseTariffComponents(value){
  const ad=combined?Number(combined[1].replace(',','.')):0;
  const amount=Number((combined?combined[2]:pure[1]).replace(',','.'));
  const tail=String(combined?combined[3]:pure[2]).toLowerCase().replace(/\.$/,'').trim();
+ const unitCompact=tail.replace(/[^a-z]/g,'');
  let unit=null;
- if(tail.includes('kg')||tail.includes('kilo'))unit='kg';
- else if(tail.includes('g.a.l')||tail.includes('gal'))unit='gal';
- else if(tail.includes('litro')||tail==='l')unit='liter';
- else if(tail.includes('par'))unit='pair';
- else if(tail.includes('c/u')||tail.includes('c / u')||tail.includes('unidad'))unit='unit';
+ if(unitCompact.includes('kg')||unitCompact.includes('kilo'))unit='kg';
+ else if(unitCompact.includes('gal'))unit='gal';
+ else if(unitCompact.includes('litro')||unitCompact==='l')unit='liter';
+ else if(unitCompact.includes('par'))unit='pair';
+ else if(unitCompact==='cu'||unitCompact.includes('unidad'))unit='unit';
  if(!unit)return {adValoremRate:null,specificAmount:null,specificUnit:null,raw,unsupported:true};
  return {adValoremRate:Math.abs(ad)<1e-10?0:ad,specificAmount:Math.abs(amount)<1e-10?0:amount,specificUnit:unit,raw};
 }
