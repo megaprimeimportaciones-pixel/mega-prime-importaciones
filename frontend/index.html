@@ -2140,9 +2140,24 @@ function toggleReviewForm(){const f=document.getElementById('reviewForm');f.clas
  let index=0,paused=false,timer=null;
  const image=document.getElementById('heroProductImage'),dots=document.getElementById('heroDots');
  dots.innerHTML=featured.map((_,i)=>'<button type="button" aria-label="Ver destacado '+(i+1)+'"></button>').join('');
+ const fitHeroToFrame=()=>{
+  try{
+   const w=Math.max(1,image.clientWidth||image.parentElement.clientWidth||720),h=Math.max(1,image.clientHeight||310),ratio=w/h;
+   const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=Math.max(1,Math.round(1440/ratio));
+   const ctx=canvas.getContext('2d');if(!ctx)return;
+   const iw=image.naturalWidth,ih=image.naturalHeight;if(!iw||!ih)return;
+   // Fondo desenfocado para llenar el marco sin franjas; el arte original queda completo encima.
+   const cover=Math.max(canvas.width/iw,canvas.height/ih),bw=iw*cover,bh=ih*cover;
+   ctx.save();ctx.filter='blur(24px)';ctx.drawImage(image,(canvas.width-bw)/2,(canvas.height-bh)/2,bw,bh);ctx.restore();
+   ctx.fillStyle='rgba(8,16,24,.2)';ctx.fillRect(0,0,canvas.width,canvas.height);
+   const pad=Math.round(canvas.width*.018),scale=Math.min((canvas.width-pad*2)/iw,(canvas.height-pad*2)/ih),fw=iw*scale,fh=ih*scale;
+   ctx.drawImage(image,(canvas.width-fw)/2,(canvas.height-fh)/2,fw,fh);
+   image.onload=()=>image.classList.remove('is-changing');image.src=canvas.toDataURL('image/webp',.84);
+  }catch(error){console.warn('No se pudo adaptar la imagen del carrusel; se conserva la original.',error);image.classList.remove('is-changing')}
+ };
  const draw=(next)=>{index=(next+featured.length)%featured.length;const p=featured[index];image.classList.add('is-changing');
  document.getElementById('heroTag').textContent=p.cat.toUpperCase();document.getElementById('heroCategory').textContent=p.cat.toUpperCase();document.getElementById('heroProductName').textContent=p.name;document.getElementById('heroCount').textContent=String(index+1).padStart(2,'0')+' / '+String(featured.length).padStart(2,'0');
- image.alt='Imagen ilustrativa: '+p.name;image.src=photo(p.img);image.onload=()=>image.classList.remove('is-changing');
+ image.alt='Imagen ilustrativa: '+p.name;image.onload=fitHeroToFrame;image.src=photo(p.img);
  document.getElementById('heroOpen').onclick=()=>openDetail(p.id);[...dots.children].forEach((d,i)=>{d.classList.toggle('active',i===index);d.setAttribute('aria-pressed',i===index?'true':'false')});};
  const reset=()=>{clearInterval(timer);if(!paused&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>draw(index+1),Math.round(Math.max(2,Math.min(30,Number(window.MPI_CMS_ACTIVE?.hero?.intervalSeconds)||4.5))*1000))};
  document.getElementById('heroNext').onclick=()=>{draw(index+1);reset()};document.getElementById('heroPrev').onclick=()=>{draw(index-1);reset()};
