@@ -51,6 +51,9 @@ assert.equal(parseImportNumber('$ 1,234.56'),1234.56);
 assert.equal(parseImportNumber('1.234,56'),1234.56);
 assert.equal(parseImportNumber('1,234.56'),1234.56);
 assert.equal(parsedProducts.products[0].unit,20.54);
+assert.throws(()=>mapProductRows([{producto:'Sin cantidad',unit:5}],'importacion'),/falta Cantidad/);
+assert.throws(()=>mapProductRows([{producto:'Sin precio',cantidad:1}],'importacion'),/falta FOB/);
+assert.throws(()=>mapProductRows([{producto:'Precio cero',cantidad:1,unit:0}],'importacion'),/valores numéricos no válidos/);
 assert.equal(parsedProducts.products[0].duty,null);
 assert.equal(parsedProducts.products[0].dutyManual,false);
 const explicitDutyRows=mapProductRows([{sku:'PC-003',producto:'Producto con arancel manual',subpartida:'3925900000',cantidad:1,unit:20,arancel_normal_pct:'0'}],'importacion');
@@ -126,6 +129,7 @@ near(localWithOtherTaxes.base,25);
 near(local.results[0].prices[0].net,14.95);
 
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{qty:0,unit:10}]}),/cantidad/);
+assert.throws(()=>calculateEstimate({mode:'importacion',items:[{qty:1,unit:0,duty:0}],margins:{wholesale:10,occasional:20,retail:30}}),/costo unitario/);
 assert.throws(()=>calculateEstimate({mode:'otra',items:[{qty:1,unit:1}]}),/Modalidad/);
 assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:1,vat:0}],vatCredit:false,method:'margin',margins:{wholesale:100}}),/menor que 100/);
 console.log('OK: importación, compra local, IVA separado, márgenes, recargos y validaciones.');
