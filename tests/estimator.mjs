@@ -67,12 +67,13 @@ assert.ok(productTableBlock.includes('parseImportNumber(e.target.value'),'La ent
 assert.doesNotMatch(productTableBlock,/type="number"/,'La tabla manual no debe bloquear la coma decimal con inputs numéricos nativos.');
 const newItemBlock=productUIHtml.slice(productUIHtml.indexOf('function newItem(){'),productUIHtml.indexOf('function drawCosts(){'));
 assert.ok(newItemBlock.includes("name:''"),'Las filas nuevas deben iniciar sin nombres comerciales inventados.');
-assert.ok(productUIHtml.includes("$('add').onclick=e=>{e.preventDefault();items.push(newItem());"),'Añadir producto debe crear una fila vacía sin nombres automáticos.');
+assert.ok(productUIHtml.includes("const item=newItem();item.sku=createProductSku(items.map(p=>p.sku));items.push(item);"),'El SKU debe generarse al añadir el producto, no durante la inicialización del módulo.');
 assert.ok(productUIHtml.includes("let mode='importacion',items=[]"),'La calculadora debe iniciar sin filas de productos precargadas.');
 assert.ok(productUIHtml.includes('items=ensureProductSkus(Array.isArray(p.items)?p.items:[])'),'Una liquidación nueva o restaurada debe conservar una lista vacía y normalizar códigos SKU.');
 assert.ok(productUIHtml.includes("$('newEstimate').type='button';$('newEstimate').onclick=e=>{e.preventDefault();e.stopPropagation();"),'Nueva liquidación debe ejecutarse como botón y evitar el envío accidental de formularios.');
 assert.ok(productUIHtml.includes("if(!items.length){last=null;"),'Una liquidación vacía debe limpiar resultados y no conservar el cálculo anterior.');
-assert.ok(productUIHtml.includes('createProductSku(items.map(p=>p.sku))'),'Los productos nuevos deben recibir SKU automático.');
+assert.doesNotMatch(newItemBlock,/createProductSku/,'newItem no debe consultar items para evitar errores de inicialización.');
+assert.ok(productUIHtml.includes('item.sku=createProductSku(items.map(p=>p.sku))'),'Los productos nuevos deben recibir SKU automático al agregarlos.');
 assert.ok(productUIHtml.includes('Los expedientes guardados en Historial no se eliminarán.'),'La confirmación debe aclarar que el historial guardado no se borra.');
 assert.ok(productUIHtml.includes('items:[],logistics:defaultLogistics(),payments:[]'),'Nueva liquidación debe limpiar productos, gastos logísticos y pagos.');
 assert.ok(productUIHtml.includes('modeDrafts={};applyPayload('),'Nueva liquidación debe limpiar los borradores temporales de cada modalidad.');
@@ -238,6 +239,8 @@ const deployedImporter=await readFile(new URL('../frontend/preliquidacion-site/p
 const deployedCalculator=await readFile(new URL('../frontend/preliquidacion-site/calculator.mjs',import.meta.url),'utf8');
 assert.ok(deployedHtml.includes("import {parseProductWorkbook,createProductSku} from './product-importer.mjs';"),'La versión publicada debe importar el generador SKU del módulo desplegado.');
 assert.ok(deployedImporter.includes('export function createProductSku'),'El módulo publicado debe exportar el generador SKU.');
+assert.ok(deployedHtml.includes('item.sku=createProductSku(items.map(p=>p.sku))'),'El artefacto publicado debe generar SKU después de inicializar el estado.');
+assert.doesNotMatch(deployedHtml,/function newItem\(\)\{return \{sku:createProductSku\(items\.map/,'El artefacto publicado no debe generar SKU dentro de newItem.');
 assert.ok(deployedHtml.includes('items=ensureProductSkus(Array.isArray(p.items)?p.items:[])'),'La versión publicada no debe crear productos fantasma al abrir liquidaciones vacías.');
 assert.ok(deployedCalculator.includes('if(unit<=0)'),'El motor publicado debe rechazar precios unitarios iguales a cero.');
 assert.ok(deployedHtml.includes('@page{size:A4 landscape;margin:10mm}'),'La versión independiente debe incluir el panel de impresión.');
