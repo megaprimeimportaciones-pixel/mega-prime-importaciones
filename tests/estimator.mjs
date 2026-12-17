@@ -39,6 +39,7 @@ assert.equal(parsedProducts.products[0].sku,'PC-001');
 const generatedSku=createProductSku([],new Date('2026-12-17T12:00:00Z'),()=>0.123456);
 assert.match(generatedSku,/^MPI-20261217-[A-Z0-9]{6}$/);
 assert.notEqual(createProductSku([generatedSku],new Date('2026-12-17T12:00:00Z'),()=>0.123456),generatedSku);
+assert.notEqual(createProductSku(new Set([generatedSku]),new Date('2026-12-17T12:00:00Z'),()=>0.123456),generatedSku);
 assert.equal(parsedProducts.products[0].subpartida,'3920610000');
 assert.equal(parsedProducts.products[0].qty,50);
 assert.equal(parseImportNumber('50,'),50);
