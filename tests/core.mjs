@@ -108,7 +108,7 @@ assert(publicIndex.includes('config.js?v=2026.12.17-integral-2'),'La tienda debe
 assert(digitalCatalog.includes('config.js?v=2026.12.17-integral-2'),'El catálogo debe cargar la configuración canónica actualizada.');
 assert(panel.includes('config.js?v=2026.12.17-integral-2')&&panel.includes('client.js?v=123'),'El panel debe cargar la sesión y configuración actuales.');
 assert(configSource.includes('megaprimeimportaciones-pixel.github.io'),'Los accesos antiguos de GitHub Pages deben redirigir al dominio canónico.');
-assert(configSource.includes('https://'+"'"+'+canonicalHost+suffix+window.location.search+window.location.hash'),'La redirección antigua debe conservar ruta, consulta y fragmento.');
+assert(configSource.includes("window.location.replace('https://'+canonicalHost+suffix+window.location.search+window.location.hash)"),'La redirección antigua debe conservar ruta, consulta y fragmento.');
 
 assert(readFileSync(new URL('client-calculator.js',base),'utf8').includes('Calculadora_Mega_Prime_Unificada.html?web&v=20261217-integral-1'),'La calculadora pública debe cargar la versión actual del motor de materiales.');
 assert(readFileSync(new URL('admin-calculator.js',base),'utf8').includes('Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261217-integral-1'),'La administración debe cargar la misma versión del motor de materiales.');
@@ -137,8 +137,8 @@ assert(catalogManager.includes('No modifica, oculta ni elimina productos.'));
 assert(catalogManager.includes('Revisar ficha'));
 assert(!catalogManager.includes('toolbar.append(mode,filter,groupFilter,search,add,addCategory,addFamily,examples,'));
 
-assert(panel.includes('config.js?v=2026.12.06-1'),'El administrador debe cargar la configuración Turnstile actualizada.');
-assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.06-1'));
+assert(panel.includes('config.js?v=2026.12.17-integral-2'),'El administrador debe cargar la configuración Turnstile actualizada.');
+assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.17-integral-2'));
 const premiumSubdomain=readFileSync(new URL('preliquidacion-site/index.html',base),'utf8');
 assert(premiumSubdomain.includes('id="calculatorAdminSettings"'),'El subdominio debe publicar la calculadora Premium actual.');
 assert(premiumSubdomain.includes('id="printReport"'),'El subdominio debe incluir impresión y descarga PDF.');
