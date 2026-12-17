@@ -1,16 +1,24 @@
 # Estado verificable
 
-Ejecutado localmente: `node tests/core.mjs` (sintaxis de JavaScript y scripts inline, parseo de funciones TypeScript tras eliminar anotaciones, configuración ampliada, simulación REST de sesión, rechazo de formatos y tamaños, petición de subida, importación XLS/XLSX real con deduplicación y carga de scripts del panel). Las respuestas REST son simuladas; estas pruebas no demuestran funcionamiento de RLS, Storage, correo o Meta. DOCX/PDF requieren prueba en navegador.
+## Validación automatizada de producción
 
-La primera revisión se interrumpió por la herramienta de control de Windows. Tras reiniciar el servidor local se pudo usar el navegador integrado: se verificaron portada con el nombre oficial, correo, enlace WhatsApp, nuevos bloques, apertura y respuesta FAQ del chatbot, entrada de administrador y sección de empresa con efectos visuales. En un servidor de simulación aislado (`tests/panel-qa-server.py`) se probó aplicar un enlace de YouTube, guardar, crear un estado publicado y anclado y comprobar ambos desde otra pestaña de la página pública. No se conectaron cuentas sociales reales ni se enviaron mensajes. La revisión visual móvil completa y las pruebas reales desde otro dispositivo siguen pendientes.
+El flujo de GitHub Actions ejecuta antes de publicar en `main`:
 
-Ejecutado además: `node tests/permissions.mjs` con PostgreSQL embebido PGlite 0.3.14 y tablas Auth/Storage simuladas. Pasaron las ocho migraciones, rechazo de contactos duplicados, permisos RLS por rol, filtrado de datos no publicados, conflictos, restauración con copia previa, vencimiento de estados, restricciones de rutas y eliminación de Storage, suspensión, revocación pese a renovar un JWT, bloqueo individual, consumo único de tokens, deduplicación y cancelación de cola y tratamiento de trabajos interrumpidos. Es un motor PostgreSQL real; no reproduce todo el servicio Auth ni Storage de Supabase. Para repetir, instalar `@electric-sql/pglite@0.3.14` en una carpeta de pruebas y definir `PGLITE_MODULE` con la ruta a su `dist/index.js`.
+1. `node tests/core.mjs`: sintaxis de scripts inline, configuración, cliente REST, sesiones, validación y subida de archivos, importación XLS/XLSX, scripts del panel y recorrido de cotización del catálogo digital independiente.
+2. `node tests/estimator.mjs`: cálculos de importación y compra local, tarifas NMF/TLC, cronogramas, componentes mixtos y específicos, partidas de 6/10 dígitos, Decreto 530, Excel, márgenes, costos y reportes.
+3. `node tests/permissions.mjs` con PostgreSQL embebido PGlite 0.3.14: reproduce la secuencia SQL de `migraciones/`, roles propietario/editor/anónimo, RLS, registro de módulos, publicación con control de revisión, sesiones revocadas, Storage simulado y operaciones protegidas.
 
-El Word privado se comprobó como ZIP/OOXML válido. El renderizador de documentos no está disponible en este entorno; su revisión visual queda pendiente.
+La publicación de GitHub Pages queda bloqueada si falla cualquiera de esas pruebas. El flujo de validación también se ejecuta cuando cambian `migraciones/` o `supabase/`.
 
-Chatbot animado: revisado en la vista móvil local con personaje vectorial, globo y enlace de WhatsApp al número confirmado. Se comprobó que al tocar el personaje se abre el panel FAQ y se muestra el control de cierre. La respuesta FAQ ya se verificó en la revisión anterior; no se envió una consulta real.
+PGlite ejecuta PostgreSQL real, pero Auth y Storage son simulados: no sustituye una prueba de integración contra todos los servicios de Supabase ni una prueba de penetración.
 
-Portada actualizada: verificados ausencia del aviso superior, título nuevo, rutas locales de imágenes, círculo de estados, apertura del visor vacío y enlace al apartado de publicación. Las seis imágenes generadas se inspeccionaron visualmente. No se probó una subida real a Storage en esta revisión.
+## Comprobaciones públicas realizadas
+
+Se verificó que responden la portada, el catálogo digital, la entrada de preliquidación y las páginas públicas de tejas/cubiertas, policarbonato, cielo raso PVC, WPC, pisos SPC/acabados y herramientas/maquinaria. Se comprobaron los enlaces de navegación y los destinos públicos de contacto. El catálogo independiente ahora prepara la cotización con el número oficial configurado para ventas/cotizaciones, mientras que el catálogo embebido conserva el flujo de comunicación con la tienda principal.
+
+## Límites de esta revisión
+
+No se completó un recorrido interactivo autenticado en un navegador real para crear y guardar una liquidación, subir un archivo a Storage, editar y publicar el catálogo, aprobar reseñas, imprimir PDF ni verificar visualmente todos los tamaños de pantalla. Las comprobaciones HTTP del contenido público no sustituyen esas pruebas de interacción. Tampoco se enviaron cotizaciones, mensajes, pagos ni comunicaciones externas.
 
 ## Antes de publicar: entorno Supabase de ensayo
 
