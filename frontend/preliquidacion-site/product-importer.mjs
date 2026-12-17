@@ -99,7 +99,7 @@ export function mapProductRows(rows, mode = 'importacion') {
     const unitRaw = cell(row, HEADER_ALIASES.unit);
     if (qtyRaw === undefined || qtyRaw === '') throw new Error('Fila ' + (index + 2) + ': falta Cantidad comercial.');
     if (unitRaw === undefined || unitRaw === '') throw new Error('Fila ' + (index + 2) + ': falta FOB / precio unitario.');
-    const subpartida = local ? '' : textCell(row, HEADER_ALIASES.subpartida);
+    const subpartida = local ? '' : textCell(row, HEADER_ALIASES.subpartida).replace(/\\D/g,'');
     const active = Boolean(sku || name || subpartida || (qtyRaw !== undefined && qtyRaw !== '') || (unitRaw !== undefined && unitRaw !== ''));
     if (!active) return;
     if (!name) throw new Error('Fila ' + (index + 2) + ': falta Producto / descripción. No se asignará un nombre genérico.');
