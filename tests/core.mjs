@@ -32,7 +32,7 @@ const validMaterialRule={system:'wpc_interior',code:'clips',name:'Clips de insta
 assert.equal(calcRules.validate([validMaterialRule]),true,'Las reglas aprobadas deben validar el resultado esperado.');
 assert.throws(()=>calcRules.validate([{...validMaterialRule,approved:false}]),/Aprueba la fórmula/,'No se debe activar una fórmula sin aprobación técnica.');
 const materialCalculatorHtml=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
-const embeddedRules=materialCalculatorHtml.match(/<script>\\s*(\\/\\* Mega Prime Import V93[\\s\\S]*?)<\\/script>/)?.[1]?.replace('/* Mega Prime Import V93:','/* Mega Prime Importaciones V93:');
+const embeddedMarker='<script>/* Mega Prime Import V93';const embeddedStart=materialCalculatorHtml.indexOf(embeddedMarker);const embeddedEnd=materialCalculatorHtml.indexOf('</script>',embeddedStart);const embeddedRules=embeddedStart>=0&&embeddedEnd>embeddedStart?materialCalculatorHtml.slice(embeddedStart+8,embeddedEnd).trim().replace('/* Mega Prime Import V93:','/* Mega Prime Importaciones V93:'):null;
 assert.ok(embeddedRules,'La calculadora independiente debe incluir su motor de reglas.');
 assert.equal(embeddedRules.trim(),readFileSync(new URL('calc-rules.js',base),'utf8').trim(),'La calculadora de la tienda y la independiente deben usar el mismo motor de reglas.');
 
