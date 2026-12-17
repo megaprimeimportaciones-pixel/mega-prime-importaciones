@@ -94,6 +94,7 @@ const publicIndex=readFileSync(new URL('index.html',base),'utf8');
 const digitalCatalog=readFileSync(new URL('catalogo-digital.html',base),'utf8');
 const preliquidation=readFileSync(new URL('preliquidacion-site/index.html',base),'utf8');
 const materialsCalc=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
+const configSource=readFileSync(new URL('config.js',base),'utf8');
 const materialInlineScripts=[];let scriptCursor=0;
 while(true){const scriptOpen=materialsCalc.indexOf('<script',scriptCursor);if(scriptOpen<0)break;const scriptTagEnd=materialsCalc.indexOf('>',scriptOpen);const scriptClose=materialsCalc.indexOf('</script>',scriptTagEnd);if(scriptTagEnd<0||scriptClose<0)break;const attrs=materialsCalc.slice(scriptOpen+7,scriptTagEnd).toLowerCase();if(!attrs.includes('src=')&&!attrs.includes('type='))materialInlineScripts.push(materialsCalc.slice(scriptTagEnd+1,scriptClose));scriptCursor=scriptClose+9;}
 for(const [i,script] of materialInlineScripts.entries())new vm.Script(script,{filename:'Calculadora_Mega_Prime_Unificada.html inline '+i});
@@ -102,12 +103,18 @@ assert(typographyFormsSource.includes("typography:'Tipografía y tamaños de tex
 assert(typographyFormsSource.includes('applyAdminTypography(draft.typography)'),'La tipografía debe aplicarse también al panel administrativo.');
 assert(publicIndex.includes('applyTypographyV1(c)'),'La tienda y su calculadora integrada deben aplicar la tipografía central.');
 assert(digitalCatalog.includes('mpiCatalogTypography'),'El catálogo digital debe aplicar la tipografía central.');
-assert(digitalCatalog.includes('client.js?v=122'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
+assert(digitalCatalog.includes('client.js?v=123'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
+assert(publicIndex.includes('config.js?v=2026.12.17-integral-2'),'La tienda debe cargar la configuración canónica actualizada.');
+assert(digitalCatalog.includes('config.js?v=2026.12.17-integral-2'),'El catálogo debe cargar la configuración canónica actualizada.');
+assert(panel.includes('config.js?v=2026.12.17-integral-2')&&panel.includes('client.js?v=123'),'El panel debe cargar la sesión y configuración actuales.');
+assert(configSource.includes('megaprimeimportaciones-pixel.github.io'),'Los accesos antiguos de GitHub Pages deben redirigir al dominio canónico.');
+assert(configSource.includes('https://'+"'"+'+canonicalHost+suffix+window.location.search+window.location.hash'),'La redirección antigua debe conservar ruta, consulta y fragmento.');
+
 assert(readFileSync(new URL('client-calculator.js',base),'utf8').includes('Calculadora_Mega_Prime_Unificada.html?web&v=20261217-integral-1'),'La calculadora pública debe cargar la versión actual del motor de materiales.');
 assert(readFileSync(new URL('admin-calculator.js',base),'utf8').includes('Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261217-integral-1'),'La administración debe cargar la misma versión del motor de materiales.');
-assert(materialCalculatorHtml.includes('../config.js?v=2026.12.17-integral-1'),'La calculadora debe cargar la versión actual de configuración de Supabase.');
+assert(materialsCalc.includes('../config.js?v=2026.12.17-integral-2'),'La calculadora debe cargar la versión actual de configuración de Supabase.');
 assert(digitalCatalog.includes("const published=await window.MP.publicContent();"),'El catálogo independiente debe leer el contacto comercial publicado en Supabase antes de preparar una cotización.');
-assert(digitalCatalog.includes('const routeId=whatsapp.routes?.quoteId;')&&digitalCatalog.includes('const number=digits(selected?.number||whatsapp.number);'),'La cotización independiente debe respetar el número oficial asignado a cotizaciones en el CMS.');
+assert(digitalCatalog.includes("window.MP_getDepartmentPhone(published?.config,'quote')"),'La cotización independiente debe respetar el número oficial asignado a cotizaciones en el CMS.');
 assert(digitalCatalog.includes("popup.location.href='https://wa.me/'+number+'?text='+encodeURIComponent(message)"),'La ficha del catálogo debe abrir WhatsApp con el producto seleccionado.');
 assert(!digitalCatalog.includes("else alert('Para cotizar, utiliza el carrito de la tienda principal y configura el WhatsApp oficial.')"),'El catálogo independiente no debe dejar la cotización bloqueada en un aviso.');
 assert(digitalCatalog.includes("document.addEventListener('click',async function(event)"),'La cotización del catálogo independiente debe poder consultar el contacto publicado sin bloquear el navegador.');
