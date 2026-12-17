@@ -66,6 +66,7 @@ assert.deepEqual(parseTariffComponents('10 + USD 5.5 por kg.'),{adValoremRate:10
 assert.deepEqual(parseTariffComponents('1% + USD 0.25 G.A.L.'),{adValoremRate:1,specificAmount:0.25,specificUnit:'gal',raw:'1% + USD 0.25 G.A.L.'});
 assert.deepEqual(parseTariffComponents('1 + USD 0.63/Kg'),{adValoremRate:1,specificAmount:0.63,specificUnit:'kg',raw:'1 + USD 0.63/Kg'});
 assert.equal(parseTariffComponents('E').adValoremRate,null);
+assert.deepEqual(parseTariffComponents('USD 0.63/Kg'),{adValoremRate:0,specificAmount:0.63,specificUnit:'kg',raw:'USD 0.63/Kg'});
 
 const productUIHtml=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
 const productTableBlock=productUIHtml.slice(productUIHtml.indexOf('function drawProducts(){'),productUIHtml.indexOf("$('products').addEventListener('change'"));
