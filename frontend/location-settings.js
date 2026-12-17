@@ -62,12 +62,24 @@
  const editor=document.createElement('details');
  editor.id='mpLocationEditor';
  editor.dataset.permission='edit_content';
- editor.innerHTML='<summary>Dirección del local</summary><p id="mpLocationCurrent"></p><button type="button" id="mpLocationEdit">Modificar dirección</button><div id="mpLocationFields" hidden><label>Nueva dirección o enlace de Google Maps<input id="mpLocationAddress" type="text" autocomplete="off"></label><label>Horarios de atención<textarea id="mpLocationHours" rows="3"></textarea></label><label>Cómo llegar<input id="mpLocationArrival" type="text"></label><button type="button" id="mpLocationSave">Guardar y publicar dirección</button></div><p id="mpLocationStatus" role="status" aria-live="polite"></p>';
+ editor.innerHTML='<summary>Dirección del local</summary><p id="mpLocationCurrent"></p><button type="button" id="mpLocationEdit">Modificar dirección y mapa</button><div id="mpLocationFields" hidden><label>Dirección o enlace compartido de Google Maps<input id="mpLocationAddress" type="text" autocomplete="off" placeholder="Pega el enlace de Google Maps o escribe la dirección"></label><p>Para fijar el punto exacto, abre Google Maps, selecciona el establecimiento, copia sus coordenadas y colócalas abajo.</p><div class="mp-location-coordinates"><label>Latitud<input id="mpLocationLat" type="number" step="any" inputmode="decimal" placeholder="-1.XXXXXX"></label><label>Longitud<input id="mpLocationLng" type="number" step="any" inputmode="decimal" placeholder="-78.XXXXXX"></label></div><div class="mp-location-preview"><iframe id="mpLocationMapPreview" title="Vista previa de la ubicación seleccionada" loading="lazy" referrerpolicy="no-referrer" hidden></iframe><a id="mpLocationOpenMap" target="_blank" rel="noopener noreferrer" hidden>Abrir punto en Google Maps ↗</a></div><label>Horarios de atención<textarea id="mpLocationHours" rows="3"></textarea></label><label>Cómo llegar<input id="mpLocationArrival" type="text"></label><button type="button" id="mpLocationPreview">Previsualizar ubicación</button><button type="button" id="mpLocationSave">Guardar y publicar dirección</button></div><p id="mpLocationStatus" role="status" aria-live="polite"></p><style>#mpLocationEditor .mp-location-coordinates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#mpLocationEditor .mp-location-preview{margin:12px 0}#mpLocationMapPreview{width:100%;height:230px;border:1px solid #40545f;border-radius:10px}#mpLocationOpenMap{display:inline-block;margin-top:8px;color:#e8b94e}@media(max-width:600px){#mpLocationEditor .mp-location-coordinates{grid-template-columns:1fr}}</style>';
  tab.insertBefore(editor,tab.querySelector('.editor'));
  const currentAddress=$('mpLocationCurrent'),field=$('mpLocationAddress'),status=$('mpLocationStatus'),save=$('mpLocationSave');
- const hours=$('mpLocationHours'),arrival=$('mpLocationArrival');
+ const hours=$('mpLocationHours'),arrival=$('mpLocationArrival'),latField=$('mpLocationLat'),lngField=$('mpLocationLng'),mapPreview=$('mpLocationMapPreview'),openMap=$('mpLocationOpenMap');
  let source='',busy=false;
  function refresh(){currentAddress.textContent='Dirección actual: '+(resolve(current.location).address||'Pendiente de confirmar')}
+ function previewMap(){
+  const coords=point(latField.value,lngField.value);
+  const query=coords?coords.latitude+','+coords.longitude:field.value.trim();
+  if(!query){mapPreview.hidden=true;openMap.hidden=true;return}
+  const encoded=encodeURIComponent(query);
+  mapPreview.src='https://www.google.com/maps?q='+encoded+'&output=embed';
+  mapPreview.hidden=false;
+  openMap.href=coords?'https://www.google.com/maps/search/?api=1&query='+encoded:'https://www.google.com/maps/search/?api=1&query='+encoded;
+  openMap.hidden=false;
+ }
+ $('mpLocationPreview').onclick=()=>{try{if(latField.value||lngField.value){if(!point(latField.value,lngField.value))throw Error('Ingresa una latitud y longitud válidas.')}previewMap();status.textContent='Vista previa actualizada. Comprueba que el marcador esté sobre tu local.'}catch(error){status.textContent=error.message}};
+ [field,latField,lngField].forEach(input=>input.addEventListener('change',()=>{if(input===latField||input===lngField){if((latField.value&&!lngField.value)||(!latField.value&&lngField.value))return}previewMap()}));
  window.MP_openLocationEditor=()=>{editor.open=true;refresh();editor.scrollIntoView({behavior:'smooth',block:'start'})};
  editor.addEventListener('toggle',()=>{if(editor.open)refresh()});
  window.addEventListener('mp:draft-changed',()=>{if(editor.open)refresh()});
@@ -78,19 +90,24 @@
   field.value=location.mapsUrl||location.address||'';
   hours.value=location.hours||'';
   arrival.value=location.arrival||'';
+  latField.value=location.latitude??'';lngField.value=location.longitude??'';
   $('mpLocationFields').hidden=false;
   status.textContent='';
+  previewMap();
   field.focus();field.select();
  };
  save.onclick=async()=>{
   if(busy||!MP_can('edit_content'))return;
-  busy=save.disabled=field.disabled=hours.disabled=arrival.disabled=true;
+  busy=save.disabled=field.disabled=hours.disabled=arrival.disabled=latField.disabled=lngField.disabled=true;
   status.textContent='Publicando la dirección…';
   try{
    const original=resolve(current.location);
-   const place=field.value.trim()===(original.mapsUrl||original.address)
+   let place=field.value.trim()===(original.mapsUrl||original.address)
     ?{address:original.address,mapsUrl:original.mapsUrl||'',...point(original.latitude,original.longitude)}
     :parse(field.value);
+   const hasLat=latField.value.trim()!==''||lngField.value.trim()!=='';
+   if(hasLat){const coords=point(latField.value,lngField.value);if(!coords)throw Error('La latitud y longitud deben estar completas y dentro de los rangos válidos.');place={...place,...coords,mapsUrl:''};}
+   if(!place.latitude||!place.longitude){if(place.latitude===0||place.longitude===0){}else if(!place.mapsUrl&&!place.address)throw Error('No se pudo determinar la ubicación. Introduce una dirección o coordenadas.');}
    const latest=(await MP.table('content','?id=eq.1'))[0];
    if(!latest?.config||!Number.isInteger(latest.revision))throw Error('No se encontró la versión publicada.');
    if(source!==JSON.stringify(latest.config.location||{}))throw Error('La dirección cambió en otra sesión. Vuelve a abrir Modificar dirección.');
@@ -105,7 +122,7 @@
    $('mpLocationFields').hidden=true;
    status.textContent='Dirección publicada en la página principal.';
   }catch(error){status.textContent=error.message||'No se pudo publicar la dirección.'}
-  finally{busy=save.disabled=field.disabled=hours.disabled=arrival.disabled=false}
+  finally{busy=save.disabled=field.disabled=hours.disabled=arrival.disabled=latField.disabled=lngField.disabled=false}
  };
- window.addEventListener('mp:session-locked',()=>{editor.open=false;$('mpLocationFields').hidden=true;field.value=hours.value=arrival.value=currentAddress.textContent=status.textContent='';source=''});
+ window.addEventListener('mp:session-locked',()=>{editor.open=false;$('mpLocationFields').hidden=true;field.value=hours.value=arrival.value=latField.value=lngField.value=currentAddress.textContent=status.textContent='';mapPreview.removeAttribute('src');mapPreview.hidden=openMap.hidden=true;source=''});
 })();
