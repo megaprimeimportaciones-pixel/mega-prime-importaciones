@@ -364,7 +364,7 @@ const tradeModule=await readFile(new URL('../frontend/estimador/trade-agreement-
 assert.ok(tradeModule.includes('lookupTradeAgreement'));
 assert.ok(tradeModule.includes(".eq('status','published')"),'El motor debe consultar únicamente la versión activa publicada del TLC.');
 assert.doesNotMatch(tradeModule,/total_rows|source_storage_path/,'El motor de consulta no debe recurrir a borradores ni exigir una ruta de archivo.');
-assert.doesNotMatch(html,/p\.duty=Number\(result\.baseRate\)|tariffAutoDuty/,'El cronograma TLC nunca debe rellenar la tarifa normal.');
+assert.ok(html.includes("if(!p.dutyManual&&p.tariffNormalRate!==null&&Number.isFinite(p.tariffNormalRate))p.duty=p.tariffNormalRate;"),'La tarifa normal debe recuperarse automáticamente del registro TLC cuando no exista una edición manual.');
 assert.ok(html.includes("if(k==='subpartida'&&normalizeTariffCode(e.target.value).length===10){clearTimeout(tariffLookupTimer);tariffLookupTimer=setTimeout(()=>{void lookupTariffsForItems();},250);}"),'La consulta TLC debe iniciarse automáticamente al escribir o pegar una subpartida completa de diez dígitos, sin esperar a que el usuario pulse otro botón.');
 assert.ok(html.includes("items[i].dutyManual=true"),'Cuando el usuario edita manualmente el arancel normal, el sistema debe conservar ese valor como decisión explícita.');
 assert.ok(html.includes("if(k==='subpartida'){e.target.value=String(e.target.value||'').replace(/\\\\D/g,'').slice(0,10);items[i].duty=null;items[i].dutyManual=false;}"),'Al cambiar subpartida debe limpiar el arancel anterior, filtrar caracteres y limitar el código a diez dígitos.');
