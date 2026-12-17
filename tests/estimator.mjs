@@ -7,7 +7,7 @@ import { calculateEstimate, resolveAppliedDuty } from '../frontend/estimador/cal
 import {parseProductWorkbook,parseImportNumber,normalizeImportHeader,mapProductRows,createProductSku} from '../frontend/estimador/product-importer.mjs';
 import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
 import {evaluateChinaFtaRecord as evaluatePreliquidationChinaFta} from '../frontend/preliquidacion-site/tariff-reference.mjs';
-import {evaluateAnnualAgreementRecord} from '../frontend/estimador/trade-agreement-reference.mjs';
+import {evaluateAnnualAgreementRecord,parseTariffComponents} from '../frontend/estimador/trade-agreement-reference.mjs';
 import {lookupTradeAgreement} from '../frontend/estimador/trade-agreement-reference.mjs';
 import {evaluateAnnualAgreementRecord as evaluatePreliquidationAnnual} from '../frontend/preliquidacion-site/trade-agreement-reference.mjs';
 import {findResolution0112023,listResolution0112023} from '../frontend/estimador/legal-amendments.mjs';
@@ -60,6 +60,13 @@ assert.equal(parsedProducts.products[0].dutyManual,false);
 const explicitDutyRows=mapProductRows([{sku:'PC-003',producto:'Producto con arancel manual',subpartida:'3925900000',cantidad:1,unit:20,arancel_normal_pct:'0'}],'importacion');
 assert.equal(explicitDutyRows[0].duty,0);
 assert.equal(explicitDutyRows[0].dutyManual,true);
+const sixDigitRows=mapProductRows([{sku:'HS-001',producto:'Partida internacional',subpartida:'392061',cantidad:1,unit:20}],'importacion');
+assert.equal(sixDigitRows[0].subpartida,'392061');
+assert.deepEqual(parseTariffComponents('10 + USD 5.5 por kg.'),{adValoremRate:10,specificAmount:5.5,specificUnit:'kg',raw:'10 + USD 5.5 por kg.'});
+assert.deepEqual(parseTariffComponents('1% + USD 0.25 G.A.L.'),{adValoremRate:1,specificAmount:0.25,specificUnit:'gal',raw:'1% + USD 0.25 G.A.L.'});
+assert.deepEqual(parseTariffComponents('1 + USD 0.63/Kg'),{adValoremRate:1,specificAmount:0.63,specificUnit:'kg',raw:'1 + USD 0.63/Kg'});
+assert.equal(parseTariffComponents('E').adValoremRate,null);
+
 const productUIHtml=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
 const productTableBlock=productUIHtml.slice(productUIHtml.indexOf('function drawProducts(){'),productUIHtml.indexOf("$('products').addEventListener('change'"));
 assert.ok(productTableBlock.includes('inputmode="decimal"'),'Los campos manuales de productos deben aceptar coma y punto decimal.');
@@ -106,6 +113,22 @@ assert.equal(imp.results[0].cost,143.125);
 assert.equal(imp.results[0].appliedDutyRate,0);
 assert.equal(imp.results[0].appliedDutySource,'preferential');
 assert.equal(imp.results[0].appliedDutyLabel,'Preferencial TLC');
+const mixedDutyCalc=calculateEstimate({
+ mode:'importacion',originCountry:'China',operationDate:'2026-12-17',
+ items:[{name:'Neumático',subpartida:'4011109000',qty:2,unit:50,duty:1,tariffBaseComponents:{adValoremRate:1,specificAmount:0.63,specificUnit:'kg'},netWeight:20,preferential:null,certificate:false,originRequirementsConfirmed:false,preferenceVerified:false,tariffReferenceStatus:'verified',tariffVerifiedCode:'4011109000',tariffOriginCountry:'China',tariffOperationDate:'2026-12-17',vat:0}],
+ costs:{fodinfa:0},vatCredit:false,margins:{wholesale:10,occasional:20,retail:30}
+});
+assert.equal(mixedDutyCalc.results[0].adValoremDuty,1);
+assert.equal(mixedDutyCalc.results[0].specificDuty,12.6);
+assert.equal(mixedDutyCalc.results[0].duty,13.6);
+const galDutyCalc=calculateEstimate({
+ mode:'importacion',originCountry:'China',operationDate:'2026-12-17',
+ items:[{name:'Bebida',subpartida:'2208701000',qty:2,unit:10,duty:1,tariffBaseComponents:{adValoremRate:1,specificAmount:0.25,specificUnit:'gal'},tariffSpecificQuantity:4,preferential:null,certificate:false,originRequirementsConfirmed:false,preferenceVerified:false,tariffReferenceStatus:'verified',tariffVerifiedCode:'2208701000',tariffOriginCountry:'China',tariffOperationDate:'2026-12-17',vat:0}],
+ costs:{fodinfa:0},vatCredit:false,margins:{wholesale:10,occasional:20,retail:30}
+});
+assert.equal(galDutyCalc.results[0].specificDuty,1);
+assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Bebida',qty:1,unit:10,duty:1,tariffBaseComponents:{adValoremRate:1,specificAmount:.25,specificUnit:'gal'},tariffSpecificQuantity:0,vat:0}],costs:{fodinfa:0},vatCredit:false}),/cantidad específica gravada/);
+
 
 const mixedTariffs=calculateEstimate({
   mode:'importacion',originCountry:'China',operationDate:'2026-12-17',
@@ -167,6 +190,11 @@ assert.match(html,/Arancel normal % · base TLC automática/,'La columna debe id
 assert.match(html,/Revisar tarifa mixta/,'Las tarifas ad valorem más específicas no deben convertirse en un porcentaje inventado.');
 assert.match(html,/Tipo aplicado/,'Cada producto debe identificar si usa preferencia TLC o arancel normal.');
 assert.match(html,/tariffLookupGeneration/,'Las consultas consecutivas de distintas subpartidas no deben sobrescribirse entre sí.');
+assert.match(html,/maxlength="10"/,'La subpartida no puede superar diez dígitos.');
+assert.match(html,/pattern="\(\?:\[0-9\]\{6\}\|\[0-9\]\{10\}\)"/,'La subpartida admite seis o diez dígitos.');
+assert.match(html,/replace\(\/\\\\D\/g,''\)\.slice\(0,10\)/,'El campo solo conserva dígitos y limita la longitud a diez.');
+assert.match(html,/Cantidad específica gravada/,'La tabla permite ingresar unidades específicas para tarifas mixtas.');
+
 assert.match(html,/tariffAgreementOverview/);
 assert.match(html,/tariffAgreementOverview/);
 assert.match(html,/Archivo cargado/);
