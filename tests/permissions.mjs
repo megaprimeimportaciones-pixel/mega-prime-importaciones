@@ -16,7 +16,7 @@ alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql as $$select string_to_array(name,'/')$$;
 grant usage on schema public,auth,storage to anon,authenticated,service_role;
 grant select,insert,update,delete on storage.objects to anon,authenticated;`);
-for(const f of readdirSync(new URL('../migraciones/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort())await db.exec(readFileSync(new URL('../migraciones/'+f,import.meta.url),'utf8'));
+for(const f of readdirSync(new URL('../migraciones/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort()){try{await db.exec(readFileSync(new URL('../migraciones/'+f,import.meta.url),'utf8'))}catch(error){console.error('Migration failed:',f);throw error}}
 const owner='10000000-0000-4000-8000-000000000001',editor='10000000-0000-4000-8000-000000000002';
 const os='20000000-0000-4000-8000-000000000001',es='20000000-0000-4000-8000-000000000002';
 await db.exec(`insert into auth.users values('${owner}'),('${editor}');insert into auth.sessions(id,user_id) values('${os}','${owner}'),('${es}','${editor}');insert into public.members(id,email,role) values('${owner}','owner@example.test','owner'),('${editor}','editor@example.test','editor');`);
