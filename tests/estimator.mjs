@@ -62,6 +62,7 @@ assert.equal(explicitDutyRows[0].duty,0);
 assert.equal(explicitDutyRows[0].dutyManual,true);
 const sixDigitRows=mapProductRows([{sku:'HS-001',producto:'Partida internacional',subpartida:'392061',cantidad:1,unit:20}],'importacion');
 assert.equal(sixDigitRows[0].subpartida,'392061');
+assert.throws(()=>mapProductRows([{sku:'HS-002',producto:'Código excesivo',subpartida:'3920610000111',cantidad:1,unit:20}],'importacion'),/6 dígitos de partida o 10 dígitos/);
 assert.deepEqual(parseTariffComponents('10 + USD 5.5 por kg.'),{adValoremRate:10,specificAmount:5.5,specificUnit:'kg',raw:'10 + USD 5.5 por kg.'});
 assert.deepEqual(parseTariffComponents('1% + USD 0.25 G.A.L.'),{adValoremRate:1,specificAmount:0.25,specificUnit:'gal',raw:'1% + USD 0.25 G.A.L.'});
 assert.deepEqual(parseTariffComponents('1 + USD 0.63/Kg'),{adValoremRate:1,specificAmount:0.63,specificUnit:'kg',raw:'1 + USD 0.63/Kg'});
