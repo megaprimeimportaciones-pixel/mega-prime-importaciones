@@ -87,6 +87,8 @@ assert(typographyFormsSource.includes('applyAdminTypography(draft.typography)'),
 assert(publicIndex.includes('applyTypographyV1(c)'),'La tienda y su calculadora integrada deben aplicar la tipografía central.');
 assert(digitalCatalog.includes('mpiCatalogTypography'),'El catálogo digital debe aplicar la tipografía central.');
 assert(digitalCatalog.includes('client.js?v=122'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
+assert((await readFile(new URL('../frontend/client-calculator.js',import.meta.url),'utf8')).includes('Calculadora_Mega_Prime_Unificada.html?web&v=20261217-integral-1'),'La calculadora pública debe cargar la versión actual del motor de materiales.');
+assert((await readFile(new URL('../frontend/admin-calculator.js',import.meta.url),'utf8')).includes('Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261217-integral-1'),'La administración debe cargar la misma versión del motor de materiales.');
 assert(digitalCatalog.includes("const published=await window.MP.publicContent();"),'El catálogo independiente debe leer el contacto comercial publicado en Supabase antes de preparar una cotización.');
 assert(digitalCatalog.includes('const routeId=whatsapp.routes?.quoteId;')&&digitalCatalog.includes('const number=digits(selected?.number||whatsapp.number);'),'La cotización independiente debe respetar el número oficial asignado a cotizaciones en el CMS.');
 assert(digitalCatalog.includes("popup.location.href='https://wa.me/'+number+'?text='+encodeURIComponent(message)"),'La ficha del catálogo debe abrir WhatsApp con el producto seleccionado.');
