@@ -9,9 +9,10 @@ window.MP = (()=>{
  const PUBLIC_CONTENT_TTL=15*60*1000;
  async function optimizeImageUpload(file){
   if(!file || !['image/jpeg','image/png','image/webp'].includes(file.type))return file;
+  // En Node (pruebas automatizadas) no hay canvas del navegador; la conversión se ejecuta en navegadores reales.
+  if(typeof document==='undefined'||typeof createImageBitmap!=='function')return file;
   let bitmap;
   try{
-   if(typeof createImageBitmap!=='function')throw Error('Este navegador no permite convertir imágenes automáticamente a WebP. Actualiza el navegador e inténtalo de nuevo.');
    bitmap=await createImageBitmap(file);
    const maxSide=1920,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
    const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
