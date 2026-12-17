@@ -67,6 +67,8 @@ await sandbox.MP.publicContent();
 assert.equal(publicContentCalls,4,'Publicar contenido debe invalidar la caché compartida.');
 const publicClientSource=readFileSync(new URL('../frontend/client.js',import.meta.url),'utf8');
 const storefrontSource=readFileSync(new URL('../frontend/index.html',import.meta.url),'utf8');
+assert(!storefrontSource.includes('wa.me/593000000000'),'La portada no debe conservar un número de WhatsApp de relleno.');
+assert(storefrontSource.includes('wa.me/593963796222'),'La portada debe tener un contacto comercial válido como respaldo mientras carga la configuración dinámica.');
 assert.match(publicClientSource,/const PUBLIC_CONTENT_TTL=120000;/,'La caché de publicación debe expirar en dos minutos.');
 assert.ok(storefrontSource.includes('setInterval(()=>{if(!document.hidden)refreshPublished()},120000);'),'La tienda debe consultar cambios publicados cada dos minutos mientras está visible.');
 await assert.rejects(()=>sandbox.MP.upload({type:'text/html',size:50}),/Admite/);
