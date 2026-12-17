@@ -27,6 +27,18 @@ grant select,insert,update,delete on public.mpi_material_prices to authenticated
 grant select on public.mpi_material_price_settings to anon, authenticated;
 grant select,insert,update on public.mpi_material_price_settings to authenticated;
 
+create or replace function public.mpi_material_prices_owner_access()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select coalesce(public.can_manage('manage_visibility'), false);
+$function$;
+revoke all on function public.mpi_material_prices_owner_access() from public;
+grant execute on function public.mpi_material_prices_owner_access() to anon, authenticated;
+
 drop policy if exists mpi_prices_owner_all on public.mpi_material_prices;
 drop policy if exists mpi_prices_owner_insert on public.mpi_material_prices;
 drop policy if exists mpi_prices_owner_update on public.mpi_material_prices;
