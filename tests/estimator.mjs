@@ -233,6 +233,7 @@ assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los in
 assert.ok(!html.includes('<iframe id="mpiPdfPreview"'),'La impresión directa no debe usar el visor PDF incrustado.');
 
 const deployedHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
+assert.doesNotMatch(deployedHtml,/let mode='importacion',items=\[newItem\(\)\]/,'El artefacto publicado no debe ejecutar newItem antes de inicializar items; evita ReferenceError y permite registrar el evento de ingreso.');
 const deployedImporter=await readFile(new URL('../frontend/preliquidacion-site/product-importer.mjs',import.meta.url),'utf8');
 const deployedCalculator=await readFile(new URL('../frontend/preliquidacion-site/calculator.mjs',import.meta.url),'utf8');
 assert.ok(deployedHtml.includes("import {parseProductWorkbook,createProductSku} from './product-importer.mjs';"),'La versión publicada debe importar el generador SKU del módulo desplegado.');
