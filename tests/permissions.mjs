@@ -23,14 +23,16 @@ await db.exec(`insert into auth.users values('${owner}'),('${editor}');insert in
 async function as(id,session){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(id?{sub:id,session_id:session}:{})]);await db.exec('set role '+(id?'authenticated':'anon'))}
 async function denied(sql,args=[]){let failed=false;try{await db.query(sql,args)}catch{failed=true}assert(failed,'Se esperaba rechazo: '+sql)}
 await as(owner,os);assert.equal((await db.query('select public.staff_role() r')).rows[0].r,'owner');
+assert.equal((await db.query('select count(*)::int n from public.module_registry')).rows[0].n,8);
 const config={schema:43,categories:[{name:'A',visible:true},{name:'B',visible:false}],products:[{id:1,category:'A',published:true},{id:2,category:'A',published:false},{id:3,category:'B',published:true}],reviews:{items:[]},customBlocks:[{visible:false,title:'oculto'}]};
 await db.query('select public.publish_content($1::jsonb,0)',[JSON.stringify(config)]);
 const invalidConfig={...config,whatsapp:{number:'593987654321',primaryId:'a',numbers:[{id:'a',number:'+593987654321',enabled:true},{id:'b',number:'+593987654321',enabled:true}]}};
 await denied('select public.publish_content($1::jsonb,1)',[JSON.stringify(invalidConfig)]);
 await as(null);await denied('select * from members');await denied('select * from content');await denied('select * from inquiries');
+assert.equal((await db.query('select count(*)::int n from public.module_registry')).rows[0].n,8);await denied("update public.module_registry set enabled=false where module_key='catalog'");
 const projection=(await db.query('select public.public_content() c')).rows[0].c;assert.equal(projection.config.products.length,1);assert.equal(projection.config.categories.length,1);assert.equal(projection.config.customBlocks.length,0);
 await denied('select public.publish_content($1::jsonb,1)',[JSON.stringify(config)]);
-await as(editor,es);assert.equal((await db.query('select public.staff_role() r')).rows[0].r,'editor');await denied("update members set role='owner'");assert.equal((await db.query('select * from versions')).rows.length,0);
+await as(editor,es);assert.equal((await db.query('select public.staff_role() r')).rows[0].r,'editor');await denied("update members set role='owner'");await denied("update public.module_registry set enabled=false where module_key='catalog'");assert.equal((await db.query('select * from versions')).rows.length,0);
 await db.query('select public.publish_content($1::jsonb,1)',[JSON.stringify(config)]);await denied('select public.publish_content($1::jsonb,1)',[JSON.stringify(config)]);await denied("select public.publish_content('{}',2,'restauración',1)");
 await db.exec("insert into posts(title,published,expires_at) values('Visible',true,now()+interval '1 hour'),('Vencido',true,now()-interval '1 hour'),('Borrador',false,null)");
 await db.exec(`insert into storage.objects(bucket_id,name,owner_id) values('media','${editor}/file.png','${editor}')`);
