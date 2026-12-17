@@ -21,7 +21,10 @@ grant select on public.mpi_material_prices to anon, authenticated;
 grant select,insert,update,delete on public.mpi_material_prices to authenticated;
 grant select on public.mpi_material_price_settings to anon, authenticated;
 grant select,insert,update on public.mpi_material_price_settings to authenticated;
-create or replace function public.mpi_material_prices_owner_access()
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated;
+create or replace function private.mpi_material_prices_owner_access()
 returns boolean
 language sql
 stable
@@ -30,8 +33,8 @@ set search_path = ''
 as $function$
   select coalesce(public.can_manage('manage_visibility'), false);
 $function$;
-revoke all on function public.mpi_material_prices_owner_access() from public;
-grant execute on function public.mpi_material_prices_owner_access() to anon, authenticated;
+revoke all on function private.mpi_material_prices_owner_access() from public;
+grant execute on function private.mpi_material_prices_owner_access() to anon, authenticated;
 
 drop policy if exists mpi_prices_owner_all on public.mpi_material_prices;
 drop policy if exists mpi_prices_owner_insert on public.mpi_material_prices;
@@ -66,3 +69,5 @@ create policy mpi_price_settings_authenticated_read on public.mpi_material_price
 for select to authenticated using (show_prices=true or public.can_manage('manage_visibility'));
 create policy mpi_price_settings_owner_insert on public.mpi_material_price_settings for insert to authenticated with check(public.can_manage('manage_visibility'));
 create policy mpi_price_settings_owner_update on public.mpi_material_price_settings for update to authenticated using(public.can_manage('manage_visibility')) with check(public.can_manage('manage_visibility'));
+
+drop function if exists public.mpi_material_prices_owner_access();
