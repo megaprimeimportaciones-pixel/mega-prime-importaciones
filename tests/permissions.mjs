@@ -69,8 +69,8 @@ await db.query('update public.mpi_material_price_settings set show_prices=true w
 await as(editor,es);
 assert.equal((await db.query('select count(*)::int n from public.mpi_material_prices')).rows[0].n,1,'El editor solo debe ver precios públicos cuando la visibilidad está activa.');
 await denied("insert into public.mpi_material_prices(code,price) values('MPI00003',30)");
-await denied("update public.mpi_material_prices set price=99 where code='MPI00001'");
-await denied("update public.mpi_material_price_settings set show_prices=false where id=1");
+assert.equal((await db.query("update public.mpi_material_prices set price=99 where code='MPI00001' returning code")).rows.length,0,'El editor no debe modificar precios aunque RLS responda con cero filas.');
+assert.equal((await db.query("update public.mpi_material_price_settings set show_prices=false where id=1 returning id")).rows.length,0,'El editor no debe cambiar la visibilidad pública.');
 await as(null);
 assert.equal((await db.query('select count(*)::int n from public.mpi_material_prices')).rows[0].n,1,'El visitante anónimo solo debe ver precios públicos cuando show_prices está activo.');
 assert.equal((await db.query('select count(*)::int n from public.mpi_material_price_settings')).rows[0].n,1,'La configuración de precios solo es pública cuando show_prices está activo.');
