@@ -71,6 +71,9 @@ assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Específic
  assert.equal(imported[0].subpartida,'3920610000');
  assert.equal(imported[0].weight,5);
  assert.equal(imported[0].netWeight,5);
+const thousandLocalRows=mapProductRows(Array.from({length:1000},(_,index)=>({sku:'LOC-'+String(index+1).padStart(4,'0'),producto:'Producto local '+(index+1),cantidad:'1',precio_neto_unitario_usd:'2',iva_pct:'15'})),'compra_local');
+assert.equal(thousandLocalRows.length,1000,'La carga de compra local no debe imponer un límite artificial inferior a 1000 productos.');
+
 }
 assert.equal(parseImportNumber('1.234,56'),1234.56);
 assert.equal(parseImportNumber('1,234.56'),1234.56);
