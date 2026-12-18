@@ -1,6 +1,6 @@
 const ALLOWED_MODES = new Set(['importacion','compra_local']);
 const ALLOWED_PRORATION = new Set(['fob','cif','qty','weight','volume','equal']);
-const ALLOWED_TREATMENTS = new Set(['sin','incluye','mas']);
+const ALLOWED_TREATMENTS = new Set(['sin','incluye','mas','iva']);
 
 function finiteNonNegative(value,label){
   const n=Number(value ?? 0);
@@ -113,8 +113,8 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     if(!ALLOWED_TREATMENTS.has(treatment)) throw new Error('El tratamiento IVA del gasto logístico '+(rowIndex+1)+' no es válido');
     const proration=row.proration||'fob';
     if(!ALLOWED_PRORATION.has(proration)) throw new Error('El criterio de prorrateo del gasto logístico '+(rowIndex+1)+' no es válido');
-    const base=treatment==='incluye'?amount/(1+rate/100):amount;
-    const vat=treatment==='incluye'?amount-base:treatment==='mas'?base*rate/100:0;
+    const base=treatment==='iva'?0:treatment==='incluye'?amount/(1+rate/100):amount;
+    const vat=treatment==='iva'?amount:treatment==='incluye'?amount-base:treatment==='mas'?base*rate/100:0;
     let basis;
     if(proration==='weight'){
       if(safeItems.some(p=>p.weight<=0)) throw new Error('Completa el peso total de todos los productos para prorratear el gasto '+(rowIndex+1)+' por peso');
