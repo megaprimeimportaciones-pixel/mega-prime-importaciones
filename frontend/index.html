@@ -2526,11 +2526,18 @@ function makeMoreOptionsItem(){
  const holder=el('div','mpi-more-options'),button=el('button','mpi-more-trigger','MÁS');
  button.type='button';button.setAttribute('aria-expanded','false');button.setAttribute('aria-haspopup','true');button.setAttribute('aria-label','Más opciones');
  const panel=el('div','mpi-more-panel');panel.hidden=true;panel.setAttribute('aria-label','Más opciones');
- const links=[['Tejas y cubiertas','/tejas-y-cubiertas-ecuador.html'],['Policarbonato','/policarbonato-ecuador.html'],['Cielo raso PVC','/cielo-raso-pvcr.html'],['Cielo raso PVC','/cielo-raso-pvc-ecuador.html'],['Paneles WPC','/paneles-wpc-ecuador.html'],['Pisos SPC y acabados','/pisos-spc-y-acabados.html'],['Herramientas y maquinaria','/herramientas-y-maquinarias-ecuador.html'],['Catálogo digital','/catalogo-digital.html']];
+ const links=[['Tejas y cubiertas','/tejas-y-cubiertas-ecuador.html'],['Policarbonato','/policarbonato-ecuador.html'],['Cielo raso PVC','/cielo-raso-pvc-ecuador.html'],['Paneles WPC','/paneles-wpc-ecuador.html'],['Pisos SPC y acabados','/pisos-spc-y-acabados.html'],['Herramientas y maquinaria','/herramientas-y-maquinarias-ecuador.html'],['Catálogo digital','/catalogo-digital.html']];
  links.forEach(([label,url])=>{const a=el('a','',label);a.href=url;if(url==='/catalogo-digital.html')a.addEventListener('click',e=>{e.preventDefault();panel.hidden=true;button.setAttribute('aria-expanded','false');openDigitalCatalog()});else a.addEventListener('click',()=>{panel.hidden=true;button.setAttribute('aria-expanded','false')});panel.append(a)});
  button.addEventListener('click',e=>{e.preventDefault();const open=panel.hidden;panel.hidden=!open;button.setAttribute('aria-expanded',String(open))});
- holder.append(button);root.append(holder);root.append(panel);
- if(!document.documentElement.dataset.mpiMoreOutside){document.addEventListener('click',e=>{if(e.target.closest('.mpi-more-options')||e.target.closest('.mpi-more-panel'))return;const p=$('.mpi-more-panel'),b=$('.mpi-more-trigger');if(p)p.hidden=true;if(b)b.setAttribute('aria-expanded','false')});document.addEventListener('keydown',e=>{if(e.key==='Escape'){const p=$('.mpi-more-panel'),b=$('.mpi-more-trigger');if(p)p.hidden=true;if(b)b.setAttribute('aria-expanded','false')}});document.documentElement.dataset.mpiMoreOutside='1'}
+ holder.append(button,panel);return holder;
+}
+function navLink(item){
+ const raw=String(item.label||'Enlace');
+ if(item.action==='more-options'||/^más\\s+opciones$/i.test(raw.trim()))return makeMoreOptionsItem();
+ const a=el('a',item.action==='digital-catalog'?'mpi-digital-nav':'',raw);
+ a.href=item.action==='calculator'?'#calculadora':item.action==='digital-catalog'?'#catalogo-digital':item.action==='category'?'#catalogo':item.action==='section'&&/^[a-z-]+$/i.test(item.target||'')?'#'+item.target:'#inicio';
+ if(item.action!=='section')a.addEventListener('click',e=>{e.preventDefault();invoke(item.action,item.target)});
+ return a;
 }
 function ensureMobileNavControls(){
  const wrap=$('.nav .wrap'),root=wrap?.parentElement;if(!wrap||!root)return;
