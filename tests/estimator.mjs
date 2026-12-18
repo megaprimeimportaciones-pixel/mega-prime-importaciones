@@ -96,6 +96,8 @@ assert.ok(preliquidationUIHtml.includes("items.forEach(p=>{p[key]=markAll;p.pref
 assert.ok(preliquidationUIHtml.includes("$('productSection').addEventListener('click',e=>{const bulk=e.target.closest('[data-bulk-check]');"),'Los controles masivos del encabezado deben recibir eventos desde el contenedor de la tabla, no solo desde el cuerpo.');
 assert.ok(preliquidationUIHtml.includes("syncModeUI();calculate();void lookupTariffsForItems();show('Cálculo recuperado.')"),'Abrir un expediente del historial debe restaurar la interfaz de su modalidad importada o local.');
 assert.ok(preliquidationUIHtml.includes("mode=data.kind==='compra_local'?'compra_local':'importacion'"),'El historial debe validar la modalidad guardada antes de restaurar el expediente.');
+assert.ok(preliquidationUIHtml.includes("async function lookupTariffsForItems(){\n const lookupGeneration=++tariffLookupGeneration;\n if(mode!=='importacion')return;"),'Al cambiar a compra local deben invalidarse consultas TLC pendientes para que no contaminen la interfaz.');
+
 
 assert.ok(preliquidationUIHtml.includes("if(!confirm('Vas a marcar '+items.length+' productos."),'Marcar todos debe pedir confirmación legal antes de declarar que todos los productos tienen documentación verificada.');
 
