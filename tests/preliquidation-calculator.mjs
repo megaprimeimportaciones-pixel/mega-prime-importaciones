@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
-import {calculateEstimate,resolveAppliedDuty,resolveInsuranceCost} from '../frontend/preliquidacion-site/calculator.mjs';
+import {calculateEstimate,resolveAppliedDuty,resolveInsuranceCost,formatMoney} from '../frontend/preliquidacion-site/calculator.mjs';
 import {mapProductRows,parseImportNumber,createProductSku} from '../frontend/preliquidacion-site/product-importer.mjs';
 
 const near=(actual,expected,label='')=>assert.ok(Math.abs(actual-expected)<1e-8,(label?label+': ':'')+actual+' != '+expected);
 const margins={wholesale:20,occasional:30,retail:40};
+assert.equal(formatMoney(12.34585+28.80699),'$41,1528','El capital enviado debe sumar 12.34585 + 28.80699 y mostrarse como 41.1528, sin redondeo binario incorrecto.');
+assert.equal(formatMoney(2115.55),'$2.115,55','Los importes enteros y decimales deben conservar separadores ecuatorianos.');
+assert.equal(formatMoney(41.15),'$41,15','Los importes deben mostrar al menos dos decimales.');
+assert.equal(formatMoney(41.15284),'$41,1528','Los importes deben mostrar como máximo cuatro decimales con redondeo decimal correcto.');
+
 
 {
  assert.equal(resolveInsuranceCost({mode:'presumptive',fobValue:10000}),100,'Sin póliza, el seguro presuntivo debe ser 1% del valor FOB.');
