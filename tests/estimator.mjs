@@ -822,6 +822,6 @@ assert.ok(mobileNavCss.includes("flex-flow:row nowrap!important")&&mobileNavCss.
 assert.ok(storefrontHtml.includes("?'MÁS':raw"),'La etiqueta MÁS OPCIONES debe acortarse a MÁS.');
 assert.ok(!storefrontHtml.includes('class="mpi-seo-directory"'),'El bloque SEO visual no debe repetirse al pie de la tienda.');
 assert.ok(storefrontHtml.includes('function buildMoreOptions()')&&storefrontHtml.includes('Tejas y cubiertas')&&storefrontHtml.includes('Herramientas y maquinaria')&&storefrontHtml.includes('Catálogo digital'),'Los enlaces del directorio deben quedar accesibles desde el menú MÁS.');
-assert.ok(storefrontHtml.includes('data-mpi-more-outside')&&storefrontHtml.includes('aria-expanded'),'El desplegable MÁS debe poder abrirse y cerrarse de forma accesible.');
+assert.ok(storefrontHtml.includes('dataset.mpiMoreOutside')&&storefrontHtml.includes('aria-expanded'),'El desplegable MÁS debe poder abrirse y cerrarse de forma accesible.');
 
 
