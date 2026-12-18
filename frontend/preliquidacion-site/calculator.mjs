@@ -49,19 +49,19 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     if(qty<=0) throw new Error('La cantidad del producto '+(i+1)+' debe ser mayor que cero');
     if(unit<=0) throw new Error('El costo unitario del producto '+(i+1)+' debe ser mayor que cero');
     return {
-      ...p,qty,unit,
+      ...p,qty,unit:roundMoney(unit),
       weight:finiteNonNegative(p.weight,'El peso total del producto '+(i+1)),
       volume:finiteNonNegative(p.volume,'El volumen total del producto '+(i+1)),
       duty:p.duty===null||p.duty===undefined||p.duty===''?null:percentage(p.duty,'El arancel normal del producto '+(i+1)),
       preferential:percentage(p.preferential,'El arancel preferencial del producto '+(i+1)),
       vat:percentage(p.vat??15,'El IVA del producto '+(i+1)),
-      ice:finiteNonNegative(p.ice,'El ICE del producto '+(i+1)),
-      other:finiteNonNegative(p.other,'Los otros tributos del producto '+(i+1))
+      ice:roundMoney(finiteNonNegative(p.ice,'El ICE del producto '+(i+1))),
+      other:roundMoney(finiteNonNegative(p.other,'Los otros tributos del producto '+(i+1)))
     };
   });
 
   const costKeys=['freight','freightVat','insurance','fodinfa','specialRate','local','localVat','otherLocal','localExpenses','localExpenseVat'];
-  const cleanCosts=Object.fromEntries(costKeys.map(k=>[k,finiteNonNegative(costs[k], 'El valor '+k)]));
+  const cleanCosts=Object.fromEntries(costKeys.map(k=>[k,['fodinfa','specialRate'].includes(k)?finiteNonNegative(costs[k],'El valor '+k):roundMoney(finiteNonNegative(costs[k],'El valor '+k))]));
   const val=k=>cleanCosts[k]||0;
   const rateSale=percentage(saleVat,'El IVA de venta');
   const rateOther=percentage(otherSaleTax,'Los otros impuestos trasladados');
@@ -81,7 +81,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
 
   for(let rowIndex=0;rowIndex<logistics.length;rowIndex++){
     const row=logistics[rowIndex]||{};
-    const amount=finiteNonNegative(row.amount,'El importe del gasto logístico '+(rowIndex+1));
+    const amount=roundMoney(finiteNonNegative(row.amount,'El importe del gasto logístico '+(rowIndex+1)));
     if(amount===0) continue;
     const rate=percentage(row.rate??15,'La tarifa IVA del gasto logístico '+(rowIndex+1));
     const treatment=row.treatment||'sin';
