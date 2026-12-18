@@ -85,7 +85,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     };
   });
 
-  const costKeys=['freight','insurance','fodinfa','specialRate','local','localVat','otherLocal','localExpenses','localExpenseVat'];
+  const costKeys=['freight','insurance','fodinfa','specialRate','local','localVat','otherLocal','bankFees','localExpenses','localExpenseVat'];
   const cleanCosts=Object.fromEntries(costKeys.map(k=>[k,['fodinfa','specialRate'].includes(k)?finiteNonNegative(costs[k],'El valor '+k):roundMoney(finiteNonNegative(costs[k],'El valor '+k))]));
   const val=k=>cleanCosts[k]||0;
   const rateSale=percentage(saleVat,'El IVA de venta');
@@ -134,7 +134,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
   if(mode==='importacion'){
     const fodinfaRate=percentage(val('fodinfa'),'FODINFA');
     const specialRate=percentage(val('specialRate'),'La tasa especial adicional');
-    const localNet=val('local')+val('otherLocal'),localVat=val('localVat');
+    const localNet=val('local')+val('otherLocal')+val('bankFees'),localVat=val('localVat');
     products=safeItems.map((p,i)=>{
       const fob=p.qty*p.unit,cif=cifValues[i],share=fobShares[i];
       const dutyDecision=resolveAppliedDuty(p,{originCountry,operationDate});
