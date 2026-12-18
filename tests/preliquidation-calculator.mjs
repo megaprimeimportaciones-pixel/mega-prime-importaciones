@@ -15,6 +15,18 @@ const margins={wholesale:20,occasional:30,retail:40};
 assert.equal(formatMoney(12.34585+28.80699),'$41,1528','El capital enviado debe sumar 12.34585 + 28.80699 y mostrarse como 41.1528, sin redondeo binario incorrecto.');
 assert.equal(formatMoney(2115.55),'$2.115,55','Los importes enteros y decimales deben conservar separadores ecuatorianos.');
 assert.equal(formatMoney(41.15),'$41,15','Los importes deben mostrar al menos dos decimales.');
+{
+ const items=[{name:'Recargo de ejemplo',qty:2,unit:100,duty:0,vat:0,weight:3,netWeight:3,volume:1}];
+ const base={mode:'importacion',items,costs:{freight:0,insurance:0,fodinfa:0},margins,vatCredit:false};
+ const percent=calculateEstimate({...base,customSurcharges:[{name:'Salvaguardia hipotética',type:'percent_cif',amount:5,includeInVatBase:true}]});
+ near(percent.results[0].additionalCustomSurcharges,10,'Recargo porcentual sobre CIF');
+ near(percent.results[0].importVatBase,210,'Solo el recargo marcado se incorpora a la base de IVA');
+ const specific=calculateEstimate({...base,customSurcharges:[{name:'Derecho específico hipotético',type:'specific',unit:'kg',amount:2}]});
+ near(specific.results[0].additionalCustomSurcharges,6,'Recargo específico por kilogramo neto');
+ const fixed=calculateEstimate({...base,customSurcharges:[{name:'Tasa fija hipotética',type:'fixed',amount:8,proration:'equal'}]});
+ near(fixed.results[0].additionalCustomSurcharges,8,'Recargo fijo total prorrateado');
+ assert.throws(()=>calculateEstimate({...base,customSurcharges:[{type:'specific',unit:'liter',amount:2}]}),/cantidad específica/);
+}
 assert.equal(formatMoney(41.15284),'$41,1528','Los importes deben mostrar como máximo cuatro decimales con redondeo decimal correcto.');
 
 
