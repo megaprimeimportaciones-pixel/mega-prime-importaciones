@@ -22,10 +22,17 @@ export function formatMoney(value){
  const numeric=Number(value);
  if(!Number.isFinite(numeric))return '$0,00';
  const scaled=Math.round((numeric+Math.sign(numeric)*Number.EPSILON)*10000);
- const absolute=Math.abs(scaled),whole=Math.trunc(absolute/10000),rawFraction=String(absolute%10000).padStart(4,'0');
+ const absolute=Math.abs(scaled);
+ const whole=Math.trunc(absolute/10000);
+ const rawFraction=String(absolute%10000).padStart(4,'0');
  const fraction=rawFraction.replace(/0+$/,'').padEnd(2,'0');
  const integer=new Intl.NumberFormat('es-EC',{maximumFractionDigits:0}).format(whole);
- return (scaled<0?'-':'')+'
+ return (scaled<0?'-':'')+'$'+integer+','+fraction;
+}
+function roundMoney(value){
+ const n=Number(value)||0;
+ return Math.round((n+Math.sign(n)*Number.EPSILON)*10000)/10000;
+}
 function percentage(value,label){
   const n=finiteNonNegative(value,label);
   if(n>100) throw new Error(label+' no puede superar el 100%');
