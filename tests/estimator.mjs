@@ -98,6 +98,11 @@ assert.ok(preliquidationUIHtml.includes('.insurance-field{position:relative')&&p
 assert.ok(!preliquidationUIHtml.includes('id="insuranceHelp"'),'El párrafo largo permanente del seguro debe eliminarse.');
 assert.ok(preliquidationUIHtml.includes('button.setAttribute(\'aria-expanded\',String(open))'),'El botón de ayuda debe exponer accesiblemente su estado abierto/cerrado.');
 assert.ok(preliquidationUIHtml.includes('id="insurancePreview" class="insurance-preview"'),'El cálculo del seguro debe mostrar solo una vista previa compacta.');
+assert.ok(preliquidationUIHtml.includes('id="insuranceManualWrap" hidden'),'El campo manual del seguro debe estar oculto inicialmente cuando se usa el 1% automático.');
+assert.ok(preliquidationUIHtml.includes("const selected=selector.value,manual=selected!=='presumptive';"),'El campo de importe debe aparecer solo al elegir póliza en USD o porcentaje manual.');
+assert.ok(preliquidationUIHtml.includes("const value=insuranceMode==='presumptive'?1:"),'El cálculo presuntivo debe tomar siempre el 1% aunque no exista un campo numérico visible.');
+assert.ok(preliquidationUIHtml.includes("if(wrap)wrap.hidden=!manual;"),'Cambiar de modalidad debe mostrar u ocultar el campo manual sin dejar espacios vacíos.');
+
 
 assert.ok(preliquidationUIHtml.includes('Otros tributos / recargos aduaneros USD'),'La columna de otros tributos debe identificar recargos aduaneros opcionales.');
 assert.ok(preliquidationUIHtml.includes('Salvaguardia, antidumping, derechos compensatorios'),'La ayuda debe aclarar qué conceptos pueden registrarse manualmente cuando correspondan.');
