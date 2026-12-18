@@ -100,7 +100,8 @@ assert.ok(preliquidationUIHtml.includes('IVA de venta para esta operación (%)')
 assert.ok(preliquidationUIHtml.includes('FODINFA aplicada en esta importación (%)'),'La tasa mostrada en costos debe identificarse como la aplicada en la importación actual.');
 assert.ok(preliquidationUIHtml.includes('Tributos aduaneros adicionales')&&preliquidationUIHtml.includes('Porcentaje sobre CIF')&&preliquidationUIHtml.includes('Importe por unidad')&&preliquidationUIHtml.includes('Importe fijo total'),'Los recargos aduaneros deben permitir porcentaje, importe específico e importe fijo en un módulo avanzado separado.');
 assert.ok(!preliquidationUIHtml.includes('id="specialInVatBase"')&&!preliquidationUIHtml.includes('id="specialRate"'),'No deben quedar campos genéricos duplicados para recargos aduaneros.');
-assert.ok(preliquidationUIHtml.includes('Impuestos y valores tributarios predeterminados')&&preliquidationUIHtml.includes('Márgenes comerciales predeterminados')&&preliquidationUIHtml.includes('Métodos de cálculo predeterminados'),'La administración debe agrupar los parámetros por función.');
+assert.ok(preliquidationUIHtml.includes('data-admin-tab="taxes"')&&preliquidationUIHtml.includes('data-admin-tab="margins"')&&preliquidationUIHtml.includes('data-admin-tab="methods"'),'La administración debe ofrecer tres pestañas para impuestos, márgenes y métodos.');
+assert.ok(preliquidationUIHtml.includes('id="adminTabTaxes"')&&preliquidationUIHtml.includes('id="adminTabMargins"')&&preliquidationUIHtml.includes('id="adminTabMethods"')&&preliquidationUIHtml.includes('function activateAdminConfigTab'),'Cada pestaña debe mostrar únicamente su grupo sin eliminar los controles de guardado.');
 
 assert.ok(preliquidationUIHtml.includes('Flete internacional neto USD'),'Los costos de importación deben conservar el campo de flete internacional.');
 assert.ok(!preliquidationUIHtml.includes('freightVat')&&!preliquidationUIHtml.includes('IVA del flete USD'),'No debe existir un campo ni un importe de IVA asociado al flete internacional.');
@@ -819,5 +820,8 @@ assert.ok(storefrontHtml.includes("wrap.scrollBy({left:-Math.max(180,wrap.client
 const mobileNavCss=await readFile(new URL('../frontend/mobile.css',import.meta.url),'utf8');
 assert.ok(mobileNavCss.includes("flex-flow:row nowrap!important")&&mobileNavCss.includes(".nav .mpi-nav-arrow.next{right:6px}"),'En móviles la navegación debe quedar en una sola fila con flechas laterales.');
 assert.ok(storefrontHtml.includes("?'MÁS':raw"),'La etiqueta MÁS OPCIONES debe acortarse a MÁS.');
+assert.ok(!storefrontHtml.includes('class="mpi-seo-directory"'),'El bloque SEO visual no debe repetirse al pie de la tienda.');
+assert.ok(storefrontHtml.includes('function buildMoreOptions()')&&storefrontHtml.includes('Tejas y cubiertas')&&storefrontHtml.includes('Herramientas y maquinaria')&&storefrontHtml.includes('Catálogo digital'),'Los enlaces del directorio deben quedar accesibles desde el menú MÁS.');
+assert.ok(storefrontHtml.includes('data-mpi-more-outside')&&storefrontHtml.includes('aria-expanded'),'El desplegable MÁS debe poder abrirse y cerrarse de forma accesible.');
 
 
