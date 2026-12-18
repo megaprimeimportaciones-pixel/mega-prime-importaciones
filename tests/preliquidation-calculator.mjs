@@ -13,7 +13,7 @@ const margins={wholesale:20,occasional:30,retail:40};
 }
 {
  const insurance=resolveInsuranceCost({mode:'presumptive',fobValue:10000});
- const r=calculateEstimate({mode:'importacion',items:[{name:'Importación sin póliza',qty:10,unit:100,duty:0,vat:0}],costs:{freight:500,insurance,fodinfa:0},margins});
+ const r=calculateEstimate({mode:'importacion',items:[{name:'Importación sin póliza',qty:100,unit:100,duty:0,vat:0}],costs:{freight:500,insurance,fodinfa:0},margins});
  near(r.results[0].cif,10600,'CIF incluye seguro presuntivo del 1% FOB');
  near(r.cash,10600,'Desembolso incluye seguro presuntivo');
 }
