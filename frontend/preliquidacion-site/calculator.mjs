@@ -210,9 +210,6 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
   const saleTaxes=roundMoney(results.reduce((sum,p)=>sum+p.prices.reduce((a,x)=>a+x.vat+x.otherTax,0)*p.qty,0));
   return {mode,base,taxes,vatPaid,cash,results,vatCredit,specialInVatBase,method,saleTaxes};
 }
-+integer+','+fraction;
-}
-function roundMoney(value){const n=Number(value)||0;return Math.round((n+Math.sign(n)*Number.EPSILON)*10000)/10000;}
 function percentage(value,label){
   const n=finiteNonNegative(value,label);
   if(n>100) throw new Error(label+' no puede superar el 100%');
