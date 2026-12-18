@@ -93,6 +93,12 @@ assert.ok(topActions.includes('id="save"')&&topActions.includes('Guardar expedie
 assert.ok(topActions.includes('id="pdfReport"')&&topActions.includes('Descargar PDF'),'La descarga del documento debe distinguirse como Descargar PDF.');
 assert.ok(preliquidationUIHtml.includes("doc.save(pdfName)"),'La descarga PDF debe usar el mecanismo de guardado del generador PDF.');
 assert.ok(preliquidationUIHtml.includes("button.textContent='Calculando…'")&&preliquidationUIHtml.includes('Cálculo actualizado correctamente.'),'Recalcular debe mostrar estado de ejecución y confirmación.');
+assert.ok(preliquidationUIHtml.includes('id="modeStatus"')&&preliquidationUIHtml.includes('aria-live="polite"'),'El selector de modalidad debe mostrar claramente el modo activo.');
+assert.ok(preliquidationUIHtml.includes('aria-pressed="true"')&&preliquidationUIHtml.includes('button.setAttribute(\'aria-pressed\',String(selected))'),'Los botones de modalidad deben exponer correctamente su estado seleccionado.');
+assert.ok(preliquidationUIHtml.includes('body[data-mode="compra_local"] #operation .field:has(#originCountry)')&&preliquidationUIHtml.includes('body[data-mode="compra_local"] #operation .field:has(#incoterm)'),'En compra local deben ocultarse los campos exclusivos de país de origen e Incoterm.');
+assert.ok(preliquidationUIHtml.includes('body[data-mode="compra_local"] #payments'),'En compra local deben ocultarse los pagos internacionales.');
+assert.ok(preliquidationUIHtml.includes("mode==='importacion'?[['freight'")&&preliquidationUIHtml.includes(":[['localExpenses'"),'Los campos de costos deben cambiar entre importación y compra local sin mezclar conceptos.');
+
 assert.ok(preliquidationUIHtml.includes("button.textContent='Guardando…'")&&preliquidationUIHtml.includes('Expediente guardado correctamente en el Historial.'),'Guardar expediente debe bloquear dobles envíos y confirmar el guardado.');
 
 assert.ok(productToolsBlock.includes('Consultar subpartidas TLC')&&productToolsBlock.includes('+ Agregar producto'),'Los botones de consulta TLC y agregar producto deben estar dentro del bloque único de herramientas.');
