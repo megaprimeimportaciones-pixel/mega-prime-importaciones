@@ -111,11 +111,11 @@ window.MP = (()=>{
   async remove(name,id){return request('/rest/v1/'+name+'?id=eq.'+encodeURIComponent(id),{method:'DELETE'})},
   async manage(body){try{const result=await request('/functions/v1/manage-users',{method:'POST',body});if(body.action==='sessions'){if(!Array.isArray(result))throw Error('La función manage-users contiene un código incorrecto. Reemplaza el ejemplo en Supabase y vuelve a publicarla.');return result}if(!result||result.ok!==true)throw Error('La función manage-users no confirmó la operación. Reemplaza el código de ejemplo en Supabase; no se confirmó ningún cambio de usuario.');return result}catch(e){if(/failed to fetch|networkerror|load failed|function.*not found|requested function does not exist/i.test(e.message))throw Error('No se pudo conectar al servicio de usuarios de Supabase. Revisa el despliegue de manage-users.');throw e}},
   async uploadTechnicalDocument(file,objectPath){
-   if(!file||file.type!=='application/pdf'||!/\\.pdf$/i.test(String(file.name||'')))throw Error('Selecciona una ficha PDF válida.');
+   if(!file||file.type!=='application/pdf'||!/\.pdf$/i.test(String(file.name||'')))throw Error('Selecciona una ficha PDF válida.');
    if(file.size<=0||file.size>10*1024*1024)throw Error('La ficha técnica debe pesar entre 1 byte y 10 MB.');
    if(!session?.user?.id)throw Error('La sesión administrativa ha caducado. Vuelve a ingresar.');
    const path=String(objectPath||'');
-   if(!/^products\\/\\d+\\.pdf$/.test(path)&&!/^sections\\/(supplier|company)\\.pdf$/.test(path))throw Error('La ruta de la ficha técnica no es válida.');
+   if(!/^products\/\d+\.pdf$/.test(path)&&!/^sections\/(supplier|company)\.pdf$/.test(path))throw Error('La ruta de la ficha técnica no es válida.');
    await request('/storage/v1/object/product-documents/'+path,{method:'POST',body:file,headers:{'Content-Type':'application/pdf','x-upsert':'true','cache-control':'max-age=60'}});
    return {path,url:cfg.url+'/storage/v1/object/public/product-documents/'+path,name:String(file.name).slice(0,180),size:file.size,updatedAt:new Date().toISOString()};
   },
