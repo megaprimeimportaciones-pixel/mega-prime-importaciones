@@ -91,6 +91,13 @@ const topActions=preliquidationUIHtml.slice(preliquidationUIHtml.indexOf('<div c
 assert.ok(topActions.includes('id="calculate"')&&topActions.includes('Recalcular'),'El botón de cálculo debe identificarse como Recalcular.');
 assert.ok(topActions.includes('id="save"')&&topActions.includes('Guardar expediente'),'El guardado de Supabase debe distinguirse como Guardar expediente.');
 assert.ok(topActions.includes('id="pdfReport"')&&topActions.includes('Descargar PDF'),'La descarga del documento debe distinguirse como Descargar PDF.');
+assert.ok(preliquidationUIHtml.includes('id="insuranceMode"'),'La calculadora debe ofrecer selector de modalidad de seguro.');
+assert.ok(preliquidationUIHtml.includes('value="presumptive">Sin póliza: aplicar 1% presuntivo automático'),'El seguro presuntivo del 1% debe ser la opción para mercancía sin póliza.');
+assert.ok(preliquidationUIHtml.includes('value="usd">Póliza contratada: ingresar valor USD'),'Debe permitir ingresar el valor real de una póliza en USD.');
+assert.ok(preliquidationUIHtml.includes('value="percent">Ingresar porcentaje sobre FOB (%)'),'Debe permitir ingresar un porcentaje personalizado sobre FOB.');
+assert.ok(preliquidationUIHtml.includes('costInputs.insurance=insurance.amount'),'El cálculo debe recibir el seguro resuelto para integrar el CIF.');
+assert.ok(preliquidationUIHtml.includes('insurance:mode===\'importacion\'?{mode:currentInsurance().mode,value:currentInsurance().value}:null'),'El modo y valor del seguro deben persistir en expedientes y respaldos.');
+
 assert.ok(preliquidationUIHtml.includes("doc.save(pdfName)"),'La descarga PDF debe usar el mecanismo de guardado del generador PDF.');
 assert.ok(preliquidationUIHtml.includes("button.textContent='Calculando…'")&&preliquidationUIHtml.includes('Cálculo actualizado correctamente.'),'Recalcular debe mostrar estado de ejecución y confirmación.');
 assert.ok(preliquidationUIHtml.includes('id="modeStatus"')&&preliquidationUIHtml.includes('aria-live="polite"'),'El selector de modalidad debe mostrar claramente el modo activo.');
