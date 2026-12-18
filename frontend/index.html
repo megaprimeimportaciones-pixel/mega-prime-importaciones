@@ -1398,7 +1398,17 @@ img,video,svg{max-width:100%}
  #categories .category .photo{height:165px!important;flex-basis:165px!important}
  .hero-feature>.mpi-hero-media,.hero-feature #heroMediaFrame{height:235px!important}
 }
-</style></head><body>
+</style><style id="mpi-technical-sheet-responsive">
+.detail-technical-sheet{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:100%;box-sizing:border-box;margin:12px 0 4px;padding:12px 14px;border:1px solid #d6ad50;border-radius:9px;background:#26333a;color:#f4d27e;font-size:13px;font-weight:800;line-height:1.35;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.detail-technical-sheet:hover{background:#35464e;color:#ffe5a0}
+html,body{max-width:100%;overflow-x:clip}
+#mp-integrations,.mp-materials-unified,.mp-materials-unified>.mp-section,.mp-materials-unified .mp-split,.mp-materials-unified .mp-split>*{box-sizing:border-box;min-width:0;max-width:100%}
+.mp-materials-unified{width:calc(100% - 32px);max-width:1240px;margin-inline:auto}
+.mp-materials-unified>.mp-section{flex:1 1 50%;width:auto;min-width:0;max-width:50%}
+.mp-materials-unified .mp-material-image,.mp-materials-unified .mp-photo{width:100%;max-width:100%;min-width:0}
+@media(max-width:760px){.mp-materials-unified{width:calc(100% - 24px);margin:16px auto;padding:10px}.mp-materials-unified>.mp-section{flex:1 1 100%;width:100%;max-width:100%;padding:14px 10px}.mp-materials-unified>.mp-section h2{min-height:0;overflow-wrap:anywhere}.mp-materials-unified .mp-photo{height:220px;max-height:220px;object-fit:cover}}
+</style>
+</head><body>
 <div id="mpi81-publication-gate" role="status" aria-live="polite" hidden><div class="mpi81-gate-card"><h2>Mega Prime Importaciones</h2><p id="mpi81-gate-message">Cargando catálogo publicado…</p></div></div>
 <div class="top"><div class="wrap"><span>Construyendo un mejor futuro para Ecuador</span><span>Precios y disponibilidad sujetos a confirmación</span></div></div>
 <div class="mpi85-sticky-shell" id="mpi85StickyHeader">
@@ -1952,6 +1962,7 @@ function renderDetail(){const p=products.find(x=>x.id===detailId);if(!p)return;
    </section>
    ${specs.length?`<section class="commercial-specs"><h4>DATOS DE FICHA TÉCNICA</h4><table class="specs">${specs.map(([k,v])=>`<tr><td>${escapeText(k)}</td><td>${escapeText(v)}</td></tr>`).join('')}</table></section>`:'<p class="note">Las características pendientes se incorporarán al catálogo cuando estén confirmadas por el administrador.</p>'}
    <div class="detail-commercial-note">Las medidas y espesores son definidos por Mega Prime Importaciones; el cliente no puede modificarlos.</div>
+   ${p.technicalSheet?.url&&/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/product-documents\/products\/\d+\.pdf(?:\?.*)?$/i.test(p.technicalSheet.url)?'<a class="detail-technical-sheet" href="'+escapeText(p.technicalSheet.url)+'" target="_blank" rel="noopener noreferrer">Consultar ficha técnica PDF ↗</a>':''}
   </section>
   <section class="detail-config-column detail-panel" tabindex="0" aria-label="Selecciona tu presentación y solicita cotización">
    <div class="detail-pane-title"><span class="pane-number">03</span>Presentación y cotización</div>
