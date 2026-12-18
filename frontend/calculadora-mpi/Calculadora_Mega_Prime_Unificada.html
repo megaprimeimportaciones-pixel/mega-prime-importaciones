@@ -152,6 +152,40 @@
       .results-table th { color:#142d44; }
     }
     .tipo-card .tipo-icon { display:block; width:62px; height:44px; margin:0 0 8px; color:#84601f; }
+    /* Vista inicial premium: cuatro columnas en escritorio y adaptación fluida por ancho disponible. */
+    @media screen and (min-width:1100px){
+      .container{max-width:1600px;width:100%;padding-left:clamp(16px,2.4vw,38px);padding-right:clamp(16px,2.4vw,38px)}
+      header{padding:24px 0 18px;margin-bottom:14px}
+      header .brand-tag{margin-bottom:10px}
+      header .subtitle{margin-top:8px}
+      .workspace{grid-template-columns:minmax(0,2fr) minmax(300px,.95fr);gap:16px}
+      .workspace>.panel:first-child{padding:18px 20px}
+      .workspace>.panel:last-child{padding:18px 20px}
+      .tipos-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:0}
+      .tipo-card{min-height:104px;padding:10px 11px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+      .tipo-card .tipo-icon{width:52px;height:34px;margin:0 0 5px}
+      .tipo-name{font-size:clamp(12px,.95vw,15px);line-height:1.18}
+      .section-label{margin-bottom:10px}
+    }
+    @media screen and (min-width:761px) and (max-width:1099px){
+      .container{max-width:100%;padding-left:18px;padding-right:18px}
+      .tipos-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      .tipo-card{min-height:102px;padding:10px}
+      .tipo-card .tipo-icon{width:52px;height:34px}
+      .workspace{grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr)}
+    }
+    @media screen and (max-width:930px){
+      .workspace{grid-template-columns:1fr}
+    }
+    @media screen and (max-width:760px){
+      .tipos-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .tipo-card{min-height:92px;padding:10px}
+      .tipo-card .tipo-icon{width:48px;height:32px;margin-bottom:5px}
+      .tipo-name{font-size:13px}
+    }
+    @media screen and (max-width:380px){
+      .tipos-grid{grid-template-columns:1fr}
+    }
     .tipo-card.active .tipo-icon { color:#efd292; }
   
 /* V45 · Cotizador geométrico de cubiertas integrado */
