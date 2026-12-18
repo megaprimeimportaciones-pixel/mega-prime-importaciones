@@ -93,6 +93,10 @@ assert.equal((preliquidationUIHtml.match(/id="add"/g)||[]).length,1,'Agregar pro
 assert.ok(productToolsMarkup.indexOf('id="lookupTariffs"')<productToolsMarkup.indexOf('id="add"'),'La consulta TLC debe estar en la fila principal y agregar producto en la fila de acciones.');
 
 assert.ok(preliquidationUIHtml.includes("items.forEach(p=>{p[key]=markAll;p.preferenceVerified=false;})"),'La acción masiva debe actualizar todos los productos e invalidar la elegibilidad anterior para recalcularla.');
+assert.ok(preliquidationUIHtml.includes("$('productSection').addEventListener('click',e=>{const bulk=e.target.closest('[data-bulk-check]');"),'Los controles masivos del encabezado deben recibir eventos desde el contenedor de la tabla, no solo desde el cuerpo.');
+assert.ok(preliquidationUIHtml.includes("syncModeUI();calculate();void lookupTariffsForItems();show('Cálculo recuperado.')"),'Abrir un expediente del historial debe restaurar la interfaz de su modalidad importada o local.');
+assert.ok(preliquidationUIHtml.includes("mode=data.kind==='compra_local'?'compra_local':'importacion'"),'El historial debe validar la modalidad guardada antes de restaurar el expediente.');
+
 assert.ok(preliquidationUIHtml.includes("if(!confirm('Vas a marcar '+items.length+' productos."),'Marcar todos debe pedir confirmación legal antes de declarar que todos los productos tienen documentación verificada.');
 
 assert.ok(productUIHtml.includes('items=ensureProductSkus(Array.isArray(p.items)?p.items:[])'),'Una liquidación nueva o restaurada debe conservar una lista vacía y normalizar códigos SKU.');
