@@ -59,4 +59,13 @@ const reducedRow={tariff_code:'3920620000',description:'PET',category_code:'A20'
  assert.equal(rateCalls.length,3,'450 subpartidas deben dividirse en tres solicitudes para evitar URL demasiado largas.');
  assert.deepEqual(rateCalls.map(call=>call.filters.find(([key])=>key==='tariff_code')?.[1].length),[200,200,50]);
 }
+{
+ const {db,calls}=mockDb([zeroRow]);
+ const entries=Array.from({length:1000},(_,index)=>({tariffCode:String(1000000000+index)}));
+ const results=await lookupTradeAgreementBatch(db,{originCountry:'China',operationDate:'2026-12-18',entries});
+ assert.equal(results.size,1000,'La consulta debe devolver estado para 1000 productos.');
+ const rateCalls=calls.filter(x=>x.table==='trade_agreement_rates');
+ assert.equal(rateCalls.length,5,'1000 subpartidas deben procesarse en cinco lotes para proteger el límite de URL y Supabase.');
+ assert.deepEqual(rateCalls.map(call=>call.filters.find(([key])=>key==='tariff_code')?.[1].length),[200,200,200,200,200]);
+}
 console.log('Pruebas TLC agrupado: país de origen, tarifa cero, preferencia anual y consulta única aprobadas.');
