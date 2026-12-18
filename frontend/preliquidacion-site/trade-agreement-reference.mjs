@@ -5,7 +5,7 @@ function countryKey(value){
  const key=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[.,]/g,' ').replace(/\\s+/g,' ').trim();
  const compact=key.replace(/[()]/g,' ').replace(/\\s+/g,' ').trim();
  const known={
-  'CHINA':'CN','CN':'CN','PRC':'CN','P R CHINA':'CN','CHINA PRC':'CN','CHINA PEOPLE REPUBLIC':'CN',
+  'CHINA':'CN','CHINA (REPUBLICA POPULAR)':'CN','CHINA (PEOPLES REPUBLIC)':'CN','CN':'CN','PRC':'CN','P R CHINA':'CN','CHINA PRC':'CN','CHINA PEOPLE REPUBLIC':'CN',
   'PEOPLES REPUBLIC OF CHINA':'CN','PEOPLE S REPUBLIC OF CHINA':'CN','REPUBLICA POPULAR CHINA':'CN',
   'CHINA REPUBLICA POPULAR':'CN','CHINA REPUBLIC POPULAR':'CN','REPUBLICA POPULAR DE CHINA':'CN',
   'COLOMBIA':'CO','CO':'CO','PERU':'PE','PE':'PE','MEXICO':'MX','MX':'MX','CHILE':'CL','CL':'CL',
