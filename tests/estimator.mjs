@@ -83,6 +83,15 @@ const preliquidationUIHtml=await readFile(new URL('../frontend/preliquidacion-si
 assert.ok(preliquidationUIHtml.includes("let mode='importacion',items=[]"),'La calculadora debe iniciar sin filas de productos precargadas.');
 assert.ok(preliquidationUIHtml.includes('data-bulk-check="certificate"'),'La columna de certificado debe ofrecer control para marcar o desmarcar todos los productos.');
 assert.ok(preliquidationUIHtml.includes('data-bulk-check="originRequirementsConfirmed"'),'La columna de origen y transporte debe ofrecer control masivo independiente.');
+const productToolsStart=preliquidationUIHtml.indexOf('<div class="product-file-tools"');
+const productToolsEnd=preliquidationUIHtml.indexOf('</div><div id="tariffAgreementOverview"',productToolsStart);
+const productToolsMarkup=preliquidationUIHtml.slice(productToolsStart,productToolsEnd);
+assert.ok(productToolsMarkup.includes('id="lookupTariffs"'),'Consultar subpartidas TLC debe estar dentro del panel de herramientas.');
+assert.ok(productToolsMarkup.includes('id="add"'),'Agregar producto debe estar dentro del panel de herramientas.');
+assert.equal((preliquidationUIHtml.match(/id="lookupTariffs"/g)||[]).length,1,'El botón TLC debe existir una sola vez y conservar su ID.');
+assert.equal((preliquidationUIHtml.match(/id="add"/g)||[]).length,1,'Agregar producto debe existir una sola vez y conservar su ID.');
+assert.ok(productToolsMarkup.indexOf('id="lookupTariffs"')<productToolsMarkup.indexOf('id="add"'),'La consulta TLC debe estar en la fila principal y agregar producto en la fila de acciones.');
+
 assert.ok(preliquidationUIHtml.includes("items.forEach(p=>{p[key]=markAll;p.preferenceVerified=false;})"),'La acción masiva debe actualizar todos los productos e invalidar la elegibilidad anterior para recalcularla.');
 assert.ok(preliquidationUIHtml.includes("if(!confirm('Vas a marcar '+items.length+' productos."),'Marcar todos debe pedir confirmación legal antes de declarar que todos los productos tienen documentación verificada.');
 
