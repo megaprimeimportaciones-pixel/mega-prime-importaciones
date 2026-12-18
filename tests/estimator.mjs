@@ -101,8 +101,9 @@ assert.ok(preliquidationUIHtml.includes('FODINFA aplicada en esta importación (
 
 assert.ok(preliquidationUIHtml.includes('Flete internacional neto USD'),'Los costos de importación deben conservar el campo de flete internacional.');
 assert.ok(!preliquidationUIHtml.includes('freightVat')&&!preliquidationUIHtml.includes('IVA del flete USD'),'No debe existir un campo ni un importe de IVA asociado al flete internacional.');
-assert.ok(preliquidationUIHtml.includes('IVA de gastos locales USD'),'El IVA de facturas de transporte local y nacionalización debe registrarse en gastos locales.');
-assert.ok(preliquidationUIHtml.includes('Gastos de nacionalización sin IVA USD')&&preliquidationUIHtml.includes('Otros gastos locales adicionales sin IVA USD'),'Los gastos locales deben diferenciar nacionalización y otros gastos adicionales.');
+assert.ok(!preliquidationUIHtml.includes('Gastos de nacionalización sin IVA USD')&&!preliquidationUIHtml.includes('IVA de gastos locales USD')&&!preliquidationUIHtml.includes('Otros gastos locales adicionales sin IVA USD'),'Los gastos locales de importación deben capturarse únicamente en la tabla Añadir gasto.');
+assert.ok(preliquidationUIHtml.includes('Solo IVA (importe USD)'),'La tabla de gastos debe permitir registrar una factura cuyo IVA se informa por separado.');
+assert.ok(preliquidationUIHtml.includes('Gastos locales anteriores (migrados)'),'Los expedientes antiguos deben conservar los importes locales al trasladarlos a la tabla de gastos.');
 assert.ok(preliquidationUIHtml.includes('class="cost-help-btn"')&&preliquidationUIHtml.includes('class="cost-help-pop" role="tooltip"'),'Cada rubro debe tener ayuda contextual para explicar qué valor ingresar.');
 assert.ok(preliquidationUIHtml.includes("id==='fodinfa'?' readonly aria-readonly=\"true\"'"),'FODINFA debe mostrar la tasa administrativa configurada y evitar cambios accidentales.');
 assert.ok(preliquidationUIHtml.includes('Si un concepto no aplica, déjalo en 0.'),'La guía debe indicar que los rubros no aplicables se dejan en cero.');
