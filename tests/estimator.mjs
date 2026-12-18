@@ -87,6 +87,14 @@ assert.ok(preliquidationUIHtml.includes("logistics:next==='compra_local'?[]:defa
 assert.ok(preliquidationUIHtml.includes("mode==='compra_local'?'Transporte local / gasto adicional'"),'Los nuevos gastos locales deben tener un concepto predeterminado apropiado.');
 
 const productToolsBlock=preliquidationUIHtml.slice(preliquidationUIHtml.indexOf('<div class="product-file-tools"'),preliquidationUIHtml.indexOf('<div id="tariffAgreementOverview"'));
+const topActions=preliquidationUIHtml.slice(preliquidationUIHtml.indexOf('<div class="top-actions">'),preliquidationUIHtml.indexOf('<div class="help" id="backupStatus">'));
+assert.ok(topActions.includes('id="calculate"')&&topActions.includes('Recalcular'),'El botón de cálculo debe identificarse como Recalcular.');
+assert.ok(topActions.includes('id="save"')&&topActions.includes('Guardar expediente'),'El guardado de Supabase debe distinguirse como Guardar expediente.');
+assert.ok(topActions.includes('id="pdfReport"')&&topActions.includes('Descargar PDF'),'La descarga del documento debe distinguirse como Descargar PDF.');
+assert.ok(preliquidationUIHtml.includes("doc.save(pdfName)"),'La descarga PDF debe usar el mecanismo de guardado del generador PDF.');
+assert.ok(preliquidationUIHtml.includes("button.textContent='Calculando…'")&&preliquidationUIHtml.includes('Cálculo actualizado correctamente.'),'Recalcular debe mostrar estado de ejecución y confirmación.');
+assert.ok(preliquidationUIHtml.includes("button.textContent='Guardando…'")&&preliquidationUIHtml.includes('Expediente guardado correctamente en el Historial.'),'Guardar expediente debe bloquear dobles envíos y confirmar el guardado.');
+
 assert.ok(productToolsBlock.includes('Consultar subpartidas TLC')&&productToolsBlock.includes('+ Agregar producto'),'Los botones de consulta TLC y agregar producto deben estar dentro del bloque único de herramientas.');
 assert.ok(productToolsBlock.includes('class="product-tools-group"')&&productToolsBlock.includes('Carga y consultas')&&productToolsBlock.includes('Agregar y administrar productos'),'Las herramientas deben estar agrupadas en dos filas con títulos claros.');
 assert.equal((preliquidationUIHtml.match(/id="lookupTariffs"/g)||[]).length,1,'El botón TLC debe existir una sola vez para no duplicar eventos.');
