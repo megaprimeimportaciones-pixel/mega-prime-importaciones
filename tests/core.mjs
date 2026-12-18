@@ -353,6 +353,8 @@ assert(publicHomeHtml.includes('function makeMoreOptionsItem')&&publicHomeHtml.i
 assert(publicHomeHtml.includes('application/ld+json')&&publicHomeHtml.includes('"Organization"'),'La portada debe declarar la organización con datos estructurados.');
 assert(!catalogHTML.includes('class="mpi-seo-directory"'),'El catálogo no debe mostrar el bloque SEO visual pesado al pie.');
  assert(publicHomeHtml.includes('Catálogo digital')&&publicHomeHtml.includes('mpi-more-panel'),'El catálogo digital debe seguir accesible desde el menú MÁS.');
+ assert(publicHomeHtml.includes('document.body.append(panel)')&&publicHomeHtml.includes('function positionMorePanel(panel,button)'),'El desplegable MÁS debe salir del contenedor desplazable para mostrarse completo sobre el contenido.');
+ assert(publicHomeHtml.includes("e.target.closest('.mpi-more-panel')")&&publicHomeHtml.includes('::-webkit-scrollbar{display:none!important}'),'El desplegable debe permanecer abierto al interactuar y ocultar la barra horizontal de desplazamiento.');
 const seoSitemap=readFileSync(new URL('sitemap.xml',base),'utf8');
 assert.equal((seoSitemap.match(/<url>/g)||[]).length,8,'El sitemap debe incluir las ocho páginas comerciales públicas.');
 for(const file of seoLandingFiles)assert(seoSitemap.includes('https://megaprimeimportaciones.com/'+file),'El sitemap debe incluir '+file);
