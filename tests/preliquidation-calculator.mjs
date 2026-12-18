@@ -1,9 +1,23 @@
 import assert from 'node:assert/strict';
-import {calculateEstimate,resolveAppliedDuty} from '../frontend/preliquidacion-site/calculator.mjs';
+import {calculateEstimate,resolveAppliedDuty,resolveInsuranceCost} from '../frontend/preliquidation-site/calculator.mjs';
 import {mapProductRows,parseImportNumber,createProductSku} from '../frontend/preliquidacion-site/product-importer.mjs';
 
 const near=(actual,expected,label='')=>assert.ok(Math.abs(actual-expected)<1e-8,(label?label+': ':'')+actual+' != '+expected);
 const margins={wholesale:20,occasional:30,retail:40};
+
+{
+ assert.equal(resolveInsuranceCost({mode:'presumptive',fobValue:10000}),100,'Sin póliza, el seguro presuntivo debe ser 1% del valor FOB.');
+ assert.equal(resolveInsuranceCost({mode:'usd',fobValue:10000,value:87.6543}),87.6543,'Con póliza, se debe utilizar el valor real en USD.');
+ assert.equal(resolveInsuranceCost({mode:'percent',fobValue:10000,rate:1.25}),125,'El porcentaje personalizado debe calcularse sobre FOB.');
+ assert.throws(()=>resolveInsuranceCost({mode:'usd',value:-1}),/no negativo/);
+}
+{
+ const insurance=resolveInsuranceCost({mode:'presumptive',fobValue:10000});
+ const r=calculateEstimate({mode:'importacion',items:[{name:'Importación sin póliza',qty:10,unit:100,duty:0,vat:0}],costs:{freight:500,insurance,fodinfa:0},margins});
+ near(r.results[0].cif,10600,'CIF incluye seguro presuntivo del 1% FOB');
+ near(r.cash,10600,'Desembolso incluye seguro presuntivo');
+}
+
 
 {
  const r=calculateEstimate({mode:'compra_local',items:[{name:'Precisión cuatro decimales',qty:3,unit:1.234567,vat:0}],costs:{localExpenses:0,localExpenseVat:0},vatCredit:false,margins,method:'margin'});
