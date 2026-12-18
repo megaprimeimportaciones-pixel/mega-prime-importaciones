@@ -6,6 +6,19 @@ const near=(actual,expected,label='')=>assert.ok(Math.abs(actual-expected)<1e-8,
 const margins={wholesale:20,occasional:30,retail:40};
 
 {
+ const r=calculateEstimate({mode:'compra_local',items:[{name:'Precisión cuatro decimales',qty:3,unit:1.234567,vat:0}],costs:{localExpenses:0,localExpenseVat:0},vatCredit:false,margins,method:'margin'});
+ assert.equal(r.results[0].unit,1.2346,'El costo unitario debe limitarse a cuatro decimales.');
+ assert.equal(r.results[0].cost,1.2346,'El costo unitario calculado debe limitarse a cuatro decimales.');
+ assert.equal(r.results[0].cash,3.7038,'El desembolso por línea debe limitarse a cuatro decimales.');
+ assert.equal(r.base,3.7038,'El costo total debe limitarse a cuatro decimales.');
+ assert.equal(r.results[0].prices[0].net,1.5433,'El precio neto debe limitarse a cuatro decimales.');
+ for(const value of [r.base,r.taxes,r.vatPaid,r.cash,r.results[0].cost,r.results[0].prices[0].gross]){
+  assert.equal(Number(value.toFixed(4)),value,'Todos los importes finales deben tener máximo cuatro decimales.');
+ }
+}
+
+
+{
  const r=calculateEstimate({mode:'importacion',items:[{name:'Panel',qty:10,unit:100,duty:20,vat:15,weight:100,netWeight:95}],costs:{freight:100,insurance:10,fodinfa:.5},margins});
  near(r.results[0].cif,1110,'CIF');
  near(r.results[0].duty,222,'DAI');
