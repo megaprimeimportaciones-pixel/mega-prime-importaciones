@@ -35,11 +35,11 @@ const margins={wholesale:20,occasional:30,retail:40};
 {
  const r=calculateEstimate({mode:'compra_local',items:[{name:'Producto local A',qty:10,unit:10,vat:15},{name:'Producto local B',qty:2,unit:50,vat:15}],costs:{localExpenses:20,localExpenseVat:3},vatCredit:true,margins,method:'margin'});
  near(r.cash,253,'desembolso compra local');
- near(r.vatPaid,25.5,'IVA de compra y gastos');
- near(r.base,227.5,'costo económico compra local');
- near(r.results[0].cost,11.05,'costo unitario local A');
- near(r.results[0].prices[0].net,13.8125,'precio con margen real 20%');
- near(r.results[0].prices[0].gross,15.884375,'precio final con IVA venta');
+ near(r.vatPaid,33,'IVA de compra y gastos');
+ near(r.base,220,'costo económico compra local');
+ near(r.results[0].cost,11,'costo unitario local A');
+ near(r.results[0].prices[0].net,13.75,'precio con margen real 20%');
+ near(r.results[0].prices[0].gross,15.8125,'precio final con IVA venta');
 }
 {
  const r=calculateEstimate({mode:'compra_local',items:[{name:'Producto local',qty:2,unit:10,vat:15}],costs:{localExpenses:0,localExpenseVat:0},vatCredit:false,margins,method:'markup'});
