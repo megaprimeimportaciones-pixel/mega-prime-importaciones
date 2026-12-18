@@ -345,9 +345,11 @@ for(const file of seoLandingFiles){
  assert(html.includes('wa.me/593963796222'),'Cada landing debe permitir solicitar cotización: '+file);
 }
 assert(publicHomeHtml.includes('Tejas PVC, cubiertas y acabados en Ecuador'),'La portada debe orientar el título hacia las líneas comerciales principales.');
-assert(publicHomeHtml.includes('mpi-seo-directory'),'La portada debe enlazar visiblemente a las categorías SEO.');
+assert(publicHomeHtml.includes('function buildMoreOptions')&&publicHomeHtml.includes('/tejas-y-cubiertas-ecuador.html')&&publicHomeHtml.includes('/policarbonato-ecuador.html')&&publicHomeHtml.includes('/cielo-raso-pvc-ecuador.html')&&publicHomeHtml.includes('/paneles-wpc-ecuador.html')&&publicHomeHtml.includes('/pisos-spc-y-acabados.html')&&publicHomeHtml.includes('/herramientas-y-maquinarias-ecuador.html'),'La navegación MÁS debe conservar los enlaces a todas las páginas de categorías.');
+ assert(!publicHomeHtml.includes('class="mpi-seo-directory"'),'La portada no debe repetir un bloque SEO visual al pie.');
 assert(publicHomeHtml.includes('application/ld+json')&&publicHomeHtml.includes('"Organization"'),'La portada debe declarar la organización con datos estructurados.');
-assert(catalogHTML.includes('mpi-seo-directory'),'El catálogo debe enlazar a las páginas de categorías.');
+assert(!catalogHTML.includes('class="mpi-seo-directory"'),'El catálogo no debe mostrar el bloque SEO visual pesado al pie.');
+ assert(publicHomeHtml.includes('Catálogo digital')&&publicHomeHtml.includes('mpi-more-panel'),'El catálogo digital debe seguir accesible desde el menú MÁS.');
 const seoSitemap=readFileSync(new URL('sitemap.xml',base),'utf8');
 assert.equal((seoSitemap.match(/<url>/g)||[]).length,8,'El sitemap debe incluir las ocho páginas comerciales públicas.');
 for(const file of seoLandingFiles)assert(seoSitemap.includes('https://megaprimeimportaciones.com/'+file),'El sitemap debe incluir '+file);
