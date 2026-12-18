@@ -352,7 +352,8 @@ assert(publicHomeHtml.includes('function makeMoreOptionsItem')&&publicHomeHtml.i
  assert(!publicHomeHtml.includes('class="mpi-seo-directory"'),'La portada no debe repetir un bloque SEO visual al pie.');
 assert(publicHomeHtml.includes('application/ld+json')&&publicHomeHtml.includes('"Organization"'),'La portada debe declarar la organización con datos estructurados.');
 assert(!catalogHTML.includes('class="mpi-seo-directory"'),'El catálogo no debe mostrar el bloque SEO visual pesado al pie.');
- assert(publicHomeHtml.includes('Catálogo digital')&&publicHomeHtml.includes('mpi-more-panel'),'El catálogo digital debe seguir accesible desde el menú MÁS.');
+ assert(publicHomeHtml.includes('Catálogo digital')&&publicHomeHtml.includes("n.action!=='cart'")&&publicHomeHtml.includes("item.action==='digital-catalog'"),'El Catálogo Digital debe conservar su enlace original en la navegación principal.');
+ assert(!publicHomeHtml.slice(publicHomeHtml.indexOf('function makeMoreOptionsItem()'),publicHomeHtml.indexOf('function normalizeNavLabel')).includes('Catálogo digital'),'El menú MÁS debe contener solo las categorías SEO, no el Catálogo Digital.');
  assert(publicHomeHtml.includes('document.body.append(panel)')&&publicHomeHtml.includes('function positionMorePanel(panel,button)'),'El desplegable MÁS debe salir del contenedor desplazable para mostrarse completo sobre el contenido.');
  assert(publicHomeHtml.includes("e.target.closest('.mpi-more-panel')")&&publicHomeHtml.includes('::-webkit-scrollbar{display:none!important}'),'El desplegable debe permanecer abierto al interactuar y ocultar la barra horizontal de desplazamiento.');
 const seoSitemap=readFileSync(new URL('sitemap.xml',base),'utf8');
