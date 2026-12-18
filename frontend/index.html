@@ -2531,7 +2531,7 @@ function makeMoreOptionsItem(){
  button.addEventListener('click',e=>{e.preventDefault();const open=panel.hidden;if(open&&window.matchMedia('(max-width:760px)').matches){const rect=button.getBoundingClientRect();panel.style.position='fixed';panel.style.top=Math.min(rect.bottom,window.innerHeight-120)+'px';panel.style.right=Math.max(12,window.innerWidth-rect.right)+'px';panel.style.left='auto'}panel.hidden=!open;button.setAttribute('aria-expanded',String(open))});
  holder.append(button,panel);return holder;
 }
-function normalizeNavLabel(value){return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\s+/g,' ').trim().toLowerCase()}
+function normalizeNavLabel(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase()}
 function isMoreOptionsItem(item){return item?.action==='more-options'||['mas','mas opciones'].includes(normalizeNavLabel(item?.label))}
 function navLink(item){
  const raw=String(item.label||'Enlace');
