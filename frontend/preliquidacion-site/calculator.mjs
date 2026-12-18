@@ -85,7 +85,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     };
   });
 
-  const costKeys=['freight','freightVat','insurance','fodinfa','specialRate','local','localVat','otherLocal','localExpenses','localExpenseVat'];
+  const costKeys=['freight','insurance','fodinfa','specialRate','local','localVat','otherLocal','localExpenses','localExpenseVat'];
   const cleanCosts=Object.fromEntries(costKeys.map(k=>[k,['fodinfa','specialRate'].includes(k)?finiteNonNegative(costs[k],'El valor '+k):roundMoney(finiteNonNegative(costs[k],'El valor '+k))]));
   const val=k=>cleanCosts[k]||0;
   const rateSale=percentage(saleVat,'El IVA de venta');
@@ -134,7 +134,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
   if(mode==='importacion'){
     const fodinfaRate=percentage(val('fodinfa'),'FODINFA');
     const specialRate=percentage(val('specialRate'),'La tasa especial adicional');
-    const localNet=val('local')+val('otherLocal'),localVat=val('localVat'),freightVat=val('freightVat');
+    const localNet=val('local')+val('otherLocal'),localVat=val('localVat');
     products=safeItems.map((p,i)=>{
       const fob=p.qty*p.unit,cif=cifValues[i],share=fobShares[i];
       const dutyDecision=resolveAppliedDuty(p,{originCountry,operationDate});
@@ -164,13 +164,12 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       const impVat=importVatBase*effectiveVatRate/100;
       const localExpense=localNet*share+logParts[i].net;
       const localExpenseVat=localVat*share+logParts[i].vat;
-      const freightExpenseVat=freightVat*share;
-      const cashLine=fob+(freight+insurance)*share+duty+fod+special+ice+other+impVat+localExpense+localExpenseVat+freightExpenseVat;
-      const economic=cashLine-(vatCredit?(impVat+localExpenseVat+freightExpenseVat):0);
-      return {...p,share,cif,duty,appliedDutyRate:dutyDecision.rate,appliedDutyComponents:dutyComponents,adValoremDuty,specificDuty,specificQuantity,specificUnit,appliedDutySource:dutyDecision.source,appliedDutyLabel:dutyDecision.sourceLabel,appliedDutyReason:dutyDecision.reason,usedPreferential:usePreferential,usedDecree530:decree530Applies,effectiveVatRate,fod,special,ice,other,importVatBase,impVat,localNet:localExpense,localTax:localExpenseVat,freightTax:freightExpenseVat,cash:cashLine,cost:economic/p.qty};
+      const cashLine=fob+(freight+insurance)*share+duty+fod+special+ice+other+impVat+localExpense+localExpenseVat;
+      const economic=cashLine-(vatCredit?(impVat+localExpenseVat):0);
+      return {...p,share,cif,duty,appliedDutyRate:dutyDecision.rate,appliedDutyComponents:dutyComponents,adValoremDuty,specificDuty,specificQuantity,specificUnit,appliedDutySource:dutyDecision.source,appliedDutyLabel:dutyDecision.sourceLabel,appliedDutyReason:dutyDecision.reason,usedPreferential:usePreferential,usedDecree530:decree530Applies,effectiveVatRate,fod,special,ice,other,importVatBase,impVat,localNet:localExpense,localTax:localExpenseVat,cash:cashLine,cost:economic/p.qty};
     });
-    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.special+p.ice+p.other+p.impVat,0)+localVat+freightVat+logParts.reduce((a,x)=>a+x.vat,0);
-    vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax+p.freightTax,0);
+    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.special+p.ice+p.other+p.impVat,0)+localVat+logParts.reduce((a,x)=>a+x.vat,0);
+    vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax,0);
     cash=products.reduce((a,p)=>a+p.cash,0);
   }else{
     const purchaseTotal=safeItems.reduce((a,p)=>a+p.qty*p.unit,0);
@@ -190,7 +189,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     cash=products.reduce((a,p)=>a+p.cash,0);
   }
 
-  const monetaryKeys=['unit','cif','duty','adValoremDuty','specificDuty','fod','special','ice','other','importVatBase','impVat','localNet','localTax','freightTax','cash','cost','additionalTaxes'];
+  const monetaryKeys=['unit','cif','duty','adValoremDuty','specificDuty','fod','special','ice','other','importVatBase','impVat','localNet','localTax','cash','cost','additionalTaxes'];
   products=products.map(product=>{const rounded={...product};for(const key of monetaryKeys)if(rounded[key]!==undefined&&rounded[key]!==null)rounded[key]=roundMoney(rounded[key]);return rounded;});
   if(mode==='importacion'){
     taxes=roundMoney(products.reduce((sum,p)=>sum+p.duty+p.fod+p.special+p.ice+p.other+p.impVat+p.localTax+p.freightTax,0));
