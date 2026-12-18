@@ -1429,6 +1429,23 @@ img,video,svg{max-width:100%}
 <link rel="stylesheet" href="calculator-access.css?v=120"><script>if(new URLSearchParams(location.search).get("tool")==="calculator")document.documentElement.classList.add("mp-private-calculator");</script>
 <link rel="stylesheet" href="frontend/brand-identity.css?v=20261202-brand-3">
 <script src="frontend/brand-identity.js?v=20261202-brand-3"></script>
+
+<style id="mpi-mobile-nav-carousel">
+/* Navegación móvil en una sola fila con desplazamiento horizontal y flechas */
+@media(max-width:760px){
+ .nav{position:relative}
+ .nav .wrap{display:flex!important;flex-flow:row nowrap!important;align-items:center;justify-content:flex-start!important;gap:4px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-left:42px!important;padding-right:42px!important;overscroll-behavior-x:contain}
+ .nav .wrap::-webkit-scrollbar{display:none}
+ .nav .wrap>a{display:inline-flex!important;flex:0 0 auto!important;align-items:center;white-space:nowrap!important;min-height:44px;padding:10px 12px!important;font-size:12px!important;scroll-snap-align:start}
+ .nav .wrap>a.mpi-digital-nav{border-left:0}
+ .nav .mpi-nav-arrow{position:absolute;z-index:12;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:32px;height:34px;padding:0;border:1px solid rgba(232,185,78,.55);border-radius:8px;background:#101d26;color:#f0c96b;font-size:25px;line-height:1;box-shadow:0 2px 9px #0006}
+ .nav .mpi-nav-arrow.prev{left:6px}
+ .nav .mpi-nav-arrow.next{right:6px}
+ .nav .mpi-nav-arrow:disabled{opacity:.28;cursor:default}
+}
+@media(min-width:761px){.nav .mpi-nav-arrow{display:none!important}}
+@media(prefers-reduced-motion:reduce){.nav .wrap{scroll-behavior:auto!important}}
+</style>
 </head><body>
 <div id="mpi81-publication-gate" role="status" aria-live="polite" hidden><div class="mpi81-gate-card"><h2>Mega Prime Importaciones</h2><p id="mpi81-gate-message">Cargando catálogo publicado…</p></div></div>
 <div class="top"><div class="wrap"><span>Construyendo un mejor futuro para Ecuador</span><span>Precios y disponibilidad sujetos a confirmación</span></div></div>
@@ -2549,7 +2566,16 @@ const safeImg=window.MPI_safeImage, clone=window.MPI_clone;
 function el(tag,cl,txt){const e=document.createElement(tag);if(cl)e.className=cl;if(txt!==undefined)e.textContent=String(txt);return e}
 function markHeading(selector,left,gold){const n=$(selector);if(!n)return;n.replaceChildren(document.createTextNode(String(left||'')+' '),el('span','gold',gold||''))}
 function invoke(action,target){if(action==='category'){if(typeof setCategory==='function')setCategory(target);location.hash='#catalogo'}else if(action==='calculator')openCalculator();else if(action==='cart')openCart();else if(action==='digital-catalog'){window.openDigitalCatalog?.()}else if(action==='section'){if(document.getElementById(target))location.hash='#'+target}}
-function navLink(item){const a=el('a',item.action==='digital-catalog'?'mpi-digital-nav':'',item.label||'Enlace');a.href=item.action==='calculator'?'#calculadora':item.action==='digital-catalog'?'#catalogo-digital':item.action==='category'?'#catalogo':item.action==='section'&&/^[a-z-]+$/i.test(item.target||'')?'#'+item.target:'#inicio';if(item.action!=='section')a.addEventListener('click',e=>{e.preventDefault();invoke(item.action,item.target)});return a}
+function navLink(item){const raw=String(item.label||'Enlace');const label=/^más\s+opciones$/i.test(raw.trim())?'MÁS':raw;const a=el('a',item.action==='digital-catalog'?'mpi-digital-nav':'',label);a.href=item.action==='calculator'?'#calculadora':item.action==='digital-catalog'?'#catalogo-digital':item.action==='category'?'#catalogo':item.action==='section'&&/^[a-z-]+$/i.test(item.target||'')?'#'+item.target:'#inicio';if(item.action!=='section')a.addEventListener('click',e=>{e.preventDefault();invoke(item.action,item.target)});return a}
+function ensureMobileNavControls(){
+ const wrap=$('.nav .wrap'),root=wrap?.parentElement;if(!wrap||!root)return;
+ let previous=root.querySelector('.mpi-nav-arrow.prev'),next=root.querySelector('.mpi-nav-arrow.next');
+ const sync=()=>{const max=Math.max(0,wrap.scrollWidth-wrap.clientWidth);if(previous)previous.disabled=wrap.scrollLeft<=2;if(next)next.disabled=wrap.scrollLeft>=max-2;};
+ if(!previous){previous=el('button','mpi-nav-arrow prev','‹');previous.type='button';previous.setAttribute('aria-label','Desplazar menú a la izquierda');previous.addEventListener('click',()=>wrap.scrollBy({left:-Math.max(180,wrap.clientWidth*.72),behavior:'smooth'}));root.append(previous);}
+ if(!next){next=el('button','mpi-nav-arrow next','›');next.type='button';next.setAttribute('aria-label','Desplazar menú a la derecha');next.addEventListener('click',()=>wrap.scrollBy({left:Math.max(180,wrap.clientWidth*.72),behavior:'smooth'}));root.append(next);}
+ if(!wrap.dataset.mpiNavScrollBound){wrap.addEventListener('scroll',sync,{passive:true});window.addEventListener('resize',sync);wrap.dataset.mpiNavScrollBound='1';}
+ requestAnimationFrame(sync);
+}
 function setColors(c){const d=c.design||{};const color=x=>/^#[0-9a-f]{6}$/i.test(x||'')?x:null;for(const [key,val] of [['--gold',d.gold],['--bg',d.background],['--text',d.text]])if(color(val))document.documentElement.style.setProperty(key,val);let st=$('#mpiCmsStyles');if(!st){st=el('style');st.id='mpiCmsStyles';document.head.append(st)}st.textContent=`:root{--site-gutter:clamp(16px,${Math.max(0.3,Math.min(5,+d.marginCm||2))}cm,5vw)}.product,.feature-card,#detailModal .detail-dialog,.category{border-radius:${Math.max(0,Math.min(30,+d.rounded||12))}px!important}.mpi-cms-hidden{display:none!important}.mpi-cms-wordmark-text{display:flex;flex-direction:column;gap:4px;font-weight:850;color:#f4f4f4;letter-spacing:.3px}.mpi-cms-wordmark-text b{font-size:16px}.mpi-cms-wordmark-text small{font-size:9px;color:var(--gold);letter-spacing:1px}`}
 // V68 diseño de secciones: medidas controladas mediante valores numéricos seguros.
 function applyLayoutV68(c){
@@ -2669,7 +2695,7 @@ function applyCore(c){
  document.title=c.seo.title||document.title;let rmeta=$('meta[name="robots"]');if(!rmeta){rmeta=el('meta');rmeta.name='robots';document.head.append(rmeta)}rmeta.content=c.seo.indexable===true?'index,follow':'noindex,nofollow';let meta=$('meta[name="description"]');if(!meta){meta=el('meta');meta.name='description';document.head.append(meta)}meta.content=c.seo.description||'';
  text('.top .wrap span:first-child',c.header.topLeft);text('.top .wrap span:last-child',c.header.topRight);
  const search=$('#searchInput');if(search)search.placeholder=c.header.search;
- const nav=$('.nav .wrap');if(nav){nav.replaceChildren();(c.header.nav||[]).filter(n=>n.visible!==false).forEach(n=>nav.append(navLink(n)))}
+ const nav=$('.nav .wrap');if(nav){nav.replaceChildren();(c.header.nav||[]).filter(n=>n.visible!==false).forEach(n=>nav.append(navLink(n)));ensureMobileNavControls();}
  const emblem=$('.mpi-brand-emblem');if(emblem&&safeImg(c.branding.logoEmblem))emblem.src=photo(safeImg(c.branding.logoEmblem));window.MPI_BRAND?.renderHeader(c);
  if(safeImg(c.branding.browserIcon)){let fav=$('link[rel~="icon"]');if(!fav){fav=el('link');fav.rel='icon';document.head.append(fav)}fav.href=photo(safeImg(c.branding.browserIcon))}
  const kicker=$('.hero-kicker');if(kicker){for(const node of [...kicker.childNodes])if(node.nodeType===Node.TEXT_NODE)node.textContent=' '+c.hero.eyebrow;}
