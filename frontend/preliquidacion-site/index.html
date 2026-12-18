@@ -73,7 +73,6 @@ main{max-width:1800px;margin:0 auto;padding:18px 22px 48px}
 /* Campos condicionales por modalidad de adquisición */
 body[data-mode="compra_local"] #operation .field:has(#originCountry),
 body[data-mode="compra_local"] #operation .field:has(#incoterm),
-body[data-mode="compra_local"] label:has(#specialInVatBase),
 body[data-mode="compra_local"] #tariffAgreementOverview,
 body[data-mode="compra_local"] #tariffReference,
 body[data-mode="compra_local"] #payments,
@@ -220,7 +219,6 @@ body[data-mode="compra_local"] #operation .field:has(#incoterm){display:none!imp
 body[data-mode="compra_local"] #payments,
 body[data-mode="compra_local"] #tariffAgreementOverview,
 body[data-mode="compra_local"] #lookupTariffs,
-body[data-mode="compra_local"] label:has(#specialInVatBase){display:none!important}
 body[data-mode="compra_local"] #costHeading::after{content:" · SOLO COSTOS LOCALES";font-size:.68em;color:#9fb6ca;font-weight:700}
 body[data-mode="compra_local"] #operationHelp{border-left:3px solid #e8b44f;padding:8px 11px;background:#0b2135;border-radius:6px}
 @media(max-width:520px){.mode-selector{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mode-selector button{min-width:0;padding:8px 6px;font-size:.85rem}.mode-status{font-size:11px}}
@@ -4711,7 +4709,7 @@ function syncModeUI(){
  const lookup=$('lookupTariffs');if(lookup){lookup.hidden=local;lookup.disabled=local;}
  const uploadLabel=document.querySelector('label[for="bulkFile"]');if(uploadLabel)uploadLabel.textContent=local?'Cargar productos de compra local Excel / CSV':'Cargar productos de importación Excel / CSV';
  for(const id of ['originCountry','incoterm'])if($(id))$(id).disabled=local;
- const special=$('specialInVatBase');if(special){special.disabled=local;special.checked=local?false:special.checked;const label=special.closest('label');if(label)label.hidden=local;}
+
  const paymentSection=$('payments');if(paymentSection)paymentSection.hidden=local;
  const logisticsTitle=document.querySelector('#extraLogistics .section-title');if(logisticsTitle)logisticsTitle.textContent=local?'Gastos adicionales de compra local':'5 Gastos logísticos, desaduanización y otros';
  const logisticsHeading=document.querySelector('#extraLogistics h2');if(logisticsHeading)logisticsHeading.textContent=local?'Detalle de gastos adicionales y transporte local':'Detalle de gastos y facturas locales';
@@ -4733,7 +4731,7 @@ async function loadCalculatorSettings(){
  calculatorSettings={...calculatorSettingsDefaults,...(data.settings||{}),margins:{...calculatorSettingsDefaults.margins,...(data.settings?.margins||{})}};calculatorSettingsRevision=data.revision||1;
  const role=await db.rpc('staff_role'),owner=role.data==='owner';$('calculatorAdminSettings').hidden=!owner;
  if(owner){$('cfgDefaultVat').value=calculatorSettings.default_vat_rate;$('cfgSaleVat').value=calculatorSettings.sale_vat_rate;$('cfgLogisticsVat').value=calculatorSettings.logistics_vat_rate;$('cfgFodinfa').value=calculatorSettings.fodinfa_rate;$('cfgWholesale').value=calculatorSettings.margins.wholesale;$('cfgOccasional').value=calculatorSettings.margins.occasional;$('cfgRetail').value=calculatorSettings.margins.retail;$('cfgProration').value=calculatorSettings.default_proration;$('cfgMethod').value=calculatorSettings.pricing_method;$('cfgVatCredit').value=String(calculatorSettings.vat_credit_default);$('calculatorSettingsStatus').textContent='Parámetros versión '+calculatorSettingsRevision+' · actualizado '+new Date(data.updated_at).toLocaleString('es-EC')+'.';}
- $('saleVat').value=calculatorSettings.sale_vat_rate;$('wholesale').value=calculatorSettings.margins.wholesale;$('occasional').value=calculatorSettings.margins.occasional;$('retail').value=calculatorSettings.margins.retail;$('method').value=calculatorSettings.pricing_method;$('defaultProration').value=calculatorSettings.default_proration;$('vatTreatment').value=calculatorSettings.vat_credit_default?'credit':'cost';$('vatCredit').checked=calculatorSettings.vat_credit_default;$('specialInVatBase').checked=calculatorSettings.include_special_in_vat_base;
+ $('saleVat').value=calculatorSettings.sale_vat_rate;$('wholesale').value=calculatorSettings.margins.wholesale;$('occasional').value=calculatorSettings.margins.occasional;$('retail').value=calculatorSettings.margins.retail;$('method').value=calculatorSettings.pricing_method;$('defaultProration').value=calculatorSettings.default_proration;$('vatTreatment').value=calculatorSettings.vat_credit_default?'credit':'cost';$('vatCredit').checked=calculatorSettings.vat_credit_default;
  logistics.forEach(x=>{if(x.rate===undefined||x.rate===15)x.rate=calculatorSettings.logistics_vat_rate;});drawCosts();renderSurcharges();renderLogistics();drawProducts();calculate();
 }
 $('saveCalculatorSettings').onclick=async()=>{
