@@ -73,6 +73,13 @@ assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Específic
  assert.equal(imported[0].netWeight,5);
 const thousandLocalRows=mapProductRows(Array.from({length:1000},(_,index)=>({sku:'LOC-'+String(index+1).padStart(4,'0'),producto:'Producto local '+(index+1),cantidad:'1',precio_neto_unitario_usd:'2',iva_pct:'15'})),'compra_local');
 assert.equal(thousandLocalRows.length,1000,'La carga de compra local no debe imponer un límite artificial inferior a 1000 productos.');
+const thousandImportRows=mapProductRows(Array.from({length:1000},(_,index)=>({sku:'IMP-'+String(index+1).padStart(4,'0'),producto:'Producto importado '+(index+1),subpartida:'3920610000',cantidad:'1',fob_unitario_usd:'2',peso_bruto_total_kg:'1',peso_neto_total_kg:'1'})),'importacion');
+assert.equal(thousandImportRows.length,1000,'La carga de importación debe admitir 1000 productos.');
+const thousandImportCalculation=calculateEstimate({mode:'importacion',items:thousandImportRows.map(p=>({...p,duty:0,vat:15})),costs:{fodinfa:0},margins});
+assert.equal(thousandImportCalculation.results.length,1000,'El motor debe calcular las 1000 líneas importadas sin perder productos.');
+const thousandLocalCalculation=calculateEstimate({mode:'compra_local',items:thousandLocalRows,margins});
+assert.equal(thousandLocalCalculation.results.length,1000,'El motor debe calcular las 1000 líneas locales sin perder productos.');
+
 
 }
 assert.equal(parseImportNumber('1.234,56'),1234.56);
