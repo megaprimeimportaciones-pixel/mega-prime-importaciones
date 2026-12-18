@@ -2532,7 +2532,7 @@ function makeMoreOptionsItem(){
  const holder=el('div','mpi-more-options'),button=el('button','mpi-more-trigger','MÁS');
  button.type='button';button.setAttribute('aria-expanded','false');button.setAttribute('aria-haspopup','true');button.setAttribute('aria-label','Más opciones');
  const panel=el('div','mpi-more-panel');panel.hidden=true;panel.setAttribute('aria-label','Más opciones');
- const links=[['Tejas y cubiertas','/tejas-y-cubiertas-ecuador.html'],['Policarbonato','/policarbonato-ecuador.html'],['Cielo raso PVC','/cielo-raso-pvc-ecuador.html'],['Paneles WPC','/paneles-wpc-ecuador.html'],['Pisos SPC y acabados','/pisos-spc-y-acabados.html'],['Herramientas y maquinaria','/herramientas-y-maquinarias-ecuador.html'],['Catálogo digital','/catalogo-digital.html']];
+ const links=[['Tejas y cubiertas','/tejas-y-cubiertas-ecuador.html'],['Policarbonato','/policarbonato-ecuador.html'],['Cielo raso PVC','/cielo-raso-pvc-ecuador.html'],['Paneles WPC','/paneles-wpc-ecuador.html'],['Pisos SPC y acabados','/pisos-spc-y-acabados.html'],['Herramientas y maquinaria','/herramientas-y-maquinarias-ecuador.html']];
  links.forEach(([label,url])=>{const a=el('a','',label);a.href=url;if(url==='/catalogo-digital.html')a.addEventListener('click',e=>{e.preventDefault();panel.hidden=true;panel.remove();button.setAttribute('aria-expanded','false');openDigitalCatalog()});else a.addEventListener('click',()=>{panel.hidden=true;panel.remove();button.setAttribute('aria-expanded','false')});panel.append(a)});
  button.addEventListener('click',e=>{
   e.preventDefault();const open=panel.hidden;
@@ -2732,7 +2732,7 @@ function applyCore(c){
  const nav=$('.nav .wrap');if(nav){
   nav.replaceChildren();
   let moreInserted=false;
-  (c.header.nav||[]).filter(n=>n.visible!==false&&n.action!=='cart'&&n.action!=='digital-catalog').forEach(n=>{
+  (c.header.nav||[]).filter(n=>n.visible!==false&&n.action!=='cart').forEach(n=>{
    if(isMoreOptionsItem(n)){if(!moreInserted){nav.append(makeMoreOptionsItem());moreInserted=true}return}
    nav.append(navLink(n));
   });
