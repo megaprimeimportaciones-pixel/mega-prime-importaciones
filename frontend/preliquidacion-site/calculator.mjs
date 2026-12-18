@@ -7,7 +7,7 @@ function finiteNonNegative(value,label){
   if(!Number.isFinite(n)||n<0) throw new Error(label+' debe ser un número válido igual o mayor que cero');
   return n;
 }
-function roundMoney(value){return Math.round((Number(value)||0)*10000+Number.EPSILON)/10000;}
+function roundMoney(value){const n=Number(value)||0;return Math.round((n+Math.sign(n)*Number.EPSILON)*10000)/10000;}
 function percentage(value,label){
   const n=finiteNonNegative(value,label);
   if(n>100) throw new Error(label+' no puede superar el 100%');
