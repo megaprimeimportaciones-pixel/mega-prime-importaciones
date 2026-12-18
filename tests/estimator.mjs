@@ -812,7 +812,8 @@ const storefrontHtml=await readFile(new URL('../frontend/index.html',import.meta
 assert.match(storefrontHtml,/stories\.css\?v=135/);
 assert.ok(storefrontHtml.includes("function ensureMobileNavControls()"),'La navegación móvil debe disponer de controles de desplazamiento horizontal.');
 assert.ok(storefrontHtml.includes("wrap.scrollBy({left:-Math.max(180,wrap.clientWidth*.72),behavior:'smooth'})")&&storefrontHtml.includes("wrap.scrollBy({left:Math.max(180,wrap.clientWidth*.72),behavior:'smooth'})"),'Las flechas deben desplazar el menú hacia izquierda y derecha.');
-assert.ok(storefrontHtml.includes("flex-flow:row nowrap!important")&&storefrontHtml.includes(".nav .mpi-nav-arrow.next{right:6px}"),'En móviles la navegación debe quedar en una sola fila con flechas laterales.');
+const mobileNavCss=await readFile(new URL('../frontend/mobile.css',import.meta.url),'utf8');
+assert.ok(mobileNavCss.includes("flex-flow:row nowrap!important")&&mobileNavCss.includes(".nav .mpi-nav-arrow.next{right:6px}"),'En móviles la navegación debe quedar en una sola fila con flechas laterales.');
 assert.ok(storefrontHtml.includes("?'MÁS':raw"),'La etiqueta MÁS OPCIONES debe acortarse a MÁS.');
 
 
