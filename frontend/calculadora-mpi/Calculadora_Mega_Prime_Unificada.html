@@ -187,6 +187,16 @@
       .tipos-grid{grid-template-columns:1fr}
     }
     .tipo-card.active .tipo-icon { color:#efd292; }
+    /* Encabezado de inicio compacto y acciones alineadas; no afecta formularios ni resultados. */
+    @media screen{
+      body>.container>header{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 0 18px;margin-bottom:14px}
+      body>.container>header .brand-tag{justify-content:center;margin-bottom:9px}
+      body>.container>header .subtitle{max-width:min(100%,900px);margin:8px auto 0}
+      body>.container>header #nuevoCalculo{display:flex;align-items:center;justify-content:center;margin:12px auto 0;min-width:160px}
+      body>.container>header #mpiAdminReturn:not([hidden]){display:inline-flex!important;margin:10px auto 0!important}
+      #mpiAdminReturn[hidden]{display:none!important}
+    }
+
   
 /* V45 · Cotizador geométrico de cubiertas integrado */
 .mpi45-head{position:sticky;top:0;z-index:4;display:flex;gap:14px;align-items:center;justify-content:space-between;padding:13px clamp(14px,2vw,26px);background:#f8f6f0;border-bottom:1px solid #d8d2c5;backdrop-filter:blur(8px)}
