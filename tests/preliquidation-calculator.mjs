@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import {calculateEstimate,resolveAppliedDuty} from '../frontend/preliquidacion-site/calculator.mjs';
+import {mapProductRows,parseImportNumber,createProductSku} from '../frontend/preliquidacion-site/product-importer.mjs';
+
+const near=(actual,expected,label='')=>assert.ok(Math.abs(actual-expected)<1e-8,(label?label+': ':'')+actual+' != '+expected);
+const margins={wholesale:20,occasional:30,retail:40};
+
+{
+ const r=calculateEstimate({mode:'importacion',items:[{name:'Panel',qty:10,unit:100,duty:20,vat:15,weight:100,netWeight:95}],costs:{freight:100,insurance:10,fodinfa:.5},margins});
+ near(r.results[0].cif,1110,'CIF');
+ near(r.results[0].duty,222,'DAI');
+ near(r.results[0].fod,5.55,'FODINFA');
+ near(r.results[0].impVat,200.6325,'IVA importación');
+ near(r.cash,1538.1825,'desembolso importación');
+ near(r.base,1337.55,'costo económico sin IVA recuperable');
+ near(r.vatPaid,200.6325,'IVA recuperable');
+}
+{
+ const r=calculateEstimate({mode:'importacion',items:[{name:'Mercancía con preferencia',qty:1,unit:1000,duty:20,dutyManual:false,preferential:17,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffVerifiedCode:'3925900000',subpartida:'3925900000',tariffOriginCountry:'China',tariffOperationDate:'2026-12-18',tariffAgreementCode:'EC-CHINA',tariffBaseComponents:{adValoremRate:20,specificAmount:0},tariffPreferentialComponents:{adValoremRate:17,specificAmount:0} }],originCountry:'China',operationDate:'2026-12-18',costs:{fodinfa:0},margins});
+ near(r.results[0].appliedDutyRate,17,'preferencial aplicado');
+ near(r.results[0].duty,170,'DAI preferencial');
+ assert.equal(r.results[0].usedPreferential,true);
+}
+{
+ const r=calculateEstimate({mode:'importacion',items:[{name:'Mercancía sin certificado',qty:1,unit:1000,duty:20,dutyManual:false,preferential:17,certificate:false,originRequirementsConfirmed:false,preferenceVerified:false,tariffReferenceStatus:'verified',tariffVerifiedCode:'3925900000',subpartida:'3925900000',tariffOriginCountry:'China',tariffOperationDate:'2026-12-18',tariffAgreementCode:'EC-CHINA',tariffBaseComponents:{adValoremRate:20,specificAmount:0}}],originCountry:'China',operationDate:'2026-12-18',costs:{fodinfa:0},margins});
+ near(r.results[0].appliedDutyRate,20,'arancel normal si falta certificado');
+ assert.equal(r.results[0].usedPreferential,false);
+}
+{
+ const r=calculateEstimate({mode:'importacion',items:[{name:'Tarifa mixta',qty:10,unit:100,subpartida:'1234567890',duty:10,dutyManual:false,netWeight:20,tariffBaseComponents:{adValoremRate:10,specificAmount:5,specificUnit:'kg'},vat:0}],costs:{fodinfa:0},margins});
+ near(r.results[0].adValoremDuty,100,'componente ad valorem');
+ near(r.results[0].specificDuty,100,'componente específico por kg');
+ near(r.results[0].duty,200,'tarifa mixta total');
+}
+{
+ const r=calculateEstimate({mode:'compra_local',items:[{name:'Producto local A',qty:10,unit:10,vat:15},{name:'Producto local B',qty:2,unit:50,vat:15}],costs:{localExpenses:20,localExpenseVat:3},vatCredit:true,margins,method:'margin'});
+ near(r.cash,253,'desembolso compra local');
+ near(r.vatPaid,25.5,'IVA de compra y gastos');
+ near(r.base,227.5,'costo económico compra local');
+ near(r.results[0].cost,10.75,'costo unitario local A');
+ near(r.results[0].prices[0].net,13.4375,'precio con margen real 20%');
+ near(r.results[0].prices[0].gross,15.453125,'precio final con IVA venta');
+}
+{
+ const r=calculateEstimate({mode:'compra_local',items:[{name:'Producto local',qty:2,unit:10,vat:15}],costs:{localExpenses:0,localExpenseVat:0},vatCredit:false,margins,method:'markup'});
+ near(r.base,23,'IVA no recuperable incluido en costo');
+ near(r.results[0].cost,11.5,'costo unitario con IVA');
+ near(r.results[0].prices[0].net,13.8,'recargo sobre costo');
+}
+{
+ const r=calculateEstimate({mode:'compra_local',items:[{name:'Producto local',qty:2,unit:10,vat:0,ice:2,other:3}],costs:{localExpenses:0,localExpenseVat:0},vatCredit:true,margins});
+ near(r.results[0].additionalTaxes,5,'otros tributos');
+ near(r.cash,25,'desembolso con tributos adicionales');
+}
+assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{name:'Sin cantidad',qty:0,unit:10}],margins}),/cantidad/);
+assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{name:'Sin precio',qty:1,unit:0}],margins}),/costo unitario/);
+assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Peso faltante',qty:1,unit:10,weight:0}],logistics:[{amount:10,proration:'weight',treatment:'sin'}],margins}),/peso total/);
+assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Volumen faltante',qty:1,unit:10}],logistics:[{amount:10,proration:'volume',treatment:'sin'}],margins}),/volumen total/);
+assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Arancel pendiente',qty:1,unit:10,duty:null}],margins}),/arancel normal/);
+assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Específico sin cantidad',qty:1,unit:10,duty:10,tariffBaseComponents:{adValoremRate:10,specificAmount:5,specificUnit:'kg'}}],margins}),/cantidad específica gravada/);
+{
+ const imported=mapProductRows([{sku:'L-01',producto:'Compra local',cantidad:'2',precio_neto_unitario_usd:'10',iva_pct:'15'}],'compra_local');
+ assert.equal(imported.length,1);
+ assert.equal(imported[0].unit,10);
+ assert.equal(imported[0].vat,15);
+ assert.equal(imported[0].subpartida,'');
+ assert.equal(imported[0].weight,0);
+}
+{
+ const imported=mapProductRows([{sku:'I-01',producto:'Producto importado',subpartida:'3920610000',cantidad:'2',fob_unitario_usd:'10',peso_bruto_total_kg:'5',peso_neto_total_kg:'5'}],'importacion');
+ assert.equal(imported[0].subpartida,'3920610000');
+ assert.equal(imported[0].weight,5);
+ assert.equal(imported[0].netWeight,5);
+}
+assert.equal(parseImportNumber('1.234,56'),1234.56);
+assert.equal(parseImportNumber('1,234.56'),1234.56);
+const sku=createProductSku(['MPI-20261218-000001'],new Date('2026-12-18T12:00:00Z'),()=>0.2);
+assert.match(sku,/^MPI-20261218-[A-Z0-9]{6}$/);
+console.log('OK: regresión Premium preliquidación: importación, TLC, tarifa mixta, compra local, IVA, prorrateo, validaciones, Excel y SKU.');
