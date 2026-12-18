@@ -7,6 +7,7 @@ function finiteNonNegative(value,label){
   if(!Number.isFinite(n)||n<0) throw new Error(label+' debe ser un número válido igual o mayor que cero');
   return n;
 }
+function roundMoney(value){return Math.round((Number(value)||0)*10000+Number.EPSILON)/10000;}
 function percentage(value,label){
   const n=finiteNonNegative(value,label);
   if(n>100) throw new Error(label+' no puede superar el 100%');
@@ -164,12 +165,23 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     cash=products.reduce((a,p)=>a+p.cash,0);
   }
 
-  const base=products.reduce((a,p)=>a+p.cost*p.qty,0);
+  const monetaryKeys=['unit','cif','duty','adValoremDuty','specificDuty','fod','special','ice','other','importVatBase','impVat','localNet','localTax','freightTax','cash','cost','additionalTaxes'];
+  products=products.map(product=>{const rounded={...product};for(const key of monetaryKeys)if(rounded[key]!==undefined&&rounded[key]!==null)rounded[key]=roundMoney(rounded[key]);return rounded;});
+  if(mode==='importacion'){
+    taxes=roundMoney(products.reduce((sum,p)=>sum+p.duty+p.fod+p.special+p.ice+p.other+p.impVat+p.localTax+p.freightTax,0));
+    vatPaid=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax+p.freightTax,0));
+  }else{
+    taxes=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax+p.additionalTaxes,0));
+    vatPaid=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax,0));
+  }
+  cash=roundMoney(products.reduce((sum,p)=>sum+p.cash,0));
+  const base=roundMoney(products.reduce((sum,p)=>sum+p.cost*p.qty,0));
   const results=products.map(p=>({...p,prices:['wholesale','occasional','retail'].map(key=>{
     const rate=cleanMargins[key];
-    const net=method==='markup'?p.cost*(1+rate/100):p.cost/(1-rate/100);
-    const vatAmount=net*rateSale/100,otherTaxAmount=net*rateOther/100;
-    return {label:key,net,vat:vatAmount,otherTax:otherTaxAmount,gross:net+vatAmount+otherTaxAmount,profit:net-p.cost,actualMargin:net>0?100*(net-p.cost)/net:0};
+    const net=roundMoney(method==='markup'?p.cost*(1+rate/100):p.cost/(1-rate/100));
+    const vatAmount=roundMoney(net*rateSale/100),otherTaxAmount=roundMoney(net*rateOther/100);
+    return {label:key,net,vat:vatAmount,otherTax:otherTaxAmount,gross:roundMoney(net+vatAmount+otherTaxAmount),profit:roundMoney(net-p.cost),actualMargin:net>0?roundMoney(100*(net-p.cost)/net):0};
   })}));
-  return {mode,base,taxes,vatPaid,cash,results,vatCredit,specialInVatBase,method,saleTaxes:results.reduce((sum,p)=>sum+p.prices.reduce((a,x)=>a+x.vat+x.otherTax,0)*p.qty,0)};
+  const saleTaxes=roundMoney(results.reduce((sum,p)=>sum+p.prices.reduce((a,x)=>a+x.vat+x.otherTax,0)*p.qty,0));
+  return {mode,base,taxes,vatPaid,cash,results,vatCredit,specialInVatBase,method,saleTaxes};
 }
