@@ -93,6 +93,10 @@ assert.equal((preliquidationUIHtml.match(/id="lookupTariffs"/g)||[]).length,1,'E
 assert.equal((preliquidationUIHtml.match(/id="add"/g)||[]).length,1,'El botón Agregar producto debe existir una sola vez para no duplicar eventos.');
 
 assert.ok(preliquidationUIHtml.includes('data-bulk-check="certificate"'),'La columna de certificado debe ofrecer control para marcar o desmarcar todos los productos.');
+assert.ok(preliquidationUIHtml.includes("minimumFractionDigits:2,maximumFractionDigits:10"),'Los importes monetarios deben mostrar hasta diez decimales significativos, sin limitarse a dos.');
+for(const paymentField of ['payCapital','payFee','payIsd','payOther'])assert.ok(preliquidationUIHtml.includes('id="'+paymentField+'" type="number" min="0" step="any"'),'El campo '+paymentField+' debe admitir precisión decimal superior a dos posiciones.');
+assert.ok(preliquidationUIHtml.includes("money(cap+fees)"),'Los totales de transferencias deben utilizar el formato monetario de precisión completa.');
+
 assert.ok(preliquidationUIHtml.includes(":'<th>IVA compra %</th><th>ICE total línea USD</th><th>Otros tributos línea USD</th>'"),'La modalidad local debe dibujar columnas de IVA, ICE y otros tributos.');
 assert.ok(!preliquidationUIHtml.includes('body[data-mode="compra_local"] #productHead th:nth-child(4)'), 'La modalidad local no debe ocultar la columna de cantidad comercial.');
 assert.ok(!preliquidationUIHtml.includes('body[data-mode="compra_local"] #productHead th:nth-child(n+7)'), 'La modalidad local no debe ocultar IVA, tributos ni la acción de eliminar.');
