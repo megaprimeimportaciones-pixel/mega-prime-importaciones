@@ -93,7 +93,7 @@ assert.ok(topActions.includes('id="save"')&&topActions.includes('Guardar expedie
 assert.ok(topActions.includes('id="pdfReport"')&&topActions.includes('Descargar PDF'),'La descarga del documento debe distinguirse como Descargar PDF.');
 assert.ok(preliquidationUIHtml.includes('id="insuranceMode"'),'La calculadora debe ofrecer selector de modalidad de seguro.');
 assert.ok(preliquidationUIHtml.includes('Otros tributos / recargos aduaneros USD'),'La columna de otros tributos debe identificar recargos aduaneros opcionales.');
-assert.ok(preliquidationUIHtml.includes('salvaguardia, antidumping, derechos compensatorios'),'La ayuda debe aclarar qué conceptos pueden registrarse manualmente cuando correspondan.');
+assert.ok(preliquidationUIHtml.includes('Salvaguardia, antidumping, derechos compensatorios'),'La ayuda debe aclarar qué conceptos pueden registrarse manualmente cuando correspondan.');
 assert.ok(preliquidationUIHtml.includes('THC / manejo de terminal portuaria'),'Los gastos logísticos deben identificar correctamente THC.');
 assert.ok(preliquidationUIHtml.includes('Usa «Añadir gasto» para inspección o escaneo facturado, documentación, demoras, sobreestadía y manipulación.'),'La sección logística debe orientar sobre costos adicionales de nacionalización sin convertirlos en tributos automáticos.');
 
