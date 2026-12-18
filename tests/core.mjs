@@ -89,7 +89,7 @@ for(const file of ['index.html','catalogo-digital.html']){
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
 assert(panel.includes('cms_shared.js?v=118'),'El administrador debe cargar el CMS compartido actualizado.');
-assert(panel.includes('content-forms.js?v=138'),'El administrador debe cargar el editor de marca actualizado.');
+assert(panel.includes('content-forms.js?v=139'),'El administrador debe cargar el editor de marca actualizado.');
 const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
 const typographyFormsSource=readFileSync(new URL('content-forms.js',base),'utf8');
 const publicIndex=readFileSync(new URL('index.html',base),'utf8');
@@ -107,10 +107,10 @@ assert(typographyFormsSource.includes("typography:'Tipografía y tamaños de tex
 assert(typographyFormsSource.includes('applyAdminTypography(draft.typography)'),'La tipografía debe aplicarse también al panel administrativo.');
 assert(publicIndex.includes('applyTypographyV1(c)'),'La tienda y su calculadora integrada deben aplicar la tipografía central.');
 assert(digitalCatalog.includes('mpiCatalogTypography'),'El catálogo digital debe aplicar la tipografía central.');
-assert(digitalCatalog.includes('client.js?v=123'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
+assert(digitalCatalog.includes('client.js?v=124'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
 assert(publicIndex.includes('config.js?v=2026.12.17-integral-2'),'La tienda debe cargar la configuración canónica actualizada.');
 assert(digitalCatalog.includes('config.js?v=2026.12.17-integral-2'),'El catálogo debe cargar la configuración canónica actualizada.');
-assert(panel.includes('config.js?v=2026.12.17-integral-2')&&panel.includes('client.js?v=123'),'El panel debe cargar la sesión y configuración actuales.');
+assert(panel.includes('config.js?v=2026.12.17-integral-2')&&panel.includes('client.js?v=124'),'El panel debe cargar la sesión y configuración actuales.');
 assert(configSource.includes('megaprimeimportaciones-pixel.github.io'),'Los accesos antiguos de GitHub Pages deben redirigir al dominio canónico.');
 assert(configSource.includes("window.location.replace('https://'+canonicalHost+suffix+window.location.search+window.location.hash)"),'La redirección antigua debe conservar ruta, consulta y fragmento.');
 
@@ -132,7 +132,7 @@ assert(panel.includes('<option value="owner" selected>Ingreso de administrador</
 const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
 assert(contentForms.includes('Eslogan debajo del nombre comercial (los puntos separadores se muestran en blanco)'));
 assert(contentForms.includes('Imagen alternativa del nombre (no se usa en el encabezado principal)'));
-assert(panel.includes('catalog-manager.js?v=124'));
+assert(panel.includes('catalog-manager.js?v=125'));
 const catalogManager=readFileSync(new URL('catalog-manager.js',base),'utf8');
 assert(catalogManager.includes('Auditoría de fotografías y fichas'));
 assert(catalogManager.includes('Modelos con texto DEMO / ficticio'));
