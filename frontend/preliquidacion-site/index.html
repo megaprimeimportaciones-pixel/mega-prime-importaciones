@@ -4092,7 +4092,7 @@ roAorpkXk9Zfi4/+aMj0684ffupOiV0GvtQIPkvGa/yKjAAAAAAAZpwAAAA=" alt="Mega Prime" s
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import {calculateEstimate,resolveAppliedDuty} from './calculator.mjs';
 import {parseProductWorkbook,createProductSku} from './product-importer.mjs';
-import {lookupTradeAgreement,normalizeTariffCode} from './trade-agreement-reference.mjs';
+import {lookupTradeAgreementBatch,normalizeTariffCode} from './trade-agreement-reference.mjs';
 import {findResolution0112023} from './legal-amendments.mjs';
 import {findDecree530Benefit,listDecree530Codes} from './decree-530.mjs';
 const db=createClient('https://cwjzokilpccpaziaoktv.supabase.co','sb_publishable_m5122-JO0Ni_rJK5A3UjRQ_rp_Ix9Kp',{auth:{storageKey:'mp_preliquidacion_auth_v2',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
@@ -4150,7 +4150,6 @@ async function lookupTariffsForItems(){
   $('tariffLookupStatus').textContent='FALTA EL PAÍS DE ORIGEN: escribe el país de procedencia de la mercancía en Información de la operación (por ejemplo, China). El texto «Origen: China» del resumen identifica el tratado, no completa automáticamente el país de tu importación. No se asignará una tarifa hasta identificar el origen.';
   return;
  }
- try{await updateAgreementTemplateOverview();}catch(error){$('tariffLookupStatus').textContent='No se pudo actualizar el resumen del TLC: '+error.message+' Se continuará con la consulta de tarifas.';}
  if(lookupGeneration!==tariffLookupGeneration)return;
  const sixDigitRows=items.map((p,i)=>({p,i,code:normalizeTariffCode(p.subpartida)})).filter(x=>x.code.length===6);
  const candidates=items.map((p,i)=>({p,i,code:normalizeTariffCode(p.subpartida)})).filter(x=>x.code.length===10);
@@ -4164,14 +4163,20 @@ async function lookupTariffsForItems(){
  if(!candidates.length){drawProducts();$('tariffLookupStatus').textContent=sixDigitRows.length?'La partida de 6 dígitos es válida como clasificación internacional, pero no identifica por sí sola la subpartida nacional de Ecuador. Completa los 10 dígitos para consultar y aplicar una tarifa exacta.':'Ingresa la partida de 6 dígitos o la subpartida nacional de 10 dígitos.';return;}
  $('tariffLookupStatus').textContent='Consultando '+candidates.length+' subpartidas en las versiones completas de acuerdos comerciales…';
  let found=0,pending=0,errors=[];
- for(const {p,code} of candidates){
-  try{
-   const result=await lookupTradeAgreement(db,{tariffCode:code,originCountry:country,operationDate,certificatePresent:p.certificate===true,originRequirementsConfirmed:p.originRequirementsConfirmed===true});
-   if(lookupGeneration!==tariffLookupGeneration)return;
+ try{
+  const results=await lookupTradeAgreementBatch(db,{
+   entries:candidates.map(({p,code})=>({tariffCode:code,certificatePresent:p.certificate===true,originRequirementsConfirmed:p.originRequirementsConfirmed===true})),
+   originCountry:country,
+   operationDate
+  });
+  if(lookupGeneration!==tariffLookupGeneration)return;
+  for(let index=0;index<candidates.length;index++){
+   const {p,code}=candidates[index],result=results.get(index);
+   if(!result){p.tariffReferenceStatus='lookup_error';p.tariffLookupWarning='La consulta no devolvió resultado para '+code+'.';errors.push(code+': respuesta vacía');continue;}
    p.tariffReferenceStatus=result.found&&result.official?'verified':result.found?'pending_official_validation':'not_found';
    p.tariffSourceStatus=result.sourceStatus||'';
    p.tariffVerifiedCode=code;
-   p.tariffOriginCountry=country.trim().toUpperCase();
+   p.tariffOriginCountry=country.toUpperCase();
    p.tariffOperationDate=operationDate;
    p.tariffCategory=result.category||'';
    p.tariffScheduleYear=result.scheduleYear||null;
@@ -4192,7 +4197,10 @@ async function lookupTariffsForItems(){
    p.legalAmendment=findResolution0112023(code);
    if(result.found)found++;
    if(result.found&&!result.official)pending++;
-  }catch(error){p.tariffReferenceStatus='lookup_error';p.tariffLookupWarning='Error al consultar la subpartida '+code+': '+(error?.message||String(error));if(!p.dutyManual)p.duty=null;p.preferential=null;p.preferenceVerified=false;errors.push(code+': '+(error?.message||String(error)));}
+  }
+ }catch(error){
+  for(const {p,code} of candidates){p.tariffReferenceStatus='lookup_error';p.tariffLookupWarning='Error al consultar la subpartida '+code+': '+(error?.message||String(error));if(!p.dutyManual)p.duty=null;p.preferential=null;p.preferenceVerified=false;}
+  errors.push(error?.message||String(error));
  }
  if(lookupGeneration!==tariffLookupGeneration)return;
  drawProducts();calculate();
