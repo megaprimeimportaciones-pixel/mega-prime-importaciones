@@ -364,6 +364,10 @@ try {
   await rm(tempDir,{recursive:true,force:true});
 }
 assert.match(html,/id="saleVat"[^>]*value="15"/);
+const materialsCalculator=await readFile(new URL('../frontend/calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',import.meta.url),'utf8');
+assert.ok(materialsCalculator.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'La calculadora de materiales debe mostrar cuatro columnas de familias en escritorio.');
+assert.ok(materialsCalculator.includes('min-width:1100px')&&materialsCalculator.includes('max-width:1099px')&&materialsCalculator.includes('max-width:760px'),'La selección de familias debe adaptarse a escritorio, tablet y móvil.');
+assert.ok(materialsCalculator.includes('.tipo-card{min-height:104px')&&materialsCalculator.includes('header{padding:24px 0 18px;margin-bottom:14px}'),'La vista inicial debe compactar cabecera y tarjetas para aprovechar la pantalla.');
 const adminCalculator=await readFile(new URL('../frontend/admin-calculator.js',import.meta.url),'utf8');
 assert.match(adminCalculator,/button\('Abrir Calculadora Premium'/);
 assert.match(adminCalculator,/window\.open\('\/estimador\/'/);
