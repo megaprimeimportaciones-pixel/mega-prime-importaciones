@@ -98,6 +98,9 @@ assert.ok(preliquidationUIHtml.includes('Prorrateo aplicado a esta liquidación'
 assert.ok(preliquidationUIHtml.includes('Tratamiento del IVA en esta liquidación'),'El tratamiento de IVA por expediente debe distinguirse de su valor inicial administrativo.');
 assert.ok(preliquidationUIHtml.includes('IVA de venta para esta operación (%)'),'El IVA de venta debe identificarse como valor específico de la operación.');
 assert.ok(preliquidationUIHtml.includes('FODINFA aplicada en esta importación (%)'),'La tasa mostrada en costos debe identificarse como la aplicada en la importación actual.');
+assert.ok(preliquidationUIHtml.includes('Tributos aduaneros adicionales')&&preliquidationUIHtml.includes('Porcentaje sobre CIF')&&preliquidationUIHtml.includes('Importe por unidad')&&preliquidationUIHtml.includes('Importe fijo total'),'Los recargos aduaneros deben permitir porcentaje, importe específico e importe fijo en un módulo avanzado separado.');
+assert.ok(!preliquidationUIHtml.includes('id="specialInVatBase"')&&!preliquidationUIHtml.includes('id="specialRate"'),'No deben quedar campos genéricos duplicados para recargos aduaneros.');
+assert.ok(preliquidationUIHtml.includes('Impuestos y valores tributarios predeterminados')&&preliquidationUIHtml.includes('Márgenes comerciales predeterminados')&&preliquidationUIHtml.includes('Métodos de cálculo predeterminados'),'La administración debe agrupar los parámetros por función.');
 
 assert.ok(preliquidationUIHtml.includes('Flete internacional neto USD'),'Los costos de importación deben conservar el campo de flete internacional.');
 assert.ok(!preliquidationUIHtml.includes('freightVat')&&!preliquidationUIHtml.includes('IVA del flete USD'),'No debe existir un campo ni un importe de IVA asociado al flete internacional.');
