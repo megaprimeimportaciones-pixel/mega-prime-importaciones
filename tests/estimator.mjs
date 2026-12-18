@@ -93,7 +93,7 @@ assert.equal((preliquidationUIHtml.match(/id="lookupTariffs"/g)||[]).length,1,'E
 assert.equal((preliquidationUIHtml.match(/id="add"/g)||[]).length,1,'El botón Agregar producto debe existir una sola vez para no duplicar eventos.');
 
 assert.ok(preliquidationUIHtml.includes('data-bulk-check="certificate"'),'La columna de certificado debe ofrecer control para marcar o desmarcar todos los productos.');
-assert.ok(preliquidationUIHtml.includes("minimumFractionDigits:2,maximumFractionDigits:10"),'Los importes monetarios deben mostrar hasta diez decimales significativos, sin limitarse a dos.');
+assert.ok(preliquidationUIHtml.includes("minimumFractionDigits:2,maximumFractionDigits:12"),'Los importes monetarios deben mostrar hasta doce decimales significativos, sin limitarse a dos.');
 for(const paymentField of ['payCapital','payFee','payIsd','payOther'])assert.ok(preliquidationUIHtml.includes('id="'+paymentField+'" type="number" min="0" step="any"'),'El campo '+paymentField+' debe admitir precisión decimal superior a dos posiciones.');
 assert.ok(preliquidationUIHtml.includes("money(cap+fees)"),'Los totales de transferencias deben utilizar el formato monetario de precisión completa.');
 
