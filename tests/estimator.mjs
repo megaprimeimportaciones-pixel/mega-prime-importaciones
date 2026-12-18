@@ -94,6 +94,8 @@ assert.ok(topActions.includes('id="pdfReport"')&&topActions.includes('Descargar 
 assert.ok(preliquidationUIHtml.includes("doc.save(pdfName)"),'La descarga PDF debe usar el mecanismo de guardado del generador PDF.');
 assert.ok(preliquidationUIHtml.includes("button.textContent='Calculando…'")&&preliquidationUIHtml.includes('Cálculo actualizado correctamente.'),'Recalcular debe mostrar estado de ejecución y confirmación.');
 assert.ok(preliquidationUIHtml.includes('id="modeStatus"')&&preliquidationUIHtml.includes('aria-live="polite"'),'El selector de modalidad debe mostrar claramente el modo activo.');
+assert.ok(!preliquidationUIHtml.includes("document.querySelectorAll('[data-mode]')"),'El selector de modalidad nunca debe seleccionar el body ni elementos ajenos a los botones.');
+assert.ok(preliquidationUIHtml.includes("document.querySelectorAll('.mode-selector button[data-mode]')"),'La sincronización de modalidad debe limitarse a los botones Importación y Compra local.');
 assert.ok(preliquidationUIHtml.includes('aria-pressed="true"')&&preliquidationUIHtml.includes('button.setAttribute(\'aria-pressed\',String(selected))'),'Los botones de modalidad deben exponer correctamente su estado seleccionado.');
 assert.ok(preliquidationUIHtml.includes('body[data-mode="compra_local"] #operation .field:has(#originCountry)')&&preliquidationUIHtml.includes('body[data-mode="compra_local"] #operation .field:has(#incoterm)'),'En compra local deben ocultarse los campos exclusivos de país de origen e Incoterm.');
 assert.ok(preliquidationUIHtml.includes('body[data-mode="compra_local"] #payments'),'En compra local deben ocultarse los pagos internacionales.');
