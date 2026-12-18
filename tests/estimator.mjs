@@ -80,6 +80,11 @@ const newItemBlock=productUIHtml.slice(productUIHtml.indexOf('function newItem()
 assert.ok(newItemBlock.includes("name:''"),'Las filas nuevas deben iniciar sin nombres comerciales inventados.');
 assert.ok(productUIHtml.includes("const item=newItem();item.sku=createProductSku(items.map(p=>p.sku));items.push(item);"),'El SKU debe generarse al añadir el producto, no durante la inicialización del módulo.');
 assert.ok(productUIHtml.includes("let mode='importacion',items=[]"),'La calculadora debe iniciar sin filas de productos precargadas.');
+assert.ok(productUIHtml.includes('data-bulk-check="certificate"'),'La columna de certificado debe ofrecer control para marcar o desmarcar todos los productos.');
+assert.ok(productUIHtml.includes('data-bulk-check="originRequirementsConfirmed"'),'La columna de origen y transporte debe ofrecer control masivo independiente.');
+assert.ok(productUIHtml.includes("items.forEach(p=>{p[key]=markAll;p.preferenceVerified=false;})"),'La acción masiva debe actualizar todos los productos e invalidar la elegibilidad anterior para recalcularla.');
+assert.ok(productUIHtml.includes("if(!confirm('Vas a marcar '+items.length+' productos."),'Marcar todos debe pedir confirmación legal antes de declarar que todos los productos tienen documentación verificada.');
+
 assert.ok(productUIHtml.includes('items=ensureProductSkus(Array.isArray(p.items)?p.items:[])'),'Una liquidación nueva o restaurada debe conservar una lista vacía y normalizar códigos SKU.');
 assert.ok(productUIHtml.includes("$('newEstimate').type='button';$('newEstimate').onclick=e=>{e.preventDefault();e.stopPropagation();"),'Nueva liquidación debe ejecutarse como botón y evitar el envío accidental de formularios.');
 assert.ok(productUIHtml.includes("if(!items.length){last=null;"),'Una liquidación vacía debe limpiar resultados y no conservar el cálculo anterior.');
