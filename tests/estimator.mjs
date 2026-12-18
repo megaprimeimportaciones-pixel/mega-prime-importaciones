@@ -95,7 +95,7 @@ assert.ok(preliquidationUIHtml.includes('id="insuranceMode"'),'La calculadora de
 assert.ok(preliquidationUIHtml.includes('Flete internacional neto USD')&&preliquidationUIHtml.includes('IVA del flete USD'),'Los costos de importación deben conservar los campos de flete e IVA.');
 assert.ok(preliquidationUIHtml.includes('Gastos de nacionalización sin IVA USD')&&preliquidationUIHtml.includes('Otros gastos locales adicionales sin IVA USD'),'Los gastos locales deben diferenciar nacionalización y otros gastos adicionales.');
 assert.ok(preliquidationUIHtml.includes('class="cost-help-btn"')&&preliquidationUIHtml.includes('class="cost-help-pop" role="tooltip"'),'Cada rubro debe tener ayuda contextual para explicar qué valor ingresar.');
-assert.ok(preliquidationUIHtml.includes('fodinfa" readonly aria-readonly="true"'),'FODINFA debe mostrar la tasa administrativa configurada y evitar cambios accidentales.');
+assert.ok(preliquidationUIHtml.includes("id==='fodinfa'?' readonly aria-readonly=\"true\"'"),'FODINFA debe mostrar la tasa administrativa configurada y evitar cambios accidentales.');
 assert.ok(preliquidationUIHtml.includes('Si un concepto no aplica, déjalo en 0.'),'La guía debe indicar que los rubros no aplicables se dejan en cero.');
 assert.ok(preliquidationUIHtml.includes("money=n=>formatMoney(n)"),'Los importes visibles deben usar formato decimal ecuatoriano uniforme.');
 
