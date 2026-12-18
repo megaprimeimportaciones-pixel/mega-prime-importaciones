@@ -6,7 +6,7 @@ const HEADER_ALIASES = {
   qty: ['cantidad','cantidad_comercial','quantity'],
   unitLabel: ['unidad','unidad_comercial','unit'],
   packages: ['numero_paquetes','numero_de_paquetes','paquetes','packages'],
-  unit: ['costo_unitario_usd','costo_unitario','fob_unitario_usd','fob_unitario','precio_fob_unitario_usd','precio_unitario','precio_unitario_usd','unit'],
+  unit: ['costo_unitario_usd','costo_unitario','fob_unitario_usd','fob_unitario','precio_fob_unitario_usd','precio_neto_unitario_usd','precio_neto_unitario','net_unit_price','net_price','precio_unitario','precio_unitario_usd','unit'],
   fobPerPackage: ['fob_por_paquete_usd','fob_por_paquete'],
   weight: ['peso_bruto_total_kg','peso_total_kg','peso_kg'],
   netWeight: ['peso_neto_total_kg','peso_neto'],
@@ -97,11 +97,11 @@ export function mapProductRows(rows, mode = 'importacion') {
     const name = textCell(row, HEADER_ALIASES.name);
     const qtyRaw = cell(row, HEADER_ALIASES.qty);
     const unitRaw = cell(row, HEADER_ALIASES.unit);
-    if (qtyRaw === undefined || qtyRaw === '') throw new Error('Fila ' + (index + 2) + ': falta Cantidad comercial.');
-    if (unitRaw === undefined || unitRaw === '') throw new Error('Fila ' + (index + 2) + ': falta FOB / precio unitario.');
     const subpartida = local ? '' : textCell(row, HEADER_ALIASES.subpartida).replace(/\\D/g,'');
     const active = Boolean(sku || name || subpartida || (qtyRaw !== undefined && qtyRaw !== '') || (unitRaw !== undefined && unitRaw !== ''));
     if (!active) return;
+    if (qtyRaw === undefined || qtyRaw === '') throw new Error('Fila ' + (index + 2) + ': falta Cantidad comercial.');
+    if (unitRaw === undefined || unitRaw === '') throw new Error('Fila ' + (index + 2) + ': falta FOB / precio unitario.');
     if (!name) throw new Error('Fila ' + (index + 2) + ': falta Producto / descripción. No se asignará un nombre genérico.');
     const n = (key, fallback = 0) => parseImportNumber(cell(row, HEADER_ALIASES[key]), fallback, 'Fila ' + (index + 2) + ' · ' + key);
     const certificate = textCell(row, HEADER_ALIASES.certificate).toLowerCase();
