@@ -36,7 +36,7 @@ Deno.serve(async req=>{
  if(!token||token.length<32)return json({error:"Unauthorized"},401);
  const {data:allowed,error:authError}=await admin.rpc("verify_storage_retention_secret",{p_token:token});
  if(authError||allowed!==true)return json({error:"Unauthorized"},401);
- const started=new Date(),cutoffMs=Date.now()-30*24*60*60*1000,summaries:Record<string,any>={},failures:string[]=[];
+ const started=new Date(),cutoffMs=Date.now() - 30 * 24 * 60 * 60 * 1000,summaries:Record<string,any>={},failures:string[]=[];
  try{for(const bucket of ["media","product-documents"] as const){const objects=await listAll(bucket);const result=await cleanBucket(bucket,objects,cutoffMs);summaries[bucket]=result;failures.push(...result.failures)}}catch(error){return json({error:String(error),partial_results:summaries},500)}
  const scanned=Object.values(summaries).reduce((n:number,x:any)=>n+x.scanned,0),referenced=Object.values(summaries).reduce((n:number,x:any)=>n+x.referenced,0),deleted=Object.values(summaries).reduce((n:number,x:any)=>n+x.deleted,0),failed=Object.values(summaries).reduce((n:number,x:any)=>n+x.failed,0),bytes=Object.values(summaries).reduce((n:number,x:any)=>n+x.bytes,0);
  const {data:storageUsage,error:usageError}=await admin.rpc("get_storage_usage_summary");if(usageError)failures.push("Storage usage monitor: "+usageError.message.slice(0,240));
