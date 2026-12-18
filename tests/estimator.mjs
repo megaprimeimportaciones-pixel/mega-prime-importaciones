@@ -826,7 +826,7 @@ assert.ok(mobileNavCss.includes("flex-flow:row nowrap!important")&&mobileNavCss.
 assert.ok(storefrontHtml.includes("el('button','mpi-more-trigger','MÁS')"),'La etiqueta del elemento MÁS OPCIONES existente debe cambiarse únicamente a MÁS.');
 assert.ok(!storefrontHtml.includes('class="mpi-seo-directory"'),'El bloque SEO visual no debe repetirse al pie de la tienda.');
 assert.ok(storefrontHtml.includes('function makeMoreOptionsItem()')&&storefrontHtml.includes('Tejas y cubiertas')&&storefrontHtml.includes('Herramientas y maquinaria')&&storefrontHtml.includes('Catálogo digital'),'Los enlaces de categorías deben quedar dentro del elemento de navegación MÁS OPCIONES existente.');
-assert.ok(!storefrontHtml.includes('function buildMoreOptions()')&&storefrontHtml.includes("item.action==='more-options'"),'No se debe crear un segundo menú: se reutiliza el elemento MÁS OPCIONES original.');
+assert.ok(!storefrontHtml.includes('function buildMoreOptions()')&&storefrontHtml.includes('function isMoreOptionsItem(item)')&&storefrontHtml.includes("item?.action==='more-options'"),'No se debe crear un segundo menú: se reutiliza el elemento MÁS OPCIONES original y se reconoce su acción del CMS.');
 assert.ok(storefrontHtml.includes('dataset.mpiMoreOutside')&&storefrontHtml.includes('aria-expanded'),'El desplegable MÁS debe poder abrirse y cerrarse de forma accesible.');
 
 
