@@ -84,6 +84,15 @@ assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{name:'Sin preci
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Peso faltante',qty:1,unit:10,weight:0}],logistics:[{amount:10,proration:'weight',treatment:'sin'}],margins}),/peso total/);
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Volumen faltante',qty:1,unit:10}],logistics:[{amount:10,proration:'volume',treatment:'sin'}],margins}),/volumen total/);
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Arancel pendiente',qty:1,unit:10,duty:null}],margins}),/arancel normal/);
+{
+ const r=calculateEstimate({mode:'importacion',items:[{name:'Mercancía con recargo aduanero',qty:1,unit:1000,duty:10,vat:15,ice:0,other:50}],costs:{fodinfa:0},margins});
+ near(r.results[0].duty,100,'arancel ad valorem');
+ near(r.results[0].importVatBase,1150,'base IVA incluye otros recargos aduaneros declarados');
+ near(r.results[0].impVat,172.5,'IVA sobre base con otros recargos');
+ near(r.results[0].other,50,'otros tributos ingresados manualmente');
+ near(r.cash,1322.5,'desembolso incluye tributo adicional e IVA');
+}
+
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Específico sin cantidad',qty:1,unit:10,duty:10,tariffBaseComponents:{adValoremRate:10,specificAmount:5,specificUnit:'kg'}}],margins}),/cantidad específica gravada/);
 {
  const imported=mapProductRows([{sku:'L-01',producto:'Compra local',cantidad:'2',precio_neto_unitario_usd:'10',iva_pct:'15'},{sku:'',producto:'',cantidad:'',precio_neto_unitario_usd:'',iva_pct:''}],'compra_local');
