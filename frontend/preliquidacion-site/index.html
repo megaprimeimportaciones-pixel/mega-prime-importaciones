@@ -4140,8 +4140,8 @@ async function updateAgreementTemplateOverview(){
 }
 function originCountryInputIsPresent(value){return String(value||'').trim().length>0;}
 async function lookupTariffsForItems(){
- if(mode!=='importacion')return;
  const lookupGeneration=++tariffLookupGeneration;
+ if(mode!=='importacion')return;
  const country=String($('originCountry').value||'').trim(),operationDate=$('operationDate').value;
  items.forEach(p=>{p.preferenceVerified=false;p.preferential=null;if(!p.dutyManual)p.duty=null;p.tariffNormalRate=null;p.tariffBaseRateRaw='';p.tariffBaseComponents=null;p.tariffPreferentialComponents=null;p.tariffRawRate=null;p.tariffOriginCountry='';p.tariffOperationDate='';p.tariffVerifiedCode='';p.tariffAgreementCode='';p.tariffAgreementTitle='';p.tariffVersionNo=null;p.decree530Listed=false;p.decree530DateApplicable=false;p.decree530Reference=null;});
  if(!originCountryInputIsPresent(country)){
