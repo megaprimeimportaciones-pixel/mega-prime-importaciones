@@ -20,7 +20,7 @@
   document.querySelectorAll('#videos video').forEach(video=>video.pause());
   if(document.pictureInPictureElement)void document.exitPictureInPicture?.().catch(()=>{});
   frame?.remove();
-  frame=document.createElement('iframe');frame.title='Calculadora Mega Prime Importaciones';frame.src='calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&v=20261217-integral-1';frame.style.cssText='display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff';dialog.append(frame);dialog.showModal();
+  frame=document.createElement('iframe');frame.title='Calculadora Mega Prime Importaciones';frame.src='calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&v=20261218-layoutfix-2';frame.style.cssText='display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff';dialog.append(frame);dialog.showModal();
  }
  const originalModal=window.openModal;
  window.openCalculator=open;
