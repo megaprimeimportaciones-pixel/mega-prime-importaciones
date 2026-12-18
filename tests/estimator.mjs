@@ -109,7 +109,8 @@ assert.equal((preliquidationUIHtml.match(/id="lookupTariffs"/g)||[]).length,1,'E
 assert.equal((preliquidationUIHtml.match(/id="add"/g)||[]).length,1,'El botón Agregar producto debe existir una sola vez para no duplicar eventos.');
 
 assert.ok(preliquidationUIHtml.includes('data-bulk-check="certificate"'),'La columna de certificado debe ofrecer control para marcar o desmarcar todos los productos.');
-assert.ok(preliquidationUIHtml.includes("minimumFractionDigits:2,maximumFractionDigits:12"),'Los importes monetarios deben mostrar hasta doce decimales significativos, sin limitarse a dos.');
+assert.ok(preliquidationUIHtml.includes("minimumFractionDigits:2,maximumFractionDigits:4"),'Los importes monetarios deben mostrar como máximo cuatro decimales.');
+assert.ok(preliquidationUIHtml.includes('round4=n=>Math.round((Number(n)||0)*10000+Number.EPSILON)/10000'),'Los importes ingresados en transferencias deben normalizarse a cuatro decimales.');
 assert.ok(preliquidationUIHtml.includes('.product-table input[type="checkbox"]')&&preliquidationUIHtml.includes('min-width:18px!important')&&preliquidationUIHtml.includes('height:18px!important'),'Las casillas de verificación deben conservar tamaño compacto y no heredar el ancho de los campos de texto.');
 assert.ok(preliquidationUIHtml.includes('.product-table thead th{')&&preliquidationUIHtml.includes('white-space:normal!important')&&preliquidationUIHtml.includes('overflow-wrap:anywhere'),'Los títulos de columnas deben ajustarse en varias líneas sin ampliar innecesariamente la tabla.');
 assert.ok(preliquidationUIHtml.includes('.product-table thead th:nth-child(15)')&&preliquidationUIHtml.includes('.product-table thead th:nth-child(16)'),'Las columnas de certificado y origen/transporte deben tener anchos compactos específicos.');
