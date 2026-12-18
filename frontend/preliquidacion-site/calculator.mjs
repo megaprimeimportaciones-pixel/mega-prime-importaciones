@@ -147,7 +147,7 @@ export function calculateEstimate({mode,items,logistics=[],customSurcharges=[],c
         const unit=row.unit||'kg';
         parts=safeItems.map((p,i)=>{
           const quantity=unit==='kg'?p.netWeight:unit==='liter'?finiteNonNegative(p.tariffSpecificQuantity,'La cantidad específica del producto '+(i+1)):p.qty;
-          if(!(quantity>0))throw new Error('Completa la cantidad o unidad gravada del producto '+(i+1)+' para el tributo adicional '+(rowIndex+1)+'.');
+          if(!(quantity>0))throw new Error('Completa la cantidad específica o unidad gravada del producto '+(i+1)+' para el tributo adicional '+(rowIndex+1)+'.');
           return amount*quantity;
         });
       }else if(type==='fixed'){
