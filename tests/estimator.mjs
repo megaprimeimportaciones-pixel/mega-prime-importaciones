@@ -82,6 +82,10 @@ assert.ok(productUIHtml.includes("const item=newItem();item.sku=createProductSku
 const preliquidationUIHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
 assert.ok(preliquidationUIHtml.includes("let mode='importacion',items=[]"),'La calculadora debe iniciar sin filas de productos precargadas.');
 assert.ok(preliquidationUIHtml.includes('data-bulk-check="certificate"'),'La columna de certificado debe ofrecer control para marcar o desmarcar todos los productos.');
+assert.ok(preliquidationUIHtml.includes(":'<th>IVA compra %</th><th>ICE total línea USD</th><th>Otros tributos línea USD</th>'"),'La modalidad local debe dibujar columnas de IVA, ICE y otros tributos.');
+assert.ok(!preliquidationUIHtml.includes('body[data-mode="compra_local"] #productHead th:nth-child(4)'), 'La modalidad local no debe ocultar la columna de cantidad comercial.');
+assert.ok(!preliquidationUIHtml.includes('body[data-mode="compra_local"] #productHead th:nth-child(n+7)'), 'La modalidad local no debe ocultar IVA, tributos ni la acción de eliminar.');
+
 assert.ok(preliquidationUIHtml.includes('data-bulk-check="originRequirementsConfirmed"'),'La columna de origen y transporte debe ofrecer control masivo independiente.');
 const productToolsStart=preliquidationUIHtml.indexOf('<div class="product-file-tools"');
 const productToolsEnd=preliquidationUIHtml.indexOf('</div><div id="tariffAgreementOverview"',productToolsStart);
