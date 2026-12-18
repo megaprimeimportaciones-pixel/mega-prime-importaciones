@@ -9,7 +9,7 @@ const margins={wholesale:20,occasional:30,retail:40};
  assert.equal(resolveInsuranceCost({mode:'presumptive',fobValue:10000}),100,'Sin póliza, el seguro presuntivo debe ser 1% del valor FOB.');
  assert.equal(resolveInsuranceCost({mode:'usd',fobValue:10000,value:87.6543}),87.6543,'Con póliza, se debe utilizar el valor real en USD.');
  assert.equal(resolveInsuranceCost({mode:'percent',fobValue:10000,rate:1.25}),125,'El porcentaje personalizado debe calcularse sobre FOB.');
- assert.throws(()=>resolveInsuranceCost({mode:'usd',value:-1}),/no negativo/);
+ assert.throws(()=>resolveInsuranceCost({mode:'usd',value:-1}),/igual o mayor que cero/);
 }
 {
  const insurance=resolveInsuranceCost({mode:'presumptive',fobValue:10000});
