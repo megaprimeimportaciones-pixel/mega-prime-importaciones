@@ -97,7 +97,7 @@ function fixedResult(record,version,agreement,{operationDate,certificatePresent,
 }
 
 export async function lookupTradeAgreementBatch(db,{entries=[],originCountry,operationDate}={}){
- const normalized=(entries||[]).map((entry,index)=>({...entry,index,code:normalizeTariffCode(entry.tariffCode)})).filter(entry=>/^\\d{10}$/.test(entry.code));
+ const normalized=(entries||[]).map((entry,index)=>({...entry,index,code:normalizeTariffCode(entry.tariffCode)})).filter(entry=>/^\d{10}$/.test(entry.code));
  const results=new Map();
  if(!normalized.length)return results;
  const country=countryKey(originCountry);
