@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {calculateEstimate,resolveAppliedDuty,resolveInsuranceCost} from '../frontend/preliquidation-site/calculator.mjs';
+import {calculateEstimate,resolveAppliedDuty,resolveInsuranceCost} from '../frontend/preliquidacion-site/calculator.mjs';
 import {mapProductRows,parseImportNumber,createProductSku} from '../frontend/preliquidacion-site/product-importer.mjs';
 
 const near=(actual,expected,label='')=>assert.ok(Math.abs(actual-expected)<1e-8,(label?label+': ':'')+actual+' != '+expected);
