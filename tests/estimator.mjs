@@ -92,6 +92,13 @@ assert.ok(topActions.includes('id="calculate"')&&topActions.includes('Recalcular
 assert.ok(topActions.includes('id="save"')&&topActions.includes('Guardar expediente'),'El guardado de Supabase debe distinguirse como Guardar expediente.');
 assert.ok(topActions.includes('id="pdfReport"')&&topActions.includes('Descargar PDF'),'La descarga del documento debe distinguirse como Descargar PDF.');
 assert.ok(preliquidationUIHtml.includes('id="insuranceMode"'),'La calculadora debe ofrecer selector de modalidad de seguro.');
+assert.ok(preliquidationUIHtml.includes('Valores predeterminados · administración del propietario'),'El panel de propietario debe identificarse como configuración general.');
+assert.ok(preliquidationUIHtml.includes('configuración inicial para nuevas liquidaciones'),'Los parámetros administrativos deben distinguirse de los valores de cada operación.');
+assert.ok(preliquidationUIHtml.includes('Prorrateo aplicado a esta liquidación'),'El prorrateo editable debe identificarse como valor específico del expediente.');
+assert.ok(preliquidationUIHtml.includes('Tratamiento del IVA en esta liquidación'),'El tratamiento de IVA por expediente debe distinguirse de su valor inicial administrativo.');
+assert.ok(preliquidationUIHtml.includes('IVA de venta para esta operación (%)'),'El IVA de venta debe identificarse como valor específico de la operación.');
+assert.ok(preliquidationUIHtml.includes('FODINFA aplicada en esta importación (%)'),'La tasa mostrada en costos debe identificarse como la aplicada en la importación actual.');
+
 assert.ok(preliquidationUIHtml.includes('Flete internacional neto USD')&&preliquidationUIHtml.includes('IVA del flete USD'),'Los costos de importación deben conservar los campos de flete e IVA.');
 assert.ok(preliquidationUIHtml.includes('Gastos de nacionalización sin IVA USD')&&preliquidationUIHtml.includes('Otros gastos locales adicionales sin IVA USD'),'Los gastos locales deben diferenciar nacionalización y otros gastos adicionales.');
 assert.ok(preliquidationUIHtml.includes('class="cost-help-btn"')&&preliquidationUIHtml.includes('class="cost-help-pop" role="tooltip"'),'Cada rubro debe tener ayuda contextual para explicar qué valor ingresar.');
