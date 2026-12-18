@@ -5,3 +5,12 @@
 /*.mjs
   Content-Type: application/javascript; charset=utf-8
   X-Robots-Tag: noindex, nofollow
+
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/*.mjs
+  Cache-Control: no-cache, no-store, must-revalidate
