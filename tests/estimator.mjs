@@ -92,6 +92,11 @@ assert.ok(topActions.includes('id="calculate"')&&topActions.includes('Recalcular
 assert.ok(topActions.includes('id="save"')&&topActions.includes('Guardar expediente'),'El guardado de Supabase debe distinguirse como Guardar expediente.');
 assert.ok(topActions.includes('id="pdfReport"')&&topActions.includes('Descargar PDF'),'La descarga del documento debe distinguirse como Descargar PDF.');
 assert.ok(preliquidationUIHtml.includes('id="insuranceMode"'),'La calculadora debe ofrecer selector de modalidad de seguro.');
+assert.ok(preliquidationUIHtml.includes('class="vat-treatment-help-btn"')&&preliquidationUIHtml.includes('id="vatTreatmentHelp"'),'El tratamiento del IVA debe tener una ayuda contextual.');
+assert.ok(preliquidationUIHtml.includes('.vat-treatment-help-btn:hover+.vat-treatment-tooltip')&&preliquidationUIHtml.includes('.vat-treatment-help-btn:focus+.vat-treatment-tooltip'),'La explicación del tratamiento del IVA debe aparecer al pasar el cursor o al enfocar el botón.');
+assert.ok(preliquidationUIHtml.includes('class="vat-treatment-current" id="vatTreatmentCurrent"'),'El campo debe conservar una indicación breve sin mostrar el párrafo completo permanentemente.');
+assert.ok(!preliquidationUIHtml.includes('Se utiliza la selección de IVA acreditable de la información de la operación.</div>'),'El texto largo fijo del tratamiento aplicado debe eliminarse.');
+
 assert.ok(preliquidationUIHtml.includes('id="insuranceHelpBtn"')&&preliquidationUIHtml.includes('id="insurancePopover"'),'La ayuda del seguro debe abrirse en una ventana flotante.');
 assert.ok(preliquidationUIHtml.includes('class="insurance-popover" role="tooltip" hidden'),'La ayuda flotante debe permanecer cerrada por defecto.');
 assert.ok(preliquidationUIHtml.includes('.insurance-field{position:relative')&&preliquidationUIHtml.includes('z-index:1000'),'La ayuda debe superponerse sin aumentar la altura del panel.');
