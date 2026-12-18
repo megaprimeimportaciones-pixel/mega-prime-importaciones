@@ -4258,24 +4258,24 @@ let mode='importacion',items=[],currentId=null,last=null,modeDrafts={},logistics
 function ensureProductSkus(list){const used=new Set();return (list||[]).map(p=>{let sku=String(p?.sku||'').trim();if(!sku||used.has(sku.toUpperCase()))sku=createProductSku(used);used.add(sku.toUpperCase());return {...p,sku};});}
 function newItem(){return {sku:'',name:'',acquisitionType:mode==='importacion'?'Importado':'Compra local',subpartida:'',unitLabel:'unidad',qty:1,packages:0,fobPerPackage:0,unit:0,grossWeight:0,netWeight:0,tariffSpecificQuantity:0,duty:null,dutyManual:false,preferential:null,certificate:false,originRequirementsConfirmed:false,preferenceVerified:false,tariffReferenceStatus:'not_found',tariffAgreementCode:'',tariffAgreementTitle:'',tariffVersionNo:null,vat:calculatorSettings.default_vat_rate,ice:0,other:0,weight:0,volume:0,decree530Listed:false,decree530EligibleConfirmed:false,decree530DateApplicable:false,decree530ConfirmedCode:'',decree530ConfirmedDate:'',tariffVerifiedCode:''};}
 function syncInsuranceUI(){
- const selector=$('insuranceMode'),input=$('insuranceValue'),label=$('insuranceValueLabel'),popover=$('insurancePopover');
- if(!selector||!input||!label)return;
- const selected=selector.value;
- input.disabled=selected==='presumptive';
+ const selector=$('insuranceMode'),input=$('insuranceValue'),label=$('insuranceValueLabel'),wrap=$('insuranceManualWrap'),popover=$('insurancePopover');
+ if(!selector)return;
+ const selected=selector.value,manual=selected!=='presumptive';
+ if(wrap)wrap.hidden=!manual;
+ if(input)input.disabled=!manual;
+ if(manual&&label)label.textContent=selected==='usd'?'Seguro contratado (USD)':'Porcentaje de seguro sobre FOB (%)';
  if(selected==='presumptive'){
-  label.textContent='Tasa presuntiva (%)';input.value='1';
-  if(popover)popover.innerHTML='<strong>Seguro presuntivo</strong><p>Cuando la mercancía no está cubierta por una póliza, se estima el 1% sobre el valor FOB no asegurado, conforme al artículo 76 del Reglamento al Título de Facilitación Aduanera.</p>';
+  insuranceConfig.value=1;
+  if(popover)popover.innerHTML='<strong>Seguro presuntivo automático</strong><p>Cuando la mercancía no está cubierta por una póliza, se calcula el 1% sobre el valor FOB no asegurado, conforme al artículo 76 del Reglamento al Título de Facilitación Aduanera.</p>';
  }else if(selected==='usd'){
-  label.textContent='Seguro contratado (USD)';
-  if(popover)popover.innerHTML='<strong>Póliza contratada</strong><p>Ingresa el valor real de la prima de seguro que cubre la mercancía. Si la cobertura es parcial, registra únicamente el valor correspondiente a la mercancía asegurada y determina por separado la parte no cubierta.</p>';
- }else{
-  label.textContent='Porcentaje de seguro sobre FOB (%)';
-  if(popover)popover.innerHTML='<strong>Porcentaje personalizado</strong><p>Ingresa el porcentaje que corresponda sobre el FOB. Esta opción sirve para simulaciones o para una cobertura parcial; no sustituye la determinación legal del seguro presuntivo.</p>';
+  if(popover)popover.innerHTML='<strong>Póliza contratada</strong><p>Ingresa el valor real de la prima de seguro que cubre la mercancía. Si la cobertura es parcial, determina por separado la parte no cubierta.</p>';
+ }else if(popover){
+  popover.innerHTML='<strong>Porcentaje personalizado</strong><p>Ingresa el porcentaje que corresponda sobre el FOB. Esta opción sirve para simulaciones o coberturas parciales; no sustituye la determinación legal del seguro presuntivo.</p>';
  }
 }
 function currentInsurance(){
  const insuranceMode=$('insuranceMode')?.value||insuranceConfig.mode||'presumptive';
- const value=$('insuranceValue')?num('insuranceValue'):(insuranceConfig.value??1);
+ const value=insuranceMode==='presumptive'?1:($('insuranceValue')?num('insuranceValue'):(insuranceConfig.value??0));
  const fobValue=items.reduce((sum,p)=>sum+(Number(p.qty)||0)*(Number(p.unit)||0),0);
  return {mode:insuranceMode,value,amount:resolveInsuranceCost({mode:insuranceMode,fobValue,value,rate:value}),fobValue};
 }
@@ -4283,7 +4283,7 @@ function drawCosts(){
  const fields=mode==='importacion'?[['freight','Flete internacional neto USD','0'],['freightVat','IVA del flete USD','0'],['fodinfa','FODINFA (%)',String(calculatorSettings.fodinfa_rate)],['specialRate','Otro recargo aduanero sobre CIF (%) · si aplica','0'],['local','Gastos locales netos USD','0'],['localVat','IVA de gastos locales USD','0'],['otherLocal','Otros gastos netos USD','0']]:[['localExpenses','Otros gastos netos USD','0'],['localExpenseVat','IVA de otros gastos USD','0']];
  $('costHeading').textContent=mode==='importacion'?'Costos de importación':'Costos de compra local';
  const ordinaryParts=fields.map(([id,label,val])=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="number" min="0" step="any" value="'+val+'"></div>');
- const insurance=mode==='importacion'?'<div class="field insurance-field"><div class="insurance-title-row"><label for="insuranceMode">Seguro de transporte</label><button type="button" id="insuranceHelpBtn" class="insurance-help-btn" aria-label="Ayuda sobre el seguro" aria-expanded="false" title="Ver criterio de cálculo">i</button><div id="insurancePopover" class="insurance-popover" role="tooltip" hidden></div></div><select id="insuranceMode"><option value="presumptive">Sin póliza: aplicar 1% presuntivo automático</option><option value="usd">Póliza contratada: ingresar valor USD</option><option value="percent">Ingresar porcentaje sobre FOB (%)</option></select><label id="insuranceValueLabel" for="insuranceValue">Tasa presuntiva (%)</label><input id="insuranceValue" type="number" min="0" step="any" value="1" disabled><p id="insurancePreview" class="insurance-preview" aria-live="polite"></p></div>':'';
+ const insurance=mode==='importacion'?'<div class="field insurance-field"><div class="insurance-title-row"><label for="insuranceMode">Seguro de transporte</label><button type="button" id="insuranceHelpBtn" class="insurance-help-btn" aria-label="Ayuda sobre el seguro" aria-expanded="false" title="Ver criterio de cálculo">i</button><div id="insurancePopover" class="insurance-popover" role="tooltip" hidden></div></div><select id="insuranceMode"><option value="presumptive">Sin póliza: aplicar 1% presuntivo automático</option><option value="usd">Póliza contratada: ingresar valor USD</option><option value="percent">Ingresar porcentaje sobre FOB (%)</option></select><div id="insuranceManualWrap" hidden><label id="insuranceValueLabel" for="insuranceValue">Seguro contratado (USD)</label><input id="insuranceValue" type="number" min="0" step="any" value="0"></div><p id="insurancePreview" class="insurance-preview" aria-live="polite"></p></div>':'';
  $('costFields').innerHTML=mode==='importacion'?[...ordinaryParts.slice(0,2),insurance,...ordinaryParts.slice(2)].join(''):ordinaryParts.join('');
  if(mode==='importacion'){$('insuranceMode').value=insuranceConfig.mode||'presumptive';$('insuranceValue').value=insuranceConfig.value??1;syncInsuranceUI();}
 }
