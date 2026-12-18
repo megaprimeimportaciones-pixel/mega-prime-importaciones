@@ -81,6 +81,11 @@ assert.ok(newItemBlock.includes("name:''"),'Las filas nuevas deben iniciar sin n
 assert.ok(productUIHtml.includes("const item=newItem();item.sku=createProductSku(items.map(p=>p.sku));items.push(item);"),'El SKU debe generarse al añadir el producto, no durante la inicialización del módulo.');
 const preliquidationUIHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
 assert.ok(preliquidationUIHtml.includes("let mode='importacion',items=[]"),'La calculadora debe iniciar sin filas de productos precargadas.');
+assert.ok(preliquidationUIHtml.includes("const paymentSection=$('payments');if(paymentSection)paymentSection.hidden=local;"),'Las compras locales no deben mostrar el formulario de transferencias internacionales.');
+assert.ok(preliquidationUIHtml.includes("const logisticsTitle=document.querySelector('#extraLogistics .section-title');if(logisticsTitle)logisticsTitle.textContent=local?'Gastos adicionales de compra local'"),'Los gastos locales deben mostrar títulos propios, no encabezados de desaduanización.');
+assert.ok(preliquidationUIHtml.includes("logistics:next==='compra_local'?[]:defaultLogistics()"),'Una nueva modalidad de compra local no debe heredar filas predeterminadas de gastos de importación.');
+assert.ok(preliquidationUIHtml.includes("mode==='compra_local'?'Transporte local / gasto adicional'"),'Los nuevos gastos locales deben tener un concepto predeterminado apropiado.');
+
 const productToolsBlock=preliquidationUIHtml.slice(preliquidationUIHtml.indexOf('<div class="product-file-tools"'),preliquidationUIHtml.indexOf('<div id="tariffAgreementOverview"'));
 assert.ok(productToolsBlock.includes('Consultar subpartidas TLC')&&productToolsBlock.includes('+ Agregar producto'),'Los botones de consulta TLC y agregar producto deben estar dentro del bloque único de herramientas.');
 assert.ok(productToolsBlock.includes('class="product-tools-group"')&&productToolsBlock.includes('Carga y consultas')&&productToolsBlock.includes('Agregar y administrar productos'),'Las herramientas deben estar agrupadas en dos filas con títulos claros.');
