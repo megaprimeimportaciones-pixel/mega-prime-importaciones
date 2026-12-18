@@ -2720,8 +2720,12 @@ function applyCore(c){
  const search=$('#searchInput');if(search)search.placeholder=c.header.search;
  const nav=$('.nav .wrap');if(nav){
   nav.replaceChildren();
-  (c.header.nav||[]).filter(n=>n.visible!==false&&n.action!=='cart'&&n.action!=='digital-catalog'&&!isMoreOptionsItem(n)).forEach(n=>nav.append(navLink(n)));
-  const more=makeMoreOptionsItem();nav.append(more);
+  let moreInserted=false;
+  (c.header.nav||[]).filter(n=>n.visible!==false&&n.action!=='cart'&&n.action!=='digital-catalog').forEach(n=>{
+   if(isMoreOptionsItem(n)){if(!moreInserted){nav.append(makeMoreOptionsItem());moreInserted=true}return}
+   nav.append(navLink(n));
+  });
+  if(!moreInserted)nav.append(makeMoreOptionsItem());
   const removeDuplicateMore=()=>{nav.querySelectorAll('a,button,[role="button"]').forEach(node=>{if(node.closest('.mpi-more-options'))return;const label=normalizeNavLabel(node.textContent).replace(/[▾⌄▼v]+$/g,'').trim();if(label==='mas'||label.startsWith('mas opciones'))node.remove()})};
   removeDuplicateMore();
   if(!nav.dataset.mpiMoreObserver){new MutationObserver(removeDuplicateMore).observe(nav,{childList:true,subtree:true});nav.dataset.mpiMoreObserver='1'}
