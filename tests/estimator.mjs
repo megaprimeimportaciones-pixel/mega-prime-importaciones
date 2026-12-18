@@ -81,6 +81,12 @@ assert.ok(newItemBlock.includes("name:''"),'Las filas nuevas deben iniciar sin n
 assert.ok(productUIHtml.includes("const item=newItem();item.sku=createProductSku(items.map(p=>p.sku));items.push(item);"),'El SKU debe generarse al añadir el producto, no durante la inicialización del módulo.');
 const preliquidationUIHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
 assert.ok(preliquidationUIHtml.includes("let mode='importacion',items=[]"),'La calculadora debe iniciar sin filas de productos precargadas.');
+const productToolsBlock=preliquidationUIHtml.slice(preliquidationUIHtml.indexOf('<div class="product-file-tools"'),preliquidationUIHtml.indexOf('<div id="tariffAgreementOverview"'));
+assert.ok(productToolsBlock.includes('Consultar subpartidas TLC')&&productToolsBlock.includes('+ Agregar producto'),'Los botones de consulta TLC y agregar producto deben estar dentro del bloque único de herramientas.');
+assert.ok(productToolsBlock.includes('class="product-tools-group"')&&productToolsBlock.includes('Carga y consultas')&&productToolsBlock.includes('Agregar y administrar productos'),'Las herramientas deben estar agrupadas en dos filas con títulos claros.');
+assert.equal((preliquidationUIHtml.match(/id="lookupTariffs"/g)||[]).length,1,'El botón TLC debe existir una sola vez para no duplicar eventos.');
+assert.equal((preliquidationUIHtml.match(/id="add"/g)||[]).length,1,'El botón Agregar producto debe existir una sola vez para no duplicar eventos.');
+
 assert.ok(preliquidationUIHtml.includes('data-bulk-check="certificate"'),'La columna de certificado debe ofrecer control para marcar o desmarcar todos los productos.');
 assert.ok(preliquidationUIHtml.includes(":'<th>IVA compra %</th><th>ICE total línea USD</th><th>Otros tributos línea USD</th>'"),'La modalidad local debe dibujar columnas de IVA, ICE y otros tributos.');
 assert.ok(!preliquidationUIHtml.includes('body[data-mode="compra_local"] #productHead th:nth-child(4)'), 'La modalidad local no debe ocultar la columna de cantidad comercial.');
