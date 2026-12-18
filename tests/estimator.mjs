@@ -92,6 +92,13 @@ assert.ok(topActions.includes('id="calculate"')&&topActions.includes('Recalcular
 assert.ok(topActions.includes('id="save"')&&topActions.includes('Guardar expediente'),'El guardado de Supabase debe distinguirse como Guardar expediente.');
 assert.ok(topActions.includes('id="pdfReport"')&&topActions.includes('Descargar PDF'),'La descarga del documento debe distinguirse como Descargar PDF.');
 assert.ok(preliquidationUIHtml.includes('id="insuranceMode"'),'La calculadora debe ofrecer selector de modalidad de seguro.');
+assert.ok(preliquidationUIHtml.includes('id="insuranceHelpBtn"')&&preliquidationUIHtml.includes('id="insurancePopover"'),'La ayuda del seguro debe abrirse en una ventana flotante.');
+assert.ok(preliquidationUIHtml.includes('class="insurance-popover" role="tooltip" hidden'),'La ayuda flotante debe permanecer cerrada por defecto.');
+assert.ok(preliquidationUIHtml.includes('.insurance-field{position:relative')&&preliquidationUIHtml.includes('z-index:1000'),'La ayuda debe superponerse sin aumentar la altura del panel.');
+assert.ok(!preliquidationUIHtml.includes('id="insuranceHelp"'),'El párrafo largo permanente del seguro debe eliminarse.');
+assert.ok(preliquidationUIHtml.includes('button.setAttribute(\'aria-expanded\',String(open))'),'El botón de ayuda debe exponer accesiblemente su estado abierto/cerrado.');
+assert.ok(preliquidationUIHtml.includes('id="insurancePreview" class="insurance-preview"'),'El cálculo del seguro debe mostrar solo una vista previa compacta.');
+
 assert.ok(preliquidationUIHtml.includes('Otros tributos / recargos aduaneros USD'),'La columna de otros tributos debe identificar recargos aduaneros opcionales.');
 assert.ok(preliquidationUIHtml.includes('Salvaguardia, antidumping, derechos compensatorios'),'La ayuda debe aclarar qué conceptos pueden registrarse manualmente cuando correspondan.');
 assert.ok(preliquidationUIHtml.includes('THC / manejo de terminal portuaria'),'Los gastos logísticos deben identificar correctamente THC.');
