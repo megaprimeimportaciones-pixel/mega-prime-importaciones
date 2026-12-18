@@ -7,6 +7,17 @@ function finiteNonNegative(value,label){
   if(!Number.isFinite(n)||n<0) throw new Error(label+' debe ser un número válido igual o mayor que cero');
   return n;
 }
+export function resolveInsuranceCost({mode='presumptive',fobValue=0,value=0,rate=1}={}){
+  const fob=finiteNonNegative(fobValue,'El valor FOB para calcular el seguro');
+  if(mode==='presumptive')return Math.round((fob*0.01+Number.EPSILON)*10000)/10000;
+  if(mode==='usd')return Math.round((finiteNonNegative(value,'El seguro contratado')+Number.EPSILON)*10000)/10000;
+  if(mode==='percent'){
+    const pct=percentage(rate,'El porcentaje de seguro');
+    return Math.round((fob*pct/100+Number.EPSILON)*10000)/10000;
+  }
+  throw new Error('El modo de seguro no es válido');
+}
+
 function roundMoney(value){const n=Number(value)||0;return Math.round((n+Math.sign(n)*Number.EPSILON)*10000)/10000;}
 function percentage(value,label){
   const n=finiteNonNegative(value,label);
