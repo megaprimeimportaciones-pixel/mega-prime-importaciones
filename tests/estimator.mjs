@@ -206,7 +206,7 @@ console.log('OK: importación Excel detecta la hoja Productos, conserva descripc
 const imp = calculateEstimate({
   mode:'importacion',originCountry:'China',operationDate:'2026-12-08',
   items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffAgreementCode:'EC-CHINA',tariffVerifiedCode:'1234567890',subpartida:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-08',vat:15,ice:10,other:0}],
-  costs:{freight:40,insurance:10,freightVat:6,fodinfa:0.5,specialRate:2,local:20,localVat:3,otherLocal:0},
+  costs:{freight:40,insurance:10,fodinfa:0.5,specialRate:2,local:20,localVat:3,otherLocal:0},
   vatCredit:true,specialInVatBase:true,saleVat:15,otherSaleTax:3,method:'margin',
   margins:{wholesale:20,occasional:25,retail:35}
 });
