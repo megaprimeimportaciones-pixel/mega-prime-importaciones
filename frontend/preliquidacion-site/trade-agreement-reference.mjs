@@ -112,9 +112,14 @@ export async function lookupTradeAgreementBatch(db,{entries=[],originCountry,ope
  if(versionError)throw new Error('No se pudo leer la versión publicada: '+versionError.message);
  if(!version||version.source_verified!==true)return missing('El acuerdo no tiene una versión oficial publicada y verificada.');
  const codes=[...new Set(normalized.map(entry=>entry.code))];
- const {data:records,error:rateError}=await db.from('trade_agreement_rates').select('tariff_code,description,category_code,base_rate_raw,annual_schedule_raw,fixed_preferential_rate').eq('version_id',version.id).in('tariff_code',codes);
- if(rateError)throw new Error('No se pudieron consultar las subpartidas del acuerdo: '+rateError.message);
- const byCode=new Map((records||[]).map(record=>[record.tariff_code,record]));
+ const records=[];
+ for(let offset=0;offset<codes.length;offset+=200){
+  const batch=codes.slice(offset,offset+200);
+  const {data,error:rateError}=await db.from('trade_agreement_rates').select('tariff_code,description,category_code,base_rate_raw,annual_schedule_raw,fixed_preferential_rate').eq('version_id',version.id).in('tariff_code',batch);
+  if(rateError)throw new Error('No se pudieron consultar las subpartidas del acuerdo: '+rateError.message);
+  records.push(...(data||[]));
+ }
+ const byCode=new Map(records.map(record=>[record.tariff_code,record]));
  for(const entry of normalized){
   const record=byCode.get(entry.code);
   if(!record){results.set(entry.index,{found:false,official:true,eligibleForPreference:false,rate:null,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,warning:'La subpartida '+entry.code+' no aparece en la versión publicada de este acuerdo.'});continue;}
