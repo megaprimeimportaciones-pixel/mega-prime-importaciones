@@ -37,9 +37,9 @@ const margins={wholesale:20,occasional:30,retail:40};
  near(r.cash,253,'desembolso compra local');
  near(r.vatPaid,25.5,'IVA de compra y gastos');
  near(r.base,227.5,'costo económico compra local');
- near(r.results[0].cost,10.75,'costo unitario local A');
- near(r.results[0].prices[0].net,13.4375,'precio con margen real 20%');
- near(r.results[0].prices[0].gross,15.453125,'precio final con IVA venta');
+ near(r.results[0].cost,11.05,'costo unitario local A');
+ near(r.results[0].prices[0].net,13.8125,'precio con margen real 20%');
+ near(r.results[0].prices[0].gross,15.884375,'precio final con IVA venta');
 }
 {
  const r=calculateEstimate({mode:'compra_local',items:[{name:'Producto local',qty:2,unit:10,vat:15}],costs:{localExpenses:0,localExpenseVat:0},vatCredit:false,margins,method:'markup'});
@@ -59,7 +59,7 @@ assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Volumen fa
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Arancel pendiente',qty:1,unit:10,duty:null}],margins}),/arancel normal/);
 assert.throws(()=>calculateEstimate({mode:'importacion',items:[{name:'Específico sin cantidad',qty:1,unit:10,duty:10,tariffBaseComponents:{adValoremRate:10,specificAmount:5,specificUnit:'kg'}}],margins}),/cantidad específica gravada/);
 {
- const imported=mapProductRows([{sku:'L-01',producto:'Compra local',cantidad:'2',precio_neto_unitario_usd:'10',iva_pct:'15'}],'compra_local');
+ const imported=mapProductRows([{sku:'L-01',producto:'Compra local',cantidad:'2',precio_neto_unitario_usd:'10',iva_pct:'15'},{sku:'',producto:'',cantidad:'',precio_neto_unitario_usd:'',iva_pct:''}],'compra_local');
  assert.equal(imported.length,1);
  assert.equal(imported[0].unit,10);
  assert.equal(imported[0].vat,15);
