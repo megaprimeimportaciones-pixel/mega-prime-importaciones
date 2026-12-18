@@ -4261,9 +4261,9 @@ function currentInsurance(){
 function drawCosts(){
  const fields=mode==='importacion'?[['freight','Flete internacional neto USD','0'],['freightVat','IVA del flete USD','0'],['fodinfa','FODINFA (%)',String(calculatorSettings.fodinfa_rate)],['specialRate','Tasa especial adicional sobre CIF (%)','0'],['local','Gastos locales netos USD','0'],['localVat','IVA de gastos locales USD','0'],['otherLocal','Otros gastos netos USD','0']]:[['localExpenses','Otros gastos netos USD','0'],['localExpenseVat','IVA de otros gastos USD','0']];
  $('costHeading').textContent=mode==='importacion'?'Costos de importación':'Costos de compra local';
- const ordinary=fields.map(([id,label,val])=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="number" min="0" step="any" value="'+val+'"></div>').join('');
+ const ordinaryParts=fields.map(([id,label,val])=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="number" min="0" step="any" value="'+val+'"></div>');
  const insurance=mode==='importacion'?'<div class="field insurance-field"><label for="insuranceMode">Seguro de transporte</label><select id="insuranceMode"><option value="presumptive">Sin póliza: aplicar 1% presuntivo automático</option><option value="usd">Póliza contratada: ingresar valor USD</option><option value="percent">Ingresar porcentaje sobre FOB (%)</option></select><label id="insuranceValueLabel" for="insuranceValue">Tasa presuntiva</label><input id="insuranceValue" type="number" min="0" step="any" value="1"><p id="insuranceHelp" class="help"></p><p id="insurancePreview" class="help" aria-live="polite"></p></div>':'';
- $('costFields').innerHTML=insurance+ordinary;
+ $('costFields').innerHTML=mode==='importacion'?[...ordinaryParts.slice(0,2),insurance,...ordinaryParts.slice(2)].join(''):ordinaryParts.join('');
  if(mode==='importacion'){$('insuranceMode').value=insuranceConfig.mode||'presumptive';$('insuranceValue').value=insuranceConfig.value??1;syncInsuranceUI();}
 }
 
