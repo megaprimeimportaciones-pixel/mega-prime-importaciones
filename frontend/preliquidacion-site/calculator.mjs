@@ -193,7 +193,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
   products=products.map(product=>{const rounded={...product};for(const key of monetaryKeys)if(rounded[key]!==undefined&&rounded[key]!==null)rounded[key]=roundMoney(rounded[key]);return rounded;});
   if(mode==='importacion'){
     taxes=roundMoney(products.reduce((sum,p)=>sum+p.duty+p.fod+p.special+p.ice+p.other+p.impVat+p.localTax,0));
-    vatPaid=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax+p.freightTax,0));
+    vatPaid=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax,0));
   }else{
     taxes=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax+p.additionalTaxes,0));
     vatPaid=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax,0));
