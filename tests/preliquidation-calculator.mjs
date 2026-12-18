@@ -4,6 +4,14 @@ import {mapProductRows,parseImportNumber,createProductSku} from '../frontend/pre
 
 const near=(actual,expected,label='')=>assert.ok(Math.abs(actual-expected)<1e-8,(label?label+': ':'')+actual+' != '+expected);
 const margins={wholesale:20,occasional:30,retail:40};
+{
+ const r=calculateEstimate({mode:'importacion',items:[{name:'Importación con gasto local',qty:1,unit:1000,duty:0,vat:15}],costs:{freight:0,insurance:0,fodinfa:0,bankFees:10},logistics:[{name:'Transporte local',amount:100,treatment:'mas',rate:15,proration:'fob'},{name:'IVA local ingresado separado',amount:15,treatment:'iva',rate:0,proration:'fob'}],margins,vatCredit:true});
+ near(r.results[0].localNet,110,'Gastos netos locales incluyen gasto logístico y cargos bancarios sin duplicar IVA.');
+ near(r.results[0].localTax,30,'IVA de gastos logísticos incluye IVA añadido y solo IVA ingresado por separado.');
+ near(r.cash,1290,'Desembolso incluye gastos locales e IVA.');
+ near(r.base,1260,'Costo económico excluye IVA recuperable.');
+}
+
 assert.equal(formatMoney(12.34585+28.80699),'$41,1528','El capital enviado debe sumar 12.34585 + 28.80699 y mostrarse como 41.1528, sin redondeo binario incorrecto.');
 assert.equal(formatMoney(2115.55),'$2.115,55','Los importes enteros y decimales deben conservar separadores ecuatorianos.');
 assert.equal(formatMoney(41.15),'$41,15','Los importes deben mostrar al menos dos decimales.');
