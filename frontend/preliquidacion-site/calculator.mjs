@@ -63,7 +63,7 @@ export function resolveAppliedDuty(product,{originCountry='',operationDate=''}={
   return {source:'missing',sourceLabel:'Pendiente de tarifa normal',rate:null,reason:'No hay preferencia TLC aplicable ni arancel normal ingresado.'};
 }
 
-export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=15,otherSaleTax=0,method='margin',margins={},originCountry='',operationDate=''}){
+export function calculateEstimate({mode,items,logistics=[],customSurcharges=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=15,otherSaleTax=0,method='margin',margins={},originCountry='',operationDate=''}){
   if(!ALLOWED_MODES.has(mode)) throw new Error('Modalidad no válida');
   if(!Array.isArray(items)||items.length===0) throw new Error('Añade al menos un producto');
   if(!Array.isArray(logistics)) throw new Error('La lista de gastos logísticos no es válida');
@@ -85,7 +85,7 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     };
   });
 
-  const costKeys=['freight','insurance','fodinfa','specialRate','local','localVat','otherLocal','bankFees','localExpenses','localExpenseVat'];
+  const costKeys=['freight','insurance','fodinfa','local','localVat','otherLocal','bankFees','localExpenses','localExpenseVat'];
   const cleanCosts=Object.fromEntries(costKeys.map(k=>[k,['fodinfa','specialRate'].includes(k)?finiteNonNegative(costs[k],'El valor '+k):roundMoney(finiteNonNegative(costs[k],'El valor '+k))]));
   const val=k=>cleanCosts[k]||0;
   const rateSale=percentage(saleVat,'El IVA de venta');
@@ -133,7 +133,36 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
   let products=[],taxes=0,vatPaid=0,cash=0;
   if(mode==='importacion'){
     const fodinfaRate=percentage(val('fodinfa'),'FODINFA');
-    const specialRate=percentage(val('specialRate'),'La tasa especial adicional');
+    if(!Array.isArray(customSurcharges))throw new Error('La lista de tributos adicionales no es válida');
+    const surchargeParts=safeItems.map(()=>({amount:0,vatBase:0}));
+    customSurcharges.forEach((row,rowIndex)=>{
+      const amount=finiteNonNegative(row.amount,'El importe del tributo adicional '+(rowIndex+1));
+      if(amount===0)return;
+      const type=row.type||'percent_cif';
+      let parts=[];
+      if(type==='percent_cif'){
+        const rate=percentage(amount,'El porcentaje del tributo adicional '+(rowIndex+1));
+        parts=cifValues.map(cif=>cif*rate/100);
+      }else if(type==='specific'){
+        const unit=row.unit||'kg';
+        parts=safeItems.map((p,i)=>{
+          const quantity=unit==='kg'?p.netWeight:unit==='liter'?finiteNonNegative(p.tariffSpecificQuantity,'La cantidad específica del producto '+(i+1)):p.qty;
+          if(!(quantity>0))throw new Error('Completa la cantidad o unidad gravada del producto '+(i+1)+' para el tributo adicional '+(rowIndex+1)+'.');
+          return amount*quantity;
+        });
+      }else if(type==='fixed'){
+        const proration=row.proration||'fob';
+        let basis;
+        if(proration==='weight'){if(safeItems.some(p=>p.weight<=0))throw new Error('Completa el peso bruto de todos los productos para prorratear el tributo adicional '+(rowIndex+1)+'.');basis=safeItems.map(p=>p.weight);}
+        else if(proration==='volume'){if(safeItems.some(p=>p.volume<=0))throw new Error('Completa el volumen de todos los productos para prorratear el tributo adicional '+(rowIndex+1)+'.');basis=safeItems.map(p=>p.volume);}
+        else if(proration==='qty')basis=safeItems.map(p=>p.qty);
+        else if(proration==='equal')basis=safeItems.map(()=>1);
+        else if(proration==='cif')basis=cifValues;
+        else basis=safeItems.map(p=>p.qty*p.unit);
+        parts=allocate(amount,basis);
+      }else throw new Error('El tipo del tributo adicional '+(rowIndex+1)+' no es válido.');
+      parts.forEach((value,i)=>{surchargeParts[i].amount+=value;if(row.includeInVatBase===true)surchargeParts[i].vatBase+=value;});
+    });
     const localNet=val('local')+val('otherLocal')+val('bankFees'),localVat=val('localVat');
     products=safeItems.map((p,i)=>{
       const fob=p.qty*p.unit,cif=cifValues[i],share=fobShares[i];
@@ -155,20 +184,18 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
       if(Number(dutyComponents.specificAmount||0)>0&&!(specificQuantity>0))throw new Error('La subpartida del producto '+(i+1)+' tiene un componente específico '+specificUnit+'. Ingresa la cantidad específica gravada correspondiente; no se calculará ese tributo como si fuera solo un porcentaje.');
       const specificDuty=Number(dutyComponents.specificAmount||0)*specificQuantity;
       const duty=adValoremDuty+specificDuty;
-      const fod=cif*fodinfaRate/100,special=cif*specialRate/100,ice=p.ice,other=p.other;
-      // The generic additional rate is treated as a surcharge in the import VAT base.
-      // Confirm its inclusion against the actual DAI for the tariff line and operation.
-      const importVatBase=cif+duty+fod+(specialInVatBase?special:0)+ice+other;
+      const fod=cif*fodinfaRate/100,special=0,additionalCustomSurcharges=surchargeParts[i].amount,ice=p.ice,other=p.other;
+      const importVatBase=cif+duty+fod+surchargeParts[i].vatBase+ice+other;
       const decree530Applies=p.decree530Listed===true&&p.decree530EligibleConfirmed===true&&p.decree530DateApplicable===true&&p.decree530ConfirmedCode===p.decree530Code&&p.decree530Code===String(p.subpartida||'').replace(/\D/g,'')&&p.decree530ConfirmedDate===operationDate;
       const effectiveVatRate=decree530Applies?0:p.vat;
       const impVat=importVatBase*effectiveVatRate/100;
       const localExpense=localNet*share+logParts[i].net;
       const localExpenseVat=localVat*share+logParts[i].vat;
-      const cashLine=fob+(freight+insurance)*share+duty+fod+special+ice+other+impVat+localExpense+localExpenseVat;
+      const cashLine=fob+(freight+insurance)*share+duty+fod+additionalCustomSurcharges+ice+other+impVat+localExpense+localExpenseVat;
       const economic=cashLine-(vatCredit?(impVat+localExpenseVat):0);
-      return {...p,share,cif,duty,appliedDutyRate:dutyDecision.rate,appliedDutyComponents:dutyComponents,adValoremDuty,specificDuty,specificQuantity,specificUnit,appliedDutySource:dutyDecision.source,appliedDutyLabel:dutyDecision.sourceLabel,appliedDutyReason:dutyDecision.reason,usedPreferential:usePreferential,usedDecree530:decree530Applies,effectiveVatRate,fod,special,ice,other,importVatBase,impVat,localNet:localExpense,localTax:localExpenseVat,cash:cashLine,cost:economic/p.qty};
+      return {...p,share,cif,duty,additionalCustomSurcharges,appliedDutyRate:dutyDecision.rate,appliedDutyComponents:dutyComponents,adValoremDuty,specificDuty,specificQuantity,specificUnit,appliedDutySource:dutyDecision.source,appliedDutyLabel:dutyDecision.sourceLabel,appliedDutyReason:dutyDecision.reason,usedPreferential:usePreferential,usedDecree530:decree530Applies,effectiveVatRate,fod,special,ice,other,importVatBase,impVat,localNet:localExpense,localTax:localExpenseVat,cash:cashLine,cost:economic/p.qty};
     });
-    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.special+p.ice+p.other+p.impVat,0)+localVat+logParts.reduce((a,x)=>a+x.vat,0);
+    taxes=products.reduce((a,p)=>a+p.duty+p.fod+p.additionalCustomSurcharges+p.ice+p.other+p.impVat,0)+localVat+logParts.reduce((a,x)=>a+x.vat,0);
     vatPaid=products.reduce((a,p)=>a+p.impVat+p.localTax,0);
     cash=products.reduce((a,p)=>a+p.cash,0);
   }else{
@@ -189,10 +216,10 @@ export function calculateEstimate({mode,items,logistics=[],costs={},vatCredit=tr
     cash=products.reduce((a,p)=>a+p.cash,0);
   }
 
-  const monetaryKeys=['unit','cif','duty','adValoremDuty','specificDuty','fod','special','ice','other','importVatBase','impVat','localNet','localTax','cash','cost','additionalTaxes'];
+  const monetaryKeys=['unit','cif','duty','adValoremDuty','specificDuty','fod','special','additionalCustomSurcharges','ice','other','importVatBase','impVat','localNet','localTax','cash','cost','additionalTaxes'];
   products=products.map(product=>{const rounded={...product};for(const key of monetaryKeys)if(rounded[key]!==undefined&&rounded[key]!==null)rounded[key]=roundMoney(rounded[key]);return rounded;});
   if(mode==='importacion'){
-    taxes=roundMoney(products.reduce((sum,p)=>sum+p.duty+p.fod+p.special+p.ice+p.other+p.impVat+p.localTax,0));
+    taxes=roundMoney(products.reduce((sum,p)=>sum+p.duty+p.fod+(p.additionalCustomSurcharges||0)+p.ice+p.other+p.impVat+p.localTax,0));
     vatPaid=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax,0));
   }else{
     taxes=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax+p.additionalTaxes,0));
