@@ -102,6 +102,11 @@ assert.equal((preliquidationUIHtml.match(/id="add"/g)||[]).length,1,'El botón A
 
 assert.ok(preliquidationUIHtml.includes('data-bulk-check="certificate"'),'La columna de certificado debe ofrecer control para marcar o desmarcar todos los productos.');
 assert.ok(preliquidationUIHtml.includes("minimumFractionDigits:2,maximumFractionDigits:12"),'Los importes monetarios deben mostrar hasta doce decimales significativos, sin limitarse a dos.');
+assert.ok(preliquidationUIHtml.includes('.product-table input[type="checkbox"]')&&preliquidationUIHtml.includes('min-width:18px!important')&&preliquidationUIHtml.includes('height:18px!important'),'Las casillas de verificación deben conservar tamaño compacto y no heredar el ancho de los campos de texto.');
+assert.ok(preliquidationUIHtml.includes('.product-table thead th{')&&preliquidationUIHtml.includes('white-space:normal!important')&&preliquidationUIHtml.includes('overflow-wrap:anywhere'),'Los títulos de columnas deben ajustarse en varias líneas sin ampliar innecesariamente la tabla.');
+assert.ok(preliquidationUIHtml.includes('.product-table thead th:nth-child(15)')&&preliquidationUIHtml.includes('.product-table thead th:nth-child(16)'),'Las columnas de certificado y origen/transporte deben tener anchos compactos específicos.');
+assert.ok(preliquidationUIHtml.includes('.product-table tbody td{')&&preliquidationUIHtml.includes('padding:4px 5px!important'),'Las filas de productos deben reducir espacios internos sin eliminar la legibilidad.');
+
 for(const paymentField of ['payCapital','payFee','payIsd','payOther'])assert.ok(preliquidationUIHtml.includes('id="'+paymentField+'" type="number" min="0" step="any"'),'El campo '+paymentField+' debe admitir precisión decimal superior a dos posiciones.');
 assert.ok(preliquidationUIHtml.includes("money(cap+fees)"),'Los totales de transferencias deben utilizar el formato monetario de precisión completa.');
 
