@@ -2,9 +2,19 @@ import {normalizeTariffCode} from './tariff-reference.mjs';
 
 function countryKey(value){
  const raw=String(value||'').trim();
- const key=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
- const known={'CHINA':'CN','CHINA (REPUBLICA POPULAR)':'CN','CHINA (REPÚBLICA POPULAR)':'CN','COLOMBIA':'CO','PERU':'PE','PERÚ':'PE','MEXICO':'MX','MÉXICO':'MX','CHILE':'CL','ESTADOS UNIDOS':'US','USA':'US','UNION EUROPEA':'EU','UNIÓN EUROPEA':'EU'};
- return known[key]||(/^[A-Z]{2,3}$/.test(key)?key:key);
+ const key=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[.,]/g,' ').replace(/\\s+/g,' ').trim();
+ const compact=key.replace(/[()]/g,' ').replace(/\\s+/g,' ').trim();
+ const known={
+  'CHINA':'CN','CN':'CN','PRC':'CN','P R CHINA':'CN','CHINA PRC':'CN','CHINA PEOPLE REPUBLIC':'CN',
+  'PEOPLES REPUBLIC OF CHINA':'CN','PEOPLE S REPUBLIC OF CHINA':'CN','REPUBLICA POPULAR CHINA':'CN',
+  'CHINA REPUBLICA POPULAR':'CN','CHINA REPUBLIC POPULAR':'CN','REPUBLICA POPULAR DE CHINA':'CN',
+  'COLOMBIA':'CO','CO':'CO','PERU':'PE','PE':'PE','MEXICO':'MX','MX':'MX','CHILE':'CL','CL':'CL',
+  'ESTADOS UNIDOS':'US','UNITED STATES':'US','USA':'US','US':'US','UNION EUROPEA':'EU','EU':'EU'
+ };
+ if(known[key])return known[key];
+ if(known[compact])return known[compact];
+ if(compact.includes('CHINA')||compact.includes('PEOPLES REPUBLIC'))return 'CN';
+ return /^[A-Z]{2,3}$/.test(key)?key:key;
 }
 function numericRaw(value){
  const raw=String(value??'').trim().replace(',','.');
