@@ -80,11 +80,10 @@
     if(chosen.type!=='application/pdf'||!chosen.name.toLowerCase().endsWith('.pdf'))throw Error('Solo se admiten archivos PDF.');
     if(chosen.size<=0||chosen.size>10*1024*1024)throw Error('El PDF debe pesar entre 1 byte y 10 MB.');
     if(!groupProducts.length)throw Error('Añade primero al menos un producto al grupo para asignar una ruta segura a la ficha.');
-    const anchorId=Math.min(...groupProducts.map(p=>Number(p.id)).filter(Number.isInteger));
-    if(!Number.isInteger(anchorId)||anchorId<1)throw Error('Guarda primero un producto válido en este grupo.');
+    const stableKey=String(selected.category)+'::'+String(selected.key||slug(selected.name));let hash=2166136261;for(const ch of stableKey){hash^=ch.codePointAt(0);hash=Math.imul(hash,16777619)}const anchorId=1000000000+(hash>>>0)%900000000;
     status.textContent='Subiendo la ficha compartida…';
     const saved=await MP.uploadTechnicalDocument(chosen,'products/'+anchorId+'.pdf');
-    selected.technicalSheet=saved;dirty=true;status.textContent='Ficha compartida cargada en el borrador. Guarda y publica el catálogo para aplicarla a todos los productos del grupo.';
+    selected.technicalSheet=saved;dirty=true;status.textContent='Ficha compartida cargada para este grupo. Se reutilizará para todos sus productos, modelos y colores. Guarda y publica el catálogo para aplicarla.';
     tell('Ficha técnica compartida cargada. Guarda y publica el catálogo para que todos los modelos y colores la utilicen.');
     drawEditor();
    }));
