@@ -21,7 +21,7 @@
  const add=(type,row,url,title,when)=>{if(!url||!/^https:\/\//i.test(url))return;state.rows.push({key:type+':'+row.id,type,id:row.id,url,title:title||'Video sin título',when:when||'',path:pathFrom(url)})};
  function draw(){
   list.replaceChildren();const count=state.rows.length;summary.textContent=count+' registros de video detectados · '+state.selected.size+' seleccionados.';
-  for(const r of state.rows){const card=make('article');card.className='mp-video-management-item';const check=make('input');check.type='checkbox';check.checked=state.selected.has(r.key);check.onchange=()=>{check.checked?state.selected.add(r.key):state.selected.delete(r.key);draw()};const details=make('div');details.className='mp-video-management-details';details.append(make('strong',r.title),make('small',(r.type==='videos'?'Video permanente':r.type==='posts'?'Estado o publicación':'Video tutorial')+' · '+r.when),make('small',r.url));const open=make('a','Abrir video');open.href=r.url;open.target='_blank';open.rel='noopener noreferrer';card.append(check,details,open);list.append(card)}
+  for(const r of state.rows){const card=make('article');card.className='mp-video-management-item';const check=make('input');check.type='checkbox';check.checked=state.selected.has(r.key);check.onchange=()=>{check.checked?state.selected.add(r.key):state.selected.delete(r.key);draw()};const details=make('div');details.className='mp-video-management-details';details.append(make('strong',r.title),make('small',(r.type==='videos'?'Video permanente':r.type==='posts'?'Estado o publicación':'Video tutorial')+' · '+(r.when?new Date(r.when).toLocaleDateString('es-EC'):'Configuración')),make('small',r.path?'Archivo: '+r.path.split('/').pop():(new URL(r.url)).hostname));const open=make('a','Abrir video');open.href=r.url;open.target='_blank';open.rel='noopener noreferrer';card.append(check,details,open);list.append(card)}
   if(!count)list.append(make('p','No se encontraron videos en los registros consultados.'));
   removeSelected.disabled=!state.selected.size;removeAll.disabled=!count;
  }
@@ -68,5 +68,19 @@
  removeAll.onclick=()=>removeBatch([...state.rows],true);
  window.MP_videoManagementLoad=load;
  window.addEventListener('mp:permissions',()=>{if(window.MP_can&&!MP_can('manage_videos')){tab.hidden=true;return}const b=nav?.querySelector('[data-tab="videoManagementTab"]');if(b)b.hidden=false});
- const style=make('style');style.textContent='.mp-video-management-summary{margin:12px 0;padding:12px;border:1px solid #59666d;border-radius:9px}.mp-video-management-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.mp-video-management-toolbar button,.mp-video-management-item a{padding:9px 12px;border-radius:8px;border:1px solid #65757e;background:#20313a;color:#fff;text-decoration:none}.mp-video-management-toolbar .danger{background:#702f2b;border-color:#b65b54}.mp-video-management-list{display:grid;gap:9px}.mp-video-management-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #485861;border-radius:10px;min-width:0}.mp-video-management-details{display:grid;gap:4px;flex:1;min-width:0}.mp-video-management-details small{overflow-wrap:anywhere;color:#bdc9ce}.mp-video-management-item input{width:20px;height:20px}';document.head.append(style);
+ const style=make('style');style.textContent=`
+#videoManagementTab{width:100%;max-width:100%;min-width:0;overflow:hidden}
+#videoManagementTab .mp-video-management-summary{margin:12px 0;padding:12px;border:1px solid #59666d;border-radius:9px}
+#videoManagementTab .mp-video-management-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#videoManagementTab .mp-video-management-toolbar button,#videoManagementTab .mp-video-management-item a{padding:9px 12px;border-radius:8px;border:1px solid #65757e;background:#20313a;color:#fff;text-decoration:none;white-space:normal}
+#videoManagementTab .mp-video-management-toolbar .danger{background:#702f2b;border-color:#b65b54}
+#videoManagementTab .mp-video-management-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;min-width:0}
+#videoManagementTab .mp-video-management-item{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0;width:100%;padding:14px;border:1px solid #485861;border-radius:10px;background:#14232b;box-sizing:border-box}
+#videoManagementTab .mp-video-management-details{display:grid;gap:5px;min-width:0;overflow:hidden}
+#videoManagementTab .mp-video-management-details strong{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+#videoManagementTab .mp-video-management-details small{display:block;color:#bdc9ce;font-size:12px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word}
+#videoManagementTab .mp-video-management-item input{width:20px;height:20px;margin:0}
+#videoManagementTab .mp-video-management-item a{font-size:13px;font-weight:700;justify-self:end}
+@media(max-width:760px){#videoManagementTab .mp-video-management-list{grid-template-columns:minmax(0,1fr)}#videoManagementTab .mp-video-management-item{grid-template-columns:22px minmax(0,1fr) auto;gap:9px;padding:11px}#videoManagementTab .mp-video-management-item a{font-size:12px;padding:8px}}
+`;document.head.append(style);
 })();
