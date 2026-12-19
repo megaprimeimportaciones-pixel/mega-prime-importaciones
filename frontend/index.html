@@ -1409,6 +1409,42 @@ html,body{max-width:100%;overflow-x:clip}
 .mp-materials-unified .mp-material-image,.mp-materials-unified .mp-photo{width:100%;max-width:100%;min-width:0}
 @media(max-width:760px){.mp-materials-unified{width:calc(100% - 24px);margin:16px auto;padding:10px}.mp-materials-unified>.mp-section{flex:1 1 100%;width:100%;max-width:100%;padding:14px 10px}.mp-materials-unified>.mp-section h2{min-height:0;overflow-wrap:anywhere}.mp-materials-unified .mp-photo{height:220px;max-height:220px;object-fit:cover}}
 </style>
+<style id="mpi-storefront-contrast-fix-v1">
+/* Legibilidad global del configurador de productos y cotización. */
+#detailModal .config-hint-lock,
+#detailModal .config-info,
+#detailModal .config-preview,
+#detailModal .configurator-lead,
+#detailModal .config-field small,
+#detailModal .config-validation,
+#detailModal .detail-commercial-note,
+#detailModal .detail-config-column .note{
+ color:#f0f4f5!important;
+ opacity:1!important;
+}
+#detailModal .config-hint-lock{background:#20343d!important;border:1px solid #526a75!important;font-size:13px!important;font-weight:600!important;line-height:1.5!important}
+#detailModal .config-info{background:#302817!important;color:#fff1ce!important;border-color:#a4864d!important}
+#detailModal .config-preview{background:#122631!important;color:#f3f6f7!important;border-color:#9a8248!important}
+#detailModal .config-field label,
+#detailModal .config-qty-label,
+#detailModal .configurator-title,
+#detailModal .configurator-lead{color:#f5f7f7!important}
+#detailModal .config-field input,
+#detailModal .config-field select,
+#detailModal .config-field textarea{color:#f8fafb!important;background:#0b1b24!important;border-color:#71838b!important}
+#detailModal .config-field input::placeholder,
+#detailModal .config-field textarea::placeholder{color:#b9c7cd!important;opacity:1!important}
+#detailModal .config-quantity button,
+#detailModal .configurator button{color:#ffe4a1!important}
+#detailModal .configurator .btn-primary,
+#detailModal .configurator button.primary{color:#111820!important}
+#detailModal .detail-config-column{padding-bottom:clamp(90px,12vh,130px)!important}
+#detailModal .detail-config-column .config-field{scroll-margin-bottom:120px}
+#detailModal .configurator button:focus-visible,
+#detailModal .configurator input:focus-visible,
+#detailModal .configurator select:focus-visible,
+#detailModal .configurator textarea:focus-visible{outline:2px solid #edc15b!important;outline-offset:2px!important}
+</style>
 </head><body>
 <div id="mpi81-publication-gate" role="status" aria-live="polite" hidden><div class="mpi81-gate-card"><h2>Mega Prime Importaciones</h2><p id="mpi81-gate-message">Cargando catálogo publicado…</p></div></div>
 <div class="top"><div class="wrap"><span>Construyendo un mejor futuro para Ecuador</span><span>Precios y disponibilidad sujetos a confirmación</span></div></div>
