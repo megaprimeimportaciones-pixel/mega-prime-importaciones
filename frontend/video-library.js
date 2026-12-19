@@ -68,7 +68,10 @@
 
  async function refresh(){if(document.hidden||!host||refreshing)return;refreshing=true;const target=host;try{const rows=[];let offset=0;while(true){const chunk=await MP.publicTable('videos','?published=eq.true&order=sort_order.asc,created_at.desc&limit=100&offset='+offset);rows.push(...chunk);if(chunk.length<100)break;offset+=100}if(target!==host)return;const current=JSON.stringify(rows);if(current===signature)return;signature=current;pause(grid);grid.replaceChildren();
    const mainLimit=Math.max(1,Math.min(4,Math.round(Number(settings().mainVideosLimit)||4)));const main=rows.filter(v=>v.featured===true).slice(0,mainLimit);
-   const library=rows.length?rows.filter(v=>!main.includes(v)):guide();
+   // El video de guía es independiente de los videos publicados: debe añadirse siempre a Más videos, aunque ya existan publicaciones permanentes.
+   const publishedLibrary=rows.filter(v=>!main.includes(v));
+   const guideItems=guide().filter(g=>!rows.some(v=>String(v.url||'')===String(g.url||'')));
+   const library=[...publishedLibrary,...guideItems];
    const stage=make('div',undefined,'mp-video-stage');
    if(main.length){
     const principals=make('div',undefined,'mp-video-main-grid');
