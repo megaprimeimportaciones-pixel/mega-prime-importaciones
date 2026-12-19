@@ -1,0 +1,47 @@
+#roofingTab{scroll-margin-top:16px;overflow-wrap:anywhere}
+#roofingTab .rt-top,#roofingTab .rt-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#roofingTab .rt-top{justify-content:space-between}
+#roofingTab h1,#roofingTab h2{color:#f5ce76;line-height:1.22;margin:0 0 6px}
+#roofingTab h1{font-size:clamp(22px,2vw,28px)}
+#roofingTab h2{font-size:18px}
+#roofingTab p{font-size:14px;color:#c3d3db;margin:0 0 8px}
+#roofingTab .rt-top a{color:#f5ce76;font-weight:700}
+#roofingTab .rt-tools{margin:10px 0 18px;padding:12px 0;background:#10212b;border-block:1px solid #354b56;position:sticky;top:0;z-index:4;gap:6px}
+#workspace #roofingTab .rt-tools button{margin:0;min-height:42px}
+#workspace #roofingTab #roofPublish{background:#f2c35a;color:#081923}
+#workspace #roofingTab #roofPublish:enabled:hover{background:#ffda83}
+#roofStatus{font-size:13px;color:#b5e6da;padding:2px 4px}
+#roofStatus.rt-error{color:#ffb9ac}
+#roofingTab .rt-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,.96fr);align-items:start;gap:18px}
+#roofInputs{min-width:0;padding:0;border:0;margin:0;display:grid;gap:12px}
+#roofInputs legend{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+#workspace #roofInputs details{min-width:0;background:#0c1b24;border:1px solid #344d5a;padding:0 16px}
+#workspace #roofInputs summary{cursor:pointer;padding:14px 0;font-size:15px;line-height:1.35}
+#workspace #roofInputs details[open] summary{border-bottom:1px solid #354b56}
+#workspace #roofInputs label{font-size:14px;font-weight:600;display:block;margin:12px 0}
+#workspace #roofInputs input:not([type=checkbox]),#workspace #roofInputs textarea{display:block;min-width:0;color:#f4f8fa;font:400 16px/1.45 'Segoe UI',Arial,sans-serif;background:#07131b;padding:10px 12px;border:1px solid #445c6b;border-radius:8px;margin-top:5px}
+#workspace #roofInputs textarea{min-height:98px;resize:vertical}
+#workspace #roofInputs input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:#e9b949}
+#roofInputs label small{display:block;text-align:right;font-size:11px;color:#a8bcc8;font-weight:400}
+#roofInputs .rt-snippet{border-radius:10px;padding:14px;margin:10px 0 18px;color:#34404c;background:#f7f8fc;line-height:1.45;font-size:13px}
+#roofInputs .rt-snippet small{display:block;text-transform:uppercase;letter-spacing:.06em;font-size:10px;color:#526471;margin-bottom:8px}
+#roofInputs .rt-snippet strong{display:block;color:#123391;font-size:18px;font-weight:500;margin:4px 0}
+#roofInputs .rt-snippet p{color:#384450}
+#roofInputs .rt-question{border-bottom:1px solid #354b56;margin-bottom:14px}
+#roofingTab .rt-preview{min-width:0;position:sticky;top:110px;scroll-margin-top:140px}
+#workspace #roofFrame{border:1px solid #405762;border-radius:12px;background:#080d11;width:100%;height:clamp(420px,65vh,840px)}
+#workspace #roofInputs :is(input,textarea){scroll-margin-top:175px}
+#workspace #roofingTab :focus-visible{outline:2px solid #f2ce76;outline-offset:2px}
+@media(min-width:1101px){#workspace #roofPreviewButton,#workspace #roofBack{display:none}}
+@media(max-width:1100px){
+ #roofingTab .rt-layout{grid-template-columns:minmax(0,1fr)}
+ #roofingTab .rt-preview{position:static;scroll-margin-top:164px}
+ #workspace #roofFrame{height:min(60vh,660px)}
+ #workspace #roofingTab .rt-tools button{flex:1 1 auto;padding:8px}
+ #roofStatus{flex-basis:100%}
+}
+@media(max-width:530px){
+ #workspace #roofInputs details{padding:0 10px}
+ #workspace #roofingTab #roofPublish{flex-basis:100%}
+ #workspace #roofingTab .rt-tools{padding:8px 0}
+}
