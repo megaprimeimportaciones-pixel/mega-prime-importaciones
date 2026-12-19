@@ -31,8 +31,7 @@
 /* MPI · Elementos flotantes compactos, siempre dentro del viewport y fuera del contenido principal. */
 #mp-assistant-dock{right:14px;bottom:16px;width:208px;max-width:calc(100vw - 28px);box-sizing:border-box;gap:5px}
 #mp-assistant-dock .mp-assistant-move-tools{display:none!important}
-#mp-assistant-dock .mp-assistant-greeting{display:none;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
-#mp-assistant-dock:hover .mp-assistant-greeting,#mp-assistant-dock:focus-within .mp-assistant-greeting{display:block}
+#mp-assistant-dock .mp-assistant-greeting{display:block;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 #mp-assistant-dock .mp-avatar-button{width:128px;height:128px;margin:0}
 #mp-assistant-dock .mp-assistant-whatsapp{width:180px;max-width:100%;min-height:34px;padding:7px 12px;font-size:13px;box-sizing:border-box}
 @media(max-width:760px){
