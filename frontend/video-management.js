@@ -21,7 +21,7 @@
  const add=(type,row,url,title,when)=>{if(!url||!/^https:\/\//i.test(url))return;state.rows.push({key:type+':'+row.id,type,id:row.id,url,title:title||'Video sin título',when:when||'',path:pathFrom(url)})};
  function draw(){
   list.replaceChildren();
-  list.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:100%;min-width:0;align-items:stretch';
+  list.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:100%;min-width:0;align-items:stretch';
   summary.textContent=state.rows.length+' registros de video detectados · '+state.selected.size+' seleccionados.';
   for(const r of state.rows){
    const card=make('div');card.className='mp-video-management-item';
@@ -29,9 +29,7 @@
    const check=make('input');check.type='checkbox';check.checked=state.selected.has(r.key);check.style.cssText='flex:0 0 20px;width:20px;height:20px;margin:0';check.onchange=()=>{check.checked?state.selected.add(r.key):state.selected.delete(r.key);draw()};
    const details=make('div');details.className='mp-video-management-details';details.style.cssText='display:flex;flex-direction:column;gap:5px;flex:1 1 auto;width:0;min-width:0;overflow:hidden';
    const title=make('strong',r.title);title.style.cssText='display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere;word-break:break-word';
-   const meta=make('small',(r.type==='videos'?'Video permanente':r.type==='posts'?'Estado o publicación':'Video tutorial')+' · '+(r.when?new Date(r.when).toLocaleDateString('es-EC'):'Configuración'));meta.style.cssText='display:block;color:#bdc9ce;font-size:12px;line-height:1.4';
-   const filename=make('small',r.path?'Archivo: '+r.path.split('/').pop():(()=>{try{return new URL(r.url).hostname}catch{return 'Enlace externo'}})());filename.style.cssText='display:block;color:#bdc9ce;font-size:12px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word';
-   details.append(title,meta,filename);
+   details.append(title);
    const open=make('a','Abrir');open.href=r.url;open.target='_blank';open.rel='noopener noreferrer';open.style.cssText='flex:0 0 auto;align-self:center;padding:8px 11px;border:1px solid #65757e;border-radius:8px;background:#20313a;color:#fff;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap';
    card.append(check,details,open);list.append(card);
   }
@@ -88,7 +86,7 @@
 #videoManagementTab .mp-video-management-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 #videoManagementTab .mp-video-management-toolbar button,#videoManagementTab .mp-video-management-item a{padding:9px 12px;border-radius:8px;border:1px solid #65757e;background:#20313a;color:#fff;text-decoration:none;white-space:normal}
 #videoManagementTab .mp-video-management-toolbar .danger{background:#702f2b;border-color:#b65b54}
-#videoManagementTab .mp-video-management-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;min-width:0}
+#videoManagementTab .mp-video-management-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;min-width:0}
 #videoManagementTab .mp-video-management-item{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0;width:100%;padding:14px;border:1px solid #485861;border-radius:10px;background:#14232b;box-sizing:border-box}
 #videoManagementTab .mp-video-management-details{display:grid;gap:5px;min-width:0;overflow:hidden}
 #videoManagementTab .mp-video-management-details strong{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
