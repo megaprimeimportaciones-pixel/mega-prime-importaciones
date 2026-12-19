@@ -60,7 +60,7 @@
    const colors=detectedColors([source.subtitle,source.name,source.description].join(' '));
    if(source.image&&colors.length){const primary=colors.find(c=>c==='Verde'&&/verde/i.test(source.description||''))||colors[0];target.imageSets[primary]=[...new Set([...(target.imageSets[primary]||[]),source.image])]}
    else if(source.image&&!existing.image)existing.image=source.image;
-   if(source.description&&colors.length){for(const color of colors)target.colorDescriptions[color]=target.colorDescriptions[color]||source.description}
+   const describedColors=detectedColors(source.description);if(source.description&&describedColors.length){for(const color of describedColors)target.colorDescriptions[color]=target.colorDescriptions[color]||source.description}
   }
   if(!target.technicalSheet&&source.technicalSheet)target.technicalSheet=source.technicalSheet;
   if(!target.subtitle&&source.subtitle)target.subtitle=source.subtitle;
