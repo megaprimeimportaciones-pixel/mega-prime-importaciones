@@ -363,9 +363,9 @@ assert.ok(publicHomeHtml.includes('const candidates=[...modelColorPhotos,...prod
 const catalogManagerJs=readFileSync(new URL('catalog-manager.js',base),'utf8');
 assert.ok(catalogManagerJs.includes('Ficha técnica compartida del grupo')&&catalogManagerJs.includes('families(draft).find(f=>f.category===selected.category&&f.key===selected.subcategory)'),'El administrador debe permitir una ficha técnica compartida por grupo de productos.');
 assert.ok(catalogManagerJs.includes('function consolidationPanel(host)')&&catalogManagerJs.includes('function mergeProductRecord(target,source)')&&catalogManagerJs.includes('source.mergedInto=target.id'),'El administrador debe permitir unificar registros del mismo producto sin borrar el registro original.');
-assert.ok(catalogManagerJs.includes('v.technicalSheet=await MP.uploadTechnicalDocument(chosen')&&catalogManagerJs.includes('-model-'+ 'v.documentKey'),'Cada modelo debe admitir su propio PDF cuando sus dimensiones o especificaciones sean distintas.');
+assert.ok(catalogManagerJs.includes('v.technicalSheet=await MP.uploadTechnicalDocument(chosen')&&catalogManagerJs.includes("'products/'+selected.id+'-model-'+v.documentKey"),'Cada modelo debe admitir su propio PDF cuando sus dimensiones o especificaciones sean distintas.');
 assert.ok(catalogManagerJs.includes('function collectTechnicalDocPaths(config)')&&catalogManagerJs.includes('MP.removeTechnicalDocument(path)'),'Los PDF que ya no tengan referencias deben retirarse solo después de publicar correctamente.');
-assert.ok(catalogManagerJs.includes('Fotos de este modelo')===false&&catalogManagerJs.includes('Fotografías '+ 'color+' ),'Las galerías por color deben poder administrarse desde el producto y desde cada modelo.');
+assert.ok(catalogManagerJs.includes("collection(row,'Fotografías '+color+' de este modelo'"),'Las galerías por color deben poder administrarse desde el producto y desde cada modelo.');
 
 assert.ok(catalogManagerJs.includes('Administrar ficha del grupo')&&catalogManagerJs.includes('selected.technicalSheet=saved'),'La ficha compartida debe administrarse desde el grupo y persistirse en su registro.');
 assert.ok(catalogManagerJs.includes('Ficha exclusiva de este producto')&&catalogManagerJs.includes("products/'+selected.id+'.pdf"),'Debe conservarse la opción de ficha exclusiva cuando un producto tenga especificaciones diferentes.');
