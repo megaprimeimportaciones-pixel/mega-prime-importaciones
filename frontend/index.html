@@ -1979,7 +1979,7 @@ function renderDetail(){const p=products.find(x=>x.id===detailId);if(!p)return;
  const related=products.filter(x=>x.id!==p.id&&(x.cat===p.cat||x.cat==='Accesorios')).slice(0,2);
  const presets=getDetailPresets(p),preset=presets[detailFormState.preset]||presets[0],kind=fieldSection(p);
  if(!detailColors(p).includes(detailColor)){detailColor=detailColors(p)[0]||'No aplica';detailFormState.color=detailColor}
- const units=defaultUnit(p,preset);
+ const units=defaultUnit(p,preset);const detailDescription=preset?.description||p.colorDescriptions?.[detailColor]||p.desc;const currentTechnicalSheet=preset?.technicalSheet||p.technicalSheet||null;
  const colors=detailColors(p);
  const step=allowsFractionalQty(units)?'0.001':'1';
  const quantity=`<div class="config-field"><label for="dQty">Cantidad solicitada (${escapeText(units)})</label><div class="config-quantity"><button type="button" onclick="adjustDetailQty(-1)" aria-label="Disminuir cantidad">−</button><input id="dQty" type="number" min="${step}" max="100000" step="${step}" value="${detailFormState.qty}" oninput="updateDetailPreview()"><button type="button" onclick="adjustDetailQty(1)" aria-label="Aumentar cantidad">+</button></div><small>${allowsFractionalQty(units)?'Puedes ingresar decimales.':'Solo cantidades enteras.'}</small></div>`;
@@ -2002,7 +2002,7 @@ function renderDetail(){const p=products.find(x=>x.id===detailId);if(!p)return;
    <small class="detail-category-label">${escapeText(p.cat.toUpperCase())} / FICHA COMERCIAL</small>
    <h2>${escapeText(p.name)}</h2>
    <h3 class="gold">${Number(p.price)>0?money(p.price):'Precio a cotizar'}</h3>
-   <p class="detail-desc">${escapeText(p.desc)}. Consulta las características registradas y selecciona las opciones disponibles para solicitar una cotización. Nuestro equipo confirmará precios y stock.</p>
+   <p class="detail-desc">${escapeText(detailDescription||p.desc)}. Consulta las características registradas y selecciona las opciones disponibles para solicitar una cotización. Nuestro equipo confirmará precios y stock.</p>
    <section class="detail-colors" aria-label="Colores y acabados del catálogo">
     <h4>COLOR / ACABADO</h4>
     <div class="swatches">${colors.map(c=>`<button type="button" data-color="${escapeText(c)}" aria-pressed="${c===detailColor}" class="${c===detailColor?'selected':''}" onclick="chooseColor(decodeURIComponent('${encodeURIComponent(c).replace(/'/g,'%27')}'))"><span class="dot" style="background:${swatchColors[c]||'#888'}"></span>${escapeText(c)}</button>`).join('')}</div>
@@ -2010,7 +2010,7 @@ function renderDetail(){const p=products.find(x=>x.id===detailId);if(!p)return;
    </section>
    ${specs.length?`<section class="commercial-specs"><h4>DATOS DE FICHA TÉCNICA</h4><table class="specs">${specs.map(([k,v])=>`<tr><td>${escapeText(k)}</td><td>${escapeText(v)}</td></tr>`).join('')}</table></section>`:'<p class="note">Las características pendientes se incorporarán al catálogo cuando estén confirmadas por el administrador.</p>'}
    <div class="detail-commercial-note">Las medidas y espesores son definidos por Mega Prime Importaciones; el cliente no puede modificarlos.</div>
-   ${p.technicalSheet?.url&&/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/product-documents\/products\/\d+\.pdf(?:\?.*)?$/i.test(p.technicalSheet.url)?'<a class="detail-technical-sheet" href="'+escapeText(p.technicalSheet.url)+'" target="_blank" rel="noopener noreferrer">Consultar ficha técnica PDF ↗</a>':''}
+   \${currentTechnicalSheet?.url&&/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co\\/storage\\/v1\\/object\\/public\\/product-documents\\/products\\/\\d+(?:-model-[a-z0-9_-]+)?\\.pdf(?:\\?.*)?$/i.test(currentTechnicalSheet.url)?'<a class="detail-technical-sheet" href="'+escapeText(currentTechnicalSheet.url)+'" target="_blank" rel="noopener noreferrer">Ver e imprimir ficha técnica PDF ↗</a>':''}
   </section>
   <section class="detail-config-column detail-panel" tabindex="0" aria-label="Selecciona tu presentación y solicita cotización">
    <div class="detail-pane-title"><span class="pane-number">03</span>Presentación y cotización</div>
@@ -2671,7 +2671,7 @@ function applyProductsCms(c){
  for(const [name,hex]of Object.entries(c.catalogColors||{}))if(/^#[0-9a-f]{6}$/i.test(hex)&&!['__proto__','constructor','prototype'].includes(name))swatchColors[name]=hex;
  const visibleCategories=new Set((c.categories||[]).filter(cat=>cat.visible!==false).map(cat=>String(cat.name)));
  const active=(c.products||[]).filter(p=>p.published!==false&&visibleCategories.has(String(p.category||'Materiales')));
- const mapped={products:active.map(p=>{const family=(c.catalogFamilies||[]).find(f=>f.category===p.category&&f.key===p.subcategory);return {id:+p.id,name:String(p.name||''),category:String(p.category||'Materiales'),subcategory:String(p.subcategory||'otros'),description:[p.subtitle,p.description].filter(Boolean).join(' — '),image:safeImg(p.image)||'',colors:(p.colors||[]).map(x=>String(x)),gallery:(p.gallery||[]).map(safeImg).filter(Boolean),imageSets:Object.fromEntries(Object.entries(p.imageSets||{}).map(([color,arr])=>[color,(Array.isArray(arr)?arr:[]).map(safeImg).filter(Boolean)])),technicalSheet:p.technicalSheet||family?.technicalSheet||null,price:Number(p.price)||0,featured:p.featured===true}}),variants:active.flatMap(p=>(p.presets||[]).map((v,i)=>({...v,id:i+1,productId:+p.id}))) };
+ const mapped={products:active.map(p=>{const family=(c.catalogFamilies||[]).find(f=>f.category===p.category&&f.key===p.subcategory);return {id:+p.id,name:String(p.name||''),category:String(p.category||'Materiales'),subcategory:String(p.subcategory||'otros'),description:[p.subtitle,p.description].filter(Boolean).join(' — '),image:safeImg(p.image)||'',colors:(p.colors||[]).map(x=>String(x)),gallery:(p.gallery||[]).map(safeImg).filter(Boolean),imageSets:Object.fromEntries(Object.entries(p.imageSets||{}).map(([color,arr])=>[color,(Array.isArray(arr)?arr:[]).map(safeImg).filter(Boolean)])),technicalSheet:p.technicalSheet||family?.technicalSheet||null,colorDescriptions:p.colorDescriptions&&typeof p.colorDescriptions==='object'?p.colorDescriptions:{},price:Number(p.price)||0,featured:p.featured===true}}),variants:active.flatMap(p=>(p.presets||[]).map((v,i)=>({...v,id:i+1,productId:+p.id}))) };
  if(typeof applyManagedCatalog==='function')applyManagedCatalog(mapped);
  window.mpiSetHeroFeatured?.(c.hero?.featuredIds?.length?c.hero.featuredIds:active.filter(p=>p.featured).map(p=>p.id));window.MPI_SET_CAROUSEL?.(c.catalog.autoCarousel!==false,c.catalog.autoSeconds);
 }
