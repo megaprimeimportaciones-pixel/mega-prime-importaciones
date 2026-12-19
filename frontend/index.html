@@ -1911,8 +1911,8 @@ function chooseColor(c){detailColor=c;detailFormState.color=c;document.querySele
 function choosePhoto(i){detailPhoto=i;const p=products.find(x=>x.id===detailId);if(!p)return;const gallery=getProductGallery(p,detailColor);document.getElementById('detailMainPhoto').src=photo(gallery[i]);document.querySelectorAll('#detailContent .thumbs button').forEach((b,j)=>b.classList.toggle('selected',i===j))}
 // Se generan controles encadenados a partir de las presentaciones PREDEFINIDAS.
 // Ningún ancho, espesor, largo, formato ni unidad se toma de inputs del comprador.
-const catalogSpecOrder=['format','thickness','width','length'];
-const catalogSpecLabels={format:'Formato / tipo de producto',thickness:'Espesor (mm)',width:'Ancho comercial (m)',length:'Largo / longitud (m)',usefulWidth:'Ancho útil instalado (m)',yield:'Cobertura por caja (m²)',model:'Marca / modelo'};
+const catalogSpecOrder=['format','thickness','width','usefulWidth','length'];
+const catalogSpecLabels={format:'Formato / tipo de producto',thickness:'Espesor (mm)',width:'Ancho comercial (m)',usefulWidth:'Ancho útil instalado (m)',length:'Largo / longitud (m)',yield:'Cobertura por caja (m²)',model:'Marca / modelo'};
 function presetDisplayValue(k,value){return String(value??'').trim()||'Pendiente de configurar';}
 function renderLockedSpec(label,value,full=false){const empty=!String(value??'').trim();return `<div class="config-field ${full?'full':''}"><label>${escapeText(label)}</label><div class="config-static ${empty?'pending':''}" aria-label="${escapeText(label)}: ${escapeText(presetDisplayValue('',value))}">${escapeText(presetDisplayValue('',value))}</div></div>`}
 function detailCandidates(p,key){
@@ -1925,7 +1925,7 @@ function renderCatalogSpecifications(p){
  const presets=getDetailPresets(p);
  const preset=presets[detailFormState.preset]||presets[0];
  const kind=fieldSection(p);
- let result='<div class="config-subhead">Características disponibles en el catálogo</div>';
+ let result='<div class="config-subhead">Medidas y presentaciones disponibles para cotizar</div>'+(p.cat==='Cubiertas'?'<p class="config-hint-lock" style="grid-column:1/-1">Selecciona el espesor, ancho y longitud que necesites entre las medidas publicadas por Mega Prime. Si una medida tiene una sola opción, se mostrará como dato fijo. No se aceptan medidas libres que no estén registradas.</p>':'');
  for(const key of catalogSpecOrder){
    const exists=presets.some(r=>String(r[key]||'').trim());
    if(!exists)continue;
@@ -1937,12 +1937,12 @@ function renderCatalogSpecifications(p){
      result+=renderLockedSpec(label,preset[key]||'');
    }
  }
- if(kind==='sheet'&&presets.some(r=>r.usefulWidth))result+=renderLockedSpec(catalogSpecLabels.usefulWidth,preset.usefulWidth);
+
  if(kind==='floor'&&presets.some(r=>r.yield))result+=renderLockedSpec(catalogSpecLabels.yield,preset.yield);
  if(kind==='equipment')result+=renderLockedSpec(catalogSpecLabels.model,preset.model||'Modelo por confirmar',true);
  result+=renderLockedSpec('Unidad de venta',defaultUnit(p,preset));
  // Evitar campos libres incluso si el propietario todavía no publicó algún dato.
- const missing=['thickness','width','length'].filter(k=>!String(preset[k]||'').trim());
+ const missing=['thickness','width','usefulWidth','length'].filter(k=>!String(preset[k]||'').trim());
  if(missing.length&&kind!=='equipment')result+=`<p class="config-hint-lock" style="grid-column:1/-1">Algunas características todavía no están registradas: ${missing.map(k=>catalogSpecLabels[k].toLowerCase()).join(', ')}. No se permiten medidas personalizadas desde el cliente.</p>`;
  return result;
 }
