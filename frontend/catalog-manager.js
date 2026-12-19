@@ -154,6 +154,13 @@
 
  }
  function commit(){if(pendingImages.size)throw Error('Guarda las imágenes seleccionadas antes de continuar');if(!selected||!dirty)return;draft.products||=[];draft.categories||=[];if(type==='family'){draft.catalogFamilies||=[];const label=String(selected.name||'').trim();if(!label)throw Error('Escribe el nombre del grupo');const key=selected._originalKey||slug(selected.key||label);const i=draft.catalogFamilies.findIndex(f=>f.category===(selected._originalCategory||selected.category)&&f.key===key);const item={...(i>=0?draft.catalogFamilies[i]:{}),category:selected.category,key,label,description:selected.description||'',image:selected.image||'',technicalSheet:selected.technicalSheet||null};if(i<0)draft.catalogFamilies.push(item);else draft.catalogFamilies[i]=item;if(selected._originalCategory&&selected._originalCategory!==selected.category)draft.products=draft.products.map(p=>p.category===selected._originalCategory&&p.subcategory===key?{...p,category:selected.category}:p);selected.key=key;selected._originalKey=key;selected._originalCategory=selected.category;}else if(type==='product'){const p=normalize(selected,draft.products);if(!draft.categories.some(c=>c.name===p.category))throw Error('La categoría no existe');const i=draft.products.findIndex(x=>x.id===p.id);if(i<0){if(draft.products.length>=500)throw Error('El catálogo admite hasta 500 productos.');draft.products.push(p);}else draft.products[i]=p;selected.id=p.id;selected.name=p.name;selected.subcategory=p.subcategory;selected.price=p.price}else{const name=String(selected.name||'').trim();if(!name)throw Error('Escribe el nombre de la categoría');const index=draft.categories.findIndex(c=>c.name===selected._originalName);if(draft.categories.some((c,i)=>c.name===name&&i!==index))throw Error('Ya existe una categoría con ese nombre');const old=selected._originalName;if(index>=0&&name!==old&&member?.role!=='owner')throw Error('Solo el administrador puede renombrar una categoría existente');const item={...selected,name};delete item._originalName;if(index<0){if(draft.categories.length>=80)throw Error('El catálogo admite hasta 80 categorías.');draft.categories.push({...item,visible:true});}else{draft.categories[index]=item;if(name!==old){draft.products=draft.products.map(p=>p.category===old?{...p,category:name}:p);for(const n of draft.header?.nav||[])if(n.action==='category'&&n.target===old){n.target=name;n.label=name.toUpperCase()}}}selected={...item,_originalName:name}}dirty=false;remember()}
+ function collectMediaPaths(config){
+  const paths=new Set(),seen=new Set(),visit=value=>{
+   if(!value||typeof value!=='object'){if(typeof value==='string'&&value.includes('/storage/v1/object/public/media/')){try{const u=new URL(value),marker='/storage/v1/object/public/media/',i=u.pathname.indexOf(marker);if(i>=0){const path=decodeURIComponent(u.pathname.slice(i+marker.length));if(/^[0-9a-f-]{36}\\/[0-9a-f-]{36}\\.(?:webp|jpe?g|png|mp4|webm|mp3|m4a|ogg|wav)$/i.test(path))paths.add(path)}}catch{}}return}
+   if(seen.has(value))return;seen.add(value);
+   if(Array.isArray(value)){for(const item of value)visit(item)}else for(const item of Object.values(value))visit(item);
+  };visit(config);return paths;
+ }
  function collectTechnicalDocPaths(config){
   const paths=new Set(),add=doc=>{if(!doc)return;let path=String(doc.path||'');if(!path&&doc.url){try{const u=new URL(doc.url);const marker='/storage/v1/object/public/product-documents/';const i=u.pathname.indexOf(marker);if(i>=0)path=decodeURIComponent(u.pathname.slice(i+marker.length))}catch{}}if(/^products\/\d+(?:-model-[a-z0-9_-]+)?\.pdf$/i.test(path))paths.add(path)};
   for(const p of config?.products||[]){add(p.technicalSheet);for(const v of p.presets||[])add(v.technicalSheet)}
@@ -162,16 +169,17 @@
  }
  async function publishAll(){
   validateSelection();await uploadPendingImages();commit();
-  const oldDocuments=collectTechnicalDocPaths(current);
+  const oldDocuments=collectTechnicalDocPaths(current),oldMedia=collectMediaPaths(current);
   tell('Guardando y publicando en Supabase…');
   const payload=MPI_cleanConfig(draft);
   const next=await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{payload,expected_revision:revision,description:'Catálogo de productos, modelos, colores y fichas técnicas'}});
   if(!Number.isInteger(next))throw Error('El servidor no confirmó la publicación');
-  const newDocuments=collectTechnicalDocPaths(payload);
+  const newDocuments=collectTechnicalDocPaths(payload),newMedia=collectMediaPaths(payload);
   draft=payload;current=structuredClone(payload);revision=next;render();if(selected)drawEditor();
-  let cleanupFailures=0;
+  let cleanupFailures=0,mediaCleanupFailures=0;
   for(const path of oldDocuments){if(newDocuments.has(path))continue;try{await MP.removeTechnicalDocument(path)}catch(e){cleanupFailures++;console.warn('No se pudo retirar el PDF reemplazado',path,e)}}
-  tell('Publicado correctamente · versión '+next+'. '+(cleanupFailures?'Algunos PDF antiguos requieren limpieza manual ('+cleanupFailures+').':'Los PDF que dejaron de utilizarse se retiraron de Supabase.')+' La tienda y el catálogo digital ya pueden cargar los cambios.');
+  for(const path of oldMedia){if(newMedia.has(path))continue;try{await MP.removeMediaObject(path)}catch(e){mediaCleanupFailures++;console.warn('No se pudo retirar el archivo multimedia sin referencias o no pertenece al usuario actual',path,e)}}
+  tell('Publicado correctamente · versión '+next+'. '+(cleanupFailures?'PDF pendientes de limpieza: '+cleanupFailures+'.':'PDF sin referencias retirados.')+' '+(mediaCleanupFailures?'Archivos multimedia pendientes de limpieza: '+mediaCleanupFailures+'.':'Fotos y archivos multimedia reemplazados sin referencias retirados.')+' La tienda y el catálogo digital ya pueden cargar los cambios.');
   try{fields();preview()}catch(e){tell('Publicado correctamente · versión '+next+'. Recarga el panel para actualizar su previsualización.')}
   try{localStorage.setItem('mp_catalog_published',JSON.stringify({revision,time:Date.now()}))}catch{}
  }
