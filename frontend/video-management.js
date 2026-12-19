@@ -1,0 +1,72 @@
+(()=> {
+ const $=id=>document.getElementById(id),make=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
+ const state={rows:[],selected:new Set(),busy:false};
+ const tab=make('section');tab.id='videoManagementTab';tab.className='tab';tab.hidden=true;
+ const heading=make('h1','Administración central de videos');
+ const intro=make('p','Consulta y administra los videos permanentes, estados y video tutorial desde un solo lugar. Las fotografías y fichas PDF no se incluyen en estas acciones.');
+ const status=make('p');status.id='videoManagementStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ const summary=make('div');summary.className='mp-video-management-summary';
+ const toolbar=make('div');toolbar.className='mp-video-management-toolbar';
+ const refresh=make('button','Actualizar lista');refresh.type='button';
+ const selectAll=make('button','Seleccionar todos');selectAll.type='button';
+ const removeSelected=make('button','Eliminar seleccionados');removeSelected.type='button';
+ const removeAll=make('button','Eliminar todos los videos');removeAll.type='button';removeAll.className='danger';
+ const list=make('div');list.className='mp-video-management-list';
+ toolbar.append(refresh,selectAll,removeSelected,removeAll);tab.append(heading,intro,status,summary,toolbar,list);
+ document.getElementById('workspace')?.append(tab);
+ const nav=document.querySelector('#workspace nav');
+ if(nav&&!document.querySelector('[data-tab="videoManagementTab"]')){const b=make('button','Administrar videos');b.type='button';b.dataset.tab='videoManagementTab';nav.insertBefore(b,nav.querySelector('[data-tab="inquiriesTab"]')||null);b.addEventListener('click',()=>{if(window.MP_can&&!MP_can('manage_videos'))return;window.MP_videoManagementLoad?.()})}
+ const setStatus=(s,bad=false)=>{status.textContent=s;status.style.color=bad?'#ff9b91':''};
+ const pathFrom=url=>{try{const u=new URL(url);const marker='/storage/v1/object/public/media/';const i=u.pathname.indexOf(marker);return i<0?'':decodeURIComponent(u.pathname.slice(i+marker.length))}catch{return ''}};
+ const add=(type,row,url,title,when)=>{if(!url||!/^https:\/\//i.test(url))return;state.rows.push({key:type+':'+row.id,type,id:row.id,url,title:title||'Video sin título',when:when||'',path:pathFrom(url)})};
+ function draw(){
+  list.replaceChildren();const count=state.rows.length;summary.textContent=count+' registros de video detectados · '+state.selected.size+' seleccionados.';
+  for(const r of state.rows){const card=make('article');card.className='mp-video-management-item';const check=make('input');check.type='checkbox';check.checked=state.selected.has(r.key);check.onchange=()=>{check.checked?state.selected.add(r.key):state.selected.delete(r.key);draw()};const details=make('div');details.className='mp-video-management-details';details.append(make('strong',r.title),make('small',(r.type==='videos'?'Video permanente':r.type==='posts'?'Estado o publicación':'Video tutorial')+' · '+r.when),make('small',r.url));const open=make('a','Abrir video');open.href=r.url;open.target='_blank';open.rel='noopener noreferrer';card.append(check,details,open);list.append(card)}
+  if(!count)list.append(make('p','No se encontraron videos en los registros consultados.'));
+  removeSelected.disabled=!state.selected.size;removeAll.disabled=!count;
+ }
+ async function load(){
+  if(state.busy)return;state.busy=true;setStatus('Consultando videos…');
+  try{
+   const [videos,posts,content]=await Promise.all([
+    MP.table('videos','?select=id,title,url,created_at,media_kind&media_kind=eq.video&order=created_at.desc&limit=500'),
+    MP.table('posts','?select=id,title,media,kind,created_at&kind=eq.video&order=created_at.desc&limit=500'),
+    MP.table('content','?id=eq.1&select=config')
+   ]);
+   state.rows=[];state.selected.clear();
+   for(const r of videos)add('videos',r,r.url,r.title,r.created_at);
+   for(const r of posts)add('posts',r,r.media,r.title,r.created_at);
+   const cfg=content?.[0]?.config||{},guide=cfg.videoLibrary||{};
+   if(guide.guideUrl)add('guide',{id:'guide'},guide.guideUrl,guide.guideTitle||'Video tutorial','Configuración de la tienda');
+   draw();setStatus('Lista actualizada. La eliminación de registros y archivos se procesa por separado para evitar borrar documentos ajenos.');
+  }catch(e){setStatus('No se pudo cargar la administración de videos: '+e.message,true)}
+  finally{state.busy=false}
+ }
+ async function deleteRows(rows){
+  for(const r of rows){
+   if(r.type==='videos'||r.type==='posts')await MP.remove(r.type,r.id);
+   else if(r.type==='guide'){
+    const rows=await MP.table('content','?id=eq.1&select=config,revision');
+    const current=rows[0];if(!current)throw Error('No se encontró la configuración publicada.');
+    const config=structuredClone(current.config);config.videoLibrary={...(config.videoLibrary||{}),guideEnabled:false,guideUrl:''};
+    await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{payload:config,expected_revision:current.revision,description:'Retirar video tutorial desde administración multimedia'}});
+   }
+   if(r.path){try{await MP.removeMediaObject(r.path)}catch(e){r.cleanupError=e.message}}
+  }
+ }
+ async function removeBatch(rows,all=false){
+  if(state.busy||!rows.length)return;
+  const label=all?'todos los videos detectados':rows.length+' videos seleccionados';
+  if(!confirm('¿Eliminar '+label+'? Esta acción retira las publicaciones y puede eliminar los archivos multimedia asociados. No afecta fotografías ni fichas PDF.'))return;
+  state.busy=true;setStatus('Eliminando videos…');
+  try{await deleteRows(rows);await load();setStatus('Proceso terminado. Revisa los elementos que pudieran conservar el archivo por permisos de almacenamiento.')}
+  catch(e){setStatus('La operación se detuvo: '+e.message,true)}
+  finally{state.busy=false}
+ }
+ refresh.onclick=()=>load();selectAll.onclick=()=>{state.selected=new Set(state.rows.map(r=>r.key));draw()};
+ removeSelected.onclick=()=>removeBatch(state.rows.filter(r=>state.selected.has(r.key)));
+ removeAll.onclick=()=>removeBatch([...state.rows],true);
+ window.MP_videoManagementLoad=load;
+ window.addEventListener('mp:permissions',()=>{if(window.MP_can&&!MP_can('manage_videos')){tab.hidden=true;return}const b=nav?.querySelector('[data-tab="videoManagementTab"]');if(b)b.hidden=false});
+ const style=make('style');style.textContent='.mp-video-management-summary{margin:12px 0;padding:12px;border:1px solid #59666d;border-radius:9px}.mp-video-management-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.mp-video-management-toolbar button,.mp-video-management-item a{padding:9px 12px;border-radius:8px;border:1px solid #65757e;background:#20313a;color:#fff;text-decoration:none}.mp-video-management-toolbar .danger{background:#702f2b;border-color:#b65b54}.mp-video-management-list{display:grid;gap:9px}.mp-video-management-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #485861;border-radius:10px;min-width:0}.mp-video-management-details{display:grid;gap:4px;flex:1;min-width:0}.mp-video-management-details small{overflow-wrap:anywhere;color:#bdc9ce}.mp-video-management-item input{width:20px;height:20px}';document.head.append(style);
+})();
