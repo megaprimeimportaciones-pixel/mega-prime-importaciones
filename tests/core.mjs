@@ -387,7 +387,7 @@ assert.ok(publicHomeHtml.includes('mpi-storefront-contrast-fix-v1')&&publicHomeH
 const adminClientJs=readFileSync(new URL('client.js',base),'utf8');
 const managerSource=readFileSync(new URL('catalog-manager.js',base),'utf8');
 assert.ok(publicHomeHtml.includes("const catalogSpecOrder=['format','thickness','width','usefulWidth','length']")&&publicHomeHtml.includes('Medidas y presentaciones disponibles para cotizar'),'Las cotizaciones deben permitir elegir espesor, ancho comercial, ancho útil y longitud cuando existan varias opciones publicadas.');
-assert.ok(publicHomeHtml.includes("if(v.length)parts.push('Largo: '+v.length)")&&publicHomeHtml.includes('length:v.length'),'Las dimensiones seleccionadas deben aparecer en el resumen y conservarse en el carrito de cotización.');
+assert.ok(publicHomeHtml.includes("if(v.length)parts.push('Largo: '+v.length+' m')")&&publicHomeHtml.includes('length:v.length'),'Las dimensiones seleccionadas deben aparecer en el resumen y conservarse en el carrito de cotización.');
 assert.ok(managerSource.includes('Longitud disponible para cotizar (m)')&&managerSource.includes('si hay varias longitudes compatibles, aparecerán como selector'),'El administrador debe explicar cómo publicar longitudes que el cliente podrá seleccionar.');
 assert.ok(adminClientJs.includes("canvas.toBlob(resolve,'image/webp',0.84)")&&adminClientJs.includes('maxSide=1920'),'Las imágenes deben convertirse a WebP y redimensionarse antes de subirlas.');
 assert.ok(adminClientJs.includes("'x-upsert':'true'")&&adminClientJs.includes('removeTechnicalDocument(objectPath)'),'Las fichas PDF deben reemplazarse en su ruta estable y permitir retirar el archivo sin referencia.');
