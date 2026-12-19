@@ -1456,7 +1456,7 @@ html,body{max-width:100%;overflow-x:clip}
 .config-field input::placeholder,.config-field textarea::placeholder{color:#b9c7cd!important;opacity:1!important}
 .configurator button:focus-visible,.configurator input:focus-visible,.configurator select:focus-visible,.configurator textarea:focus-visible{outline:2px solid #edc15b!important;outline-offset:2px!important}
 </style>
-</head><body>
+<style id="mpi-purpose-dialog-style">.mpi-purpose-dialog{width:min(620px,calc(100% - 28px));max-height:85vh;overflow:auto;border:1px solid #b38c3d;border-radius:16px;background:#101c23;color:#f4f6f7;padding:24px}.mpi-purpose-dialog::backdrop{background:rgba(0,0,0,.72)}.mpi-purpose-dialog h2{margin:4px 0 18px;color:#f0c45d}.mpi-purpose-dialog h3{margin:16px 0 5px;color:#f0c45d}.mpi-purpose-dialog p{line-height:1.6;color:#d5dee2}.mpi-purpose-close{float:right;background:#e8b94e;color:#111;border:0;border-radius:8px;padding:9px 14px;font-weight:800;cursor:pointer}</style></head><body>
 <div id="mpi81-publication-gate" role="status" aria-live="polite" hidden><div class="mpi81-gate-card"><h2>Mega Prime Importaciones</h2><p id="mpi81-gate-message">Cargando catálogo publicado…</p></div></div>
 <div class="top"><div class="wrap"><span>Construyendo un mejor futuro para Ecuador</span><span>Precios y disponibilidad sujetos a confirmación</span></div></div>
 <div class="mpi85-sticky-shell" id="mpi85StickyHeader">
@@ -2583,6 +2583,20 @@ function makeMoreOptionsItem(){
  const panel=el('div','mpi-more-panel');panel.hidden=true;panel.setAttribute('aria-label','Más opciones');
  const links=[['Tejas y cubiertas','/tejas-y-cubiertas-ecuador.html'],['Policarbonato','/policarbonato-ecuador.html'],['Cielo raso PVC','/cielo-raso-pvc-ecuador.html'],['Paneles WPC','/paneles-wpc-ecuador.html'],['Pisos SPC y acabados','/pisos-spc-y-acabados.html'],['Herramientas y maquinaria','/herramientas-y-maquinarias-ecuador.html']];
  links.forEach(([label,url])=>{const a=el('a','',label);a.href=url;if(url==='/catalogo-digital.html')a.addEventListener('click',e=>{e.preventDefault();panel.hidden=true;panel.remove();button.setAttribute('aria-expanded','false');openDigitalCatalog()});else a.addEventListener('click',()=>{panel.hidden=true;panel.remove();button.setAttribute('aria-expanded','false')});panel.append(a)});
+ const purposeConfig=()=>window.MPI_CMS_ACTIVE?.company||window.MPI_CMS_DEFAULTS?.company||{};
+ if(purposeConfig().showPurposeNav!==false){
+  const purpose=el('a','','Misión y visión');purpose.href='#mision-vision';
+  purpose.addEventListener('click',event=>{
+   event.preventDefault();panel.hidden=true;panel.remove();button.setAttribute('aria-expanded','false');
+   const data=purposeConfig();let dialog=document.getElementById('mpiPurposeDialog');
+   if(!dialog){dialog=el('dialog','mpi-purpose-dialog');dialog.id='mpiPurposeDialog';document.body.append(dialog)}
+   const close=el('button','mpi-purpose-close','Cerrar');close.type='button';close.onclick=()=>dialog.close();
+   const title=el('h2','',data.purposeTitle||'Misión y visión');
+   const missionTitle=el('h3','',data.missionTitle||'Misión'),mission=el('p','',data.mission||'Información de nuestra misión próximamente.');
+   const visionTitle=el('h3','',data.visionTitle||'Visión'),vision=el('p','',data.vision||'Información de nuestra visión próximamente.');
+   dialog.replaceChildren(close,title,missionTitle,mission,visionTitle,vision);if(!dialog.open)dialog.showModal();
+  });panel.append(purpose);
+ }
  button.addEventListener('click',e=>{
   e.preventDefault();const open=panel.hidden;
   document.querySelectorAll('.mpi-more-panel').forEach(p=>{if(p!==panel){p.hidden=true;p.remove()}});
