@@ -1098,7 +1098,7 @@ body.mpi-digital-locked{overflow:hidden!important}
 #mpi65BackTop{position:fixed;right:16px;bottom:64px;z-index:17;border-radius:99px;background:#eac46b;color:#101820;border:0;padding:11px 14px;font-weight:900;box-shadow:0 5px 20px #0007}img{max-width:100%}@media(max-width:700px){#mpi65BackTop{right:10px;bottom:65px}.hero-copy p{line-height:1.55}}
 
 </style>
-<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="mobile.css?v=20261218-premium-mobile-1">
 <style id="mpi73BlocksStyle">
 .mpi73-section{padding:clamp(22px,4vw,58px) 0;border-top:1px solid #34434a;background:#111d24;color:#f6f6f2}
 .mpi73-block{display:flex;flex-direction:column;align-items:flex-start;gap:14px;max-width:1150px}
@@ -1348,7 +1348,7 @@ img,video,svg{max-width:100%}
 #cartModal .mpi78-modal-actions{position:sticky;bottom:-18px;z-index:11;background:#10212a;padding:10px 0 2px;border-top:1px solid #425763}
 @media(max-width:620px){#cartModal.modal.open{padding: max(10px,env(safe-area-inset-top)) 8px 10px!important}#cartModal .mpi78-cart-dialog{width:100%!important;max-height:calc(100dvh - max(20px,env(safe-area-inset-top) + 10px))!important;padding:12px!important}#cartModal .mpi69-cart-header{padding-top:6px!important}}
 </style>
-<link rel="stylesheet" href="brand-identity.css?v=20261218-mobile-nav-1">
+<link rel="stylesheet" href="brand-identity.css?v=20261218-premium-mobile-2">
 <script src="brand-identity.js?v=20261206-brand-5"></script>
 <style id="mpi-image-fit-v4">
 /* Llenar por completo las ventanas existentes sin modificar su tamaño. */
@@ -4556,4 +4556,61 @@ document.addEventListener('keydown',event=>{
 },true);
 })();
 </script>
+<style id="mpi-premium-mobile-final">
+/* Ajuste final de experiencia móvil: compacto, legible y sin controles flotantes de edición. */
+@media screen and (max-width:760px){
+  .hero-carousel{
+    min-height:0!important;
+    padding:24px 0 22px!important;
+    background:radial-gradient(ellipse at 80% 5%,#25343a 0%,#10191e 52%,#080d11 100%)!important;
+  }
+  .hero-split{grid-template-columns:minmax(0,1fr)!important;gap:16px!important;align-items:start!important}
+  .hero-copy{min-width:0!important}
+  #inicio .mp-home-stories{margin:0 0 13px!important;grid-template-columns:68px minmax(0,1fr)!important;column-gap:10px!important}
+  #inicio .mp-home-stories-side{gap:5px!important}
+  #inicio .mp-home-stories-side>strong{font-size:11px!important;line-height:1.15!important}
+  #inicio .mp-story-circle{width:60px!important;height:60px!important;padding:4px!important}
+  #inicio .mp-home-stories-heading{font-size:clamp(29px,7vw,38px)!important;line-height:1.04!important;letter-spacing:-.045em!important}
+  #inicio .hero-copy>p:not(.hero-caption){font-size:14px!important;line-height:1.48!important;margin:0 0 8px!important;max-width:100%!important}
+  #inicio .hero-copy>.hero-actions{margin:13px 0 5px!important}
+  #inicio .hero-copy>.hero-actions .btn{min-height:46px;padding:12px 17px!important;border-radius:8px!important}
+  #inicio .hero-copy>.hero-caption{margin:5px 0 0!important;padding:4px 0!important;font-size:10px!important;line-height:1.35!important}
+  #inicio .hero-feature{margin-top:0!important;border-radius:12px!important;box-shadow:0 12px 28px #0005!important}
+  #inicio .hero-feature-head{padding:10px 13px!important}
+  #inicio .hero-feature>.mpi-hero-media,
+  #inicio .hero-feature #heroMediaFrame{height:205px!important;min-height:0!important}
+  #inicio .hero-feature-bottom{padding:12px!important}
+  #inicio .hero-feature-bottom h2{font-size:17px!important}
+  #inicio .hero-controls{padding:0 12px 12px!important}
+  .benefits{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:14px 0!important}
+  .benefit{padding:11px!important;font-size:11px!important;line-height:1.35!important}
+  .benefit b{font-size:11px!important;line-height:1.3!important}
+  .section{padding-top:22px!important;padding-bottom:22px!important}
+  .section h2{font-size:21px!important;margin-bottom:13px!important}
+  .nav .mpi-nav-arrow{display:none!important}
+  .nav .wrap{scrollbar-width:none!important}
+  .nav .wrap::-webkit-scrollbar{display:none!important}
+  /* El robot sigue disponible, pero se quitan controles de mover/restablecer y WhatsApp duplicado. */
+  #mp-assistant-dock{right:8px!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;width:58px!important;max-width:58px!important;gap:0!important}
+  #mp-assistant-dock .mp-assistant-move-tools,
+  #mp-assistant-dock .mp-assistant-whatsapp,
+  #mp-assistant-dock .mp-assistant-greeting{display:none!important}
+  #mp-assistant-dock .mp-avatar-button{width:52px!important;height:52px!important;margin:0!important}
+  #mp-assistant-dock .mp-avatar-button svg,
+  #mp-assistant-dock .mp-avatar-button img{width:52px!important;height:52px!important}
+}
+@media screen and (max-width:380px){
+  .hero-carousel{padding:19px 0 18px!important}
+  #inicio .mp-home-stories{grid-template-columns:58px minmax(0,1fr)!important;column-gap:8px!important}
+  #inicio .mp-story-circle{width:52px!important;height:52px!important}
+  #inicio .mp-home-stories-heading{font-size:clamp(27px,7.2vw,32px)!important}
+  #inicio .hero-copy>p:not(.hero-caption){font-size:13px!important}
+  #inicio .hero-feature>.mpi-hero-media,
+  #inicio .hero-feature #heroMediaFrame{height:180px!important}
+  .benefits{gap:7px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #inicio .hero-copy,#inicio .hero-feature{animation:none!important;transition:none!important}
+}
+</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://megaprimeimportaciones.com/#organization","name":"Mega Prime Importaciones","url":"https://megaprimeimportaciones.com/","logo":"https://megaprimeimportaciones.com/mpi_emblema_leon_cubierta.webp","sameAs":["https://www.facebook.com/MegaPrimeImportaciones","https://www.instagram.com/megaprimeimportaciones/"]}</script></body></html>
