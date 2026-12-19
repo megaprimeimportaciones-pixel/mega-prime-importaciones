@@ -17,15 +17,20 @@ window.MP = (()=>{
    const maxSide=1920,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
    const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
    const needsResize=width!==bitmap.width||height!==bitmap.height;
-   if(file.type==='image/webp'&&!needsResize&&file.size<=1024*1024)return file;
+   // Las imágenes ya WebP y pequeñas no necesitan otra compresión; todas las demás pasan por conversión.
+   if(file.type==='image/webp'&&!needsResize&&file.size<=100*1024)return file;
    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
    const context=canvas.getContext('2d',{alpha:true});
    if(!context)throw Error('No se pudo preparar la imagen para convertirla a WebP.');
    context.drawImage(bitmap,0,0,width,height);
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.84));
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.82));
    if(!blob||blob.type!=='image/webp')throw Error('El navegador no pudo generar el archivo WebP. No se subió la imagen original.');
+   // Nunca se reemplaza una imagen por otra más pesada si no hubo reducción de dimensiones.
+   if(!needsResize&&blob.size>=file.size)return file;
    const base=String(file.name||'imagen').replace(/\\.[^.]+$/,'')||'imagen';
-   return new File([blob],base+'.webp',{type:'image/webp',lastModified:Date.now()});
+   const optimized=new File([blob],base+'.webp',{type:'image/webp',lastModified:Date.now()});
+   console.info('[MEGA PRIME] Imagen optimizada:',file.name,'→',optimized.name,Math.round(file.size/1024)+' KB → '+Math.round(optimized.size/1024)+' KB');
+   return optimized;
   }catch(error){
    console.error('Falló la conversión automática a WebP.',error);
    throw error;
