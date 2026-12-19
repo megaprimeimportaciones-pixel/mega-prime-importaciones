@@ -25,6 +25,10 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Optimizar imágenes estáticas antes de publicar
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 scripts/optimize-static-images.py
       - name: Configurar Node.js para pruebas
         uses: actions/setup-node@v6.0.0
         with:
