@@ -38,7 +38,7 @@
  function modelSignature(model={},fallback=''){
   const text=[model.label,model.model,model.format,fallback].join(' ');
   const thickness=String(model.thickness||text.match(/(\\d+(?:[.,]\\d+)?)\\s*mm/i)?.[1]||'').replace(',','.').trim();
-  const format=slug(model.format||text.replace(/\\d+(?:[.,]\\d+)?\\s*mm/ig,'').replace(/PVC|ASA|WPC/ig,''));
+  const format=slug(text.replace(/\\d+(?:[.,]\\d+)?\\s*mm/ig,'').replace(/PVC|ASA|WPC|teja|espanola|española/ig,''));
   return {thickness,format,width:String(model.width||'').trim(),usefulWidth:String(model.usefulWidth||'').trim(),length:String(model.length||'').trim(),unit:String(model.unit||'').trim()};
  }
  function sameModel(a,b){
@@ -70,7 +70,7 @@
   const candidates=(draft.products||[]).filter(p=>p.id!==selected.id&&p.category===selected.category&&p.subcategory===selected.subcategory&&p.published!==false&&!p.mergedInto);
   const box=make('details');box.className='mp-catalog-consolidation';box.append(make('summary','Unificar registros duplicados de este producto ('+candidates.length+')'),make('p','Selecciona solo registros del mismo producto. Se integrarán modelos, medidas, colores, fotos y fichas. El registro de origen se conservará archivado y dejará de mostrarse al público.'));
   const ids=new Set();
-  for(const p of candidates){const label=make('label'),input=make('input');input.type='checkbox';input.onchange=()=>input.checked?ids.add(p.id):ids.delete(p.id);label.append(input,document.createTextNode(' '+p.name+' · '+(p.subtitle||p.presets?.map(v=>v.label).filter(Boolean).join(', ')||'Sin modelo')));box.append(label)}
+  for(const p of candidates){const label=make('label'),input=make('input');input.type='checkbox';const derived=p.presets?.length?p.presets:[{label:p.subtitle||p.name,format:p.name,thickness:p.name?.match(/\\d+(?:[.,]\\d+)?\\s*mm/i)?.[0]?.replace(/\\s*mm/i,'').trim()||''}];input.checked=(selected.presets||[]).some(a=>derived.some(b=>sameModel(a,b)));if(input.checked)ids.add(p.id);input.onchange=()=>input.checked?ids.add(p.id):ids.delete(p.id);label.append(input,document.createTextNode(' '+p.name+' · '+(p.subtitle||p.presets?.map(v=>v.label).filter(Boolean).join(', ')||'Sin modelo')+(input.checked?' · Coincidencia de modelo':'') ));box.append(label)}
   if(!candidates.length)box.append(make('p','No hay otros registros activos en este grupo.'));
   if(candidates.length)box.append(button('Unificar seleccionados en este producto',()=>{const sources=(draft.products||[]).filter(p=>ids.has(p.id));if(!sources.length){tell('Selecciona al menos un registro.');return}if(!confirm('Se integrarán '+sources.length+' registros en «'+selected.name+'». Los originales quedarán archivados y ocultos al público. ¿Continuar?'))return;for(const source of sources)mergeProductRecord(selected,source);dirty=true;drawEditor();tell('Registros integrados. Revisa modelos, colores y fotos; después guarda y publica.')}));
   host.append(box);
@@ -82,7 +82,7 @@
    imageField(row,'Foto principal de este modelo',v.image||'',x=>v.image=x,v);field(row,'Descripción de este modelo',v.description||'',x=>v.description=x,true);field(row,'Características destacadas (una por línea)',(v.benefits||[]).join('\\n'),x=>v.benefits=x.split('\\n').map(s=>s.trim()).filter(Boolean),true);
    v.gallery||=[];collection(row,'Más fotos de este modelo',v.gallery);
    for(const [key,label]of [['label','Nombre del modelo / presentación'],['model','Código o modelo del fabricante'],['format','Formato / acabado'],['thickness','Espesor (con unidad)'],['width','Ancho total (con unidad)'],['usefulWidth','Ancho útil'],['length','Largo'],['yield','Rendimiento'],['unit','Unidad de venta'],['source','Observaciones de la ficha']])field(row,label,v[key],x=>v[key]=x);
-   field(row,'Colores disponibles en este modelo (uno por línea)',(v.colors||[]).join('\\n'),x=>v.colors=x.split('\\n').map(x=>x.trim()).filter(Boolean),true);
+   field(row,'Colores disponibles en este modelo (uno por línea)',(v.colors||[]).join('\\n'),x=>v.colors=x.split('\\n').map(x=>x.trim()).filter(Boolean),true);v.imageSets||={};for(const color of v.colors?.length?v.colors:selected.colors||[]){v.imageSets[color]||=[];collection(row,'Fotografías '+color+' de este modelo',v.imageSets[color])}
    const sheet=make('section');sheet.className='mp-model-technical-sheet';sheet.append(make('h3','Ficha técnica PDF de este modelo'));
    if(v.technicalSheet?.url){const a=make('a','Abrir ficha técnica del modelo ↗');a.href=v.technicalSheet.url;a.target='_blank';a.rel='noopener noreferrer';sheet.append(a,make('p',v.technicalSheet.name||'PDF del fabricante'))}else sheet.append(make('p','Adjunta aquí el PDF si este modelo tiene especificaciones diferentes. Si comparte ficha con el grupo, no necesitas cargar otro.'));
    const pdf=make('input');pdf.type='file';pdf.accept='application/pdf,.pdf';const pdfStatus=make('p');pdfStatus.setAttribute('role','status');
