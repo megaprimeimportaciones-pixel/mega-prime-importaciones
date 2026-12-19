@@ -359,6 +359,7 @@ assert(!catalogHTML.includes('class="mpi-seo-directory"'),'El catálogo no debe 
 const familyBrowserJs=readFileSync(new URL('product-family-browser.js',base),'utf8');
 assert.ok(familyBrowserJs.includes('Ver producto, modelos y fotos')&&!familyBrowserJs.includes('Ver ficha y fotografías'),'La tarjeta de cada presentación no debe sugerir que vuelve a cargar o duplica la ficha PDF.');
 assert.ok(familyBrowserJs.includes('Cada producto puede incluir varios modelos, medidas y colores'),'La navegación de la familia debe explicar dónde se consulta la ficha técnica compartida.');
+assert.ok(familyBrowserJs.includes('const siblings=(c.products||[]).filter')&&familyBrowserJs.includes('return [{product:primary,model:merged.presets?.[0]||{},index:0'),'La vista pública debe consolidar los registros de la misma familia en una sola ficha con modelos y colores.');
 assert.ok(publicHomeHtml.includes('const candidates=[...modelColorPhotos,...productColorPhotos,...modelPhotos,...productPhotos,p.img]')&&publicHomeHtml.includes('usa las miniaturas para cambiar de fotografía'),'La galería debe combinar fotos del modelo, color y producto y explicar el uso de miniaturas.');
 const catalogManagerJs=readFileSync(new URL('catalog-manager.js',base),'utf8');
 assert.ok(catalogManagerJs.includes('Ficha técnica compartida del grupo')&&catalogManagerJs.includes('families(draft).find(f=>f.category===selected.category&&f.key===selected.subcategory)'),'El administrador debe permitir una ficha técnica compartida por grupo de productos.');
