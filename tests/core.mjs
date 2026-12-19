@@ -110,7 +110,7 @@ assert(digitalCatalog.includes('mpiCatalogTypography'),'El catálogo digital deb
 assert(digitalCatalog.includes('client.js?v=124'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
 assert(publicIndex.includes('config.js?v=2026.12.17-integral-2'),'La tienda debe cargar la configuración canónica actualizada.');
 assert(digitalCatalog.includes('config.js?v=2026.12.17-integral-2'),'El catálogo debe cargar la configuración canónica actualizada.');
-assert(panel.includes('config.js?v=2026.12.17-integral-2')&&panel.includes('client.js?v=124'),'El panel debe cargar la sesión y configuración actuales.');
+assert(panel.includes('config.js?v=2026.12.17-integral-2')&&panel.includes('client.js?v=125'),'El panel debe cargar la sesión y configuración actuales.');
 assert(configSource.includes('megaprimeimportaciones-pixel.github.io'),'Los accesos antiguos de GitHub Pages deben redirigir al dominio canónico.');
 assert(configSource.includes("window.location.replace('https://'+canonicalHost+suffix+window.location.search+window.location.hash)"),'La redirección antigua debe conservar ruta, consulta y fragmento.');
 
