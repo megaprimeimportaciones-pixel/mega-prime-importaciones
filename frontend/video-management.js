@@ -30,8 +30,14 @@
    const details=make('div');details.className='mp-video-management-details';details.style.cssText='display:flex;flex-direction:column;gap:5px;flex:1 1 auto;width:0;min-width:0;overflow:hidden';
    const title=make('strong',r.title);title.style.cssText='display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere;word-break:break-word';
    details.append(title);
+   const preview=make('video');preview.src=r.url;preview.controls=true;preview.preload='metadata';preview.playsInline=true;preview.setAttribute('aria-label','Vista previa de '+r.title);
+   preview.style.cssText='display:block;width:400px;height:200px;max-width:100%;aspect-ratio:2/1;object-fit:contain;background:#050b0f;border:1px solid #35454e;border-radius:8px;margin-top:10px';
+   details.style.width='100%';details.style.flex='1 1 100%';
    const open=make('a','Abrir');open.href=r.url;open.target='_blank';open.rel='noopener noreferrer';open.style.cssText='flex:0 0 auto;align-self:center;padding:8px 11px;border:1px solid #65757e;border-radius:8px;background:#20313a;color:#fff;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap';
-   card.append(check,details,open);list.append(card);
+   card.style.flexDirection='column';card.style.alignItems='stretch';
+   const head=make('div');head.style.cssText='display:flex;align-items:center;gap:10px;min-width:0';head.append(check,title);
+   details.replaceChildren(preview);
+   card.append(head,details,open);list.append(card);
   }
   if(!state.rows.length)list.append(make('p','No se encontraron videos en los registros consultados.'));
   removeSelected.disabled=!state.selected.size;removeAll.disabled=!state.rows.length;
