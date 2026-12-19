@@ -171,6 +171,7 @@ const videoLibrary=readFileSync(new URL('video-library.js',base),'utf8');
 assert(videoLibrary.includes("MP.publicTable('videos'"),'La videoteca pública debe consultar videos con acceso anónimo y no depender de una sesión administrativa.');
 const integrationDefaults=readFileSync(new URL('integrations-defaults.js',base),'utf8');
 assert(videoLibrary.includes('Math.min(4,Math.round(Number(settings().mainVideosLimit)||4))'),'La videoteca debe permitir hasta cuatro videos principales.');
+assert(videoLibrary.includes('const library=[...publishedLibrary,...guideItems]'),'El video de guía debe mostrarse en Más videos aunque ya existan videos permanentes publicados.');
 assert(videoLibrary.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los cuatro videos principales deben mostrarse en una fila de escritorio.');
 assert(videoLibrary.includes('grid-template-columns:repeat(2,minmax(0,1fr))'),'La videoteca debe adaptarse a dos columnas en tabletas.');
 assert(videoLibrary.includes("mp-video-deferred"),'Los videos principales deben mostrar un control liviano antes de descargarse.');
