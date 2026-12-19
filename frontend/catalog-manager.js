@@ -38,7 +38,8 @@
  function modelSignature(model={},fallback=''){
   const text=[model.label,model.model,model.format,fallback].join(' ');
   const thickness=String(model.thickness||text.match(/(\\d+(?:[.,]\\d+)?)\\s*mm/i)?.[1]||'').replace(',','.').trim();
-  const format=slug(text.replace(/\\d+(?:[.,]\\d+)?\\s*mm/ig,'').replace(/PVC|ASA|WPC|teja|espanola|española/ig,''));
+  const formatText=String(model.format||model.model||model.label||fallback);
+  const format=slug(formatText.replace(/\\d+(?:[.,]\\d+)?\\s*mm/ig,'').replace(/PVC|ASA|WPC|teja|espanola|española|terracota|negro|verde|azul|rojo|cafe|blanco|gris|madera/ig,''));
   return {thickness,format,width:String(model.width||'').trim(),usefulWidth:String(model.usefulWidth||'').trim(),length:String(model.length||'').trim(),unit:String(model.unit||'').trim()};
  }
  function sameModel(a,b){
