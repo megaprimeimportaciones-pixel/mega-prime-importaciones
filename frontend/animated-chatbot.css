@@ -29,14 +29,14 @@
 
 
 /* MPI · Elementos flotantes compactos, siempre dentro del viewport y fuera del contenido principal. */
-#mp-assistant-dock{right:14px;bottom:16px;width:150px;max-width:calc(100vw - 28px);box-sizing:border-box;gap:5px}
+#mp-assistant-dock{right:14px;bottom:16px;width:218px;max-width:calc(100vw - 28px);box-sizing:border-box;gap:5px}\n#mp-assistant-dock .mp-assistant-move-tools{display:none!important}
 #mp-assistant-dock .mp-assistant-greeting{display:none;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 #mp-assistant-dock:hover .mp-assistant-greeting,#mp-assistant-dock:focus-within .mp-assistant-greeting{display:block}
-#mp-assistant-dock .mp-avatar-button{width:92px;height:92px;margin:0}
-#mp-assistant-dock .mp-assistant-whatsapp{width:138px;max-width:100%;min-height:38px;padding:7px 9px;font-size:12px;box-sizing:border-box}
+#mp-assistant-dock .mp-avatar-button{width:138px;height:138px;margin:0}
+#mp-assistant-dock .mp-assistant-whatsapp{width:190px;max-width:100%;min-height:44px;padding:10px 16px;font-size:14px;box-sizing:border-box}
 @media(max-width:760px){
- #mp-assistant-dock{right:10px;bottom:12px;width:126px;max-width:calc(100vw - 20px)}
+ #mp-assistant-dock{right:10px;bottom:12px;width:150px;max-width:calc(100vw - 20px)}
  #mp-assistant-dock .mp-assistant-greeting{display:none!important}
- #mp-assistant-dock .mp-avatar-button{width:76px;height:76px}
- #mp-assistant-dock .mp-assistant-whatsapp{width:118px;min-height:35px;padding:7px 8px;font-size:11px}
+ #mp-assistant-dock .mp-avatar-button{width:94px;height:94px}
+ #mp-assistant-dock .mp-assistant-whatsapp{width:144px;min-height:38px;padding:8px 12px;font-size:13px}
 }
