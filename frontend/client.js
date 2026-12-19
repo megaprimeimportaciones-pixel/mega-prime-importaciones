@@ -119,7 +119,7 @@ window.MP = (()=>{
    await request('/storage/v1/object/product-documents/'+path,{method:'POST',body:file,headers:{'Content-Type':'application/pdf','x-upsert':'true','cache-control':'max-age=60'}});
    return {path,url:cfg.url+'/storage/v1/object/public/product-documents/'+path,name:String(file.name).slice(0,180),size:file.size,updatedAt:new Date().toISOString()};
   },
-  async removeTechnicalDocument(objectPath){const path=String(objectPath||'');if(!/^products\\/\\d+(?:-model-[a-z0-9_-]+)?\\.pdf$/i.test(path)&&!/^sections\\/(supplier|company)\\.pdf$/.test(path))throw Error('La ruta del PDF que se desea retirar no es válida.');if(!session?.user?.id)throw Error('La sesión administrativa ha caducado. Vuelve a ingresar.');return request('/storage/v1/object/product-documents/'+path,{method:'DELETE'});},
+  async removeTechnicalDocument(objectPath){const path=String(objectPath||'');if(!/^products\/\d+(?:-model-[a-z0-9_-]+)?\.pdf$/i.test(path)&&!/^sections\/(supplier|company)\.pdf$/.test(path))throw Error('La ruta del PDF que se desea retirar no es válida.');if(!session?.user?.id)throw Error('La sesión administrativa ha caducado. Vuelve a ingresar.');return request('/storage/v1/object/product-documents/'+path,{method:'DELETE'});},
   async upload(file){
    const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav'];
    if(!file||!allowed.includes(file.type))throw Error('Admite JPG, PNG, WEBP, MP4, WEBM o audio MP3, M4A, OGG, WAV.');
