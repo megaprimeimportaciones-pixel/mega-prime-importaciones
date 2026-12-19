@@ -1,7 +1,39 @@
 // Navegación por tipo y modelos publicados, compartida por tienda y catálogo digital.
 (()=>{
  const config=()=>window.MP_PUBLIC_CATALOG||window.MPI_CMS_ACTIVE;
- const models=(c,id)=>{const p=(c.products||[]).find(p=>p.id===id);if(!p||p.published===false)return [];return [{product:p,model:p.presets?.[0]||{},index:0,image:p.image||p.presets?.[0]?.image,title:p.name}]};
+ const colorNames=['Terracota','Negro','Verde','Azul','Rojo','Café','Blanco','Gris','Madera','Beige','Marfil','Transparente'];
+ const detectedColors=value=>{const t=String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();return colorNames.filter(c=>t.includes(c.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()))};
+ const models=(c,id)=>{
+  const original=(c.products||[]).find(p=>p.id===id);if(!original||original.published===false)return [];
+  const siblings=(c.products||[]).filter(p=>p.published!==false&&p.category===original.category&&p.subcategory===original.subcategory);
+  const primary=siblings.find(p=>Array.isArray(p.presets)&&p.presets.length)||original;
+  const merged={...primary,colors:[...(primary.colors||[])],gallery:[...(primary.gallery||[])],imageSets:Object.fromEntries(Object.entries(primary.imageSets||{}).map(([k,v])=>[k,[...(v||[])]])),colorDescriptions:{...(primary.colorDescriptions||{})},presets:(primary.presets||[]).map(v=>({...v,colors:[...(v.colors||[])],gallery:[...(v.gallery||[])],imageSets:Object.fromEntries(Object.entries(v.imageSets||{}).map(([k,a])=>[k,[...(a||[])]]))}))};
+  const signature=v=>String(v.thickness||v.label?.match(/\\d+(?:[.,]\\d+)?\\s*mm/i)?.[0]||v.name?.match(/\\d+(?:[.,]\\d+)?\\s*mm/i)?.[0]||'').replace(/\\s/g,'').replace(',','.').toLowerCase();
+  for(const sibling of siblings){
+   if(sibling.id===primary.id)continue;
+   const colors=detectedColors([sibling.name,sibling.description].join(' '));
+   merged.colors=[...new Set([...merged.colors,...(sibling.colors||[]),...colors])];
+   merged.gallery=[...new Set([...merged.gallery,...(sibling.gallery||[])])];
+   for(const [color,photos]of Object.entries(sibling.imageSets||{}))merged.imageSets[color]=[...new Set([...(merged.imageSets[color]||[]),...(photos||[])])];
+   const incoming=sibling.presets?.length?sibling.presets:[{label:sibling.name,model:sibling.name,format:sibling.name,thickness:sibling.name?.match(/\\d+(?:[.,]\\d+)?\\s*mm/i)?.[0]?.replace(/\\s*mm/i,'').trim()||'',image:sibling.image||'',description:sibling.description||'',colors,technicalSheet:sibling.technicalSheet||null,gallery:[]}];
+   for(const candidate of incoming){
+    const key=signature(candidate),existing=key?merged.presets.find(v=>signature(v)===key):null;
+    if(existing){
+     existing.colors=[...new Set([...(existing.colors||[]),...(candidate.colors||[])])];
+     existing.gallery=[...new Set([...(existing.gallery||[]),...(candidate.gallery||[])])];
+     if(!existing.image&&candidate.image)existing.image=candidate.image;
+     if(!existing.technicalSheet&&candidate.technicalSheet)existing.technicalSheet=candidate.technicalSheet;
+    }else merged.presets.push({...candidate,colors:[...(candidate.colors||[])],gallery:[...(candidate.gallery||[])]});
+    if(sibling.image&&colors.length){const primaryColor=colors.find(x=>x==='Verde'&&/verde/i.test(sibling.description||''))||colors[0];merged.imageSets[primaryColor]=[...new Set([...(merged.imageSets[primaryColor]||[]),sibling.image])];}
+    for(const color of detectedColors(sibling.description))merged.colorDescriptions[color]=merged.colorDescriptions[color]||sibling.description;
+   }
+   if(!merged.technicalSheet&&sibling.technicalSheet)merged.technicalSheet=sibling.technicalSheet;
+  }
+  const internal=typeof products!=='undefined'?(products||[]).find(p=>p.id===primary.id):null;
+  if(internal)Object.assign(internal,{colors:merged.colors,gallery:merged.gallery,imageSets:merged.imageSets,colorDescriptions:merged.colorDescriptions,presets:merged.presets,technicalSheet:merged.technicalSheet});
+  Object.assign(primary,merged);
+  return [{product:primary,model:merged.presets?.[0]||{},index:0,image:merged.image||merged.presets?.[0]?.image,title:primary.name}];
+ };
  window.MP_FAMILY_MODELS=models;
  const families=(c,category)=>{const result=new Map();for(const p of c.products||[]){if(p.published===false||category&&p.category!==category)continue;const key=p.category+'::'+p.subcategory;if(!result.has(key))result.set(key,{category:p.category,key:p.subcategory,label:p.name,image:p.image,description:'',products:[]});result.get(key).products.push(p)}for(const f of c.catalogFamilies||[]){const key=f.category+'::'+f.key;if(result.has(key))result.set(key,{...result.get(key),...f})}return [...result.values()]};
  window.MP_PUBLIC_FAMILIES=families;
