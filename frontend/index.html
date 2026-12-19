@@ -1900,7 +1900,7 @@ function validQuoteQty(qty,unit){return Number.isFinite(qty)&&qty>0&&qty<=100000
 function getDetailPresets(p){
  // Este registro representa lo que publicará el administrador en el catálogo (PHP/MySQL más adelante).
  // Sin productos publicados, el cliente no puede crear un nuevo formato ni escribir medidas.
- const rows=detailPresets[p.sub];
+ const rows=Array.isArray(p.presets)&&p.presets.length?p.presets:detailPresets[p.sub];
  return Array.isArray(rows)&&rows.length?rows:[{label:'Referencia sin ficha comercial completa',format:p.name,source:'El administrador aún no ha publicado medidas y presentaciones para esta referencia.'}];
 }
 function fieldSection(p){if(p.cat==='Herramientas'||p.cat==='Maquinarias')return 'equipment';if(p.sub==='spc')return 'floor';if(['barrederas','cornisas','perfiles','fijaciones','remates'].includes(p.sub)||p.cat==='Accesorios')return 'linear';return 'sheet'}
@@ -2350,10 +2350,11 @@ showProductPanel('gallery',false);
 /* V33: vistas fotográficas procedentes exclusivamente del catálogo cargado. */
 function getProductGallery(p,color){
  const variant=getDetailPresets(p)[detailFormState.preset||0]||{};
+ const modelColorPhotos=variant.imageSets&&Array.isArray(variant.imageSets[color])?variant.imageSets[color]:[];
+ const productColorPhotos=p.imageSets&&Array.isArray(p.imageSets[color])?p.imageSets[color]:[];
  const modelPhotos=[variant.image,...(Array.isArray(variant.gallery)?variant.gallery:[])];
- const colorPhotos=p.imageSets&&Array.isArray(p.imageSets[color])?p.imageSets[color]:[];
  const productPhotos=Array.isArray(p.gallery)?p.gallery:[];
- const candidates=[...modelPhotos,...colorPhotos,...productPhotos,p.img].filter(x=>typeof x==='string'&&x.trim());
+ const candidates=[...modelColorPhotos,...productColorPhotos,...modelPhotos,...productPhotos,p.img].filter(x=>typeof x==='string'&&x.trim());
  const valid=[...new Set(candidates.filter(x=>window.MPI_safeImage?!!MPI_safeImage(x):/^https:\/\//i.test(x)))].slice(0,12);
  return valid.length?valid:[p.img];
 }
@@ -2671,7 +2672,7 @@ function applyProductsCms(c){
  for(const [name,hex]of Object.entries(c.catalogColors||{}))if(/^#[0-9a-f]{6}$/i.test(hex)&&!['__proto__','constructor','prototype'].includes(name))swatchColors[name]=hex;
  const visibleCategories=new Set((c.categories||[]).filter(cat=>cat.visible!==false).map(cat=>String(cat.name)));
  const active=(c.products||[]).filter(p=>p.published!==false&&visibleCategories.has(String(p.category||'Materiales')));
- const mapped={products:active.map(p=>{const family=(c.catalogFamilies||[]).find(f=>f.category===p.category&&f.key===p.subcategory);return {id:+p.id,name:String(p.name||''),category:String(p.category||'Materiales'),subcategory:String(p.subcategory||'otros'),description:[p.subtitle,p.description].filter(Boolean).join(' — '),image:safeImg(p.image)||'',colors:(p.colors||[]).map(x=>String(x)),gallery:(p.gallery||[]).map(safeImg).filter(Boolean),imageSets:Object.fromEntries(Object.entries(p.imageSets||{}).map(([color,arr])=>[color,(Array.isArray(arr)?arr:[]).map(safeImg).filter(Boolean)])),technicalSheet:p.technicalSheet||family?.technicalSheet||null,colorDescriptions:p.colorDescriptions&&typeof p.colorDescriptions==='object'?p.colorDescriptions:{},price:Number(p.price)||0,featured:p.featured===true}}),variants:active.flatMap(p=>(p.presets||[]).map((v,i)=>({...v,id:i+1,productId:+p.id}))) };
+ const mapped={products:active.map(p=>{const family=(c.catalogFamilies||[]).find(f=>f.category===p.category&&f.key===p.subcategory);return {id:+p.id,name:String(p.name||''),category:String(p.category||'Materiales'),subcategory:String(p.subcategory||'otros'),description:[p.subtitle,p.description].filter(Boolean).join(' — '),image:safeImg(p.image)||'',colors:(p.colors||[]).map(x=>String(x)),gallery:(p.gallery||[]).map(safeImg).filter(Boolean),imageSets:Object.fromEntries(Object.entries(p.imageSets||{}).map(([color,arr])=>[color,(Array.isArray(arr)?arr:[]).map(safeImg).filter(Boolean)])),presets:(p.presets||[]).map(v=>({...v,image:safeImg(v.image)||'',gallery:(Array.isArray(v.gallery)?v.gallery:[]).map(safeImg).filter(Boolean),imageSets:Object.fromEntries(Object.entries(v.imageSets||{}).map(([color,arr])=>[color,(Array.isArray(arr)?arr:[]).map(safeImg).filter(Boolean)]))})),technicalSheet:p.technicalSheet||family?.technicalSheet||null,colorDescriptions:p.colorDescriptions&&typeof p.colorDescriptions==='object'?p.colorDescriptions:{},price:Number(p.price)||0,featured:p.featured===true}}),variants:active.flatMap(p=>(p.presets||[]).map((v,i)=>({...v,id:i+1,productId:+p.id}))) };
  if(typeof applyManagedCatalog==='function')applyManagedCatalog(mapped);
  window.mpiSetHeroFeatured?.(c.hero?.featuredIds?.length?c.hero.featuredIds:active.filter(p=>p.featured).map(p=>p.id));window.MPI_SET_CAROUSEL?.(c.catalog.autoCarousel!==false,c.catalog.autoSeconds);
 }
