@@ -107,7 +107,7 @@ assert(typographyFormsSource.includes("typography:'Tipografía y tamaños de tex
 assert(typographyFormsSource.includes('applyAdminTypography(draft.typography)'),'La tipografía debe aplicarse también al panel administrativo.');
 assert(publicIndex.includes('applyTypographyV1(c)'),'La tienda y su calculadora integrada deben aplicar la tipografía central.');
 assert(digitalCatalog.includes('mpiCatalogTypography'),'El catálogo digital debe aplicar la tipografía central.');
-assert(digitalCatalog.includes('client.js?v=124'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
+assert(digitalCatalog.includes('client.js?v=125'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
 assert(publicIndex.includes('config.js?v=2026.12.17-integral-2'),'La tienda debe cargar la configuración canónica actualizada.');
 assert(digitalCatalog.includes('config.js?v=2026.12.17-integral-2'),'El catálogo debe cargar la configuración canónica actualizada.');
 assert(panel.includes('config.js?v=2026.12.17-integral-2')&&panel.includes('client.js?v=125'),'El panel debe cargar la sesión y configuración actuales.');
