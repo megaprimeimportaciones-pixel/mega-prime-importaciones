@@ -22,8 +22,8 @@
  form.addEventListener('change',updateBrandPreview);document.querySelector('#contentTab .editor').style.display='block';
  
  const brandingGridStyle=el('style');brandingGridStyle.id='mp-content-branding-grid-style-v2';brandingGridStyle.textContent=`
- #contentForms .mp-content-branding-grid{display:block;width:100%;box-sizing:border-box}
- #contentForms .mp-content-branding-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;width:100%;min-width:0}
+ #contentForms .mp-content-branding-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px;width:100%;box-sizing:border-box}
+ #contentForms .mp-content-branding-columns{display:contents}
  #contentForms .mp-content-branding-column{display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0}
  #contentForms .mp-content-branding-column>.mp-content-field{width:100%;min-width:0;min-height:0;align-self:stretch;break-inside:avoid}
 
@@ -40,7 +40,17 @@
  @media(max-width:1050px){#contentForms .mp-content-branding-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media(max-width:560px){#contentForms .mp-content-branding-columns{grid-template-columns:minmax(0,1fr)}#contentForms .mp-content-branding-grid .mp-content-image-preview{height:150px}}
 
-  #contentForms .mpi-brand-preview{grid-column:1/-1;display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:18px;margin:0 0 2px;padding:16px 18px;border:1px solid #9d7b3c;border-radius:13px;background:linear-gradient(110deg,#0b1d2d,#183650 60%,#0b1d2d);box-shadow:0 10px 26px rgba(0,0,0,.2)}
+  #contentForms .mp-content-color-group{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px;border:1px solid #435c68;border-radius:13px;background:linear-gradient(145deg,#142b36,#0c1b23);min-width:0}
+ #contentForms .mp-content-color-group>summary{grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:2px 2px 10px;color:#f3d17c;font-size:15px;font-weight:850;border-bottom:1px solid #304955;cursor:pointer;list-style:none}
+ #contentForms .mp-content-color-group>summary::-webkit-details-marker{display:none}
+ #contentForms .mp-content-color-group>summary:before{content:'▸';font-size:16px;transition:transform .18s}
+ #contentForms .mp-content-color-group[open]>summary:before{transform:rotate(90deg)}
+ #contentForms .mp-content-color-group>.mp-content-field{min-width:0;margin:0;padding:12px;border:1px solid #354f5c;border-radius:10px;background:#10232d}
+ #contentForms .mp-content-color-group>.mp-content-field>label{display:grid;gap:8px;margin:0;font-size:12px;font-weight:800}
+ #contentForms .mp-content-color-group input[type=color]{width:100%;height:44px;padding:5px;border:1px solid #506a76;border-radius:8px;background:#091923;cursor:pointer}
+ @media(max-width:1000px){#contentForms .mp-content-branding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#contentForms .mp-content-color-group{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:600px){#contentForms .mp-content-branding-grid{grid-template-columns:1fr}#contentForms .mp-content-color-group{grid-template-columns:repeat(2,minmax(0,1fr))}#contentForms .mp-content-color-group>.mp-content-field{padding:9px}}
+ #contentForms .mpi-brand-preview{grid-column:1/-1;display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:18px;margin:0 0 2px;padding:16px 18px;border:1px solid #9d7b3c;border-radius:13px;background:linear-gradient(110deg,#0b1d2d,#183650 60%,#0b1d2d);box-shadow:0 10px 26px rgba(0,0,0,.2)}
  #contentForms .mpi-brand-preview img{width:104px;height:88px;object-fit:contain;background:#0a1a28;border:1px solid #3d5870;border-radius:9px;padding:5px}
  #contentForms .mpi-brand-preview-copy{display:grid;gap:5px;min-width:0}
  #contentForms .mpi-brand-preview-kicker{margin:0;color:#a9bfd0;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
@@ -58,13 +68,14 @@
  const at=(o,path)=>path.reduce((v,k)=>v?.[k],o);
  function assign(path,v){let o=draft;for(const k of path.slice(0,-1))o=o[k];o[path.at(-1)]=v;updating=true;try{remember()}finally{updating=false}}
  function title(k){return labels[k]||groups[k]||String(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ')}
+ function normalizeContentKey(k){return String(k||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()}
  function draw(value,path,host){
   if(Array.isArray(value)){
    const list=el('div');host.append(list);value.forEach((v,i)=>{const item=el('details'),summary=el('summary',(v&&typeof v==='object'?(v.name||v.title||v.label||v.question):v)||'Elemento '+(i+1));item.append(summary);let built=false;item.ontoggle=()=>{if(item.open&&!built){built=true;draw(v,[...path,i],item)}};
     for(const [text,fn] of [['Subir',()=>{if(i){[value[i-1],value[i]]=[value[i],value[i-1]]}}],['Bajar',()=>{if(i<value.length-1){[value[i+1],value[i]]=[value[i],value[i+1]]}}],['Eliminar',()=>{if(confirm('¿Eliminar este elemento del borrador?'))value.splice(i,1)}]]){const b=el('button',text);b.type='button';b.onclick=()=>{fn();assign(path,value);render()};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))item.append(b)}list.append(item)});
    const add=el('button','Añadir elemento');add.type='button';add.onclick=()=>{const template=value[0]??at(MPI_CMS_DEFAULTS,path)?.[0]??'';const next=structuredClone(template);if(next&&typeof next==='object'&&!Array.isArray(next)){if('id'in next)next.id=Number.isFinite(Number(next.id))?Math.max(0,...value.map(x=>Number(x.id)||0))+1:crypto.randomUUID();if('name'in next)next.name='Nuevo elemento';if('title'in next)next.title='Nuevo elemento';}value.push(next);assign(path,value);render();form.querySelectorAll('details').forEach((d,i,a)=>{if(i===a.length-1)d.open=true})};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))host.append(add);return;
   }
-  if(value&&typeof value==='object'){for(const [k,v]of Object.entries(value)){if(internal.has(k)||(!window.MP_can?.('manage_visibility')&&path?.[0]==='categories'&&k==='name')||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(v!==null&&typeof v==='object'){const details=el('details'),summary=el('summary',title(k));details.append(summary);let built=false;details.ontoggle=()=>{if(details.open&&!built){built=true;draw(v,[...path,k],details)}};host.append(details)}else draw(v,[...path,k],host)}return}
+  if(value&&typeof value==='object'){for(const [k,v]of Object.entries(value)){if(internal.has(k)||(!window.MP_can?.('manage_visibility')&&path?.[0]==='categories'&&k==='name')||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(v!==null&&typeof v==='object'){const details=el('details'),summary=el('summary',title(k));if(path[0]==='branding'&&normalizeContentKey(k)==='colores')details.classList.add('mp-content-color-group');details.append(summary);let built=false;details.ontoggle=()=>{if(details.open&&!built){built=true;draw(v,[...path,k],details)}};host.append(details)}else draw(v,[...path,k],host)}return}
   const key=path.at(-1),fieldBox=el('div'),label=el('label',title(key));fieldBox.className='mp-content-field';if(path.join('.')==='branding.name'||path.join('.')==='branding.tagline')fieldBox.classList.add('mp-content-compact-text');let input;
   if(['headerNameColor','headerTaglineColor','footerNameColor','footerTaglineColor'].includes(key)){input=el('select');for(const [v,t]of [['auto','Colores actuales de la marca'],['#FFFFFF','Blanco'],['#E8B94E','Dorado Mega Prime'],['#D7E0E5','Gris claro'],['#173B56','Azul profundo'],['#0B2233','Azul marino']]){const o=el('option',t);o.value=v;input.append(o)}input.value=value||'auto';input.onchange=()=>assign(path,input.value)}
   else if(typeof value==='boolean'){input=el('input');input.type='checkbox';input.checked=value;input.onchange=()=>assign(path,input.checked)}
@@ -122,12 +133,9 @@
    const preview=form.querySelector(':scope > .mpi-brand-preview');
    const applyPlaceholder=null;
    const fields=[...form.querySelectorAll(':scope > .mp-content-field')];
-   const columns=el('div');columns.className='mp-content-branding-columns';
-   for(let i=0;i<3;i++){const col=el('div');col.className='mp-content-branding-column';columns.append(col);}
-   fields.forEach((field,index)=>columns.children[index%3].append(field));
    form.replaceChildren();
    if(preview)form.append(preview);
-   form.append(columns);
+   fields.forEach(field=>form.append(field));
   }
   const apply=el('button','Aplicar y ver el borrador');apply.type='button';apply.onclick=()=>{updating=true;try{fields();preview();say('Borrador actualizado. Pulsa Guardar y publicar para mostrarlo en la página.')}finally{updating=false}};form.append(apply)}
  select.onchange=render;window.addEventListener('mp:permissions',render);window.addEventListener('mp:draft-changed',()=>{if(!updating)render()});
