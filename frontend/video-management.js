@@ -15,7 +15,7 @@
  toolbar.append(refresh,selectAll,removeSelected,removeAll);tab.append(heading,intro,status,summary,toolbar,list);
  document.getElementById('workspace')?.append(tab);
  const nav=document.querySelector('#workspace nav');
- if(nav&&!document.querySelector('[data-tab="videoManagementTab"]')){const b=make('button','Administrar videos');b.type='button';b.dataset.tab='videoManagementTab';b.className='owner';b.hidden=true;nav.insertBefore(b,nav.querySelector('[data-tab="inquiriesTab"]')||null);b.addEventListener('click',()=>{if(window.MP_can&&!MP_can('manage_videos'))return;for(const t of document.querySelectorAll('#workspace .tab'))t.hidden=t.id!=='videoManagementTab';window.MP_videoManagementLoad?.()})}
+ const managerButton=nav?.querySelector('[data-tab="videoManagementTab"]');managerButton?.addEventListener('click',()=>{if(window.MP_can&&!MP_can('manage_videos'))return;for(const t of document.querySelectorAll('#workspace .tab'))t.hidden=t.id!=='videoManagementTab';window.MP_videoManagementLoad?.()});
  const setStatus=(s,bad=false)=>{status.textContent=s;status.style.color=bad?'#ff9b91':''};
  const pathFrom=url=>{try{const u=new URL(url);const marker='/storage/v1/object/public/media/';const i=u.pathname.indexOf(marker);return i<0?'':decodeURIComponent(u.pathname.slice(i+marker.length))}catch{return ''}};
  const add=(type,row,url,title,when)=>{if(!url||!/^https:\/\//i.test(url))return;state.rows.push({key:type+':'+row.id,type,id:row.id,url,title:title||'Video sin título',when:when||'',path:pathFrom(url)})};
