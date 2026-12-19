@@ -77,12 +77,12 @@
   host.append(box);
  }
  function models(host){
-  const section=make('section');section.append(make('h2','Modelos, medidas y presentaciones'));selected.presets||=[];
+  const section=make('section');section.append(make('h2','Modelos, medidas y presentaciones'),make('p','Registra cada combinación comercial de espesor, ancho y longitud como una opción de catálogo. El cliente podrá elegir únicamente las medidas que publiques aquí; si hay varias longitudes compatibles, aparecerán como selector al cotizar.'));selected.presets||=[];
   for(const [i,v]of selected.presets.entries()){
    const row=make('details');row.open=true;row.append(make('summary','Modelo '+(i+1)+': '+(v.label||v.model||'Nuevo modelo')));
    imageField(row,'Foto principal de este modelo',v.image||'',x=>v.image=x,v);field(row,'Descripción de este modelo',v.description||'',x=>v.description=x,true);field(row,'Características destacadas (una por línea)',(v.benefits||[]).join('\\n'),x=>v.benefits=x.split('\\n').map(s=>s.trim()).filter(Boolean),true);
    v.gallery||=[];collection(row,'Más fotos de este modelo',v.gallery);
-   for(const [key,label]of [['label','Nombre del modelo / presentación'],['model','Código o modelo del fabricante'],['format','Formato / acabado'],['thickness','Espesor (con unidad)'],['width','Ancho total (con unidad)'],['usefulWidth','Ancho útil'],['length','Largo'],['yield','Rendimiento'],['unit','Unidad de venta'],['source','Observaciones de la ficha']])field(row,label,v[key],x=>v[key]=x);
+   for(const [key,label]of [['label','Nombre del modelo / presentación'],['model','Código o modelo del fabricante'],['format','Formato / acabado'],['thickness','Espesor (con unidad)'],['width','Ancho comercial (m)'],['usefulWidth','Ancho útil instalado (m)'],['length','Longitud disponible para cotizar (m)'],['yield','Rendimiento'],['unit','Unidad de venta'],['source','Observaciones de la ficha']])field(row,label,v[key],x=>v[key]=x);
    field(row,'Colores disponibles en este modelo (uno por línea)',(v.colors||[]).join('\\n'),x=>v.colors=x.split('\\n').map(x=>x.trim()).filter(Boolean),true);v.imageSets||={};for(const color of v.colors?.length?v.colors:selected.colors||[]){v.imageSets[color]||=[];collection(row,'Fotografías '+color+' de este modelo',v.imageSets[color])}
    const sheet=make('section');sheet.className='mp-model-technical-sheet';sheet.append(make('h3','Ficha técnica PDF de este modelo'));
    if(v.technicalSheet?.url){const a=make('a','Abrir ficha técnica del modelo ↗');a.href=v.technicalSheet.url;a.target='_blank';a.rel='noopener noreferrer';sheet.append(a,make('p',v.technicalSheet.name||'PDF del fabricante'))}else sheet.append(make('p','Adjunta aquí el PDF si este modelo tiene especificaciones diferentes. Si comparte ficha con el grupo, no necesitas cargar otro.'));
