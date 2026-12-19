@@ -361,6 +361,7 @@ assert.ok(catalogManagerJs.includes('Ficha técnica compartida del grupo')&&cata
 assert.ok(catalogManagerJs.includes('Administrar ficha del grupo')&&catalogManagerJs.includes('selected.technicalSheet=saved'),'La ficha compartida debe administrarse desde el grupo y persistirse en su registro.');
 assert.ok(catalogManagerJs.includes('Ficha exclusiva de este producto')&&catalogManagerJs.includes("products/'+selected.id+'.pdf"),'Debe conservarse la opción de ficha exclusiva cuando un producto tenga especificaciones diferentes.');
 assert.ok(publicHomeHtml.includes('technicalSheet:p.technicalSheet||family?.technicalSheet||null'),'La tienda debe heredar la ficha del grupo para todos los productos, colores y variantes.');
+assert.ok(publicHomeHtml.includes('technicalSheet:p.technicalSheet&&typeof p.technicalSheet===\'object\'?p.technicalSheet:null'),'El normalizador del catálogo no debe descartar la ficha técnica heredada al preparar los productos para la tienda.');
 assert.ok(publicHomeHtml.includes('mpi-storefront-contrast-fix-v1')&&publicHomeHtml.includes('color:#f0f4f5!important'),'Los textos informativos del configurador deben mantener contraste legible en toda la tienda.');
 const contentFormsJs=readFileSync(new URL('content-forms.js',base),'utf8');
 assert.ok(contentFormsJs.includes('column-count:3')&&contentFormsJs.includes('column-fill:balance'),'Todos los formularios administrativos deben usar distribución compacta tipo masonry en escritorio.');
