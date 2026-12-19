@@ -2010,7 +2010,7 @@ function renderDetail(){const p=products.find(x=>x.id===detailId);if(!p)return;
    </section>
    ${specs.length?`<section class="commercial-specs"><h4>DATOS DE FICHA TÉCNICA</h4><table class="specs">${specs.map(([k,v])=>`<tr><td>${escapeText(k)}</td><td>${escapeText(v)}</td></tr>`).join('')}</table></section>`:'<p class="note">Las características pendientes se incorporarán al catálogo cuando estén confirmadas por el administrador.</p>'}
    <div class="detail-commercial-note">Las medidas y espesores son definidos por Mega Prime Importaciones; el cliente no puede modificarlos.</div>
-   \${currentTechnicalSheet?.url&&/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co\\/storage\\/v1\\/object\\/public\\/product-documents\\/products\\/\\d+(?:-model-[a-z0-9_-]+)?\\.pdf(?:\\?.*)?$/i.test(currentTechnicalSheet.url)?'<a class="detail-technical-sheet" href="'+escapeText(currentTechnicalSheet.url)+'" target="_blank" rel="noopener noreferrer">Ver e imprimir ficha técnica PDF ↗</a>':''}
+   ${currentTechnicalSheet?.url&&/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/product-documents\/products\/\d+(?:-model-[a-z0-9_-]+)?\.pdf(?:\?.*)?$/i.test(currentTechnicalSheet.url)?'<a class="detail-technical-sheet" href="'+escapeText(currentTechnicalSheet.url)+'" target="_blank" rel="noopener noreferrer">Ver e imprimir ficha técnica PDF ↗</a>':''}
   </section>
   <section class="detail-config-column detail-panel" tabindex="0" aria-label="Selecciona tu presentación y solicita cotización">
    <div class="detail-pane-title"><span class="pane-number">03</span>Presentación y cotización</div>
