@@ -140,6 +140,7 @@ window.MP = (()=>{
    // Cada carga usa una ruta UUID nueva: permite caché del navegador de un año sin servir versiones obsoletas.
    await request('/storage/v1/object/media/'+path,{method:'POST',body:uploadFile,headers:{'Content-Type':uploadFile.type,'cache-control':'max-age=31536000'}});
    return cfg.url+'/storage/v1/object/public/media/'+path;
-  }
+  },
+  async removeMediaObject(objectPath){const path=String(objectPath||'');const owner=String(session?.user?.id||'');if(!/^[0-9a-f-]{36}$/i.test(owner)||!new RegExp('^'+owner+'/[0-9a-f-]{36}\\.(?:webp|jpe?g|png|mp4|webm|mp3|m4a|ogg|wav)$','i').test(path))throw Error('La ruta del archivo no pertenece a esta sesión administrativa.');return request('/storage/v1/object/media/'+path,{method:'DELETE'});}
  };
 })();
