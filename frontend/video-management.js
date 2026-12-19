@@ -20,10 +20,24 @@
  const pathFrom=url=>{try{const u=new URL(url);const marker='/storage/v1/object/public/media/';const i=u.pathname.indexOf(marker);return i<0?'':decodeURIComponent(u.pathname.slice(i+marker.length))}catch{return ''}};
  const add=(type,row,url,title,when)=>{if(!url||!/^https:\/\//i.test(url))return;state.rows.push({key:type+':'+row.id,type,id:row.id,url,title:title||'Video sin título',when:when||'',path:pathFrom(url)})};
  function draw(){
-  list.replaceChildren();const count=state.rows.length;summary.textContent=count+' registros de video detectados · '+state.selected.size+' seleccionados.';
-  for(const r of state.rows){const card=make('article');card.className='mp-video-management-item';const check=make('input');check.type='checkbox';check.checked=state.selected.has(r.key);check.onchange=()=>{check.checked?state.selected.add(r.key):state.selected.delete(r.key);draw()};const details=make('div');details.className='mp-video-management-details';details.append(make('strong',r.title),make('small',(r.type==='videos'?'Video permanente':r.type==='posts'?'Estado o publicación':'Video tutorial')+' · '+(r.when?new Date(r.when).toLocaleDateString('es-EC'):'Configuración')),make('small',r.path?'Archivo: '+r.path.split('/').pop():(new URL(r.url)).hostname));const open=make('a','Abrir video');open.href=r.url;open.target='_blank';open.rel='noopener noreferrer';card.append(check,details,open);list.append(card)}
-  if(!count)list.append(make('p','No se encontraron videos en los registros consultados.'));
-  removeSelected.disabled=!state.selected.size;removeAll.disabled=!count;
+  list.replaceChildren();
+  list.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:100%;min-width:0;align-items:stretch';
+  summary.textContent=state.rows.length+' registros de video detectados · '+state.selected.size+' seleccionados.';
+  for(const r of state.rows){
+   const card=make('div');card.className='mp-video-management-item';
+   card.style.cssText='display:flex;align-items:center;gap:12px;width:100%;min-width:0;max-width:100%;padding:14px;border:1px solid #485861;border-radius:10px;background:#14232b;box-sizing:border-box;overflow:hidden';
+   const check=make('input');check.type='checkbox';check.checked=state.selected.has(r.key);check.style.cssText='flex:0 0 20px;width:20px;height:20px;margin:0';check.onchange=()=>{check.checked?state.selected.add(r.key):state.selected.delete(r.key);draw()};
+   const details=make('div');details.className='mp-video-management-details';details.style.cssText='display:flex;flex-direction:column;gap:5px;flex:1 1 auto;width:0;min-width:0;overflow:hidden';
+   const title=make('strong',r.title);title.style.cssText='display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere;word-break:break-word';
+   const meta=make('small',(r.type==='videos'?'Video permanente':r.type==='posts'?'Estado o publicación':'Video tutorial')+' · '+(r.when?new Date(r.when).toLocaleDateString('es-EC'):'Configuración'));meta.style.cssText='display:block;color:#bdc9ce;font-size:12px;line-height:1.4';
+   const filename=make('small',r.path?'Archivo: '+r.path.split('/').pop():(()=>{try{return new URL(r.url).hostname}catch{return 'Enlace externo'}})());filename.style.cssText='display:block;color:#bdc9ce;font-size:12px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word';
+   details.append(title,meta,filename);
+   const open=make('a','Abrir');open.href=r.url;open.target='_blank';open.rel='noopener noreferrer';open.style.cssText='flex:0 0 auto;align-self:center;padding:8px 11px;border:1px solid #65757e;border-radius:8px;background:#20313a;color:#fff;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap';
+   card.append(check,details,open);list.append(card);
+  }
+  if(!state.rows.length)list.append(make('p','No se encontraron videos en los registros consultados.'));
+  removeSelected.disabled=!state.selected.size;removeAll.disabled=!state.rows.length;
+  if(window.matchMedia('(max-width:760px)').matches)list.style.gridTemplateColumns='minmax(0,1fr)';
  }
  async function load(){
   if(state.busy)return;state.busy=true;setStatus('Consultando videos…');
