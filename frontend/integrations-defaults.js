@@ -29,5 +29,5 @@ window.MPI_CMS_DEFAULTS.catalogColors ||= {};
 Object.assign(window.MPI_CMS_DEFAULTS.videoLibrary,{
  mainVideosLimit:4,
  moreIcon:'▶',moreTitle:'Nuestros videos',moreDescription:'Explora nuestros videos por categoría y subcategoría.',moreButton:'Más videos →',
- guideEnabled:true,guideTitle:'Video de guía: llegada de materiales',guideDescription:'Ejemplo para conocer cómo se muestran los videos dentro de Más videos. Puedes reemplazarlo u ocultarlo desde el editor.',guideUrl:'',guideCategory:'Guía de visualización',guideSubcategory:'Video de ejemplo'
+ guideEnabled:true,guideTitle:'Video tutorial: llegada de materiales',guideDescription:'Tutorial para orientar a los clientes sobre el uso de la tienda y sus herramientas.',guideUrl:'',guideCategory:'Guía de visualización',guideSubcategory:'Video de ejemplo'
 });
