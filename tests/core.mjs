@@ -359,8 +359,8 @@ assert(!catalogHTML.includes('class="mpi-seo-directory"'),'El catálogo no debe 
 const brandIdentityCss=readFileSync(new URL('brand-identity.css',base),'utf8');
 assert.ok(brandIdentityCss.includes('flex-flow:row nowrap!important')&&brandIdentityCss.includes('overflow-x:auto!important')&&brandIdentityCss.includes('touch-action:pan-x!important'),'La navegación móvil debe permanecer en una sola fila y admitir desplazamiento táctil horizontal.');
 assert.ok(brandIdentityCss.includes('.nav .mpi-nav-arrow{display:none!important}')&&!brandIdentityCss.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))'),'La navegación móvil no debe apilar enlaces ni depender de flechas.');
-assert.ok(html.includes('mpi-premium-mobile-final')&&html.includes('mp-assistant-move-tools')&&html.includes('hero-carousel'),'La portada móvil debe compactarse y ocultar controles flotantes de edición.');
-assert.ok(html.includes('mobile.css?v=20261218-premium-mobile-1')&&html.includes('brand-identity.css?v=20261218-premium-mobile-2'),'Los estilos móviles deben cargar con versión actualizada para evitar caché anterior.');
+assert.ok(publicHomeHtml.includes('mpi-premium-mobile-final')&&publicHomeHtml.includes('mp-assistant-move-tools')&&publicHomeHtml.includes('hero-carousel'),'La portada móvil debe compactarse y ocultar controles flotantes de edición.');
+assert.ok(publicHomeHtml.includes('mobile.css?v=20261218-premium-mobile-1')&&publicHomeHtml.includes('brand-identity.css?v=20261218-premium-mobile-2'),'Los estilos móviles deben cargar con versión actualizada para evitar caché anterior.');
 const seoSitemap=readFileSync(new URL('sitemap.xml',base),'utf8');
 assert.equal((seoSitemap.match(/<url>/g)||[]).length,8,'El sitemap debe incluir las ocho páginas comerciales públicas.');
 for(const file of seoLandingFiles)assert(seoSitemap.includes('https://megaprimeimportaciones.com/'+file),'El sitemap debe incluir '+file);
