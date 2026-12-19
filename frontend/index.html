@@ -2350,10 +2350,11 @@ showProductPanel('gallery',false);
 /* V33: vistas fotográficas procedentes exclusivamente del catálogo cargado. */
 function getProductGallery(p,color){
  const variant=getDetailPresets(p)[detailFormState.preset||0]||{};
- const modelPhotos=[variant.image,...(Array.isArray(variant.gallery)?variant.gallery:[])].filter(Boolean);
+ const modelPhotos=[variant.image,...(Array.isArray(variant.gallery)?variant.gallery:[])];
  const colorPhotos=p.imageSets&&Array.isArray(p.imageSets[color])?p.imageSets[color]:[];
- const gallery=modelPhotos.length?modelPhotos:colorPhotos.length?colorPhotos:Array.isArray(p.gallery)&&p.gallery.length?p.gallery:[p.img];
- const valid=gallery.filter(x=>typeof x==='string'&&(window.MPI_safeImage?!!MPI_safeImage(x):/^https:\/\//i.test(x))).slice(0,12);
+ const productPhotos=Array.isArray(p.gallery)?p.gallery:[];
+ const candidates=[...modelPhotos,...colorPhotos,...productPhotos,p.img].filter(x=>typeof x==='string'&&x.trim());
+ const valid=[...new Set(candidates.filter(x=>window.MPI_safeImage?!!MPI_safeImage(x):/^https:\/\//i.test(x)))].slice(0,12);
  return valid.length?valid:[p.img];
 }
 
@@ -2363,7 +2364,7 @@ function refreshCatalogGallery(){
  if(img){img.src=photo(gallery[0]);img.alt=(p.gallery||p.imageSets?'Imagen del catálogo: ':'Imagen ilustrativa de ')+p.name;}
  const thumbnails=document.querySelector('#detailModal .thumbs');
  if(thumbnails)thumbnails.innerHTML=gallery.map((im,i)=>'<button type="button" class="'+(i===0?'selected':'')+'" onclick="choosePhoto('+i+')" aria-label="Ver fotografía '+(i+1)+'"><img src="'+escapeText(photo(im))+'" alt="Foto '+(i+1)+'"></button>').join('');
- const label=document.querySelector('#detailModal .detail-media .note');if(label)label.textContent=(p.gallery||p.imageSets)?'Fotografías asociadas al catálogo del producto.':'Imagen ilustrativa: falta cargar fotografías reales del producto y de sus colores.';
+ const label=document.querySelector('#detailModal .detail-media .note');if(label){const variant=getDetailPresets(p)[detailFormState.preset||0]||{},hasRealPhotos=!!(variant.image||(variant.gallery||[]).length||(p.imageSets?.[detailColor]||[]).length||(p.gallery||[]).length);label.textContent=hasRealPhotos?'Galería del producto: usa las miniaturas para cambiar de fotografía. Al seleccionar otro color se incorporan sus fotos cuando estén cargadas.':'Solo hay una imagen principal. El administrador puede añadir más fotos del producto, del modelo o de cada color.';}
 }
 const oldRenderDetailV32=renderDetail;
 renderDetail=function(){oldRenderDetailV32();refreshCatalogGallery()};
