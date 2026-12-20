@@ -71,17 +71,22 @@ console.log('PASS: videoteca, cierre de sesión revocada, vigencia del token y p
  const fields={};
  const doc={getElementById:()=>null,createTextNode:()=>'',body:make(),head:{append(script){scripts++;script.onload()}}};
  const submittedLogs=[];
- const chatEnv={document:doc,TextEncoder,el:(tag,text)=>{
-  const item=make();item.style={setProperty(){},removeProperty(){}};item.removeAttribute=()=>{};
+ const chatEnv={document:doc,TextEncoder,setTimeout,clearTimeout,el:(tag,text)=>{
+  const item=make();item.textContent='';item.style={setProperty(){},removeProperty(){}};item.removeAttribute=()=>{};
   if(tag==='form'){fields.form=item;item.reset=()=>clears++}
   if(tag==='p')fields.status=item;
   if(tag==='button'&&text?.includes('¿Te ayudamos?'))fields.open=item;
   return item;
  },MP_CONFIG:{turnstileSiteKey:'site'},MP:{async request(path,options){
    assert.equal(path,'/functions/v1/inquiry');assert.equal(options.auth,false);
-   submittedLogs.push(options.body.transcript);submitted++;return reply;
+   assert.equal(options.body.name,'QA');assert.equal(options.body.contact,'qa@example.invalid');
+   assert.equal(options.body.question,'¿Tienen tejas?');assert.ok(options.body.token);
+   assert.ok(!('cf-turnstile-response' in options.body));
+   submittedLogs.push(options.body.transcript);submitted++;
+   if(reply instanceof Error)throw reply;
+   return reply;
   }},
- FormData:class extends Map{constructor(){super()}},window:null};
+ FormData:class extends Map{constructor(){super([['name','QA'],['contact','qa@example.invalid'],['question','¿Tienen tejas?'],['cf-turnstile-response','no-duplicar']])}},window:null};
  chatEnv.window=chatEnv;
  runInNewContext(code+"\nchat({visible:true,name:'Prime'});",chatEnv);
  assert.equal(scripts,0);
@@ -112,5 +117,34 @@ console.log('PASS: videoteca, cierre de sesión revocada, vigencia del token y p
  assert.equal(chatEnv.MP_CHAT_LOG.length,0);
  assert.equal(submitted,2);assert.equal(clears,1);assert.equal(resets,2);
  assert.match(fields.status.textContent,/Consulta registrada/);
- console.log('PASS: verificación bajo demanda y confirmación de consulta simulada.');
+ // Una sola descarga incluso si se pulsa Enviar mientras carga el servicio.
+ delete chatEnv.turnstile;
+ runInNewContext("turnstileReady=null;chat({visible:true,name:'Prime'});",chatEnv);
+ let loader,callbacks;
+ doc.head.append=script=>{scripts++;loader=script};
+ fields.open.onclick();
+ const slowSubmit=fields.form.onsubmit(event);
+ assert.equal(scripts,2);
+ loader.onerror();await slowSubmit;
+ assert.match(fields.status.textContent,/No se pudo iniciar/);
+ assert.equal(submitted,2);
+ const retry=fields.form.onsubmit(event);
+ assert.equal(scripts,3);
+ let token='';
+ chatEnv.turnstile={render:(_,opts)=>{callbacks=opts;return 0},getResponse:()=>token,reset(){resets++}};
+ loader.onload();await retry;
+ assert.match(fields.status.textContent,/Completa la verificación/);
+ callbacks['expired-callback']();await fields.form.onsubmit(event);
+ assert.match(fields.status.textContent,/venció/);
+ callbacks['error-callback']();assert.match(fields.status.textContent,/Revisa tu conexión/);
+ token='test';callbacks.callback();assert.equal(fields.status.textContent,'');
+ reply=new Error('Verificación antispam inválida.');
+ await fields.form.onsubmit(event);
+ assert.match(fields.status.textContent,/nueva verificación/);assert.equal(clears,1);
+ reply=new Error('Verificación no disponible.');
+ await fields.form.onsubmit(event);
+ assert.match(fields.status.textContent,/no está disponible/);assert.equal(clears,1);
+ reply={ok:true};await fields.form.onsubmit(event);
+ assert.equal(clears,2);assert.match(fields.status.textContent,/Consulta registrada/);
+ console.log('PASS: carga lenta, error, vencimiento y reintento de la verificación del chat.');
 }

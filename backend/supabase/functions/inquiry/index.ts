@@ -91,8 +91,14 @@ Deno.serve(async req => {
     });
     if (!check.ok) return fail(503, 'Verificación no disponible.');
     const verification = await check.json();
-    if (verification.success !== true || verification.hostname !== new URL(origin).hostname)
+    if (verification.success !== true) {
+      const codes = Array.isArray(verification['error-codes']) ? verification['error-codes'] : [];
+      if (codes.some((code: string) => ['missing-input-secret','invalid-input-secret','internal-error','bad-request'].includes(code)))
+        return fail(503, 'Verificación no disponible.');
+      if (codes.includes('timeout-or-duplicate')) return fail(403, 'Verificación vencida.');
       return fail(403, 'Verificación antispam inválida.');
+    }
+    if (verification.hostname !== new URL(origin).hostname) return fail(403, 'Verificación antispam inválida.');
 
     const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const {error} = await service.from('inquiries').insert({
