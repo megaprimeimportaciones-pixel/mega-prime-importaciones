@@ -26,6 +26,10 @@ def eligible(rel):
     # Son fuentes que gestionan respaldos y acceso privado, no los datos.
     if rel.as_posix() in {
         '.gitignore', '.gitattributes', 'scripts/backup.mjs',
+        'supabase/migrations/20261205211929_publication_backup_and_30_version_retention.sql',
+        'supabase/migrations/20261207233942_preliquidation_vat_evidence_private_bucket.sql',
+        'supabase/migrations/20261210201312_enable_private_table_rls_owner_read_only.sql',
+        'supabase/migrations/20261210201431_add_missing_foreign_key_supporting_indexes.sql',
         'supabase/migrations/20261212173112_mpi_private_material_prices.sql',
         'supabase/migrations/20261217214714_mpi_price_helper_private_schema.sql',
     }:
@@ -58,6 +62,13 @@ def sources():
 
 def build():
     files = sources()
+    # Comprobar el directorio por separado evita que un nombre nuevo quede
+    # fuera del ZIP sin aviso. No se incluyen archivos privados por defecto.
+    migrations = {p.relative_to(ROOT).as_posix()
+                  for p in (ROOT / 'supabase/migrations').glob('*.sql')}
+    missing = migrations.difference(files)
+    if missing:
+        raise ValueError(f'Migraciones sin empaquetar. Revisa el filtro y los archivos: {sorted(missing)}')
     hashes = {}
     # Un fallo no debe sustituir una entrega anterior por un archivo incompleto.
     with tempfile.TemporaryDirectory(dir=ARCHIVE.parent) as tmp:

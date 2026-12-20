@@ -1,0 +1,1 @@
+drop policy if exists preliquidacion_denegar_anon on storage.objects;
