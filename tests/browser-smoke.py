@@ -131,7 +131,12 @@ with sync_playwright() as pw:
         page.set_content("""<body><footer></footer><script>
         window.MPI_CMS_DEFAULTS={chatbot:{name:'Prime',visible:true,greeting:'Hola',faq:[{question:'¿Tienen tejas?',answer:'Sí, de varios tamaños.'}]},whatsapp:{}};
         window.MP_CONFIG={turnstileSiteKey:'test'};window.turnstile={render:()=>0,remove(){},reset(){},getResponse:()=>'test-token'};
-        window.payloads=[];window.MP={request:async(path,opt)=>{payloads.push(opt.body);return {ok:payloads.length===2}}};
+        window.payloads=[];
+        window.MP={request:async(path,opt)=>{
+            payloads.push(opt.body);
+            if(payloads.length===1)await new Promise(done=>window.resumeRequest=done);
+            return {ok:payloads.length===2}
+        }};
         </script></body>""")
         for module in ['public-integrations.js', 'animated-chatbot.js', 'prime-chat-enhancements.js', 'chat-workspace.js']:
             page.add_script_tag(path=str(web / module))
@@ -145,7 +150,23 @@ with sync_playwright() as pw:
         page.fill('#mp-chat [name=contact]','example@example.invalid')
         page.fill('#mp-chat [name=question]','Consulta de prueba')
         page.check('#mp-chat [name=consent]')
+        refresh_chat = "()=>dispatchEvent(new Event('mpi:cms-updated'))"
+        page.evaluate(refresh_chat)
+        assert page.is_visible('#mp-chat')
+        assert page.is_checked('#mp-chat [name=consent]')
+        assert page.input_value('#mp-chat [name=question]')=='Consulta de prueba'
+        page.click('#mp-chat .mp-chat-close')
+        page.evaluate(refresh_chat)
+        page.click('#mp-chat-toggle')
+        assert page.input_value('#mp-chat [name=contact]')=='example@example.invalid'
+        assert page.is_checked('#mp-chat [name=consent]')
         page.click('#mp-chat button[type=submit]')
+        page.wait_for_function("typeof window.resumeRequest==='function'")
+        page.evaluate(refresh_chat)
+        assert page.is_disabled('#mp-chat button[type=submit]')
+        assert page.is_disabled('#mp-chat [name=question]')
+        page.evaluate('()=>window.resumeRequest()')
+        page.wait_for_function("!document.querySelector('#mp-chat button[type=submit]').disabled")
         assert page.evaluate('payloads.length===1 && MP_CHAT_LOG.length===2')
         assert page.input_value('#mp-chat [name=question]')=='Consulta de prueba'
         page.click('#mp-chat button[type=submit]')
@@ -153,7 +174,7 @@ with sync_playwright() as pw:
         assert not page.input_value('#mp-chat [name=question]')
         assert 'registrada' in page.inner_text('.mp-chat-form-status')
         assert not errors,errors
-        print('PASS',width,'px, CMS, única pregunta y respuesta, reintento, confirmación y borrado del estado local.')
+        print('PASS',width,'px, borrador y envío durante actualización del CMS, única pregunta y respuesta, reintento, confirmación y borrado del estado local.')
         page.close()
     browser.close()
 server.shutdown()

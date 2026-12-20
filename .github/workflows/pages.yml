@@ -83,3 +83,17 @@ jobs:
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v5.0.1
+
+  check-chat:
+    name: Comprobar tienda, panel y conexión sin enviar mensajes
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verificar las páginas publicadas y la conexión del chat
+        run: node tests/published-chat.mjs
