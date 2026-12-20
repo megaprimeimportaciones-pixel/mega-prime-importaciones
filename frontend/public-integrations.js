@@ -52,7 +52,7 @@
  whatsapp(c);chat(c.chatbot);
  }
  function whatsapp(c){const w=c.whatsapp||{},rows=Array.isArray(w.numbers)?w.numbers:[],main=String(w.number||'').replace(/\D/g,'');for(const a of document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],[data-mp-whatsapp]')){if(a.dataset.mpContactId||a.id==='quoteWhatsAppLink')continue;const purpose=a.dataset.mpWhatsappPurpose||'general',route=window.MP_CONTACTS?.route(c,purpose),raw=route?.number||main,n=String(raw).replace(/\D/g,'');if(/^[1-9]\d{7,14}$/.test(n)){a.href='https://wa.me/'+n+'?text='+encodeURIComponent(w.welcome||'Hola, quisiera información.');a.target='_blank';a.rel='noopener noreferrer';a.hidden=false}else{a.removeAttribute('href');a.hidden=true}}}
- let turnstileReady,releaseCaptcha;
+ let turnstileReady,releaseCaptcha,keepActiveChat;
  function loadTurnstile(){
   if(window.turnstile?.render)return Promise.resolve(window.turnstile);
   if(!turnstileReady)turnstileReady=new Promise((resolve,reject)=>{
@@ -82,10 +82,15 @@
   return entries;
  }
  function chat(a){
+  // El catálogo se refresca también al volver a la pestaña. Un borrador se
+  // conserva en el propio formulario, sin copiar datos del visitante al disco.
+  if(a?.visible && keepActiveChat?.())return;
+  keepActiveChat=undefined;
   releaseCaptcha?.();
+  releaseCaptcha=undefined;
   document.getElementById('mp-chat-toggle')?.remove();
   document.getElementById('mp-chat')?.remove();
-  if(!a?.visible)return;
+  if(!a?.visible){window.MP_CHAT_LOG=[];return}
 
   const b=el('button',a.name+' · ¿Te ayudamos?','mp-chat-toggle '+(['bounce','pulse'].includes(a.animation)?a.animation:''));
   b.id='mp-chat-toggle';
@@ -135,6 +140,7 @@
 
   const form=el('form',undefined,'mp-chat-contact-form');
   form.append(el('h4','Enviar una consulta al equipo'));
+  const fields=[];
   for(const [name,placeholder]of [['name','Tu nombre'],['contact','Correo o teléfono'],['question','Consulta para el equipo']]){
     const input=el(name==='question'?'textarea':'input');
     input.name=name;
@@ -142,6 +148,7 @@
     input.required=true;
     input.maxLength=name==='question'?2000:190;
     input.setAttribute('aria-label',placeholder);
+    fields.push(input);
     form.append(input);
   }
 
@@ -163,6 +170,9 @@
   status.setAttribute('aria-live','polite');
   form.append(status);
 
+  keepActiveChat=()=>box.isConnected && b.isConnected && (
+    !box.hidden || submit.disabled || consent.checked || ask.value || fields.some(field=>field.value)
+  );
   let widget,loading=false,disposed=false;
   releaseCaptcha=()=>{
     disposed=true;
@@ -183,22 +193,22 @@
     e.preventDefault();
     if(submit.disabled)return;
     submit.disabled=true;
+    const controls=[ask,search,consent,...fields,...questions.children];
     let token;
     try{
       await initCaptcha();
       token=widget!==undefined&&window.turnstile?.getResponse(widget);
       if(!token){status.textContent='Completa la verificación antes de enviar tu consulta. También puedes usar WhatsApp.';return}
+      if(disposed)return;
+      const body={...Object.fromEntries(new FormData(form)),consent:consent.checked,token,transcript:recentTranscript()};
+      controls.forEach(control=>control.disabled=true);
       const result=await MP.request('/functions/v1/inquiry',{
         method:'POST',
-        body:{
-          ...Object.fromEntries(new FormData(form)),
-          consent:consent.checked,
-          token,
-          transcript:recentTranscript()
-        },
+        body,
         auth:false
       });
       if(result?.ok!==true)throw Error('Falta la confirmación del registro.');
+      if(disposed)return;
       form.reset();
       window.MP_CHAT_LOG=[];
       ask.value='';
@@ -207,6 +217,7 @@
     }catch{
       status.textContent='No se pudo confirmar la consulta. Tu texto sigue aquí. Puedes volver a intentarlo o comunicarte por WhatsApp.';
     }finally{
+      controls.forEach(control=>control.disabled=false);
       submit.disabled=false;
       if(token&&!disposed)window.turnstile?.reset?.(widget);
     }

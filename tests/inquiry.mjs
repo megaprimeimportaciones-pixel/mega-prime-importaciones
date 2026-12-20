@@ -22,7 +22,7 @@ const valid = {
 async function send(changes = {}, options = {}) {
   const checks = [], inserts = [];
   let handler;
-  const Deno = { env: { get: key => env[key] }, serve: fn => { handler = fn } };
+  const Deno = { env: { get: key => key === options.omit ? undefined : env[key] }, serve: fn => { handler = fn } };
   async function fetch(url, init) {
     const body = init.body;
     const fields = typeof body === 'string' && body.startsWith('{')
@@ -56,6 +56,14 @@ const preflight = await send({}, { method: 'OPTIONS' });
 assert.equal(preflight.response.status, 204);
 assert.equal(preflight.response.headers.get('access-control-allow-origin'), origin);
 assert.equal(preflight.checks.length + preflight.inserts.length, 0);
+assert.match(preflight.response.headers.get('access-control-allow-methods'), /HEAD/);
+for (const omit of [undefined, 'TURNSTILE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL']) {
+  const probe = await send({}, { method: 'HEAD', omit });
+  assert.equal(probe.response.status, omit ? 503 : 204);
+  assert.equal(await probe.response.text(), '');
+  assert.equal(probe.checks.length + probe.inserts.length, 0);
+}
+assert.equal((await send({}, { method: 'HEAD', origin: 'https://example.invalid' })).response.status, 403);
 const success = await send({ status: 'resuelta', id: 777, extra: 'ignorar' });
 assert.ok(success.response.ok);
 assert.equal(success.response.headers.get('access-control-allow-origin'), origin);

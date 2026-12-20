@@ -33,12 +33,18 @@ Deno.serve(async req => {
   const headers = {
     'Access-Control-Allow-Origin': origins.has(origin) ? origin : 'null',
     'Access-Control-Allow-Headers': 'authorization,apikey,content-type',
-    'Access-Control-Allow-Methods': 'POST,OPTIONS',
+    'Access-Control-Allow-Methods': 'POST,HEAD,OPTIONS',
     'Cache-Control': 'no-store', 'Vary': 'Origin'
   };
   const fail = (status: number, error: string) => Response.json({error}, {status, headers});
   if (!origins.has(origin)) return fail(403, 'Origen no permitido.');
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers});
+  // Comprobación sin datos personales, sin acceso a las tablas y sin llamadas externas.
+  if (req.method === 'HEAD') {
+    const configured = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'TURNSTILE_SECRET_KEY']
+      .every(name => !!Deno.env.get(name)?.trim());
+    return new Response(null, {status: configured ? 204 : 503, headers});
+  }
   if (req.method !== 'POST') return fail(405, 'Método no permitido.');
   if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
     return fail(415, 'Se requiere JSON.');

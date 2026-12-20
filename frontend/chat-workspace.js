@@ -26,6 +26,39 @@ window.MP_CHAT_LOG=[];
  const nav=document.querySelector('#workspace nav');nav.insertBefore(button('🤖 Editar chatbot',()=>{document.querySelectorAll('#workspace .tab').forEach(t=>t.hidden=t!==faqTab);loadFaq()}),nav.children[3]);const inboxButton=document.querySelector('[data-tab="inquiriesTab"]');inboxButton.textContent='💬 Mensajes y cotizaciones';const badge=make('span',undefined,'mp-unread-badge');inboxButton.append(badge);
  const settings=make('details');settings.innerHTML='<summary>Avisos de consultas en mi WhatsApp</summary><label>Mi número con código de país<input id="myNotifyPhone" type="tel" placeholder="+593..."></label><label><input id="myNotifyConsent" type="checkbox">Este número me pertenece y autorizo recibir avisos de consultas</label><p>El envío automático requiere la API oficial y una plantilla configuradas en el servidor.</p>';
  const deliveryNotice=make('p',MP_CONFIG.turnstileSiteKey?'Las consultas enviadas con autorización aparecen como No revisadas. El envío automático a WhatsApp requiere el servicio oficial configurado.':'Pendiente: configurar Turnstile y desplegar la función inquiry para recibir consultas del sitio. El enlace WhatsApp sigue disponible.');$('inquiriesTab').prepend(deliveryNotice,settings);settings.append(button('Activar avisos en mi WhatsApp',async()=>{if(!$('myNotifyConsent').checked)throw Error('Confirma tu autorización');const phone=MP_CONTACTS.normalize($('myNotifyPhone').value);await MP.request('/rest/v1/notification_targets?on_conflict=user_id',{method:'POST',body:{user_id:MP.session.user.id,phone,enabled:true,consent_at:new Date().toISOString()},headers:{Prefer:'resolution=merge-duplicates'}});say('Preferencia guardada. El servidor enviará avisos cuando la API oficial esté configurada.')}),button('Desactivar mis avisos',async()=>{await MP.request('/rest/v1/notification_targets?user_id=eq.'+MP.session.user.id,{method:'PATCH',body:{enabled:false}});say('Avisos desactivados.')}));
+ // Solo al pulsar el botón. No se envían consultas ni se comparte la sesión del administrador.
+ const testConnection=make('button','Comprobar conexión del chat');
+ testConnection.type='button';
+ const connectionStatus=make('p');
+ connectionStatus.setAttribute('role','status');
+ testConnection.onclick=async()=>{
+  if(testConnection.disabled||!canRead())return;
+  if(!MP_CONFIG.turnstileSiteKey){
+   connectionStatus.textContent='Falta la configuración de la verificación antispam de la tienda.';
+   return;
+  }
+  testConnection.disabled=true;
+  connectionStatus.textContent='Comprobando la conexión…';
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),10000);
+  try{
+   const reply=await fetch(MP_CONFIG.url+'/functions/v1/inquiry',{
+    method:'HEAD',headers:{apikey:MP_CONFIG.anonKey},cache:'no-store',
+    credentials:'omit',redirect:'error',signal:controller.signal
+   });
+   connectionStatus.textContent=reply.status===204
+    ?'El servicio responde y tiene la configuración necesaria. Esta prueba no envía mensajes ni valida un envío completo.'
+    :reply.status===503?'El servicio no está disponible. Revisa la configuración de la función inquiry en Supabase.'
+    :'El servicio no confirmó la conexión. Código '+reply.status+'. Revisa la publicación de la función inquiry.';
+  }catch{
+   connectionStatus.textContent='No se pudo comprobar la conexión. Revisa tu red y vuelve a intentarlo.';
+  }finally{
+   clearTimeout(timeout);
+   testConnection.disabled=false;
+  }
+ };
+ $('inquiriesTab').insertBefore(testConnection,settings);
+ $('inquiriesTab').insertBefore(connectionStatus,settings);
  const recent='&order=created_at.desc,id.desc&limit=100';
  const canRead=()=>MP.session&&!$('workspace').hidden&&window.MP_can?.('manage_inbox');
  const editing=()=>[...document.querySelectorAll('#inquiries textarea')].some(t=>t===document.activeElement||t.value.trim());
