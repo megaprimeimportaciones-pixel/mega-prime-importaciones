@@ -35,6 +35,7 @@
   if(b._mpAssistantToggleHandler)b.removeEventListener('click',b._mpAssistantToggleHandler);
   b._mpAssistantToggleHandler=()=>{dock.classList.toggle('mp-conversation-open',!box.hidden);if(!box.hidden)box.querySelector('input')?.focus()};
   b.addEventListener('click',b._mpAssistantToggleHandler);
+  dock.classList.toggle('mp-conversation-open',!box.hidden);
   document.body.append(dock);document.documentElement.classList.add('mp-assistant-active');window.dispatchEvent(new Event('mp:assistant-mounted'));
  }
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',enhance);else enhance();
