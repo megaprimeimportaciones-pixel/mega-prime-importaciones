@@ -24,8 +24,117 @@ window.MP_CHAT_LOG=[];
  function loadFaq(){if(!draft.chatbot)return;faq=structuredClone(draft.chatbot.faq||[]);$('faqName').value=draft.chatbot.name;$('faqGreeting').value=draft.chatbot.greeting;$('faqFallback').value=draft.chatbot.fallback;drawFaq()}
  faqTab.append(button('Añadir pregunta y respuesta',()=>{faq.push({question:'',answer:''});drawFaq()}),button('Guardar respuestas y publicar',async()=>{if(faq.some(f=>!f.question.trim()||!f.answer.trim()))throw Error('Completa todas las preguntas y respuestas');Object.assign(draft.chatbot,{name:$('faqName').value,greeting:$('faqGreeting').value,fallback:$('faqFallback').value,faq});await saveDraft('Respuestas del chatbot')}));
  const nav=document.querySelector('#workspace nav');nav.insertBefore(button('🤖 Editar chatbot',()=>{document.querySelectorAll('#workspace .tab').forEach(t=>t.hidden=t!==faqTab);loadFaq()}),nav.children[3]);const inboxButton=document.querySelector('[data-tab="inquiriesTab"]');inboxButton.textContent='💬 Mensajes y cotizaciones';const badge=make('span',undefined,'mp-unread-badge');inboxButton.append(badge);
- const settings=make('details');settings.innerHTML='<summary>Avisos de consultas en mi WhatsApp</summary><label>Mi número con código de país<input id="myNotifyPhone" type="tel" placeholder="+593..."></label><label><input id="myNotifyConsent" type="checkbox">Este número me pertenece y autorizo recibir avisos de consultas</label><p>El envío automático requiere la API oficial y una plantilla configuradas en el servidor.</p>';
- const deliveryNotice=make('p',MP_CONFIG.turnstileSiteKey?'Las consultas enviadas con autorización aparecen como No revisadas. El envío automático a WhatsApp requiere el servicio oficial configurado.':'Pendiente: configurar Turnstile y desplegar la función inquiry para recibir consultas del sitio. El enlace WhatsApp sigue disponible.');$('inquiriesTab').prepend(deliveryNotice,settings);settings.append(button('Activar avisos en mi WhatsApp',async()=>{if(!$('myNotifyConsent').checked)throw Error('Confirma tu autorización');const phone=MP_CONTACTS.normalize($('myNotifyPhone').value);await MP.request('/rest/v1/notification_targets?on_conflict=user_id',{method:'POST',body:{user_id:MP.session.user.id,phone,enabled:true,consent_at:new Date().toISOString()},headers:{Prefer:'resolution=merge-duplicates'}});say('Preferencia guardada. El servidor enviará avisos cuando la API oficial esté configurada.')}),button('Desactivar mis avisos',async()=>{await MP.request('/rest/v1/notification_targets?user_id=eq.'+MP.session.user.id,{method:'PATCH',body:{enabled:false}});say('Avisos desactivados.')}));
+ const settings=make('details');
+ settings.innerHTML='<summary>Avisos de consultas en mi WhatsApp</summary><label>Mi número con código de país<input id="myNotifyPhone" type="tel" autocomplete="off" placeholder="+593..."></label><label><input id="myNotifyConsent" type="checkbox" autocomplete="off">Este número me pertenece y autorizo recibir avisos de consultas</label>';
+ const deliveryNotice=make('p',MP_CONFIG.turnstileSiteKey?'Las consultas registradas con autorización aparecen como No revisadas.':'Pendiente: configurar Turnstile y desplegar la función inquiry para recibir consultas del sitio. El enlace WhatsApp sigue disponible.');
+ $('inquiriesTab').prepend(deliveryNotice,settings);
+ const phoneInput=$('myNotifyPhone'),consentInput=$('myNotifyConsent');
+ const noticeInfo=make('p'),noticeResult=make('p');
+ noticeInfo.setAttribute('role','status');
+ noticeResult.setAttribute('role','status');
+ const saveNotice=button('Guardar preferencia',()=>updateNotice('save'));
+ const disableNotice=button('Desactivar mis avisos',()=>updateNotice('disable'));
+ const refreshNotice=button('Actualizar',()=>updateNotice('status'));
+ const sendNotice=button('Enviar último aviso pendiente',()=>updateNotice('send'));
+ const controls=[saveNotice,disableNotice,refreshNotice,sendNotice,phoneInput,consentInput];
+ sendNotice.hidden=true;
+ settings.append(saveNotice,disableNotice,noticeResult,noticeInfo,refreshNotice,sendNotice);
+
+ const noticeApi=body=>MP.request('/functions/v1/chat-whatsapp',{method:'POST',body});
+ const noticeUser=()=>canRead()?MP.session.user?.id:null;
+ const noticeLabels=new Map([
+  ['pendiente','pendiente'],['procesando','en proceso'],['enviado','aceptado por Meta, sin confirmación de entrega'],
+  ['fallido','fallido'],['incierto','resultado incierto'],['cancelado','cancelado']
+ ]);
+ let noticeAccount=null,noticeVersion=0,pendingNotice=null;
+ function clearNotice(){
+  ++noticeVersion;
+  noticeAccount=null;
+  pendingNotice=null;
+  sendNotice.hidden=true;
+  noticeInfo.textContent=noticeResult.textContent=phoneInput.value='';
+  consentInput.checked=false;
+  for(const control of controls)control.disabled=false;
+ }
+ function showNotice(data){
+  if(typeof data?.enabled!=='boolean'||typeof data.configured!=='boolean')throw Error();
+  const {enabled,last4,configured,automatic,latest,canSend}=data;
+  const destination=typeof last4==='string'&&/^\d{4}$/.test(last4)?'•••• '+last4:null;
+  const consent=enabled?'Con autorización vigente.':'Sin autorización activa.';
+  const service=!configured?'Falta configurar la conexión con Meta.':automatic?'Envío automático configurado.':'Envío automático desactivado.';
+  const state=latest?.delivered_at?'entregado':noticeLabels.get(latest?.status)||'estado sin confirmar';
+  noticeInfo.textContent=(destination?'Destino '+destination+'. ':'Sin destino registrado. ')+consent+' '+service+' '+
+   (latest?'Último aviso '+state+'.':'Todavía no hay avisos.');
+  const pending=data.pending||(latest?.status==='pendiente'&&!latest.delivered_at?latest:null);
+  if(canSend===true&&member?.role==='owner'&&enabled&&configured&&destination&&pending?.id){
+   const date=new Date(pending.created_at).toLocaleString('es-EC',{timeZone:'America/Guayaquil'});
+   if(pending.id!==latest?.id)noticeInfo.textContent+=' Hay un aviso pendiente del '+date+'.';
+   pendingNotice={id:pending.id,destination,date};
+   sendNotice.hidden=false;
+  }
+ }
+ async function updateNotice(action){
+  const account=noticeUser();
+  if(!account||account!==noticeAccount){clearNotice();return}
+  if(!settings.open||refreshNotice.disabled)return;
+  const version=noticeVersion;
+  const current=()=>version===noticeVersion&&account===noticeUser();
+  const target=pendingNotice;
+  if(action==='send'){
+   if(!target||member?.role!=='owner')return;
+   if(!confirm('¿Enviar solo el aviso del '+target.date+' al WhatsApp autorizado '+target.destination+'? Meta podría cobrar por este envío.'))return;
+   if(!current()||!settings.open||member?.role!=='owner')return;
+  }
+  let phone;
+  if(action==='save'){
+   if(!consentInput.checked){noticeResult.textContent='Confirma que autorizas los avisos en tu número.';return}
+   try{phone=MP_CONTACTS.normalize(phoneInput.value)}
+   catch{noticeResult.textContent='Revisa tu número e incluye el código de país.';return}
+  }
+  for(const control of controls)control.disabled=true;
+  pendingNotice=null;
+  sendNotice.hidden=true;
+  noticeInfo.textContent='Consultando el estado…';
+  noticeResult.textContent='';
+  try{
+   if(action==='send'){
+    await noticeApi({action:'send',id:target.id});
+    if(current())noticeResult.textContent='Meta aceptó el aviso del '+target.date+'.';
+   }else if(action==='save'){
+    await MP.request('/rest/v1/notification_targets?on_conflict=user_id',{method:'POST',body:{user_id:account,phone,enabled:true,consent_at:new Date().toISOString()},headers:{Prefer:'resolution=merge-duplicates'}});
+   }else if(action==='disable'){
+    await MP.request('/rest/v1/notification_targets?user_id=eq.'+encodeURIComponent(account),{method:'PATCH',body:{enabled:false}});
+   }
+   if(current()&&(action==='save'||action==='disable')){
+    phoneInput.value='';
+    consentInput.checked=false;
+    noticeResult.textContent=action==='save'?'Preferencia guardada.':'Se solicitó desactivar los avisos.';
+   }
+  }catch{
+   if(current())noticeResult.textContent=action==='send'?'No se pudo confirmar el envío. Revisa el estado antes de intentarlo de nuevo.':'No se pudo confirmar el cambio.';
+  }
+  try{
+   if(!current())return;
+   const data=await noticeApi({action:'status'});
+   if(current())showNotice(data);
+  }catch{
+   if(current())noticeInfo.textContent='No se pudo consultar el estado de tus avisos. Pulsa Actualizar para volver a intentarlo.';
+  }finally{
+   if(current()){for(const control of controls)control.disabled=false}
+   else if(version===noticeVersion)clearNotice();
+  }
+ }
+ settings.ontoggle=()=>{
+  if(!settings.open){clearNotice();return}
+  noticeAccount=noticeUser();
+  return updateNotice('status');
+ };
+ function closeNotice(){settings.open=false;clearNotice()}
+ window.addEventListener('mp:session-locked',closeNotice);
+ window.addEventListener('mp:permissions',()=>{
+  if(noticeAccount!==noticeUser()||pendingNotice&&member?.role!=='owner')closeNotice();
+ });
+ window.addEventListener('pagehide',closeNotice);
  // Solo al pulsar el botón. No se envían consultas ni se comparte la sesión del administrador.
  const testConnection=make('button','Comprobar conexión del chat');
  testConnection.type='button';

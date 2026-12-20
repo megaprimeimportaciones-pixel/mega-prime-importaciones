@@ -12,3 +12,7 @@ verify_jwt = false
 # el consentimiento y Turnstile en el servidor antes de registrar la consulta.
 [functions.inquiry]
 verify_jwt = false
+
+# Eventos de Meta firmados. El panel además exige una sesión válida y permisos.
+[functions.chat-whatsapp]
+verify_jwt = false

@@ -47,13 +47,25 @@ async function checkConnection() {
   console.log('PASS conexión y configuración básica de inquiry, sin enviar mensajes.');
 }
 
+async function checkAlerts() {
+  const response = await request(backend + '/functions/v1/chat-whatsapp', 'OPTIONS', {
+    Origin:site, 'Access-Control-Request-Method':'POST',
+    'Access-Control-Request-Headers':'authorization,apikey,content-type'
+  });
+  assert.equal(response.status,204);
+  assert.equal(response.headers.get('access-control-allow-origin'),site);
+  assert.match(response.headers.get('access-control-allow-headers')||'', /authorization/i);
+  console.log('PASS conexión del panel de avisos. No se comprueba la entrega en WhatsApp.');
+}
+
 const results = await Promise.allSettled([
   checkPage('index.html', ['public-integrations.js','animated-chatbot.js','chat-workspace.js']),
   checkPage('panel.html', ['chat-workspace.js']),
-  checkConnection()
+  checkConnection(),
+  checkAlerts()
 ]);
 for (const [i, r] of results.entries()) {
   if (r.status === 'fulfilled') continue;
   process.exitCode = 1;
-  console.error('Revisar', ['tienda','panel','conexión'][i], r.reason?.message, r.reason?.cause?.code || '');
+  console.error('Revisar', ['tienda','panel','conexión','avisos'][i], r.reason?.message, r.reason?.cause?.code || '');
 }
