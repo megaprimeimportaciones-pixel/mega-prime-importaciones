@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+const read = file => readFileSync(new URL('../frontend/' + file, import.meta.url), 'utf8');
+const html = read('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html');
+const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
+const find = marker => {
+  const script = scripts.find(src=>src.includes(marker));
+  assert.ok(script, marker);
+  return script;
+};
+
+// Comparación con la selección original (menor largo total, luego menos piezas).
+const roof = {};
+vm.runInNewContext(find('function fourHip('), roof);
+function originalOptions(lengths, lap, joints) {
+  const all = [];
+  function visit(parts, start, total) {
+    if (parts.length) all.push({parts,total,coverage:total-(parts.length-1)*lap});
+    if (parts.length === (joints ? 4 : 1)) return;
+    for (let i=start;i<lengths.length;i++) visit([...parts,lengths[i]],i,total+lengths[i]);
+  }
+  visit([],0,0);
+  return all.sort((a,b)=>a.total-b.total||a.parts.length-b.parts.length);
+}
+let checked = 0;
+for (const model of [roof.MPIRoof.MODELS.espanola, roof.MPIRoof.MODELS.roma1050,
+                      {lengths:[2,3,3.25,4,4.5,6],lap:0.6,totalWidth:1,width:0.85}]) {
+  for (const joints of [false,true]) {
+    const opts = originalOptions(model.lengths,model.lap,joints);
+    const planes = ['rectangle','trapezoid','triangle'].flatMap(shape=>
+      [0,15,35].map(slope=>({name:shape,shape,base:16,top:6,run:joints?12:4,slope,unit:'pct'})));
+    const result = roof.MPIRoof.calculate({...model,joints,planes});
+    for (const plane of result.planes) for (const strip of plane.strips) {
+      const prior=opts.find(o=>o.coverage+1e-9>=strip.required);
+      assert.deepEqual([...strip.parts],prior.parts);
+      assert.equal(strip.coverage,prior.coverage);
+      checked++;
+    }
+  }
+}
+console.log('Cubiertas: '+checked+' franjas equivalentes al algoritmo anterior.');
+
+// Ejecutamos las funciones reales sin iniciar el editor visual de ambientes.
+const material = find('function calcularAmbiente(');
+const logic = material.slice(0,material.indexOf("  get('agregarAmbiente').onclick")) + material.slice(material.indexOf('  function calcPisoSPC('));
+const context = vm.createContext({});
+vm.runInContext(logic,context);
+function room({area=4, altura=2.8, wpcModo='ml'}={}) {
+  const fields = {area:{valueAsNumber:area},altura:{valueAsNumber:altura},wpcModo:{value:wpcModo}};
+  return {querySelector:selector=>fields[selector.split('"')[1]]};
+}
+for (const [tipo,code,count] of [['wpc_interior','MPI00045',27],['wpc_exterior','MPI00050',20]]) {
+  vm.runInContext('tipoActivo="'+tipo+'"',context);
+  const ml = context.calcularAmbiente(room());
+  const m2 = context.calcularAmbiente(room({area:11.2,wpcModo:'m2'}));
+  assert.equal(ml.area,11.2);
+  assert.deepEqual(ml.items,m2.items);
+  assert.equal(ml.items.find(i=>i.code===code).qty,count);
+  assert.equal(ml.items.find(i=>i.code==='MPI00048').qty,count*8);
+  assert.equal(context.calcularAmbiente(room({altura:2})).items.find(i=>i.code===code).qty,count);
+}
+console.log('WPC: equivalencia entre 4 m lineales de altura 2,80 m y 11,20 m².');
+const reserveRule=material.slice(material.indexOf('    const adicionalGeneral='),material.indexOf('    const v=variantes[tipoActivo]',material.indexOf('    const adicionalGeneral=')));
+for (const [percent,expected] of [[0,100],[10,110],[10.01,111]]) {
+  const items=[{qty:100}];
+  vm.runInNewContext(reserveRule,{items,mp:()=>percent});
+  assert.equal(items[0].qty,expected);
+}
+
+// Datos sintéticos. Sin cuentas, red ni cambios en Supabase.
+const manager = find('function loadQuotePhone(');
+async function openCalculator({admin=false,show=false,embedded=false}={}) {
+  const calls=[];
+  const elements = new Map();
+  const element = key=>{
+    if (!elements.has(key)) elements.set(key, {
+      children:[],style:{},rows:[],classList:{contains:()=>false},
+      addEventListener(){},removeAttribute(){},setAttribute(){},querySelectorAll(){return []},
+      append(...args){this.children.push(...args)},replaceChildren(){this.children=[]}
+    });
+    return elements.get(key);
+  };
+  const url='https://example.test';
+  const cfg={url:'https://data.example.test',publishableKey:'sb_publishable_'+('0'.repeat(24))};
+  const config={typography:{materialsBodyPx:17},whatsapp:{number:'123456789'}};
+  const sandbox={
+    URL,structuredClone,Event,console,Option:class {constructor(text,value){Object.assign(this,{text,value})}},
+    location:new URL(url+'/calculadora?web'+(admin?'&admin':'')),
+    document:{head:element('head'),documentElement:{dataset:{}},getElementById:element,
+      querySelector:element,createElement:()=>element(Symbol())},
+    localStorage:{getItem:()=>null,setItem(){}},dispatchEvent(){},
+    fetch:async (path,request)=>{
+      const name = new URL(path).pathname.split('/').pop();
+      calls.push({name,request});
+      const data = {
+        'conexion.json':cfg,
+        public_content:{config},
+        mpi_materiales_config:[{revision:4,config:{}}],
+        mpi_material_price_settings:show||admin?[{show_prices:show,vat_rate:15}]:[],
+        mpi_material_prices:[{code:'MPI00042',price:9,unit:'unidad'}],
+        save_mpi_material_calculator:{revision:5}
+      };
+      assert.ok(Object.hasOwn(data,name),name);
+      return {ok:true,status:200,json:async ()=>data[name]};
+    }
+  };
+  sandbox.window=sandbox;
+  sandbox.parent=embedded||admin?{location:{origin:url},MP_CONFIG:cfg,MPI_CMS_ACTIVE:config,
+    MP_can:()=>admin,mpiCalculadoraSesion:async ()=>'test-owner'}:sandbox;
+  const ctx = vm.createContext(sandbox);
+  const catalog=find('let CAT_ACCESSORIES=');
+  const defaults=catalog.slice(catalog.indexOf('let CAT_ACCESSORIES='),catalog.indexOf('function catalogRowData('));
+  for (const js of [logic,find('function fourHip('),defaults,manager]) vm.runInContext(js,ctx);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(element('.container').inert,false,element('mpiServiceStatus').textContent);
+  const requests=name=>calls.filter(c=>c.name===name);
+  assert.equal(requests('public_content').length,embedded||admin?0:1);
+  assert.equal(requests('mpi_material_prices').length,show||admin?1:0);
+  assert.equal(sandbox.MPI_SHOW_PRICES,show);
+  if (admin) {
+    assert.equal(requests('mpi_material_prices')[0].request.headers.Authorization,'Bearer test-owner');
+    const tab=element('mpiNav').children.find(item=>item.textContent==='Precios');
+    tab.onclick();
+    const products=element('mpiFields').children.filter(item=>item.children[0]?.textContent?.startsWith('MPI'));
+    assert.equal(products.length,73);
+    await element('mpiEditor').onsubmit({preventDefault(){}});
+    const saved=JSON.parse(requests('save_mpi_material_calculator')[0].request.body);
+    assert.equal(saved.p_config.pricing,undefined);
+    assert.equal(saved.p_expected_revision,4);
+    assert.equal(saved.p_prices.find(row=>row.code==='MPI00042').price,9);
+    assert.equal(saved.p_prices.length,73);
+    assert.ok(saved.p_prices.every(row=>['unidad','metro_lineal','metro_cuadrado','caja','cartucho','barra','tira'].includes(row.unit)));
+    assert.equal(saved.p_show_prices,false);
+  }
+}
+for(const args of [{},{embedded:true},{show:true},{admin:true}]) await openCalculator(args);
+console.log('Materiales: configuración vacía, contenido compartido, precios ocultos, públicos y publicación simulada del propietario.');
+
+// Verificar que los cambios del borrador no generan solicitudes de rol por pulsación.
+const events={},controls=[];
+let role='owner',requests=0;
+const panel={
+  MP_can:()=>true,MP_enabledModules:new Set(['calculators']),
+  MP:{session:{user:{id:'a'}},request:async()=>{requests++;return role}},
+  document:{querySelector:()=>({append:c=>controls.push(c)})},
+  button:()=>({dataset:{}}),addEventListener:(name,handler)=>events[name]=()=>handler({type:name})
+};
+panel.window=panel;
+vm.runInNewContext(read('admin-calculator.js'),panel);
+await new Promise(resolve=>setImmediate(resolve));
+assert.ok(controls.every(c=>!c.hidden));
+for(let i=0;i<30;i++)await events['mp:draft-changed']();
+panel.MP_enabledModules.clear();
+await events['mpi:admin-modules-updated']();
+assert.ok(controls.every(c=>c.hidden));
+assert.equal(requests,1);
+panel.MP_enabledModules.add('calculators');
+role='editor';
+await events['mp:permissions']();
+assert.equal(requests,2);
+assert.ok(controls.every(c=>c.hidden));
+console.log('Panel: 30 actualizaciones del borrador sin volver a consultar el rol, revocación aplicada.');

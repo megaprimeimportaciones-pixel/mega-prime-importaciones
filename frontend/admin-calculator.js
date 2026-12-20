@@ -1,18 +1,20 @@
 (()=> {
  const nav=document.querySelector('#workspace nav');
  if(!nav)return;
- let authorizedAccount=null,pendingAccount=null;
+ let authorizedAccount=null,authorizedRole=null,pending=null,dismissModal=null;
  const candidate=()=>window.MP_can?.('manage_visibility')?MP.session?.user?.id:null;
  const isAdmin=()=>!!authorizedAccount&&authorizedAccount===candidate();
+ const enabled=()=>window.MP_enabledModules?.has('calculators')!==false;
  // Puente autenticado para el administrador de la calculadora de materiales de la tienda.
  window.mpiCalculadoraSesion=async()=>{
-  if(!MP_can?.('manage_visibility')||!MP.session?.access_token)throw Error('Solo el propietario puede administrar la calculadora de materiales.');
+  const account=authorizedAccount;
+  if(!isAdmin()||!enabled()||!MP.session?.access_token)throw Error('Solo el propietario puede administrar la calculadora de materiales.');
   await MP.request('/auth/v1/user');
-  if(!MP_can('manage_visibility'))throw Error('La sesión ya no tiene permiso de propietario.');
+  if(!isAdmin()||!enabled()||account!==authorizedAccount)throw Error('La sesión ya no tiene permiso de propietario.');
   return MP.session.access_token;
  };
  const materialControl=button('Administrar calculadora de materiales',()=>{
-  if(!isAdmin())return;
+  if(!isAdmin()||!enabled())return;
   let modal=document.getElementById('mpi-material-admin-modal');
   if(!modal){
    modal=document.createElement('div');modal.id='mpi-material-admin-modal';
@@ -21,11 +23,14 @@
    const bar=document.createElement('header');bar.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#142b38;color:#fff;font-weight:800';
    const title=document.createElement('span');title.textContent='Administración · Calculadora de materiales';
    const close=document.createElement('button');close.type='button';close.textContent='Cerrar';close.style.cssText='padding:8px 16px;border:1px solid #d4ae55;border-radius:8px;background:#e6bf5d;color:#14202a;font-weight:800;cursor:pointer';
-   const frame=document.createElement('iframe');frame.title='Administrar calculadora de materiales';frame.src='/calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261218-layoutfix-2';frame.style.cssText='width:100%;height:100%;flex:1;border:0;background:#faf8f2';
-   const dismiss=()=>{modal.remove();document.body.style.overflow=''};
+   const frame=document.createElement('iframe');frame.title='Administrar calculadora de materiales';frame.src='/calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261218-layoutfix-2&materials=1';frame.style.cssText='width:100%;height:100%;flex:1;border:0;background:#faf8f2';
+   const previousOverflow=document.body.style.overflow;
+   const onEscape=event=>{if(event.key==='Escape')dismiss()};
+   const dismiss=()=>{document.removeEventListener('keydown',onEscape);modal.remove();document.body.style.overflow=previousOverflow;dismissModal=null};
+   dismissModal=dismiss;
    close.onclick=dismiss;bar.append(title,close);shell.append(bar,frame);modal.append(shell);
    modal.addEventListener('click',event=>{if(event.target===modal)dismiss()});
-   document.addEventListener('keydown',function onEscape(event){if(event.key==='Escape'&&document.getElementById('mpi-material-admin-modal')){dismiss();document.removeEventListener('keydown',onEscape)}});
+   document.addEventListener('keydown',onEscape);
    document.body.append(modal);document.body.style.overflow='hidden';
   }
  });
@@ -34,7 +39,7 @@
  materialControl.dataset.moduleKey='calculators';
  nav.append(materialControl);
  const control=button('Abrir Calculadora Premium',()=>{
-  if(!isAdmin())return;
+  if(!isAdmin()||!enabled())return;
   const tab=window.open('/estimador/','_blank');
   if(!tab)say('Permite las ventanas emergentes para abrir la Calculadora Premium.');
  });
@@ -42,22 +47,29 @@
  control.dataset.moduleKey='calculators';
  control.dataset.permission='manage_visibility';
  nav.append(control);
- function stop(){authorizedAccount=pendingAccount=null;control.hidden=true;materialControl.hidden=true;}
- async function sync(){
+ function paint(){
+  const role=isAdmin()?authorizedRole:null;
+  control.hidden=!role||!enabled();
+  materialControl.hidden=role!=='owner'||!enabled();
+ }
+ function stop(){authorizedAccount=authorizedRole=pending=null;paint();dismissModal?.()}
+ async function sync(event){
   const account=candidate();
   if(!account){stop();return}
-  if(pendingAccount===account)return;
-  if(authorizedAccount&&authorizedAccount!==account)stop();
-  pendingAccount=account;
+  if((authorizedAccount&&authorizedAccount!==account)||(pending&&pending.account!==account))stop();
+  // Redibujar el borrador no cambia el rol. El panel vuelve a verificarlo en mp:permissions.
+  paint();
+  if(pending?.account===account||(isAdmin()&&event?.type!=='mp:permissions'))return;
+  const request=pending={account};
   try{
    const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});
-   if(account!==candidate()||pendingAccount!==account)return;
-   authorizedAccount=['owner','editor'].includes(role)?account:null;
-   const enabled=window.MP_enabledModules?.has('calculators')!==false;
-   control.hidden=!authorizedAccount||!enabled;
-   materialControl.hidden=role!=='owner'||!enabled;
-  }catch{stop()}
-  finally{if(pendingAccount===account)pendingAccount=null}
+   if(pending!==request)return;
+   if(account!==candidate()||role!=='owner'){stop();return}
+   authorizedAccount=account;
+   authorizedRole=role;
+   paint();
+  }catch{if(pending===request)stop()}
+  finally{if(pending===request)pending=null}
  }
  window.addEventListener('mp:permissions',sync);
  window.addEventListener('mpi:admin-modules-updated',sync);

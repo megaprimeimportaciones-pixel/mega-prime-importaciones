@@ -298,7 +298,7 @@ console.log('OK: importación, compra local, IVA separado, márgenes, recargos y
 const html=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
 assert.match(html,/function show\(message\)/);
 assert.match(html,/from '\.\/calculator\.mjs'/);
-assert.match(html,/from '\.\/trade-agreement-reference\.mjs'/);
+assert.match(html,/from '\.\/trade-agreement-reference\.mjs\?v=20261219-batch'/);
 assert.match(html,/lookupTradeAgreement/);
 assert.match(html,/resolveAppliedDuty/,'La interfaz debe mostrar la tasa que realmente utiliza el motor.');
 assert.match(html,/Arancel aplicado %/,'Cada producto debe mostrar el porcentaje de arancel aplicado.');
@@ -307,10 +307,10 @@ assert.match(html,/Arancel normal % · base TLC automática/,'La columna debe id
 assert.match(html,/Revisar tarifa mixta/,'Las tarifas ad valorem más específicas no deben convertirse en un porcentaje inventado.');
 assert.match(html,/Tipo aplicado/,'Cada producto debe identificar si usa preferencia TLC o arancel normal.');
 assert.match(html,/tariffLookupGeneration/,'Las consultas consecutivas de distintas subpartidas no deben sobrescribirse entre sí.');
-assert.ok(html.includes("replace(/\\\\D/g,'').slice(0,10)"),'El campo de subpartida debe eliminar caracteres no numéricos y limitarse a diez dígitos.');
+assert.ok(html.includes("replace(/\\D/g,'').slice(0,10)"),'El campo de subpartida debe eliminar caracteres no numéricos y limitarse a diez dígitos.');
 assert.match(html,/maxlength="10"/,'La subpartida no puede superar diez dígitos.');
 assert.match(html,/pattern="\(\?:\[0-9\]\{6\}\|\[0-9\]\{10\}\)"/,'La subpartida admite seis o diez dígitos.');
-assert.match(html,/replace\(\/\\\\D\/g,''\)\.slice\(0,10\)/,'El campo solo conserva dígitos y limita la longitud a diez.');
+assert.match(html,/replace\(\/\\D\/g,''\)\.slice\(0,10\)/,'El campo solo conserva dígitos y limita la longitud a diez.');
 assert.match(html,/Cantidad específica gravada/,'La tabla permite ingresar unidades específicas para tarifas mixtas.');
 
 assert.match(html,/tariffAgreementOverview/);
@@ -417,7 +417,7 @@ const deployedHtml=await readFile(new URL('../frontend/preliquidacion-site/index
 // The production artifact initialization is verified through the module source and runtime startup checks above.
 const deployedImporter=await readFile(new URL('../frontend/preliquidacion-site/product-importer.mjs',import.meta.url),'utf8');
 const deployedCalculator=await readFile(new URL('../frontend/preliquidacion-site/calculator.mjs',import.meta.url),'utf8');
-assert.ok(deployedHtml.includes("import {parseProductWorkbook,createProductSku} from './product-importer.mjs';"),'La versión publicada debe importar el generador SKU del módulo desplegado.');
+assert.ok(deployedHtml.includes("import {parseProductWorkbook,createProductSku,parseImportNumber,parseImportRate} from './product-importer.mjs?v=20261219-iva';"),'La versión publicada debe importar el generador SKU del módulo desplegado.');
 assert.ok(deployedHtml.includes("storageKey:'mp_preliquidacion_auth_v2'"),'El artefacto de producción debe usar la sesión aislada.');
 assert.ok(deployedHtml.includes('email:normalizedEmail,password'),'El artefacto de producción debe aplicar el correo normalizado.');
 assert.ok(deployedImporter.includes('export function createProductSku'),'El módulo publicado debe exportar el generador SKU.');
@@ -487,7 +487,7 @@ assert.doesNotMatch(tradeModule,/total_rows|source_storage_path/,'El motor de co
 assert.ok(html.includes("if(!p.dutyManual&&p.tariffNormalRate!==null&&Number.isFinite(p.tariffNormalRate))p.duty=p.tariffNormalRate;"),'La tarifa normal debe recuperarse automáticamente del registro TLC cuando no exista una edición manual.');
 assert.ok(html.includes("if(k==='subpartida'&&normalizeTariffCode(e.target.value).length===10){clearTimeout(tariffLookupTimer);tariffLookupTimer=setTimeout(()=>{void lookupTariffsForItems();},250);}"),'La consulta TLC debe iniciarse automáticamente al escribir o pegar una subpartida completa de diez dígitos, sin esperar a que el usuario pulse otro botón.');
 assert.ok(html.includes("items[i].dutyManual=true"),'Cuando el usuario edita manualmente el arancel normal, el sistema debe conservar ese valor como decisión explícita.');
-assert.ok(html.includes("if(k==='subpartida'){e.target.value=String(e.target.value||'').replace(/\\\\D/g,'').slice(0,10);items[i].duty=null;items[i].dutyManual=false;}"),'Al cambiar subpartida debe limpiar el arancel anterior, filtrar caracteres y limitar el código a diez dígitos.');
+assert.ok(html.includes("if(k==='subpartida'){e.target.value=String(e.target.value||'').replace(/\\D/g,'').slice(0,10);items[i].duty=null;items[i].dutyManual=false;}"),'Al cambiar subpartida debe limpiar el arancel anterior, filtrar caracteres y limitar el código a diez dígitos.');
 const tariffLookupBlock=html.slice(html.indexOf('async function lookupTariffsForItems(){'),html.indexOf("$('lookupTariffs').onclick"));
 assert.ok(tariffLookupBlock.includes("if(!country.trim())$('tariffLookupStatus').textContent"),'La consulta debe indicar que falta país de origen sin usar el TLC de otro país.');
 assert.ok(!tariffLookupBlock.includes("if(!country.trim()){drawProducts();$('tariffLookupStatus').textContent"),'La falta de país no debe romper la interfaz de consulta.');
@@ -503,8 +503,8 @@ const tradeSyntax=spawnSync(process.execPath,['--check',tradeModulePath.pathname
 assert.equal(tradeSyntax.status,0,tradeSyntax.stderr||'El módulo genérico TLC debe compilar.');
 assert.ok(html.indexOf('id="reports"')<html.indexOf('id="operation"'),'El módulo de carga debe aparecer al inicio de la calculadora.');
 
-assert.ok(productImporter.includes("vat: n('vat', 15)"),'El importador debe mantener el IVA de compra predeterminado.');
-assert.ok(productImporter.includes("if (!name) throw new Error('Fila ' + (index + 2) + ': falta Producto / descripción. No se asignará un nombre genérico.')"),'El importador debe conservar el nombre de la plantilla y rechazar filas sin descripción, nunca sustituirlas por Producto 1, Producto 2, etc.');
+assert.equal(mapProductRows([{producto:'Producto',cantidad:1,unit:100}])[0].vat,15,'El importador debe mantener el IVA de compra predeterminado.');
+assert.throws(()=>mapProductRows([{sku:'PC-01',cantidad:1,unit:100}]),/Fila 2: falta Producto \/ descripción\. No se asignará un nombre genérico\./,'El importador debe conservar el nombre de la plantilla y rechazar filas sin descripción, nunca sustituirlas por Producto 1, Producto 2, etc.');
 const subdomainHTML=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
 assert.match(subdomainHTML,/<meta name="robots" content="noindex,nofollow">/,'La aplicación privada debe permanecer fuera de los resultados de búsqueda.');
 const seoLanding=await readFile(new URL('../frontend/preliquidacion-site/calculadora-de-preliquidacion/index.html',import.meta.url),'utf8');

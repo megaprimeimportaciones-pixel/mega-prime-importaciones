@@ -30,7 +30,7 @@
    const details=make('div');details.className='mp-video-management-details';details.style.cssText='display:flex;flex-direction:column;gap:5px;flex:1 1 auto;width:0;min-width:0;overflow:hidden';
    const title=make('strong',r.title);title.style.cssText='display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere;word-break:break-word';
    details.append(title);
-   const preview=make('video');preview.src=r.url;preview.controls=true;preview.preload='metadata';preview.playsInline=true;preview.setAttribute('aria-label','Vista previa de '+r.title);
+   const preview=make('video');preview.preload='none';preview.src=r.url;preview.controls=true;preview.playsInline=true;preview.setAttribute('aria-label','Vista previa de '+r.title);
    preview.style.cssText='display:block;width:400px;height:200px;max-width:100%;aspect-ratio:2/1;object-fit:contain;background:#050b0f;border:1px solid #35454e;border-radius:8px;margin-top:10px';
    details.style.width='100%';details.style.flex='1 1 100%';
    card.style.flexDirection='column';card.style.alignItems='stretch';
@@ -55,13 +55,16 @@
    for(const r of posts)add('posts',r,r.media,r.title,r.created_at);
    const cfg=content?.[0]?.config||{},guide=cfg.videoLibrary||{};
    if(guide.guideUrl)add('guide',{id:'guide'},guide.guideUrl,guide.guideTitle||'Video tutorial','Configuración de la tienda');
-   draw();setStatus('Lista actualizada. La eliminación de registros y archivos se procesa por separado para evitar borrar documentos ajenos.');
+   draw();setStatus('Lista actualizada. La eliminación de registros y archivos se procesa por separado para evitar borrar documentos ajenos.');return true;
   }catch(e){setStatus('No se pudo cargar la administración de videos: '+e.message,true)}
   finally{state.busy=false}
  }
  async function deleteRows(rows){
   for(const r of rows){
-   if(r.type==='videos'||r.type==='posts')await MP.remove(r.type,r.id);
+   if(r.type==='videos'||r.type==='posts'){
+    await MP.remove(r.type,r.id);
+    if(r.type==='videos')state.changedVideos=true;
+   }
    else if(r.type==='guide'){
     const rows=await MP.table('content','?id=eq.1&select=config,revision');
     const current=rows[0];if(!current)throw Error('No se encontró la configuración publicada.');
@@ -76,9 +79,16 @@
   const label=all?'todos los videos detectados':rows.length+' videos seleccionados';
   if(!confirm('¿Eliminar '+label+'? Esta acción retira las publicaciones y puede eliminar los archivos multimedia asociados. No afecta fotografías ni fichas PDF.'))return;
   state.busy=true;setStatus('Eliminando videos…');
-  try{await deleteRows(rows);await load();setStatus('Proceso terminado. Revisa los elementos que pudieran conservar el archivo por permisos de almacenamiento.')}
-  catch(e){setStatus('La operación se detuvo: '+e.message,true)}
-  finally{state.busy=false}
+  let error;
+  try{await deleteRows(rows)}catch(e){error=e}
+  finally{
+   state.busy=false;
+   if(state.changedVideos){state.changedVideos=false;window.MP_notifyVideoChange?.()}
+  }
+  // Volver a consultar después de soltar el bloqueo, incluso si hubo un fallo parcial.
+  const updated=await load();
+  if(error)setStatus('La operación se detuvo. '+error.message,true);
+  else if(updated)setStatus('Proceso terminado. Revisa los elementos que pudieran conservar el archivo por permisos de almacenamiento.');
  }
  refresh.onclick=()=>load();selectAll.onclick=()=>{state.selected=new Set(state.rows.map(r=>r.key));draw()};
  removeSelected.onclick=()=>removeBatch(state.rows.filter(r=>state.selected.has(r.key)));

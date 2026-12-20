@@ -31,7 +31,15 @@ function set(obj,path,v){const a=path.split('.'),last=a.pop();a.reduce((o,k)=>o[
 function remember(){sessionStorage.setItem('mp_draft',JSON.stringify({draft,revision}));$('json').value=JSON.stringify(draft,null,2);window.dispatchEvent(new Event('mp:draft-changed'))}
 function fields(){const previous=$('field').value;$('field').replaceChildren();for(const p of leaves(draft)){const o=document.createElement('option');o.value=p;o.textContent=p;$('field').append(o)}if(value(draft,previous)!==undefined)$('field').value=previous;showField();remember()}
 function showField(){const path=$('field').value;$('before').value=JSON.stringify(value(current,path))??'(nuevo)';const v=value(draft,path);$('replacement').value=typeof v==='string'?v:JSON.stringify(v)}
-function preview(){remember();$('previewFrame').contentWindow.postMessage({type:'MPI_CMS_PREVIEW',config:draft},location.origin)}
+function preview(){
+ if(!MP.session||$('workspace').hidden)return;
+ remember();
+ const frame=$('previewFrame');
+ // No descargar la tienda ni consultar la videoteca en la pantalla de acceso.
+ if(!frame.hasAttribute('src')){frame.src=frame.dataset.src;return}
+ frame.contentWindow.postMessage({type:'MPI_CMS_PREVIEW',config:draft},location.origin);
+}
+window.addEventListener('mp:session-locked',()=>$('previewFrame').removeAttribute('src'));
 async function load(keep=false){const rows=await MP.table('content','?id=eq.1');current=rows[0]?.config||MPI_CMS_DEFAULTS;revision=rows[0]?.revision||0;if(!keep)draft=structuredClone(current);$('revision').textContent='Versión publicada: '+revision;fields();preview()}
 $('field').onchange=showField;
 $('applyField').onclick=run(()=>{const p=$('field').value,v=value(draft,p);let next=$('replacement').value;if(typeof v!=='string')next=JSON.parse(next);set(draft,p,next);fields();preview();say('Borrador actualizado. Revisa antes de publicar.')});
@@ -55,9 +63,9 @@ $('publish').onclick=run(async()=>{
  draft=MPI_cleanConfig(draft);
  await publishConfig(draft);
  remember();
- say('Publicado. Los otros dispositivos consultan cada 45 segundos.');
+ say('Publicado. La tienda se actualiza cada dos minutos mientras está visible.');
 });
-$('previewFrame').onload=()=>{preview();const doc=$('previewFrame').contentDocument;doc.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const text=e.target.textContent.trim();const p=leaves(draft).find(p=>typeof value(draft,p)==='string'&&value(draft,p).trim()===text);if(p){$('field').value=p;showField()}},true)};
+$('previewFrame').onload=()=>{if(!$('previewFrame').hasAttribute('src')||!MP.session)return;preview();const doc=$('previewFrame').contentDocument;doc.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const text=e.target.textContent.trim();const p=leaves(draft).find(p=>typeof value(draft,p)==='string'&&value(draft,p).trim()===text);if(p){$('field').value=p;showField()}},true)};
 $('upload').onclick=run(async()=>{const f=$('file').files[0];if(!f)throw Error('Selecciona un archivo');const url=await MP.upload(f);$('mediaUrl').textContent=url;const el=document.createElement(f.type.startsWith('video/')?'video':'img');el.src=url;if(el.tagName==='VIDEO')el.controls=true;$('media').replaceChildren(el,button('Eliminar archivo',async()=>{const path=url.split('/object/public/media/')[1];await MP.request('/storage/v1/object/media',{method:'DELETE',body:{prefixes:[path]}});$('media').replaceChildren();$('mediaUrl').textContent='Archivo eliminado';}));$('postMedia').value=url;say('Archivo guardado. Puedes usar esta URL en el elemento seleccionado o en una publicación.')});
 async function posts(){if(window.MP_renderStates)return MP_renderStates();
  const rows=await MP.table('posts','?order=pinned.desc,created_at.desc');$('posts').replaceChildren();
@@ -94,5 +102,31 @@ $('logout').onclick=run(()=>MP.logout());
 async function enter(){const rows=await MP.table('members','?id=eq.'+MP.session.user.id);member=rows[0];const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(!member||!role)throw Error('Tu cuenta está suspendida o tu acceso fue revocado');$('login').hidden=true;$('workspace').hidden=false;$('headerLogout').hidden=false;for(const el of document.querySelectorAll('.owner'))el.hidden=role!=='owner';await load();window.dispatchEvent(new Event('mp:permissions'));const saved=JSON.parse(sessionStorage.getItem('mp_draft_restore')||'null');if(saved){draft=saved.draft;revision=saved.revision;fields();preview();}say('');
 }
 (async()=>{try{const saved=sessionStorage.getItem('mp_draft');if(saved)sessionStorage.setItem('mp_draft_restore',saved);const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('access_token')){const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');MP.acceptRecovery({access_token,refresh_token});const user=await MP.request('/auth/v1/user');MP.store({access_token,refresh_token,user});window.history.replaceState(null,'',location.pathname);const recoveryRole=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});$('recovery').hidden=recoveryRole!=='owner';if(recoveryRole!=='owner')say('Solicita al administrador que cambie tu contraseña')}
-if(MP.session){try{await MP.refresh();await enter()}catch(sessionError){MP.store(null);$('workspace').hidden=true;$('login').hidden=false;$('headerLogout').hidden=true;say('Tu sesión anterior venció. Ingresa nuevamente para continuar.')}}setInterval(async()=>{try{if(!MP.session)return;await MP.refresh();const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(!role){MP.store(null);location.reload();return}const own=await MP.table('members','?id=eq.'+MP.session.user.id);if(own[0]){member=own[0];window.dispatchEvent(new Event('mp:permissions'))}const rows=await MP.table('content','?id=eq.1&select=revision');if(rows[0]&&rows[0].revision!==revision&&JSON.stringify(draft)===JSON.stringify(current))await load()}catch(e){say(e.message)}},45000)}catch(e){say(e.message)}})();
-
+if(MP.session){try{await MP.refresh();await enter()}catch(sessionError){MP.store(null);$('workspace').hidden=true;$('login').hidden=false;$('headerLogout').hidden=true;say('Tu sesión anterior venció. Ingresa nuevamente para continuar.')}}
+ // El permiso se comprueba en el servidor aunque el token aún sea válido.
+ let checking=false,lastCheck=0;
+ async function syncPanel(){
+  if(checking||document.hidden||!MP.session||$('workspace').hidden)return;
+  const account=MP.session.user.id;
+  checking=true;
+  try{
+   const expiry=Number(MP.session.expires_at);
+   if(!Number.isFinite(expiry)||expiry*1000<=Date.now()+120000)await MP.refresh();
+   if(MP.session?.user?.id!==account)return;
+   const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});
+   if(MP.session?.user?.id!==account)return;
+   if(!role){MP.store(null);location.reload();return}
+   const own=await MP.table('members','?id=eq.'+account);
+   if(MP.session?.user?.id!==account)return;
+   if(!own[0]){MP.store(null);location.reload();return}
+   member=own[0];
+   window.dispatchEvent(new Event('mp:permissions'));
+   const rows=await MP.table('content','?id=eq.1&select=revision');
+   if(MP.session?.user?.id!==account)return;
+   if(rows[0]&&rows[0].revision!==revision&&JSON.stringify(draft)===JSON.stringify(current))await load();
+   lastCheck=Date.now();
+  }catch(e){say(e.message)}finally{checking=false}
+ }
+ setInterval(syncPanel,45000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastCheck>=45000)syncPanel()});
+ }catch(e){say(e.message)}})();

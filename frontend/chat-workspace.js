@@ -23,13 +23,46 @@ window.MP_CHAT_LOG=[];
  const nav=document.querySelector('#workspace nav');nav.insertBefore(button('🤖 Editar chatbot',()=>{document.querySelectorAll('#workspace .tab').forEach(t=>t.hidden=t!==faqTab);loadFaq()}),nav.children[3]);const inboxButton=document.querySelector('[data-tab="inquiriesTab"]');inboxButton.textContent='💬 Mensajes y cotizaciones';const badge=make('span',undefined,'mp-unread-badge');inboxButton.append(badge);
  const settings=make('details');settings.innerHTML='<summary>Avisos de consultas en mi WhatsApp</summary><label>Mi número con código de país<input id="myNotifyPhone" type="tel" placeholder="+593..."></label><label><input id="myNotifyConsent" type="checkbox">Este número me pertenece y autorizo recibir avisos de consultas</label><p>El envío automático requiere la API oficial y una plantilla configuradas en el servidor.</p>';
  const deliveryNotice=make('p',MP_CONFIG.turnstileSiteKey?'Las consultas enviadas con autorización aparecen como No revisadas. El envío automático a WhatsApp requiere el servicio oficial configurado.':'Pendiente: configurar Turnstile y desplegar la función inquiry para recibir consultas del sitio. El enlace WhatsApp sigue disponible.');$('inquiriesTab').prepend(deliveryNotice,settings);settings.append(button('Activar avisos en mi WhatsApp',async()=>{if(!$('myNotifyConsent').checked)throw Error('Confirma tu autorización');const phone=MP_CONTACTS.normalize($('myNotifyPhone').value);await MP.request('/rest/v1/notification_targets?on_conflict=user_id',{method:'POST',body:{user_id:MP.session.user.id,phone,enabled:true,consent_at:new Date().toISOString()},headers:{Prefer:'resolution=merge-duplicates'}});say('Preferencia guardada. El servidor enviará avisos cuando la API oficial esté configurada.')}),button('Desactivar mis avisos',async()=>{await MP.request('/rest/v1/notification_targets?user_id=eq.'+MP.session.user.id,{method:'PATCH',body:{enabled:false}});say('Avisos desactivados.')}));
- window.MP_renderInbox=async()=>{
-  const rows=await MP.table('inquiries','?order=created_at.desc&limit=100');$('inquiries').replaceChildren();for(const p of rows){const a=card('inquiries',(p.kind==='cotizacion'?'📋 Cotización · ':'💬 Chat · ')+p.name+' · '+(p.status==='pendiente'?'🔴 No revisado':p.status),p.contact+' · '+p.question);if(p.quote?.items?.length){const q=make('details');q.append(make('summary','Ver cotización recibida'),make('p','Proyecto: '+p.quote.project));for(const item of p.quote.items)q.append(make('p',item.name+' · '+item.quantity+' '+item.unit+' · '+item.details));a.append(q)}if(p.transcript?.length){const log=make('details'),summary=make('summary','Ver conversación con el chatbot');log.append(summary);for(const x of p.transcript)log.append(make('p',(x.role==='user'?'Cliente: ':'Asistente: ')+x.text));a.append(log)}
+ const recent='&order=created_at.desc,id.desc&limit=100';
+ const canRead=()=>MP.session&&!$('workspace').hidden&&window.MP_can?.('manage_inbox');
+ const editing=()=>[...document.querySelectorAll('#inquiries textarea')].some(t=>t===document.activeElement||t.value.trim());
+ const canPoll=()=>!document.hidden&&canRead()&&!$('inquiriesTab').hidden&&!editing();
+ const summary=rows=>JSON.stringify(rows.map(p=>[p.id,p.status,p.inquiry_messages?.[0]?.count??p.inquiry_messages?.length??0]));
+ let inboxGeneration=0,latestSummary='',loadingInbox=false;
+ window.MP_renderInbox=async({automatic=false}={})=>{
+  if(!canRead()||(automatic&&(loadingInbox||!canPoll())))return;
+  const generation=++inboxGeneration;
+  loadingInbox=true;
+  try{
+   // Mientras nadie edita, revisar primero el estado y la cantidad de notas.
+   if(automatic&&latestSummary){
+    const state=await MP.table('inquiries','?select=id,status,inquiry_messages(count)'+recent);
+    if(generation!==inboxGeneration||!canPoll()||summary(state)===latestSummary)return;
+   }
+   // PostgREST agrupa las notas mediante la relación existente con inquiries.
+   const rows=await MP.table('inquiries','?select=id,kind,name,status,contact,question,quote,transcript,inquiry_messages(created_at,body)&inquiry_messages.order=created_at.asc,id.asc'+recent);
+   if(generation!==inboxGeneration||!canRead()||(automatic&&!canPoll()))return;
+   const notes=new Map([...document.querySelectorAll('#inquiries textarea')].map(t=>[t.dataset.inquiry,t.value]));
+   $('inquiries').replaceChildren();
+   for(const p of rows){const a=card('inquiries',(p.kind==='cotizacion'?'📋 Cotización · ':'💬 Chat · ')+p.name+' · '+(p.status==='pendiente'?'🔴 No revisado':p.status),p.contact+' · '+p.question);if(p.quote?.items?.length){const q=make('details');q.append(make('summary','Ver cotización recibida'),make('p','Proyecto: '+p.quote.project));for(const item of p.quote.items)q.append(make('p',item.name+' · '+item.quantity+' '+item.unit+' · '+item.details));a.append(q)}if(p.transcript?.length){const log=make('details'),summary=make('summary','Ver conversación con el chatbot');log.append(summary);for(const x of p.transcript)log.append(make('p',(x.role==='user'?'Cliente: ':'Asistente: ')+x.text));a.append(log)}
    for(const s of ['pendiente','en proceso','resuelta'])a.append(button(s==='pendiente'?'Marcar no revisado':s==='en proceso'?'Marcar revisado / en proceso':'Marcar resuelto',async()=>{await MP.update('inquiries',p.id,{status:s});await MP_renderInbox()}));
-   const messages=await MP.table('inquiry_messages','?inquiry_id=eq.'+p.id+'&order=created_at');for(const m of messages)a.append(make('p',m.created_at+' · '+m.body,'mp-thread'));const response=make('textarea');response.setAttribute('aria-label','Nota del equipo para '+p.name);a.append(response,button('Guardar respuesta interna',async()=>{if(!response.value.trim())throw Error('Escribe una respuesta');await MP.insert('inquiry_messages',{inquiry_id:p.id,actor:MP.session.user.id,body:response.value});await MP_renderInbox()}));
+   const messages=p.inquiry_messages||[];for(const m of messages)a.append(make('p',m.created_at+' · '+m.body,'mp-thread'));const response=make('textarea');response.dataset.inquiry=p.id;response.value=notes.get(p.id)||'';response.setAttribute('aria-label','Nota del equipo para '+p.name);a.append(response,button('Guardar respuesta interna',async()=>{if(!response.value.trim())throw Error('Escribe una respuesta');const body=response.value;await MP.insert('inquiry_messages',{inquiry_id:p.id,actor:MP.session.user.id,body});if(response.value===body)response.value='';await MP_renderInbox()}));
    try{const n=MP_CONTACTS.normalize(p.contact),wa=make('a','Responder al cliente por WhatsApp ↗','mp-chat-wa');wa.href='https://wa.me/'+n.replace('+','')+'?text='+encodeURIComponent('Hola '+p.name+', te contactamos de Mega Prime Importaciones por tu consulta: '+p.question);wa.onclick=()=>{const text=response.value.trim()||('Hola '+p.name+', te contactamos de Mega Prime Importaciones por tu consulta: '+p.question);wa.href='https://wa.me/'+n.replace('+','')+'?text='+encodeURIComponent(text)};wa.target='_blank';wa.rel='noopener noreferrer';a.append(wa)}catch{}
-  }badge.textContent=String(rows.filter(r=>r.status==='pendiente').length)
+   }
+   latestSummary=summary(rows);
+   badge.textContent=String(rows.filter(r=>r.status==='pendiente').length);
+  }finally{if(generation===inboxGeneration)loadingInbox=false}
  };
  window.addEventListener('mp:draft-changed',()=>{if(draft.company){$('companyMission').value=draft.company.mission;$('companyVision').value=draft.company.vision}});
- setInterval(async()=>{if(!MP.session||$('workspace').hidden)return;try{if(!$('inquiriesTab').hidden){if(![...document.querySelectorAll('#inquiries textarea')].some(t=>t===document.activeElement||t.value.trim()))await MP_renderInbox()}else{const rows=await MP.table('inquiries','?status=eq.pendiente&select=id');badge.textContent=String(rows.length)}}catch{}},10000);
+ let checkingBadge=false;
+ setInterval(async()=>{
+  if(document.hidden||!canRead()||loadingInbox||checkingBadge)return;
+  try{
+   if(!$('inquiriesTab').hidden){await MP_renderInbox({automatic:true});return}
+   checkingBadge=true;
+   const rows=await MP.table('inquiries','?status=eq.pendiente&select=id');
+   if(canRead()&&$('inquiriesTab').hidden)badge.textContent=String(rows.length);
+  }catch(error){console.warn('No se pudo actualizar la bandeja de mensajes.',error)}
+  finally{checkingBadge=false}
+ },30000);
 })();

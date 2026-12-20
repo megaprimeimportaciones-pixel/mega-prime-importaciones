@@ -2,7 +2,7 @@ import {normalizeTariffCode} from './tariff-reference.mjs';
 
 function countryKey(value){
  const raw=String(value||'').trim();
- const key=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
+ const key=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[.,'’]/g,' ').replace(/\s+/g,' ').trim();
  const compact=key.replace(/[()]/g,' ').replace(/\s+/g,' ').trim();
  const known={
   'CHINA':'CN','CHINA (REPUBLICA POPULAR)':'CN','CHINA (PEOPLES REPUBLIC)':'CN','CN':'CN','PRC':'CN','P R CHINA':'CN','CHINA PRC':'CN','CHINA PEOPLE REPUBLIC':'CN',
@@ -13,8 +13,7 @@ function countryKey(value){
  };
  if(known[key])return known[key];
  if(known[compact])return known[compact];
- if(compact.includes('CHINA')||compact.includes('PEOPLES REPUBLIC'))return 'CN';
- return /^[A-Z]{2,3}$/.test(key)?key:key;
+ return key;
 }
 function numericRaw(value){
  const raw=String(value??'').trim().replace(',','.');

@@ -18,6 +18,7 @@ export function resolveInsuranceCost({mode='presumptive',fobValue=0,value=0,rate
   throw new Error('El modo de seguro no es válido');
 }
 
+const moneyInteger = new Intl.NumberFormat('es-EC',{maximumFractionDigits:0});
 export function formatMoney(value){
  const numeric=Number(value);
  if(!Number.isFinite(numeric))return '$0,00';
@@ -26,7 +27,7 @@ export function formatMoney(value){
  const whole=Math.trunc(absolute/10000);
  const rawFraction=String(absolute%10000).padStart(4,'0');
  const fraction=rawFraction.replace(/0+$/,'').padEnd(2,'0');
- const integer=new Intl.NumberFormat('es-EC',{maximumFractionDigits:0}).format(whole);
+ const integer=moneyInteger.format(whole);
  return (scaled<0?'-':'')+'$'+integer+','+fraction;
 }
 function roundMoney(value){

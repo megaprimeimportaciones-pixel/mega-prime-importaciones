@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><script src="config.js?v=2026.12.17-integral-2"></script><script src="connection.js?v=95"></script><script src="client.js?v=126"></script><script src="public-bridge.js?v=117"></script>
+<head><script src="config.js?v=2026.12.17-integral-2"></script><script src="connection.js?v=95"></script><script src="client.js?v=126"></script><script src="public-bridge.js?v=118"></script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>Catálogo digital Mega Prime Importaciones | Cubiertas y acabados</title>
@@ -899,14 +899,12 @@ if(window.parent===window && location.protocol.startsWith('http')){
  gate.innerHTML='<div><h1>Preparando catálogo digital</h1><p id="mpi90CatalogStatus">Consultando las categorías y productos publicados...</p><button type="button" onclick="location.reload()" hidden>Reintentar</button></div>';
  document.body.append(gate);
  const unavailable=()=>{document.getElementById('mpi90CatalogStatus').textContent='No es posible confirmar el catálogo publicado. Intenta nuevamente más tarde.';gate.querySelector('button').hidden=false;};
- let revision,busy=false;
- async function synchronizeCatalog(){
-  if(busy)return;
+ let revision,busy=false,publicationQueued=false;
+ async function synchronizeCatalog(force=false){
+  if(busy){if(force)publicationQueued=true;return}
   busy=true;
   try{
-   const response=await fetch('./api/site.php',{credentials:'same-origin',cache:'no-store'});
-   if(!response.ok)throw Error('API no disponible');
-   const data=await response.json();
+   const data=await window.MP_publicCatalog(force);
    if(!data?.config)throw Error('Contenido no publicado');
    if(gate.hidden&&data.revision!=null&&data.revision===revision)return;
    const conf=data.config;
@@ -954,12 +952,15 @@ if(window.parent===window && location.protocol.startsWith('http')){
    gate.hidden=true;
    document.documentElement.classList.remove('mpi90-catalog-loading');
   }catch{if(!gate.hidden)unavailable()}
-  finally{busy=false}
+  finally{
+   busy=false;
+   if(publicationQueued){publicationQueued=false;synchronizeCatalog(true)}
+  }
  }
  synchronizeCatalog();
  setInterval(()=>{if(!document.hidden)synchronizeCatalog()},45000);
- window.addEventListener('focus',synchronizeCatalog);
- window.addEventListener('storage',e=>{if(['mp_catalog_published','mp_visibility_published'].includes(e.key))synchronizeCatalog()});
+ window.addEventListener('focus',()=>synchronizeCatalog());
+ window.addEventListener('storage',e=>{if(['mp_catalog_published','mp_visibility_published'].includes(e.key))synchronizeCatalog(true)});
 }
 
 </script>
