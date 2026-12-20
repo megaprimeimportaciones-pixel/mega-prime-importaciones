@@ -18,8 +18,8 @@ XLSX.utils.book_append_sheet(workbook,sheet,'Compra local');
 const source=XLSX.write(workbook,{type:'buffer',bookType:'xlsx'});
 const testBook=XLSX.read(source,{type:'buffer',cellDates:false});
 
-for (const dir of ['estimador','preliquidacion-site']) {
- const base=new URL('../frontend/'+dir+'/',import.meta.url);
+{
+ const base=new URL('../frontend/preliquidacion-site/',import.meta.url);
  const importer=await import(new URL('product-importer.mjs',base));
  const {calculateEstimate}=await import(new URL('calculator.mjs',base));
  const {normalizeTariffCode,lookupTradeAgreementBatch}=await import(new URL('trade-agreement-reference.mjs',base));
@@ -44,7 +44,7 @@ for (const dir of ['estimador','preliquidacion-site']) {
  assert.throws(()=>mapProductRows([{...row,tipo_adquisicion:'Nacional'}]),/modalidad/);
  assert.throws(()=>mapProductRows([{...row,subpartida:'000A1234567'}]),/6 dígitos/);
 
- // Ejecutar el mismo controlador de edición manual que usa el HTML de cada portal.
+ // Ejecutar el controlador de edición manual de la calculadora publicada.
  const html=await readFile(new URL('index.html',base),'utf8');
  const input=html.split('\n').find(x=>x.startsWith("$('products').addEventListener('input'"));
  let edit;
@@ -63,6 +63,7 @@ for (const dir of ['estimador','preliquidacion-site']) {
  for(const [key,value,expected] of [['qty','2,50',2.5],['unit','10,50',10.5],['vat','15%',15],['duty','0',0],['duty','',null]]){
   target.dataset.k=key;target.value=value;
   edit({target});assert.equal(itemState[key],expected);
+  if(key==='duty')assert.equal(itemState.dutyManual,value!=='');
  }
  assert.equal(itemState.dutyManual,false);
  assert.equal((html.match(/db\.rpc\('staff_role'\)/g)||[]).length,1);
@@ -83,5 +84,5 @@ for (const dir of ['estimador','preliquidacion-site']) {
  const unknown=await lookupTradeAgreementBatch(db,{originCountry:'No China',entries:entries.slice(0,1)});
  assert.equal(unknown.get(0).found,false);
  assert.equal(calls.length,6);
- console.log('OK',dir,'· Excel real, compra 100 + IVA 15 = 115, importación, edición manual y 450 códigos distintos en 3 lotes.');
+ console.log('OK · Excel real, compra 100 + IVA 15 = 115, importación, edición manual y 450 códigos distintos en 3 lotes.');
 }

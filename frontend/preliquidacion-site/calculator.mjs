@@ -7,10 +7,13 @@ function finiteNonNegative(value,label){
   if(!Number.isFinite(n)||n<0) throw new Error(label+' debe ser un número válido igual o mayor que cero');
   return n;
 }
-export function resolveInsuranceCost({mode='presumptive',fobValue=0,value=0,rate=1}={}){
+export function resolveInsuranceCost({mode='presumptive',fobValue=0,value=0,rate=1,preservePrecision=false}={}){
   const fob=finiteNonNegative(fobValue,'El valor FOB para calcular el seguro');
   if(mode==='presumptive')return Math.round((fob*0.01+Number.EPSILON)*10000)/10000;
-  if(mode==='usd')return Math.round((finiteNonNegative(value,'El seguro contratado')+Number.EPSILON)*10000)/10000;
+  if(mode==='usd'){
+    const premium=finiteNonNegative(value,'El seguro contratado');
+    return preservePrecision===true ? premium : roundFourDecimals(premium);
+  }
   if(mode==='percent'){
     const pct=percentage(rate,'El porcentaje de seguro');
     return Math.round((fob*pct/100+Number.EPSILON)*10000)/10000;
@@ -30,7 +33,7 @@ export function formatMoney(value){
  const integer=moneyInteger.format(whole);
  return (scaled<0?'-':'')+'$'+integer+','+fraction;
 }
-function roundMoney(value){
+function roundFourDecimals(value){
  const n=Number(value)||0;
  return Math.round((n+Math.sign(n)*Number.EPSILON)*10000)/10000;
 }
@@ -64,11 +67,14 @@ export function resolveAppliedDuty(product,{originCountry='',operationDate=''}={
   return {source:'missing',sourceLabel:'Pendiente de tarifa normal',rate:null,reason:'No hay preferencia TLC aplicable ni arancel normal ingresado.'};
 }
 
-export function calculateEstimate({mode,items,logistics=[],customSurcharges=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=15,otherSaleTax=0,method='margin',margins={},originCountry='',operationDate=''}){
+export function calculateEstimate({mode,items,preservePrecision=false,logistics=[],customSurcharges=[],costs={},vatCredit=true,specialInVatBase=false,saleVat=15,otherSaleTax=0,method='margin',margins={},originCountry='',operationDate=''}){
   if(!ALLOWED_MODES.has(mode)) throw new Error('Modalidad no válida');
   if(!Array.isArray(items)||items.length===0) throw new Error('Añade al menos un producto');
   if(!Array.isArray(logistics)) throw new Error('La lista de gastos logísticos no es válida');
 
+  // Al recuperar un expediente antiguo se respeta la precisión de su cálculo
+  // original. La presentación de importes sigue usando formatMoney en ambos casos.
+  const roundMoney = preservePrecision===true ? value => value : roundFourDecimals;
   const safeItems=items.map((p,i)=>{
     const qty=finiteNonNegative(p.qty,'La cantidad del producto '+(i+1));
     const unit=finiteNonNegative(p.unit,'El costo unitario del producto '+(i+1));
@@ -87,7 +93,7 @@ export function calculateEstimate({mode,items,logistics=[],customSurcharges=[],c
   });
 
   const costKeys=['freight','insurance','fodinfa','local','localVat','otherLocal','bankFees','localExpenses','localExpenseVat'];
-  const cleanCosts=Object.fromEntries(costKeys.map(k=>[k,['fodinfa','specialRate'].includes(k)?finiteNonNegative(costs[k],'El valor '+k):roundMoney(finiteNonNegative(costs[k],'El valor '+k))]));
+  const cleanCosts=Object.fromEntries(costKeys.map(k=>[k,k==='fodinfa'?finiteNonNegative(costs[k],'El valor '+k):roundMoney(finiteNonNegative(costs[k],'El valor '+k))]));
   const val=k=>cleanCosts[k]||0;
   const rateSale=percentage(saleVat,'El IVA de venta');
   const rateOther=percentage(otherSaleTax,'Los otros impuestos trasladados');

@@ -1,13 +1,31 @@
 """Pruebas de navegador en una copia aislada. No usa sesiones ni peticiones de producción."""
 import json
 import os
+import subprocess
+import sys
+import tempfile
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
-web = Path(__file__).resolve().parents[1] / "frontend"
+root = Path(__file__).resolve().parents[1]
+app = root / "frontend/preliquidacion-site"
+canonical = "https://preliquidacion.megaprimeimportaciones.com/"
+landing = "calculadora-de-preliquidacion/"
+if len(sys.argv) == 2:
+    web = Path(sys.argv[1]).resolve()
+else:
+    scratch = tempfile.TemporaryDirectory()
+    web = Path(scratch.name) / "pages"
+    subprocess.run([sys.executable, root / "scripts/prepare-pages.py", web], check=True)
+assert not list(web.rglob("calculator.mjs")), "La tienda contiene otro motor aduanero."
+assert not list((web / "estimador").rglob("*.mjs"))
+assert {p.relative_to(web / "preliquidacion-site").as_posix()
+        for p in (web / "preliquidacion-site").rglob("*") if p.is_file()
+        } == {"index.html", landing + "index.html"}
 data = (web / "cms_shared.js").read_text().split("window.MPI_CMS_DEFAULTS =",1)[1]
 config = json.JSONDecoder().raw_decode(data.lstrip())[0]
 modules = "brand_content catalog quotes_sales calculators communication custom_sections team_access history_backups"
@@ -27,6 +45,16 @@ def route(r):
     seen.append(url)
     if url.startswith(base + "/"):
         r.continue_()
+    elif url.startswith(canonical):
+        # Simular Cloudflare con los archivos reales de la única aplicación.
+        path = urlsplit(url).path.lstrip("/")
+        resource = (app / path).resolve()
+        if resource.is_dir():
+            resource = resource / "index.html"
+        if app in resource.parents and resource.is_file():
+            r.fulfill(path=resource, content_type="text/javascript" if resource.suffix == ".mjs" else None)
+        else:
+            r.fulfill(status=404)
     elif "/rpc/public_content" in url:
         r.fulfill(json={"config": config, "revision": 44})
     elif "/rest/v1/module_registry" in url:
@@ -73,16 +101,26 @@ with sync_playwright() as pw:
     assert page.locator("#workspace").is_hidden()
     assert not page.locator("#previewFrame").get_attribute("src")
     assert not any("/index.html" in url or "xlsx.full" in url for url in seen)
-    for path in ["/estimador/","/preliquidacion-site/"]:
+    suffix = "?origen=pedido%201&destino=https%3A%2F%2Fejemplo.invalid#resumen"
+    for path in ("/estimador/", "/preliquidacion.html", "/calculadora-preliquidacion.html",
+                 "/preliquidation-site/", "/preliquidacion-site/", "/preliquidacion-site/" + landing):
         seen.clear()
-        visit(path)
-        assert page.locator("#login").is_visible()
+        print("Verificando", path, flush=True)
+        page.goto(base + path + suffix, wait_until="commit")
+        target = canonical + (landing if path.endswith(landing) else "") + suffix
+        page.wait_for_url(lambda url: url == target, wait_until="load")
+        if path.endswith(landing):
+            assert page.locator("a[href='/']").first.is_visible()
+            continue
+        page.locator("#login").wait_for(state="visible")
         assert page.locator("#app").is_hidden()
         assert page.locator("#signin").is_visible()
         assert not page.locator("#loginMsg").inner_text().strip()
-        page.wait_for_function("document.querySelector('header.hero img').naturalWidth > 0")
+        page.wait_for_function("document.querySelector('header.hero img').naturalWidth > 0 && "
+                               "typeof document.querySelector('#signin').onclick === 'function'")
+        assert any(url.startswith(canonical + "calculator.mjs") for url in seen)
         assert not any(any(lib in url for lib in ("xlsx.full","exceljs","jspdf")) for url in seen)
     assert not errors,errors
     browser.close()
 server.shutdown()
-print("PASS navegador: tienda, WPC, catálogo, panel y acceso a las dos calculadoras aduaneras.")
+print("PASS navegador: tienda, WPC, catálogo, panel, seis redirecciones y una sola calculadora de preliquidación.")

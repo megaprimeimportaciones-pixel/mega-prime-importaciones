@@ -96,8 +96,6 @@ const typographyFormsSource=readFileSync(new URL('content-forms.js',base),'utf8'
 const publicIndex=readFileSync(new URL('index.html',base),'utf8');
 const digitalCatalog=readFileSync(new URL('catalogo-digital.html',base),'utf8');
 const preliquidation=readFileSync(new URL('preliquidacion-site/index.html',base),'utf8');
-const legacyPreliquidation=readFileSync(new URL('preliquidation-site/index.html',base),'utf8');
-assert(legacyPreliquidation.includes('https://preliquidacion.megaprimeimportaciones.com/'),'La ruta inglesa obsoleta debe redirigir al subdominio activo.');
 const materialsCalc=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
 const configSource=readFileSync(new URL('config.js',base),'utf8');
 const materialInlineScripts=[];let scriptCursor=0;
@@ -144,9 +142,8 @@ assert(!catalogManager.includes('toolbar.append(mode,filter,groupFilter,search,a
 
 assert(panel.includes('config.js?v=2026.12.17-integral-2'),'El administrador debe cargar la configuración Turnstile actualizada.');
 assert(readFileSync(new URL('catalogo-digital.html',base),'utf8').includes('config.js?v=2026.12.17-integral-2'));
-const premiumSubdomain=readFileSync(new URL('preliquidacion-site/index.html',base),'utf8');
-assert(premiumSubdomain.includes('id="calculatorAdminSettings"'),'El subdominio debe publicar la calculadora Premium actual.');
-assert(premiumSubdomain.includes('id="printReport"'),'El subdominio debe incluir impresión y descarga PDF.');
+assert(preliquidation.includes('id="calculatorAdminSettings"'),'El subdominio debe publicar la calculadora Premium actual.');
+assert(preliquidation.includes('id="printReport"'),'El subdominio debe incluir impresión y descarga PDF.');
 assert(!readdirSync(base).includes('preliquidacion-calculadora-v5.html'),'La calculadora antigua no debe permanecer en el repositorio.');
 assert(!readdirSync(base).includes('preliquidacion.js'),'El inicializador antiguo no debe permanecer en el repositorio.');
 assert(!readdirSync(base).includes('preliquidacion-config.js'),'La configuración antigua no debe permanecer en el repositorio.');
@@ -412,16 +409,23 @@ const seoSitemap=readFileSync(new URL('sitemap.xml',base),'utf8');
 assert.equal((seoSitemap.match(/<url>/g)||[]).length,8,'El sitemap debe incluir las ocho páginas comerciales públicas.');
 for(const file of seoLandingFiles)assert(seoSitemap.includes('https://megaprimeimportaciones.com/'+file),'El sitemap debe incluir '+file);
 assert(!seoSitemap.includes('preliquidacion.html')&&!seoSitemap.includes('/estimador/'),'El sitemap no debe incluir calculadoras privadas o rutas antiguas.');
-const publicCalcLanding=readFileSync(new URL('calculadora-preliquidacion.html',base),'utf8');
-assert(publicCalcLanding.includes('name="robots" content="noindex,nofollow"'),'La antigua landing de la calculadora debe dejar de indexarse.');
-assert(publicCalcLanding.includes('https://megaprimeimportaciones.com/estimador/'),'La landing antigua debe remitir a la calculadora Premium vigente.');
-assert(!readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/calculadora-preliquidacion.html'),'El sitemap debe excluir la landing retirada.');
-const preliquidationHTML=readFileSync(new URL('preliquidacion.html',base),'utf8');
-assert(preliquidationHTML.includes('name="robots" content="noindex,nofollow"'),'La calculadora privada no debe indexarse.');
-assert(preliquidationHTML.includes('https://megaprimeimportaciones.com/estimador/'),'La ruta privada anterior debe declarar como destino la Calculadora Premium vigente.');
-assert(preliquidationHTML.includes("location.replace('https://megaprimeimportaciones.com/estimador/')"),'La ruta privada anterior debe redirigir a la Calculadora Premium.');
-assert(!preliquidationHTML.includes('preliquidacion.js'),'La ruta antigua no debe cargar el inicializador de la calculadora retirada.');
-assert(!readFileSync(new URL('sitemap.xml',base),'utf8').includes('https://megaprimeimportaciones.com/preliquidacion.html'),'El sitemap público debe excluir la calculadora privada.');
+const calculatorDomain='https://preliquidacion.megaprimeimportaciones.com/';
+for(const file of ['estimador/index.html','preliquidacion.html','calculadora-preliquidacion.html','preliquidation-site/index.html']){
+ const page=readFileSync(new URL(file,base),'utf8');
+ assert(page.includes('name="robots" content="noindex,nofollow"'),file+' debe conservar su exclusión de buscadores.');
+ assert(page.includes('0;url='+calculatorDomain+'"'),file+' debe redirigir también sin JavaScript.');
+ assert.doesNotMatch(page,/preliquidacion\.js|calculator\.mjs|type="module"|id="login"/,file+' solo debe redirigir.');
+ const script=page.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+ assert(script,file+' requiere una redirección.');
+ for(const [search,hash] of [['',''],['?desde=panel&next=https%3A%2F%2Fexample.test','#historial']]){
+  const targets=[];
+  vm.runInNewContext(script,{location:{search,hash,replace:url=>targets.push(url)}});
+  assert.deepEqual(targets,[calculatorDomain+search+hash],file+' debe conservar la consulta y el fragmento sin cambiar el destino.');
+ }
+ assert(!seoSitemap.includes('https://megaprimeimportaciones.com/'+file));
+}
+assert(!readdirSync(new URL('estimador/',base)).some(file=>/\.m?js$/.test(file)),'El estimador no debe mantener un segundo motor de cálculo.');
+
 
 
 const materialCalcHtml=readFileSync(new URL('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',base),'utf8');
