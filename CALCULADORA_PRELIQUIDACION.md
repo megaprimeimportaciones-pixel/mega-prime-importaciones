@@ -35,17 +35,15 @@ La herramienta es una estimación de apoyo. No sustituye la clasificación aranc
 
 ## Acceso y despliegue
 
-- Subdominio independiente: `https://preliquidacion.megaprimeimportaciones.com/`.
-- Proyecto Cloudflare Pages: salida `frontend/preliquidacion-site` (configuración existente documentada en `frontend/preliquidacion-site/README.txt`).
-- El subdominio ejecuta la misma versión Premium, con autenticación propia de Supabase y parámetros de cálculo administrados por el propietario.
-- `https://megaprimeimportaciones.com/estimador/` y las rutas heredadas redirigen al subdominio una vez validado el despliegue.
-- La tienda principal y su panel administrativo permanecen independientes.
-- GitHub Pages continúa publicando la tienda en el dominio raíz; Cloudflare Pages publica la calculadora en el subdominio.
+La aplicación y su motor se mantienen únicamente en `frontend/preliquidacion-site/`. Cloudflare Pages sirve esa carpeta en https://preliquidacion.megaprimeimportaciones.com/. El inicio de sesión corresponde al subdominio y se mantienen los permisos de Supabase. El panel de la tienda abre ese destino directamente.
 
-Código fuente de la aplicación: `frontend/estimador/`.
-Artefacto del subdominio: `frontend/preliquidacion-site/`.
-Tabla de expedientes: `public.import_estimates` (RLS owner/editor).
-Parámetros de cálculo: `public.calculator_settings` (lectura autenticada, escritura solo owner).
+GitHub Pages publica la tienda desde la copia que prepara `scripts/prepare-pages.py`. La ruta `/estimador/`, las páginas de compatibilidad y la ruta anterior `/preliquidacion-site/` redirigen al subdominio. La calculadora de materiales permanece en la tienda.
+
+## Expedientes y respaldos
+
+Se mantienen las tablas `public.import_estimates` y `public.calculator_settings`. Al abrir el historial o un respaldo JSON, la aplicación adapta los importes antiguos en memoria. Se conservan el IVA separado del flete, los gastos locales, la tasa adicional, la opción de incluirla en la base del IVA y el seguro manual, incluso si vale cero. Los expedientes del estimador anterior mantienen su precisión interna. Las operaciones nuevas usan cuatro decimales.
+
+La lectura no modifica el registro original. Solo el botón de guardado escribe en Supabase. Al guardar se usa el mismo formato para el historial y para la descarga de respaldo. Las pruebas de compatibilidad usan expedientes simulados.
 
 ## Retención de expedientes
 

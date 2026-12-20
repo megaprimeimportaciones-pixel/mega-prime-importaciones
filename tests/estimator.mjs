@@ -1,17 +1,16 @@
+import {runInNewContext} from 'node:vm';
 import { readFile, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { calculateEstimate, resolveAppliedDuty } from '../frontend/estimador/calculator.mjs';
-import {parseProductWorkbook,parseImportNumber,normalizeImportHeader,mapProductRows,createProductSku} from '../frontend/estimador/product-importer.mjs';
-import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/estimador/tariff-reference.mjs';
-import {evaluateChinaFtaRecord as evaluatePreliquidationChinaFta} from '../frontend/preliquidacion-site/tariff-reference.mjs';
-import {evaluateAnnualAgreementRecord,parseTariffComponents} from '../frontend/estimador/trade-agreement-reference.mjs';
-import {lookupTradeAgreement} from '../frontend/estimador/trade-agreement-reference.mjs';
-import {evaluateAnnualAgreementRecord as evaluatePreliquidationAnnual} from '../frontend/preliquidacion-site/trade-agreement-reference.mjs';
-import {findResolution0112023,listResolution0112023} from '../frontend/estimador/legal-amendments.mjs';
-import {findDecree530Benefit,listDecree530Codes} from '../frontend/estimador/decree-530.mjs';
+import {normalizeEstimate} from '../frontend/preliquidacion-site/estimate-compatibility.mjs';
+import { calculateEstimate, resolveAppliedDuty } from '../frontend/preliquidacion-site/calculator.mjs';
+import {parseProductWorkbook,parseImportNumber,normalizeImportHeader,mapProductRows,createProductSku} from '../frontend/preliquidacion-site/product-importer.mjs';
+import {evaluateChinaFtaRecord,normalizeTariffCode} from '../frontend/preliquidacion-site/tariff-reference.mjs';
+import {evaluateAnnualAgreementRecord,parseTariffComponents,lookupTradeAgreement} from '../frontend/preliquidacion-site/trade-agreement-reference.mjs';
+import {findResolution0112023,listResolution0112023} from '../frontend/preliquidacion-site/legal-amendments.mjs';
+import {findDecree530Benefit,listDecree530Codes} from '../frontend/preliquidacion-site/decree-530.mjs';
 
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' != '+expected);
 
@@ -71,156 +70,176 @@ assert.deepEqual(parseTariffComponents('USD 0.63/Kg'),{adValoremRate:0,specificA
 assert.deepEqual(parseTariffComponents('5 % + US$1.2 por kg'),{adValoremRate:5,specificAmount:1.2,specificUnit:'kg',raw:'5 % + US$1.2 por kg'});
 assert.equal(parseTariffComponents('0,8 + USD O,6/kg').unsupported,true,'Un OCR ambiguo no debe interpretarse como tarifa específica pura.');
 
-const productUIHtml=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
-const productTableBlock=productUIHtml.slice(productUIHtml.indexOf('function drawProducts(){'),productUIHtml.indexOf("$('products').addEventListener('change'"));
+const html=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
+const productTableBlock=html.slice(html.indexOf('function drawProducts(){'),html.indexOf("$('products').addEventListener('change'"));
 assert.ok(productTableBlock.includes('inputmode="decimal"'),'Los campos manuales de productos deben aceptar coma y punto decimal.');
 assert.ok(productTableBlock.includes('parseImportNumber(e.target.value'),'La entrada manual debe utilizar el mismo parser decimal que Excel.');
 assert.doesNotMatch(productTableBlock,/type="number"/,'La tabla manual no debe bloquear la coma decimal con inputs numéricos nativos.');
-const newItemBlock=productUIHtml.slice(productUIHtml.indexOf('function newItem(){'),productUIHtml.indexOf('function drawCosts(){'));
+const newItemBlock=html.slice(html.indexOf('function newItem(){'),html.indexOf('function drawCosts(){'));
 assert.ok(newItemBlock.includes("name:''"),'Las filas nuevas deben iniciar sin nombres comerciales inventados.');
-assert.ok(productUIHtml.includes("const item=newItem();item.sku=createProductSku(items.map(p=>p.sku));items.push(item);"),'El SKU debe generarse al añadir el producto, no durante la inicialización del módulo.');
-const preliquidationUIHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
-assert.ok(preliquidationUIHtml.includes("let mode='importacion',items=[]"),'La calculadora debe iniciar sin filas de productos precargadas.');
-assert.ok(preliquidationUIHtml.includes("const paymentSection=$('payments');if(paymentSection)paymentSection.hidden=local;"),'Las compras locales no deben mostrar el formulario de transferencias internacionales.');
-assert.ok(preliquidationUIHtml.includes("const logisticsTitle=document.querySelector('#extraLogistics .section-title');if(logisticsTitle)logisticsTitle.textContent=local?'Gastos adicionales de compra local'"),'Los gastos locales deben mostrar títulos propios, no encabezados de desaduanización.');
-assert.ok(preliquidationUIHtml.includes("logistics:next==='compra_local'?[]:defaultLogistics()"),'Una nueva modalidad de compra local no debe heredar filas predeterminadas de gastos de importación.');
-assert.ok(preliquidationUIHtml.includes("mode==='compra_local'?'Transporte local / gasto adicional'"),'Los nuevos gastos locales deben tener un concepto predeterminado apropiado.');
+assert.ok(html.includes("const item=newItem();item.sku=createProductSku(items.map(p=>p.sku));items.push(item);"),'El SKU debe generarse al añadir el producto, no durante la inicialización del módulo.');
+assert.ok(html.includes("let mode='importacion',items=[]"),'La calculadora debe iniciar sin filas de productos precargadas.');
+assert.ok(html.includes("const paymentSection=$('payments');if(paymentSection)paymentSection.hidden=local;"),'Las compras locales no deben mostrar el formulario de transferencias internacionales.');
+assert.ok(html.includes("const logisticsTitle=document.querySelector('#extraLogistics .section-title');if(logisticsTitle)logisticsTitle.textContent=local?'Gastos adicionales de compra local'"),'Los gastos locales deben mostrar títulos propios, no encabezados de desaduanización.');
+assert.ok(html.includes("logistics:next==='compra_local'?[]:defaultLogistics()"),'Una nueva modalidad de compra local no debe heredar filas predeterminadas de gastos de importación.');
+assert.ok(html.includes("mode==='compra_local'?'Transporte local / gasto adicional'"),'Los nuevos gastos locales deben tener un concepto predeterminado apropiado.');
 
-const productToolsBlock=preliquidationUIHtml.slice(preliquidationUIHtml.indexOf('<div class="product-file-tools"'),preliquidationUIHtml.indexOf('<div id="tariffAgreementOverview"'));
-const topActions=preliquidationUIHtml.slice(preliquidationUIHtml.indexOf('<div class="top-actions">'),preliquidationUIHtml.indexOf('<div class="help" id="backupStatus">'));
+const productToolsStart=html.indexOf('<div class="product-file-tools"');
+const productToolsEnd=html.indexOf('<div id="tariffAgreementOverview"',productToolsStart);
+assert.ok(productToolsStart>=0&&productToolsEnd>productToolsStart);
+const productToolsBlock=html.slice(productToolsStart,productToolsEnd);
+const topActions=html.slice(html.indexOf('<div class="top-actions">'),html.indexOf('<div class="help" id="backupStatus">'));
 assert.ok(topActions.includes('id="calculate"')&&topActions.includes('Recalcular'),'El botón de cálculo debe identificarse como Recalcular.');
 assert.ok(topActions.includes('id="save"')&&topActions.includes('Guardar expediente'),'El guardado de Supabase debe distinguirse como Guardar expediente.');
 assert.ok(topActions.includes('id="pdfReport"')&&topActions.includes('Descargar PDF'),'La descarga del documento debe distinguirse como Descargar PDF.');
-assert.ok(preliquidationUIHtml.includes('id="insuranceMode"'),'La calculadora debe ofrecer selector de modalidad de seguro.');
-assert.ok(preliquidationUIHtml.includes('Valores predeterminados · administración del propietario'),'El panel de propietario debe identificarse como configuración general.');
-assert.ok(preliquidationUIHtml.includes('configuración inicial para nuevas liquidaciones'),'Los parámetros administrativos deben distinguirse de los valores de cada operación.');
-assert.ok(preliquidationUIHtml.includes('Prorrateo aplicado a esta liquidación'),'El prorrateo editable debe identificarse como valor específico del expediente.');
-assert.ok(preliquidationUIHtml.includes('Tratamiento del IVA en esta liquidación'),'El tratamiento de IVA por expediente debe distinguirse de su valor inicial administrativo.');
-assert.ok(preliquidationUIHtml.includes('IVA de venta para esta operación (%)'),'El IVA de venta debe identificarse como valor específico de la operación.');
-assert.ok(preliquidationUIHtml.includes('FODINFA aplicada en esta importación (%)'),'La tasa mostrada en costos debe identificarse como la aplicada en la importación actual.');
-assert.ok(preliquidationUIHtml.includes('Tributos aduaneros adicionales')&&preliquidationUIHtml.includes('Porcentaje sobre CIF')&&preliquidationUIHtml.includes('Importe por unidad')&&preliquidationUIHtml.includes('Importe fijo total'),'Los recargos aduaneros deben permitir porcentaje, importe específico e importe fijo en un módulo avanzado separado.');
-assert.ok(!preliquidationUIHtml.includes('id="specialInVatBase"')&&!preliquidationUIHtml.includes('id="specialRate"'),'No deben quedar campos genéricos duplicados para recargos aduaneros.');
-assert.ok(preliquidationUIHtml.includes('data-admin-tab="taxes"')&&preliquidationUIHtml.includes('data-admin-tab="margins"')&&preliquidationUIHtml.includes('data-admin-tab="methods"'),'La administración debe ofrecer tres pestañas para impuestos, márgenes y métodos.');
-assert.ok(preliquidationUIHtml.includes('id="adminTabTaxes"')&&preliquidationUIHtml.includes('id="adminTabMargins"')&&preliquidationUIHtml.includes('id="adminTabMethods"')&&preliquidationUIHtml.includes('function activateAdminConfigTab'),'Cada pestaña debe mostrar únicamente su grupo sin eliminar los controles de guardado.');
+assert.ok(html.includes('id="insuranceMode"'),'La calculadora debe ofrecer selector de modalidad de seguro.');
+assert.ok(html.includes('Valores predeterminados · administración del propietario'),'El panel de propietario debe identificarse como configuración general.');
+assert.ok(html.includes('configuración inicial para nuevas liquidaciones'),'Los parámetros administrativos deben distinguirse de los valores de cada operación.');
+assert.ok(html.includes('Prorrateo aplicado a esta liquidación'),'El prorrateo editable debe identificarse como valor específico del expediente.');
+assert.ok(html.includes('Tratamiento del IVA en esta liquidación'),'El tratamiento de IVA por expediente debe distinguirse de su valor inicial administrativo.');
+assert.ok(html.includes('IVA de venta para esta operación (%)'),'El IVA de venta debe identificarse como valor específico de la operación.');
+assert.ok(html.includes('FODINFA aplicada en esta importación (%)'),'La tasa mostrada en costos debe identificarse como la aplicada en la importación actual.');
+assert.ok(html.includes('Tributos aduaneros adicionales')&&html.includes('Porcentaje sobre CIF')&&html.includes('Importe por unidad')&&html.includes('Importe fijo total'),'Los recargos aduaneros deben permitir porcentaje, importe específico e importe fijo en un módulo avanzado separado.');
+assert.ok(!html.includes('id="specialInVatBase"')&&!html.includes('id="specialRate"'),'No deben quedar campos genéricos duplicados para recargos aduaneros.');
+assert.ok(html.includes('data-admin-tab="taxes"')&&html.includes('data-admin-tab="margins"')&&html.includes('data-admin-tab="methods"'),'La administración debe ofrecer tres pestañas para impuestos, márgenes y métodos.');
+assert.ok(html.includes('id="adminTabTaxes"')&&html.includes('id="adminTabMargins"')&&html.includes('id="adminTabMethods"')&&html.includes('function activateAdminConfigTab'),'Cada pestaña debe mostrar únicamente su grupo sin eliminar los controles de guardado.');
 
-assert.ok(preliquidationUIHtml.includes('Flete internacional neto USD'),'Los costos de importación deben conservar el campo de flete internacional.');
-assert.ok(!preliquidationUIHtml.includes('freightVat')&&!preliquidationUIHtml.includes('IVA del flete USD'),'No debe existir un campo ni un importe de IVA asociado al flete internacional.');
-assert.ok(!preliquidationUIHtml.includes('Gastos de nacionalización sin IVA USD')&&!preliquidationUIHtml.includes('IVA de gastos locales USD')&&!preliquidationUIHtml.includes('Otros gastos locales adicionales sin IVA USD'),'Los gastos locales de importación deben capturarse únicamente en la tabla Añadir gasto.');
-assert.ok(preliquidationUIHtml.includes('Solo IVA (importe USD)'),'La tabla de gastos debe permitir registrar una factura cuyo IVA se informa por separado.');
-assert.ok(preliquidationUIHtml.includes('Gastos locales anteriores (migrados)'),'Los expedientes antiguos deben conservar los importes locales al trasladarlos a la tabla de gastos.');
-assert.ok(preliquidationUIHtml.includes('class="cost-help-btn"')&&preliquidationUIHtml.includes('class="cost-help-pop" role="tooltip"'),'Cada rubro debe tener ayuda contextual para explicar qué valor ingresar.');
-assert.ok(preliquidationUIHtml.includes("id==='fodinfa'?' readonly aria-readonly=\"true\"'"),'FODINFA debe mostrar la tasa administrativa configurada y evitar cambios accidentales.');
-assert.ok(preliquidationUIHtml.includes('Si un concepto no aplica, déjalo en 0.'),'La guía debe indicar que los rubros no aplicables se dejan en cero.');
-assert.ok(preliquidationUIHtml.includes("money=n=>formatMoney(n)"),'Los importes visibles deben usar formato decimal ecuatoriano uniforme.');
+assert.ok(html.includes('Flete internacional neto USD'),'Los costos de importación deben conservar el campo de flete internacional.');
+assert.doesNotMatch(html,/id="freightVat"|IVA del flete USD/,'El IVA de fletes históricos no debe reactivar el campo de flete en las operaciones nuevas.');
+assert.ok(!html.includes('Gastos de nacionalización sin IVA USD')&&!html.includes('IVA de gastos locales USD')&&!html.includes('Otros gastos locales adicionales sin IVA USD'),'Los gastos locales de importación deben capturarse únicamente en la tabla Añadir gasto.');
+assert.ok(html.includes('Solo IVA (importe USD)'),'La tabla de gastos debe permitir registrar una factura cuyo IVA se informa por separado.');
+assert.match(html,/from ['"]\.\/estimate-compatibility\.mjs/,'La calculadora debe importar la compatibilidad de expedientes anteriores.');
+assert.ok(html.includes('class="cost-help-btn"')&&html.includes('class="cost-help-pop" role="tooltip"'),'Cada rubro debe tener ayuda contextual para explicar qué valor ingresar.');
+assert.ok(html.includes("id==='fodinfa'?' readonly aria-readonly=\"true\"'"),'FODINFA debe mostrar la tasa administrativa configurada y evitar cambios accidentales.');
+assert.ok(html.includes('Si un concepto no aplica, déjalo en 0.'),'La guía debe indicar que los rubros no aplicables se dejan en cero.');
+assert.ok(html.includes("money=n=>formatMoney(n)"),'Los importes visibles deben usar formato decimal ecuatoriano uniforme.');
 
-assert.ok(preliquidationUIHtml.includes('class="vat-treatment-help-btn"')&&preliquidationUIHtml.includes('id="vatTreatmentHelp"'),'El tratamiento del IVA debe tener una ayuda contextual.');
-assert.ok(preliquidationUIHtml.includes('.vat-treatment-help-btn:hover+.vat-treatment-tooltip')&&preliquidationUIHtml.includes('.vat-treatment-help-btn:focus+.vat-treatment-tooltip'),'La explicación del tratamiento del IVA debe aparecer al pasar el cursor o al enfocar el botón.');
-assert.ok(preliquidationUIHtml.includes('class="vat-treatment-current" id="vatTreatmentCurrent"'),'El campo debe conservar una indicación breve sin mostrar el párrafo completo permanentemente.');
-assert.ok(!preliquidationUIHtml.includes('Se utiliza la selección de IVA acreditable de la información de la operación.</div>'),'El texto largo fijo del tratamiento aplicado debe eliminarse.');
+assert.ok(html.includes('class="vat-treatment-help-btn"')&&html.includes('id="vatTreatmentHelp"'),'El tratamiento del IVA debe tener una ayuda contextual.');
+assert.ok(html.includes('.vat-treatment-help-btn:hover+.vat-treatment-tooltip')&&html.includes('.vat-treatment-help-btn:focus+.vat-treatment-tooltip'),'La explicación del tratamiento del IVA debe aparecer al pasar el cursor o al enfocar el botón.');
+assert.ok(html.includes('class="vat-treatment-current" id="vatTreatmentCurrent"'),'El campo debe conservar una indicación breve sin mostrar el párrafo completo permanentemente.');
+assert.ok(!html.includes('Se utiliza la selección de IVA acreditable de la información de la operación.</div>'),'El texto largo fijo del tratamiento aplicado debe eliminarse.');
 
-assert.ok(preliquidationUIHtml.includes('id="insuranceHelpBtn"')&&preliquidationUIHtml.includes('id="insurancePopover"'),'La ayuda del seguro debe abrirse en una ventana flotante.');
-assert.ok(preliquidationUIHtml.includes('class="insurance-popover" role="tooltip" hidden'),'La ayuda flotante debe permanecer cerrada por defecto.');
-assert.ok(preliquidationUIHtml.includes('.insurance-field{position:relative')&&preliquidationUIHtml.includes('z-index:1000'),'La ayuda debe superponerse sin aumentar la altura del panel.');
-assert.ok(!preliquidationUIHtml.includes('id="insuranceHelp"'),'El párrafo largo permanente del seguro debe eliminarse.');
-assert.ok(preliquidationUIHtml.includes('button.setAttribute(\'aria-expanded\',String(open))'),'El botón de ayuda debe exponer accesiblemente su estado abierto/cerrado.');
-assert.ok(preliquidationUIHtml.includes('id="insurancePreview" class="insurance-preview"'),'El cálculo del seguro debe mostrar solo una vista previa compacta.');
-assert.ok(preliquidationUIHtml.includes('id="insuranceManualWrap" hidden'),'El campo manual del seguro debe estar oculto inicialmente cuando se usa el 1% automático.');
-assert.ok(preliquidationUIHtml.includes("const selected=selector.value,manual=selected!=='presumptive';"),'El campo de importe debe aparecer solo al elegir póliza en USD o porcentaje manual.');
-assert.ok(preliquidationUIHtml.includes("const value=insuranceMode==='presumptive'?1:"),'El cálculo presuntivo debe tomar siempre el 1% aunque no exista un campo numérico visible.');
-assert.ok(preliquidationUIHtml.includes("if(wrap)wrap.hidden=!manual;"),'Cambiar de modalidad debe mostrar u ocultar el campo manual sin dejar espacios vacíos.');
+assert.ok(html.includes('id="insuranceHelpBtn"')&&html.includes('id="insurancePopover"'),'La ayuda del seguro debe abrirse en una ventana flotante.');
+assert.ok(html.includes('class="insurance-popover" role="tooltip" hidden'),'La ayuda flotante debe permanecer cerrada por defecto.');
+assert.ok(html.includes('.insurance-field{position:relative')&&html.includes('z-index:1000'),'La ayuda debe superponerse sin aumentar la altura del panel.');
+assert.ok(!html.includes('id="insuranceHelp"'),'El párrafo largo permanente del seguro debe eliminarse.');
+assert.ok(html.includes('button.setAttribute(\'aria-expanded\',String(open))'),'El botón de ayuda debe exponer accesiblemente su estado abierto/cerrado.');
+assert.ok(html.includes('id="insurancePreview" class="insurance-preview"'),'El cálculo del seguro debe mostrar solo una vista previa compacta.');
+assert.ok(html.includes('id="insuranceManualWrap" hidden'),'El campo manual del seguro debe estar oculto inicialmente cuando se usa el 1% automático.');
+assert.ok(html.includes("const selected=selector.value,manual=selected!=='presumptive';"),'El campo de importe debe aparecer solo al elegir póliza en USD o porcentaje manual.');
+assert.ok(html.includes("const value=insuranceMode==='presumptive'?1:"),'El cálculo presuntivo debe tomar siempre el 1% aunque no exista un campo numérico visible.');
+assert.ok(html.includes("if(wrap)wrap.hidden=!manual;"),'Cambiar de modalidad debe mostrar u ocultar el campo manual sin dejar espacios vacíos.');
 
 
-assert.ok(preliquidationUIHtml.includes('Otros tributos / recargos aduaneros USD'),'La columna de otros tributos debe identificar recargos aduaneros opcionales.');
-assert.ok(preliquidationUIHtml.includes('Salvaguardia, antidumping, derechos compensatorios'),'La ayuda debe aclarar qué conceptos pueden registrarse manualmente cuando correspondan.');
-assert.ok(preliquidationUIHtml.includes('THC / manejo de terminal portuaria'),'Los gastos logísticos deben identificar correctamente THC.');
-assert.ok(preliquidationUIHtml.includes('class="costs-guide"')&&preliquidationUIHtml.includes('Si un concepto no aplica, déjalo en 0.'),'La sección de costos debe mostrar una guía breve y evitar la duplicación de facturas.');
+assert.ok(html.includes('Otros tributos / recargos aduaneros USD'),'La columna de otros tributos debe identificar recargos aduaneros opcionales.');
+assert.ok(html.includes('Salvaguardia, antidumping, derechos compensatorios'),'La ayuda debe aclarar qué conceptos pueden registrarse manualmente cuando correspondan.');
+assert.ok(html.includes('THC / manejo de terminal portuaria'),'Los gastos logísticos deben identificar correctamente THC.');
+assert.ok(html.includes('class="costs-guide"')&&html.includes('Si un concepto no aplica, déjalo en 0.'),'La sección de costos debe mostrar una guía breve y evitar la duplicación de facturas.');
 
-assert.ok(preliquidationUIHtml.includes('value="presumptive">Sin póliza: aplicar 1% presuntivo automático'),'El seguro presuntivo del 1% debe ser la opción para mercancía sin póliza.');
-assert.ok(preliquidationUIHtml.includes('value="usd">Póliza contratada: ingresar valor USD'),'Debe permitir ingresar el valor real de una póliza en USD.');
-assert.ok(preliquidationUIHtml.includes('value="percent">Ingresar porcentaje sobre FOB (%)'),'Debe permitir ingresar un porcentaje personalizado sobre FOB.');
-assert.ok(preliquidationUIHtml.includes('costInputs.insurance=insurance.amount'),'El cálculo debe recibir el seguro resuelto para integrar el CIF.');
-assert.ok(preliquidationUIHtml.includes('insurance:mode===\'importacion\'?{mode:currentInsurance().mode,value:currentInsurance().value}:null'),'El modo y valor del seguro deben persistir en expedientes y respaldos.');
+assert.ok(html.includes('value="presumptive">Sin póliza: aplicar 1% presuntivo automático'),'El seguro presuntivo del 1% debe ser la opción para mercancía sin póliza.');
+assert.ok(html.includes('value="usd">Póliza contratada: ingresar valor USD'),'Debe permitir ingresar el valor real de una póliza en USD.');
+assert.ok(html.includes('value="percent">Ingresar porcentaje sobre FOB (%)'),'Debe permitir ingresar un porcentaje personalizado sobre FOB.');
+assert.ok(html.includes('costInputs.insurance=insurance.amount'),'El cálculo debe recibir el seguro resuelto para integrar el CIF.');
+const payloadSource=html.slice(html.indexOf('function currentPayload()'),html.indexOf('function applyPayload('));
+for(const mode of ['importacion','compra_local']){
+ const policy={mode:'usd',value:0,amount:0};
+ const snapshot=runInNewContext(payloadSource+'\ncurrentPayload()',{
+  mode,items:[],logistics:[],payments:[],customSurcharges:[],preservePrecision:true,
+  num:()=>0,$:()=>({value:''}),currentInsurance:()=>policy
+ });
+ assert.equal(snapshot.preservePrecision,true);
+ if(mode==='importacion'){
+  assert.equal(snapshot.insurance.mode,'usd');
+  assert.equal(snapshot.insurance.value,0);
+  assert.equal(snapshot.costs.insurance,0);
+ }else{
+  assert.equal(snapshot.insurance,null);
+  assert(!('insurance' in snapshot.costs));
+ }
+}
+assert.match(html,/const payload=currentPayload\(\);const record=/,'Guardar debe usar el mismo contenido que la copia JSON.');
+assert.match(html,/payload:currentPayload\(\)/);
 
-assert.ok(preliquidationUIHtml.includes("doc.save(pdfName)"),'La descarga PDF debe usar el mecanismo de guardado del generador PDF.');
-assert.ok(preliquidationUIHtml.includes("button.textContent='Calculando…'")&&preliquidationUIHtml.includes('Cálculo actualizado correctamente.'),'Recalcular debe mostrar estado de ejecución y confirmación.');
-assert.ok(preliquidationUIHtml.includes('id="modeStatus"')&&preliquidationUIHtml.includes('aria-live="polite"'),'El selector de modalidad debe mostrar claramente el modo activo.');
-assert.ok(!preliquidationUIHtml.includes("document.querySelectorAll('[data-mode]')"),'El selector de modalidad nunca debe seleccionar el body ni elementos ajenos a los botones.');
-assert.ok(preliquidationUIHtml.includes("document.querySelectorAll('.mode-selector button[data-mode]')"),'La sincronización de modalidad debe limitarse a los botones Importación y Compra local.');
-assert.ok(preliquidationUIHtml.includes('aria-pressed="true"')&&preliquidationUIHtml.includes('button.setAttribute(\'aria-pressed\',String(selected))'),'Los botones de modalidad deben exponer correctamente su estado seleccionado.');
-assert.ok(preliquidationUIHtml.includes('body[data-mode="compra_local"] #operation .field:has(#originCountry)')&&preliquidationUIHtml.includes('body[data-mode="compra_local"] #operation .field:has(#incoterm)'),'En compra local deben ocultarse los campos exclusivos de país de origen e Incoterm.');
-assert.ok(preliquidationUIHtml.includes('body[data-mode="compra_local"] #payments'),'En compra local deben ocultarse los pagos internacionales.');
-assert.ok(preliquidationUIHtml.includes("mode==='importacion'?[['freight'")&&preliquidationUIHtml.includes(":[['localExpenses'"),'Los campos de costos deben cambiar entre importación y compra local sin mezclar conceptos.');
+assert.ok(html.includes("doc.save(pdfName)"),'La descarga PDF debe usar el mecanismo de guardado del generador PDF.');
+assert.ok(html.includes("button.textContent='Calculando…'")&&html.includes('Cálculo actualizado correctamente.'),'Recalcular debe mostrar estado de ejecución y confirmación.');
+assert.ok(html.includes('id="modeStatus"')&&html.includes('aria-live="polite"'),'El selector de modalidad debe mostrar claramente el modo activo.');
+assert.ok(!html.includes("document.querySelectorAll('[data-mode]')"),'El selector de modalidad nunca debe seleccionar el body ni elementos ajenos a los botones.');
+assert.ok(html.includes("document.querySelectorAll('.mode-selector button[data-mode]')"),'La sincronización de modalidad debe limitarse a los botones Importación y Compra local.');
+assert.ok(html.includes('aria-pressed="true"')&&html.includes('button.setAttribute(\'aria-pressed\',String(selected))'),'Los botones de modalidad deben exponer correctamente su estado seleccionado.');
+assert.ok(html.includes('body[data-mode="compra_local"] #operation .field:has(#originCountry)')&&html.includes('body[data-mode="compra_local"] #operation .field:has(#incoterm)'),'En compra local deben ocultarse los campos exclusivos de país de origen e Incoterm.');
+assert.ok(html.includes('body[data-mode="compra_local"] #payments'),'En compra local deben ocultarse los pagos internacionales.');
+assert.ok(html.includes("mode==='importacion'?[['freight'")&&html.includes(":[['localExpenses'"),'Los campos de costos deben cambiar entre importación y compra local sin mezclar conceptos.');
 
-assert.ok(preliquidationUIHtml.includes("button.textContent='Guardando…'")&&preliquidationUIHtml.includes('Expediente guardado correctamente en el Historial.'),'Guardar expediente debe bloquear dobles envíos y confirmar el guardado.');
+assert.ok(html.includes("button.textContent='Guardando…'")&&html.includes('Expediente guardado correctamente en el Historial.'),'Guardar expediente debe bloquear dobles envíos y confirmar el guardado.');
 
 assert.ok(productToolsBlock.includes('Consultar subpartidas TLC')&&productToolsBlock.includes('+ Agregar producto'),'Los botones de consulta TLC y agregar producto deben estar dentro del bloque único de herramientas.');
 assert.ok(productToolsBlock.includes('class="product-tools-group"')&&productToolsBlock.includes('Carga y consultas')&&productToolsBlock.includes('Agregar y administrar productos'),'Las herramientas deben estar agrupadas en dos filas con títulos claros.');
-assert.equal((preliquidationUIHtml.match(/id="lookupTariffs"/g)||[]).length,1,'El botón TLC debe existir una sola vez para no duplicar eventos.');
-assert.equal((preliquidationUIHtml.match(/id="add"/g)||[]).length,1,'El botón Agregar producto debe existir una sola vez para no duplicar eventos.');
+assert.equal((html.match(/id="lookupTariffs"/g)||[]).length,1,'El botón TLC debe existir una sola vez para no duplicar eventos.');
+assert.equal((html.match(/id="add"/g)||[]).length,1,'El botón Agregar producto debe existir una sola vez para no duplicar eventos.');
 
-assert.ok(preliquidationUIHtml.includes('data-bulk-check="certificate"'),'La columna de certificado debe ofrecer control para marcar o desmarcar todos los productos.');
-assert.ok(preliquidationUIHtml.includes('money=n=>formatMoney(n)'),'Todos los importes visibles deben utilizar el formateador decimal estable.');
-assert.ok(preliquidationUIHtml.includes('round4=n=>{const v=Number(n)||0;return Math.round((v+Math.sign(v)*Number.EPSILON)*10000)/10000}'),'Los importes ingresados en transferencias deben normalizarse a cuatro decimales.');
-assert.ok(preliquidationUIHtml.includes('.product-table input[type="checkbox"]')&&preliquidationUIHtml.includes('min-width:18px!important')&&preliquidationUIHtml.includes('height:18px!important'),'Las casillas de verificación deben conservar tamaño compacto y no heredar el ancho de los campos de texto.');
-assert.ok(preliquidationUIHtml.includes('.product-table thead th{')&&preliquidationUIHtml.includes('white-space:normal!important')&&preliquidationUIHtml.includes('overflow-wrap:anywhere'),'Los títulos de columnas deben ajustarse en varias líneas sin ampliar innecesariamente la tabla.');
-assert.ok(preliquidationUIHtml.includes('.product-table thead th:nth-child(15)')&&preliquidationUIHtml.includes('.product-table thead th:nth-child(16)'),'Las columnas de certificado y origen/transporte deben tener anchos compactos específicos.');
-assert.ok(preliquidationUIHtml.includes('.product-table tbody td{')&&preliquidationUIHtml.includes('padding:4px 5px!important'),'Las filas de productos deben reducir espacios internos sin eliminar la legibilidad.');
+assert.ok(html.includes('data-bulk-check="certificate"'),'La columna de certificado debe ofrecer control para marcar o desmarcar todos los productos.');
+assert.ok(html.includes('round4=n=>{const v=Number(n)||0;return Math.round((v+Math.sign(v)*Number.EPSILON)*10000)/10000}'),'Los importes ingresados en transferencias deben normalizarse a cuatro decimales.');
+assert.ok(html.includes('.product-table input[type="checkbox"]')&&html.includes('min-width:18px!important')&&html.includes('height:18px!important'),'Las casillas de verificación deben conservar tamaño compacto y no heredar el ancho de los campos de texto.');
+assert.ok(html.includes('.product-table thead th{')&&html.includes('white-space:normal!important')&&html.includes('overflow-wrap:anywhere'),'Los títulos de columnas deben ajustarse en varias líneas sin ampliar innecesariamente la tabla.');
+assert.ok(html.includes('.product-table thead th:nth-child(15)')&&html.includes('.product-table thead th:nth-child(16)'),'Las columnas de certificado y origen/transporte deben tener anchos compactos específicos.');
+assert.ok(html.includes('.product-table tbody td{')&&html.includes('padding:4px 5px!important'),'Las filas de productos deben reducir espacios internos sin eliminar la legibilidad.');
 
-for(const paymentField of ['payCapital','payFee','payIsd','payOther'])assert.ok(preliquidationUIHtml.includes('id="'+paymentField+'" type="number" min="0" step="any"'),'El campo '+paymentField+' debe admitir precisión decimal superior a dos posiciones.');
-assert.ok(preliquidationUIHtml.includes("money(cap+fees)"),'Los totales de transferencias deben utilizar el formato monetario de precisión completa.');
+for(const paymentField of ['payCapital','payFee','payIsd','payOther'])assert.ok(html.includes('id="'+paymentField+'" type="number" min="0" step="any"'),'El campo '+paymentField+' debe admitir precisión decimal superior a dos posiciones.');
+assert.ok(html.includes("money(cap+fees)"),'Los totales de transferencias deben utilizar el formato monetario de precisión completa.');
 
-assert.ok(preliquidationUIHtml.includes(":'<th>IVA compra %</th><th>ICE total línea USD</th><th title=\"Otros impuestos o recargos de compra local, si corresponden\">Otros tributos línea USD</th>'"),'La modalidad local debe dibujar columnas de IVA, ICE y otros tributos.');
-assert.ok(!preliquidationUIHtml.includes('body[data-mode="compra_local"] #productHead th:nth-child(4)'), 'La modalidad local no debe ocultar la columna de cantidad comercial.');
-assert.ok(!preliquidationUIHtml.includes('body[data-mode="compra_local"] #productHead th:nth-child(n+7)'), 'La modalidad local no debe ocultar IVA, tributos ni la acción de eliminar.');
+assert.ok(html.includes(":'<th>IVA compra %</th><th>ICE total línea USD</th><th title=\"Otros impuestos o recargos de compra local, si corresponden\">Otros tributos línea USD</th>'"),'La modalidad local debe dibujar columnas de IVA, ICE y otros tributos.');
+assert.ok(!html.includes('body[data-mode="compra_local"] #productHead th:nth-child(4)'), 'La modalidad local no debe ocultar la columna de cantidad comercial.');
+assert.ok(!html.includes('body[data-mode="compra_local"] #productHead th:nth-child(n+7)'), 'La modalidad local no debe ocultar IVA, tributos ni la acción de eliminar.');
 
-assert.ok(preliquidationUIHtml.includes('data-bulk-check="originRequirementsConfirmed"'),'La columna de origen y transporte debe ofrecer control masivo independiente.');
-const productToolsStart=preliquidationUIHtml.indexOf('<div class="product-file-tools"');
-const productToolsEnd=preliquidationUIHtml.indexOf('</div><div id="tariffAgreementOverview"',productToolsStart);
-const productToolsMarkup=preliquidationUIHtml.slice(productToolsStart,productToolsEnd);
-assert.ok(productToolsMarkup.includes('id="lookupTariffs"'),'Consultar subpartidas TLC debe estar dentro del panel de herramientas.');
-assert.ok(productToolsMarkup.includes('id="add"'),'Agregar producto debe estar dentro del panel de herramientas.');
-assert.equal((preliquidationUIHtml.match(/id="lookupTariffs"/g)||[]).length,1,'El botón TLC debe existir una sola vez y conservar su ID.');
-assert.equal((preliquidationUIHtml.match(/id="add"/g)||[]).length,1,'Agregar producto debe existir una sola vez y conservar su ID.');
-assert.ok(productToolsMarkup.indexOf('id="lookupTariffs"')<productToolsMarkup.indexOf('id="add"'),'La consulta TLC debe estar en la fila principal y agregar producto en la fila de acciones.');
+assert.ok(html.includes('data-bulk-check="originRequirementsConfirmed"'),'La columna de origen y transporte debe ofrecer control masivo independiente.');
+assert.ok(productToolsBlock.includes('id="lookupTariffs"'),'Consultar subpartidas TLC debe estar dentro del panel de herramientas.');
+assert.ok(productToolsBlock.includes('id="add"'),'Agregar producto debe estar dentro del panel de herramientas.');
+assert.ok(productToolsBlock.indexOf('id="lookupTariffs"')<productToolsBlock.indexOf('id="add"'),'La consulta TLC debe estar en la fila principal y agregar producto en la fila de acciones.');
 
-assert.ok(preliquidationUIHtml.includes("items.forEach(p=>{p[key]=markAll;p.preferenceVerified=false;})"),'La acción masiva debe actualizar todos los productos e invalidar la elegibilidad anterior para recalcularla.');
-assert.ok(preliquidationUIHtml.includes("$('productSection').addEventListener('click',e=>{const bulk=e.target.closest('[data-bulk-check]');"),'Los controles masivos del encabezado deben recibir eventos desde el contenedor de la tabla, no solo desde el cuerpo.');
-assert.ok(preliquidationUIHtml.includes("syncModeUI();calculate();void lookupTariffsForItems();show('Cálculo recuperado.')"),'Abrir un expediente del historial debe restaurar la interfaz de su modalidad importada o local.');
-assert.ok(preliquidationUIHtml.includes("mode=data.kind==='compra_local'?'compra_local':'importacion'"),'El historial debe validar la modalidad guardada antes de restaurar el expediente.');
-assert.ok(preliquidationUIHtml.includes("async function lookupTariffsForItems(){\n const lookupGeneration=++tariffLookupGeneration;\n if(mode!=='importacion')return;"),'Al cambiar a compra local deben invalidarse consultas TLC pendientes para que no contaminen la interfaz.');
+assert.ok(html.includes("items.forEach(p=>{p[key]=markAll;p.preferenceVerified=false;})"),'La acción masiva debe actualizar todos los productos e invalidar la elegibilidad anterior para recalcularla.');
+assert.ok(html.includes("$('productSection').addEventListener('click',e=>{const bulk=e.target.closest('[data-bulk-check]');"),'Los controles masivos del encabezado deben recibir eventos desde el contenedor de la tabla, no solo desde el cuerpo.');
+const historyAction=html.slice(html.indexOf("$('historyList').onclick"));
+assert.match(historyAction,/applyPayload\(/,'Abrir un expediente debe restaurarlo con la misma rutina que se usa en los respaldos.');
+assert.match(html,/syncModeUI\(\);\s*calculate\(\);\s*void lookupTariffsForItems\(\)/,'Al restaurar hay que recalcular y consultar las tarifas en la modalidad recuperada.');
+assert.ok(historyAction.includes('mode:data.kind||p.mode'),'El historial debe usar la modalidad del registro antes que la de su copia.');
+assert.throws(()=>normalizeEstimate({mode:'otra',items:[]}),/Modalidad/);
+assert.ok(html.includes("async function lookupTariffsForItems(){\n const lookupGeneration=++tariffLookupGeneration;\n if(mode!=='importacion')return;"),'Al cambiar a compra local deben invalidarse consultas TLC pendientes para que no contaminen la interfaz.');
 
 
-assert.ok(preliquidationUIHtml.includes("if(!confirm('Vas a marcar '+items.length+' productos."),'Marcar todos debe pedir confirmación legal antes de declarar que todos los productos tienen documentación verificada.');
+assert.ok(html.includes("if(!confirm('Vas a marcar '+items.length+' productos."),'Marcar todos debe pedir confirmación legal antes de declarar que todos los productos tienen documentación verificada.');
 
-assert.ok(productUIHtml.includes('items=ensureProductSkus(Array.isArray(p.items)?p.items:[])'),'Una liquidación nueva o restaurada debe conservar una lista vacía y normalizar códigos SKU.');
-assert.ok(productUIHtml.includes("$('newEstimate').type='button';$('newEstimate').onclick=e=>{e.preventDefault();e.stopPropagation();"),'Nueva liquidación debe ejecutarse como botón y evitar el envío accidental de formularios.');
-assert.ok(productUIHtml.includes("if(!items.length){last=null;"),'Una liquidación vacía debe limpiar resultados y no conservar el cálculo anterior.');
+assert.ok(html.includes('items=ensureProductSkus(p.items)'),'Una liquidación restaurada debe normalizar los códigos SKU.');
+assert.deepEqual(normalizeEstimate({items:[]}).items,[]);
+assert.ok(html.includes("$('newEstimate').type='button';$('newEstimate').onclick=e=>{e.preventDefault();e.stopPropagation();"),'Nueva liquidación debe ejecutarse como botón y evitar el envío accidental de formularios.');
+assert.ok(html.includes("if(!items.length){last=null;"),'Una liquidación vacía debe limpiar resultados y no conservar el cálculo anterior.');
 assert.doesNotMatch(newItemBlock,/createProductSku/,'newItem no debe consultar items para evitar errores de inicialización.');
-assert.ok(productUIHtml.includes('item.sku=createProductSku(items.map(p=>p.sku))'),'Los productos nuevos deben recibir SKU automático al agregarlos.');
-assert.ok(productUIHtml.includes('Los expedientes guardados en Historial no se eliminarán.'),'La confirmación debe aclarar que el historial guardado no se borra.');
-assert.ok(productUIHtml.includes('items:[],logistics:defaultLogistics(),payments:[]'),'Nueva liquidación debe limpiar productos, gastos logísticos y pagos.');
-assert.ok(productUIHtml.includes('modeDrafts={};applyPayload('),'Nueva liquidación debe limpiar los borradores temporales de cada modalidad.');
-assert.ok(productUIHtml.includes("if(!items.length){last=null;"),'Una liquidación vacía no debe calcular ni mostrar un producto ficticio.');
-assert.ok(productUIHtml.includes('Completa el nombre o descripción comercial del producto'),'No se debe calcular ni guardar una fila sin nombre comercial.');
+assert.ok(html.includes('item.sku=createProductSku(items.map(p=>p.sku))'),'Los productos nuevos deben recibir SKU automático al agregarlos.');
+assert.ok(html.includes('Los expedientes guardados en Historial no se eliminarán.'),'La confirmación debe aclarar que el historial guardado no se borra.');
+const resetWorkspace=html.slice(html.indexOf('function resetNewEstimateWorkspace()'),html.indexOf("$('newEstimate').type"));
+for(const marker of ['currentId=null','items=[]','logistics=defaultLogistics()','payments=[]','customSurcharges=[]','modeDrafts={}','applyPayload(']){
+ assert.ok(resetWorkspace.includes(marker),'Nueva liquidación debe restablecer el estado del expediente ('+marker+').');
+}
+assert.ok(html.includes('resetNewEstimateWorkspace();'),'El botón de nueva liquidación debe restablecer los datos temporales.');
+assert.ok(html.includes('Completa el nombre o descripción comercial del producto'),'No se debe calcular ni guardar una fila sin nombre comercial.');
 assert.ok(productTableBlock.includes('placeholder="Producto / descripción comercial"'),'El campo de nombre debe indicar que se ingrese el nombre real del producto.');
 assert.equal(parsedProducts.products[1].name,'2 WALL POLYCARBONATE HOLLOW SHEET');
-assert.equal(parseImportNumber('1.234,56'),1234.56);
-assert.equal(parseImportNumber('1,234.56'),1234.56);
 assert.throws(()=>parseProductWorkbook(fakeXlsx,{SheetNames:['Productos'],Sheets:{Productos:[['Código SKU','Producto / descripción','Cantidad comercial','FOB unitario (USD)'],['PC-003','',1,5]]}},'importacion'),/falta Producto/);
 console.log('OK: importación Excel detecta la hoja Productos, conserva descripción/SKU/subpartida y lee cantidades decimales locales.');
 
 
+// Las operaciones nuevas usan cuatro decimales. El reporte histórico se comprueba por separado.
 const imp = calculateEstimate({
   mode:'importacion',originCountry:'China',operationDate:'2026-12-08',
   items:[{name:'Lote importado',qty:2,unit:100,duty:5,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffAgreementCode:'EC-CHINA',tariffVerifiedCode:'1234567890',subpartida:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-08',vat:15,ice:10,other:0}],
-  costs:{freight:40,insurance:10,fodinfa:0.5,specialRate:2,local:20,localVat:3,otherLocal:0},
-  vatCredit:true,specialInVatBase:true,saleVat:15,otherSaleTax:3,method:'margin',
+  costs:{freight:40,insurance:10,fodinfa:0.5,local:20,localVat:3,otherLocal:0},
+  customSurcharges:[{type:'percent_cif',amount:2,includeInVatBase:true}],
+  vatCredit:true,saleVat:15,otherSaleTax:3,method:'margin',
   margins:{wholesale:20,occasional:25,retail:35}
 });
 assert.equal(imp.results[0].cif,250);
 assert.equal(imp.results[0].duty,0);
 assert.equal(imp.results[0].fod,1.25);
-assert.equal(imp.results[0].special,5);
+assert.equal(imp.results[0].additionalCustomSurcharges,5);
 assert.equal(imp.results[0].importVatBase,266.25);
 assert.equal(imp.results[0].impVat,39.9375);
 assert.equal(imp.cash,329.1875);
@@ -262,11 +281,11 @@ assert.equal(mixedTariffs.results[1].appliedDutySource,'normal');
 assert.equal(mixedTariffs.results[1].appliedDutyRate,15);
 assert.equal(mixedTariffs.results[1].duty,15);
 assert.equal(resolveAppliedDuty({subpartida:'1234567890',duty:18,preferential:0,certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffVerifiedCode:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-17',tariffAgreementCode:'EC-CHINA'},{originCountry:'China',operationDate:'2026-12-18'}).source,'normal');
-assert.equal(imp.results[0].prices[0].net,178.90625);
-near(imp.results[0].prices[0].vat,26.8359375);
-near(imp.results[0].prices[0].otherTax,5.3671875);
-near(imp.results[0].prices[0].gross,211.109375);
-near(imp.results[0].prices[0].profit,35.78125);
+assert.equal(imp.results[0].prices[0].net,178.9063);
+near(imp.results[0].prices[0].vat,26.8359);
+near(imp.results[0].prices[0].otherTax,5.3672);
+near(imp.results[0].prices[0].gross,211.1094);
+near(imp.results[0].prices[0].profit,35.7813);
 near(imp.results[0].prices[0].actualMargin,20);
 
 const local=calculateEstimate({
@@ -295,14 +314,12 @@ assert.throws(()=>calculateEstimate({mode:'otra',items:[{qty:1,unit:1}]}),/Modal
 assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:1,vat:0}],vatCredit:false,method:'margin',margins:{wholesale:100}}),/menor que 100/);
 console.log('OK: importación, compra local, IVA separado, márgenes, recargos y validaciones.');
 
-const html=await readFile(new URL('../frontend/estimador/index.html',import.meta.url),'utf8');
 assert.match(html,/function show\(message\)/);
-assert.match(html,/from '\.\/calculator\.mjs'/);
 assert.match(html,/from '\.\/trade-agreement-reference\.mjs\?v=20261219-batch'/);
 assert.match(html,/lookupTradeAgreement/);
 assert.match(html,/resolveAppliedDuty/,'La interfaz debe mostrar la tasa que realmente utiliza el motor.');
 assert.match(html,/Arancel aplicado %/,'Cada producto debe mostrar el porcentaje de arancel aplicado.');
-assert.ok(html.includes('if(!p.dutyManual&&p.tariffNormalRate!==null&&Number.isFinite(p.tariffNormalRate))p.duty=p.tariffNormalRate;'),'Cuando la partida existe en el TLC precargado, la tarifa normal base debe llenarse automáticamente.');
+assert.ok(html.includes("if((!p.dutyManual||p.duty===null||p.duty===undefined||p.duty==='')&&p.tariffNormalRate!==null&&Number.isFinite(p.tariffNormalRate)){p.duty=p.tariffNormalRate;p.dutyManual=false;}"),'Cuando la partida existe en el TLC precargado, la tarifa normal base debe llenarse automáticamente.');
 assert.match(html,/Arancel normal % · base TLC automática/,'La columna debe identificar que la tarifa normal viene de la base TLC.');
 assert.match(html,/Revisar tarifa mixta/,'Las tarifas ad valorem más específicas no deben convertirse en un porcentaje inventado.');
 assert.match(html,/Tipo aplicado/,'Cada producto debe identificar si usa preferencia TLC o arancel normal.');
@@ -314,7 +331,6 @@ assert.match(html,/replace\(\/\\D\/g,''\)\.slice\(0,10\)/,'El campo solo conserv
 assert.match(html,/Cantidad específica gravada/,'La tabla permite ingresar unidades específicas para tarifas mixtas.');
 
 assert.match(html,/tariffAgreementOverview/);
-assert.match(html,/tariffAgreementOverview/);
 assert.match(html,/Archivo cargado/);
 assert.match(html,/Última actualización \/ publicación/);
 assert.match(html,/Vigencia registrada hasta/);
@@ -322,7 +338,7 @@ assert.match(html,/Archivo de plantilla/);
 assert.match(html,/pendiente de validación oficial/i);
 assert.doesNotMatch(html,/href="\/panel\.html\?tab=tradeAgreementsTab"/,'La calculadora muestra solo el estado TLC; la administración queda en el panel.');
 assert.match(html,/ICE total línea USD/);
-assert.match(html,/Otros tributos total línea USD/);
+assert.match(html,/Otros tributos línea USD/);
 assert.match(html,/Otros impuestos trasladados/);
 assert.match(html,/vat:calculatorSettings\.default_vat_rate/);
 assert.match(html,/findDecree530Benefit/);
@@ -333,8 +349,7 @@ assert.match(html,/decree530EligibleConfirmed/);
 assert.match(html,/tariffVerifiedCode=code/);
 assert.match(html,/if\(k==='subpartida'\)/);
 assert.match(html,/void lookupTariffsForItems\(\)/);
-assert.match(html,/calculate\(\);void lookupTariffsForItems\(\);show\('Cálculo recuperado\.'/);
-assert.match(html,/Arancel normal % · base TLC automática/);
+assert.match(historyAction,/Expediente recuperado/);
 assert.match(html,/consulta automáticamente la tarifa base normal y el cronograma preferencial de la base TLC precargada/,'La interfaz debe explicar que la tarifa normal se recupera automáticamente del TLC y la preferencia solo se aplica cuando es elegible.');
 assert.match(html,/No se asignará ninguna tarifa automática hasta identificarlo/,'No se debe aplicar el TLC de China cuando falta país de origen.');
 assert.match(html,/op\.operationDate\|\|localISODate\(\)/);
@@ -347,7 +362,7 @@ assert.match(html,/!\['owner','editor'\]\.includes\(role\)/);
 const moduleStart=html.indexOf('<script type="module">')+'<script type="module">'.length;
 const moduleEnd=html.indexOf('</script>',moduleStart);
 const moduleSource=html.slice(moduleStart,moduleEnd);
-assert.ok(moduleSource.includes("import {calculateEstimate,resolveAppliedDuty} from './calculator.mjs'"));
+assert.match(moduleSource,/import \{calculateEstimate,resolveAppliedDuty,resolveInsuranceCost,formatMoney\} from '\.\/calculator\.mjs(?:\?[^']+)?'/);
 assert.ok(moduleSource.includes("import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'"),'El cliente Supabase debe importarse como módulo ESM, sin depender de un global UMD que puede no cargar.');
 assert.doesNotMatch(moduleSource,/const \{createClient\}=window\.supabase/,'El inicio no debe depender del global window.supabase.');
 assert.ok(moduleSource.includes("storageKey:'mp_preliquidacion_auth_v2'"),'La calculadora debe iniciar con un espacio de sesión independiente para evitar tokens antiguos.');
@@ -370,30 +385,26 @@ assert.ok(materialsCalculator.includes('min-width:1100px')&&materialsCalculator.
 assert.ok(materialsCalculator.includes('.tipo-card{min-height:104px')&&materialsCalculator.includes('header{padding:24px 0 18px;margin-bottom:14px}'),'La vista inicial debe compactar cabecera y tarjetas para aprovechar la pantalla.');
 const adminCalculator=await readFile(new URL('../frontend/admin-calculator.js',import.meta.url),'utf8');
 assert.match(adminCalculator,/button\('Abrir Calculadora Premium'/);
-assert.match(adminCalculator,/window\.open\('\/estimador\/'/);
+assert.ok(adminCalculator.includes("window.open('https://preliquidacion.megaprimeimportaciones.com/'"),'El administrador debe abrir la calculadora única sin pasar por el estimador.');
+assert.doesNotMatch(adminCalculator,/\/estimador\//);
 assert.doesNotMatch(adminCalculator,/preliquidacion\.html\?desde=panel/,'El panel no debe abrir la calculadora anterior.');
 assert.doesNotMatch(adminCalculator,/preliquidacion-access/,'El panel no debe crear credenciales para el acceso antiguo.');
 assert.match(adminCalculator,/Administrar calculadora de materiales/,'El propietario debe tener acceso a administrar la calculadora de materiales.');
 assert.ok(adminCalculator.includes('Calculadora_Mega_Prime_Unificada.html?web&admin'),'El panel debe abrir el administrador de materiales recuperado.');
-const retiredLanding=await readFile(new URL('../frontend/preliquidacion.html',import.meta.url),'utf8');
-assert.match(retiredLanding,/location\.replace\('https:\/\/megaprimeimportaciones\.com\/estimador\/'\)/);
-assert.doesNotMatch(retiredLanding,/preliquidacion\.js/);
 const panelHTML=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
-assert.match(panelHTML,/admin-calculator\.js\?v=128/);
-const landing=await readFile(new URL('../frontend/calculadora-preliquidacion.html',import.meta.url),'utf8');
-assert.ok(landing.includes('https://megaprimeimportaciones.com/estimador/'),'La landing antigua debe remitir a la ruta Premium verificada.');
+assert.match(panelHTML,/admin-calculator\.js\?v=129/);
 assert.ok(html.toLowerCase().includes('exceljs@4.4.0'),'La plantilla debe usar un generador XLSX compatible con estilos.');
 for (const marker of ['createProfessionalProductTemplate','Mega_Prime_Plantilla_Profesional_Productos.xlsx',"addWorksheet('Instrucciones')","addWorksheet('Ejemplo')","ws.autoFilter='A1:R1048576'","peso_bruto_total_kg","peso_neto_total_kg","numero_paquetes","fob_por_paquete_usd","Ir a la tienda Mega Prime","Ingresar a la calculadora",'historyPanel','exportGuard','addExcelReportBranding']) assert.ok(html.includes(marker),'Falta la mejora: '+marker);
-const productImporter=await readFile(new URL('../frontend/estimador/product-importer.mjs',import.meta.url),'utf8');
+const productImporter=await readFile(new URL('../frontend/preliquidacion-site/product-importer.mjs',import.meta.url),'utf8');
 assert.ok(productImporter.includes('isLocalTemplate'),'El importador debe distinguir plantillas de compra local e importación.');
 assert.ok(productImporter.includes('selectProductWorksheet'),'El importador debe detectar la hoja de productos por sus encabezados.');
 assert.doesNotMatch(html,/id="senae"/,'La conciliación SENAE no debe estar visible.');
 assert.doesNotMatch(html,/localAutosave/,'No debe ofrecer autoguardado local sin cifrar.');
-assert.match(html,/id="pdfReport" class="btn">Guardar PDF/);
+assert.match(html,/id="pdfReport"[^>]*>Descargar PDF/);
 assert.match(html,/id="printReport" class="btn">Imprimir/);
 assert.match(html,/async function generatePdf\(printMode=false\)/);
 assert.match(html,/window\.open\('about:blank','_blank'\)/);
-assert.ok(html.includes("pdfBlob=doc.output('blob')"));
+assert.ok(html.includes("$('pdfReport').onclick=()=>generatePdf(false)")&&html.includes("$('printReport').onclick=()=>generatePdf(true)"));
 assert.ok(html.includes('left=18,right=18,contentW=W-left-right'),'El PDF debe usar márgenes equilibrados y no ocupar el ancho completo de la hoja.');
 assert.ok(html.includes('widths=[38,18,18,26,20,22,39,40,40]'),'Las columnas del reporte deben tener anchos compactos y proporcionados.');
 assert.ok(html.includes('const rowH=12.5'),'Las filas del reporte deben evitar espacios verticales excesivos.');
@@ -413,25 +424,15 @@ assert.ok(html.includes('p.prices.map(v=>priceCell(v,p)).join(\'\')'),'La impres
 assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'Los indicadores del reporte deben distribuirse en cuatro columnas.');
 assert.ok(!html.includes('<iframe id="mpiPdfPreview"'),'La impresión directa no debe usar el visor PDF incrustado.');
 
-const deployedHtml=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
-// The production artifact initialization is verified through the module source and runtime startup checks above.
-const deployedImporter=await readFile(new URL('../frontend/preliquidacion-site/product-importer.mjs',import.meta.url),'utf8');
 const deployedCalculator=await readFile(new URL('../frontend/preliquidacion-site/calculator.mjs',import.meta.url),'utf8');
-assert.ok(deployedHtml.includes("import {parseProductWorkbook,createProductSku,parseImportNumber,parseImportRate} from './product-importer.mjs?v=20261219-iva';"),'La versión publicada debe importar el generador SKU del módulo desplegado.');
-assert.ok(deployedHtml.includes("storageKey:'mp_preliquidacion_auth_v2'"),'El artefacto de producción debe usar la sesión aislada.');
-assert.ok(deployedHtml.includes('email:normalizedEmail,password'),'El artefacto de producción debe aplicar el correo normalizado.');
-assert.ok(deployedImporter.includes('export function createProductSku'),'El módulo publicado debe exportar el generador SKU.');
+assert.ok(html.includes("import {parseProductWorkbook,createProductSku,parseImportNumber,parseImportRate} from './product-importer.mjs?v=20261219-iva';"),'La versión publicada debe importar el generador SKU del módulo desplegado.');
+assert.ok(productImporter.includes('export function createProductSku'),'El módulo publicado debe exportar el generador SKU.');
 
-assert.ok(deployedHtml.includes('items=ensureProductSkus(Array.isArray(p.items)?p.items:[])'),'La versión publicada no debe crear productos fantasma al abrir liquidaciones vacías.');
 assert.ok(deployedCalculator.includes('if(unit<=0)'),'El motor publicado debe rechazar precios unitarios iguales a cero.');
-assert.ok(deployedHtml.includes('@page{size:A4 landscape;margin:10mm}'),'La versión independiente debe incluir el panel de impresión.');
-assert.ok(deployedHtml.includes('const rowH=12.5'));
-assert.ok(adminCalculator.includes('Administrar calculadora de materiales'));
 assert.ok(adminCalculator.includes('mpiCalculadoraSesion=async'));
-assert.ok(adminCalculator.includes('Calculadora_Mega_Prime_Unificada.html?web&admin'));
 assert.ok(adminCalculator.includes("materialControl.hidden=role!=='owner'||!enabled"));
 
-assert.ok(html.indexOf('id="historyPanel"')<html.indexOf('id="operation"'),'El historial debe estar al inicio de la calculadora.');
+assert.ok(html.includes('id="historyPanel"')&&html.indexOf('id="historyPanel"')<html.indexOf('id="operation"'),'El historial debe estar al inicio de la calculadora.');
 assert.match(html,/class="login-guide"/);
 assert.match(html,/Esta herramienta ofrece estimaciones comerciales y tributarias/);
 assert.match(html,/id="calculatorAdminSettings"/);
@@ -440,27 +441,24 @@ assert.match(html,/from\('calculator_settings'\)/);
 assert.match(html,/revision:calculatorSettingsRevision\+1/);
 assert.match(html,/calculatorSettings\.fodinfa_rate/);
 assert.match(html,/calculatorSettings\.default_proration/);
-assert.match(html,/name:'TCH \/ manejo terminal, referencia imagen',amount:0,treatment:'sin',rate:15,proration:'fob'/);
+assert.match(html,/name:'THC \/ manejo de terminal portuaria',amount:0,treatment:'sin',rate:calculatorSettings\.logistics_vat_rate,proration:'fob'/);
 assert.ok(html.includes('#operation .operation-grid{grid-template-columns:repeat(3,minmax(0,1fr))'));
 assert.ok(html.includes('#costFields{grid-template-columns:repeat(3,minmax(0,1fr))'));
 assert.ok(html.includes('function syncModeUI()'));
 assert.ok(html.includes('function createLocalProductTemplate()'));
-const tradeReference=await readFile(new URL('../frontend/estimador/trade-agreement-reference.mjs',import.meta.url),'utf8');
+const tradeReference=await readFile(new URL('../frontend/preliquidacion-site/trade-agreement-reference.mjs',import.meta.url),'utf8');
 assert.ok(tradeReference.includes(".eq('status','published')"),'La consulta TLC debe usar exclusivamente versiones publicadas.');
 assert.ok(tradeReference.includes("if(!agreement)return {found:false"),'Sin acuerdo publicado para el origen indicado, no debe concederse preferencia.');
-assert.doesNotMatch(tradeReference,/source_storage_path/,'La consulta de tarifas publicadas no debe depender de rutas de archivos.');
 assert.doesNotMatch(tradeReference,/SENAE|fetch\(|https?:\/\//,'La consulta preferencial debe ser interna y no llamar servicios externos.');
-const productImporterSource=await readFile(new URL('../frontend/estimador/product-importer.mjs',import.meta.url),'utf8');
-assert.ok(productImporterSource.includes("cell(row, HEADER_ALIASES.duty) === undefined ? null : n('duty')"),'La importación de productos no debe convertir la ausencia de arancel nacional en cero.');
+assert.ok(productImporter.includes("cell(row, HEADER_ALIASES.duty) === undefined ? null : n('duty')"),'La importación de productos no debe convertir la ausencia de arancel nacional en cero.');
 assert.doesNotMatch(html,/missingDuty=items\.findIndex/,'La tarifa normal no debe bloquear una liquidación cuando la preferencia TLC está verificada.');
 assert.ok(html.includes("k==='duty'?null:0"),'Al borrar el arancel normal manualmente, el campo debe permanecer vacío y no convertirse en cero.');
 assert.ok(html.includes('Base arancelaria consultada automáticamente en la versión precargada del TLC'),'La tarifa normal debe consultarse automáticamente en la base TLC precargada.');
 assert.ok(html.includes("p.preferential=result.rate===null||result.rate===undefined?null:Number(result.rate)"),'Las tasas mixtas o categorías excluidas no deben mostrarse falsamente como 0%.');
-assert.ok(html.includes("value=\"'+(p.preferential??'')+'\" readonly"),'La tasa preferencial no disponible debe mostrarse vacía y no como cero.');
-assert.ok(html.includes("ws.columns.forEach(col=>{col.numFmt='@'"),'La plantilla de importación debe aplicar formato Texto a columnas completas, sin precrear solo 500 filas.');
+assert.match(productTableBlock,/value="'\+\(p\.preferential\?\?''\)\+'".*? readonly /,'Una tarifa preferencial ausente debe mostrarse vacía y en modo de solo lectura.');
+assert.equal(html.split("ws.columns.forEach(col=>{col.numFmt='@'").length-1,2,'Las dos plantillas, de importación y de compra local, deben dar formato de texto a las columnas completas.');
 assert.ok(html.includes("ws.autoFilter='A1:R1048576'"),'La plantilla de importación debe permitir filtrar todas las filas disponibles de Excel.');
 assert.ok(!html.includes('row<=501'),'La plantilla de importación no debe imponer un límite artificial de 500 productos.');
-assert.ok(html.includes("ws.columns.forEach(col=>{col.numFmt='@'"),'La plantilla de compra local debe aplicar formato Texto a columnas completas.');
 assert.ok(html.includes("ws.autoFilter='A1:H1048576'"),'La plantilla de compra local debe admitir todas las filas de la hoja Excel.');
 assert.ok(html.includes('Pegado especial > Valores'),'Las instrucciones deben explicar cómo pegar datos desde cualquier Excel sin importar los formatos de origen.');
 assert.ok(productImporter.includes("raw: false, cellDates: false, dateNF: 'dd/mm/yyyy'"),'El importador debe conservar el valor mostrado en Excel, incluidas fechas y separadores decimales.');
@@ -480,13 +478,10 @@ await writeFile(adminTemp,tradeAdmin,'utf8');
 const adminSyntax=spawnSync(process.execPath,['--check',adminTemp],{encoding:'utf8'});
 assert.equal(adminSyntax.status,0,adminSyntax.stderr||'El administrador TLC debe compilar.');
 await rm(adminTemp,{force:true});
-const tradeModule=await readFile(new URL('../frontend/estimador/trade-agreement-reference.mjs',import.meta.url),'utf8');
-assert.ok(tradeModule.includes('lookupTradeAgreement'));
-assert.ok(tradeModule.includes(".eq('status','published')"),'El motor debe consultar únicamente la versión activa publicada del TLC.');
-assert.doesNotMatch(tradeModule,/total_rows|source_storage_path/,'El motor de consulta no debe recurrir a borradores ni exigir una ruta de archivo.');
-assert.ok(html.includes("if(!p.dutyManual&&p.tariffNormalRate!==null&&Number.isFinite(p.tariffNormalRate))p.duty=p.tariffNormalRate;"),'La tarifa normal debe recuperarse automáticamente del registro TLC cuando no exista una edición manual.');
+assert.ok(tradeReference.includes('lookupTradeAgreement'));
+assert.doesNotMatch(tradeReference,/total_rows|source_storage_path/,'El motor de consulta no debe recurrir a borradores ni exigir una ruta de archivo.');
 assert.ok(html.includes("if(k==='subpartida'&&normalizeTariffCode(e.target.value).length===10){clearTimeout(tariffLookupTimer);tariffLookupTimer=setTimeout(()=>{void lookupTariffsForItems();},250);}"),'La consulta TLC debe iniciarse automáticamente al escribir o pegar una subpartida completa de diez dígitos, sin esperar a que el usuario pulse otro botón.');
-assert.ok(html.includes("items[i].dutyManual=true"),'Cuando el usuario edita manualmente el arancel normal, el sistema debe conservar ese valor como decisión explícita.');
+assert.ok(html.includes("items[i].dutyManual=String(e.target.value??'').trim()!==''"),'Cuando el usuario edita manualmente el arancel normal, el sistema debe conservar ese valor como decisión explícita.');
 assert.ok(html.includes("if(k==='subpartida'){e.target.value=String(e.target.value||'').replace(/\\D/g,'').slice(0,10);items[i].duty=null;items[i].dutyManual=false;}"),'Al cambiar subpartida debe limpiar el arancel anterior, filtrar caracteres y limitar el código a diez dígitos.');
 const tariffLookupBlock=html.slice(html.indexOf('async function lookupTariffsForItems(){'),html.indexOf("$('lookupTariffs').onclick"));
 assert.ok(tariffLookupBlock.includes("if(!country.trim())$('tariffLookupStatus').textContent"),'La consulta debe indicar que falta país de origen sin usar el TLC de otro país.');
@@ -496,17 +491,16 @@ assert.ok(html.includes("if(agreement.active_version_id)"),'El resumen debe cons
 assert.ok(html.includes(".eq('status','published')"),'El resumen solo debe mostrar una versión TLC publicada.');
 assert.doesNotMatch(html,/tariffAutoDuty/,'No debe quedar lógica heredada de autollenado de arancel normal.');
 assert.ok(html.includes('p.preferenceVerified=result.eligibleForPreference===true;'),'La preferencia solo debe marcarse verificada cuando el motor la autorice.');
-assert.doesNotMatch(tradeModule,/china_fta_tariff_reference/,'La consulta no debe usar el catálogo legado pendiente de validación.');
-assert.ok(tradeModule.includes('fixed_preferential_rate'));
-const tradeModulePath=new URL('../frontend/estimador/trade-agreement-reference.mjs',import.meta.url);
+assert.doesNotMatch(tradeReference,/china_fta_tariff_reference/,'La consulta no debe usar el catálogo legado pendiente de validación.');
+assert.ok(tradeReference.includes('fixed_preferential_rate'));
+const tradeModulePath=new URL('../frontend/preliquidacion-site/trade-agreement-reference.mjs',import.meta.url);
 const tradeSyntax=spawnSync(process.execPath,['--check',tradeModulePath.pathname],{encoding:'utf8'});
 assert.equal(tradeSyntax.status,0,tradeSyntax.stderr||'El módulo genérico TLC debe compilar.');
-assert.ok(html.indexOf('id="reports"')<html.indexOf('id="operation"'),'El módulo de carga debe aparecer al inicio de la calculadora.');
+assert.ok(html.includes('id="productSection"')&&productToolsStart>html.indexOf('id="productSection"'),'La carga de productos debe estar dentro de la sección correspondiente.');
 
 assert.equal(mapProductRows([{producto:'Producto',cantidad:1,unit:100}])[0].vat,15,'El importador debe mantener el IVA de compra predeterminado.');
 assert.throws(()=>mapProductRows([{sku:'PC-01',cantidad:1,unit:100}]),/Fila 2: falta Producto \/ descripción\. No se asignará un nombre genérico\./,'El importador debe conservar el nombre de la plantilla y rechazar filas sin descripción, nunca sustituirlas por Producto 1, Producto 2, etc.');
-const subdomainHTML=await readFile(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
-assert.match(subdomainHTML,/<meta name="robots" content="noindex,nofollow">/,'La aplicación privada debe permanecer fuera de los resultados de búsqueda.');
+assert.match(html,/<meta name="robots" content="noindex,nofollow">/,'La aplicación privada debe permanecer fuera de los resultados de búsqueda.');
 const seoLanding=await readFile(new URL('../frontend/preliquidacion-site/calculadora-de-preliquidacion/index.html',import.meta.url),'utf8');
 assert.match(seoLanding,/<meta name="robots" content="index,follow/,'La página informativa pública debe poder indexarse.');
 assert.match(seoLanding,/<link rel="canonical" href="https:\/\/preliquidacion\.megaprimeimportaciones\.com\/calculadora-de-preliquidacion\/">/);
@@ -520,10 +514,8 @@ const seoRobots=await readFile(new URL('../frontend/preliquidacion-site/robots.t
 assert.match(seoRobots,/Sitemap: https:\/\/preliquidacion\.megaprimeimportaciones\.com\/sitemap\.xml/);
 const seoSitemap=await readFile(new URL('../frontend/preliquidacion-site/sitemap.xml',import.meta.url),'utf8');
 assert.match(seoSitemap,/https:\/\/preliquidacion\.megaprimeimportaciones\.com\/calculadora-de-preliquidacion\//);
-assert.match(subdomainHTML,/id="calculatorAdminSettings"/);
-assert.match(subdomainHTML,/id="printReport"/);
-assert.match(subdomainHTML,/class="login-guide"/);
-for(const file of ['calculator.mjs','decree-530.mjs','legal-amendments.mjs','tariff-reference.mjs','trade-agreement-reference.mjs']) assert.ok(await readFile(new URL('../frontend/preliquidacion-site/'+file,import.meta.url),'utf8'));
+assert.match(html,/id="printReport"/);
+for(const file of ['calculator.mjs','estimate-compatibility.mjs','product-importer.mjs','decree-530.mjs','legal-amendments.mjs','tariff-reference.mjs','trade-agreement-reference.mjs']) assert.ok(await readFile(new URL('../frontend/preliquidacion-site/'+file,import.meta.url),'utf8'));
 const normalDuty=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:10,preferential:0,certificate:false,vat:0}],costs:{fodinfa:0},vatCredit:false,margins:{wholesale:10}});
 assert.equal(normalDuty.results[0].duty,10);
 const nonRecoverable=calculateEstimate({mode:'compra_local',items:[{qty:1,unit:100,vat:15}],costs:{},vatCredit:false,margins:{wholesale:10}});
@@ -552,8 +544,8 @@ assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:10,v
 assert.throws(()=>calculateEstimate({mode:'compra_local',items:[{qty:1,unit:10,vat:0}],margins:{wholesale:100}}),/menor que 100/);
 console.log('OK: prorrateo por peso, conservación de totales, tasas fuera de rango y valores negativos.');
 
-const specialExcluded=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:0,preferential:0,certificate:false,vat:15}],costs:{specialRate:10,fodinfa:0},specialInVatBase:false,vatCredit:false});
-const specialIncluded=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:0,preferential:0,certificate:false,vat:15}],costs:{specialRate:10,fodinfa:0},specialInVatBase:true,vatCredit:false});
+const specialExcluded=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:0,preferential:0,certificate:false,vat:15}],costs:{fodinfa:0},customSurcharges:[{type:'percent_cif',amount:10,includeInVatBase:false}],vatCredit:false});
+const specialIncluded=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:0,preferential:0,certificate:false,vat:15}],costs:{fodinfa:0},customSurcharges:[{type:'percent_cif',amount:10,includeInVatBase:true}],vatCredit:false});
 near(specialExcluded.results[0].impVat,15);
 near(specialIncluded.results[0].impVat,16.5);
 
@@ -579,14 +571,14 @@ const pendingRecord={tariff_code:'3925900000',base_rate:20,base_rate_raw:'20',ca
 const pendingFta=evaluateChinaFtaRecord(pendingRecord,{originCountry:'China',operationDate:'2026-12-08',certificatePresent:true,originRequirementsConfirmed:true});
 assert.equal(pendingFta.scheduleYear,3);
 const legacyStageRecord={...pendingRecord,annual_schedule_raw:['20','15','10','5','0'],annual_rates:[20,15,10,5,0],base_rate:20,validation_status:'verified'};
-for(const evaluate of [evaluateChinaFtaRecord,evaluatePreliquidationChinaFta]){
- const firstJan=evaluate(legacyStageRecord,{originCountry:'China',operationDate:'2025-01-01',certificatePresent:true,originRequirementsConfirmed:true});
+{
+ const firstJan=evaluateChinaFtaRecord(legacyStageRecord,{originCountry:'China',operationDate:'2025-01-01',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(firstJan.scheduleYear,1);
  assert.equal(firstJan.rate,20);
- const firstApril=evaluate(legacyStageRecord,{originCountry:'China',operationDate:'2025-04-30',certificatePresent:true,originRequirementsConfirmed:true});
+ const firstApril=evaluateChinaFtaRecord(legacyStageRecord,{originCountry:'China',operationDate:'2025-04-30',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(firstApril.scheduleYear,1);
  assert.equal(firstApril.rate,20);
- const secondMay=evaluate(legacyStageRecord,{originCountry:'China',operationDate:'2025-05-01',certificatePresent:true,originRequirementsConfirmed:true});
+ const secondMay=evaluateChinaFtaRecord(legacyStageRecord,{originCountry:'China',operationDate:'2025-05-01',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(secondMay.scheduleYear,2);
  assert.equal(secondMay.rate,15);
 }
@@ -664,14 +656,14 @@ assert.equal(noDateReference.eligibleForPreference,false);
 const annualStageRecord={category_code:'A0',base_rate_raw:'20',annual_schedule_raw:['20','15','10','5','0']};
 const annualStageVersion={id:'verified-v1',version_no:1,status:'published',source_verified:true,effective_from:'2024-05-01',effective_to:'2044-04-30'};
 const annualStageAgreement={agreement_code:'EC-CHINA',title:'TLC Ecuador–China'};
-for(const evaluate of [evaluateAnnualAgreementRecord,evaluatePreliquidationAnnual]){
- const firstYear=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2024-12-31',certificatePresent:true,originRequirementsConfirmed:true});
+{
+ const firstYear=evaluateAnnualAgreementRecord(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2024-12-31',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(firstYear.scheduleYear,1);
  assert.equal(firstYear.rate,20);
- const firstYearJanuary=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-01-01',certificatePresent:true,originRequirementsConfirmed:true});
+ const firstYearJanuary=evaluateAnnualAgreementRecord(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-01-01',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(firstYearJanuary.scheduleYear,1);
  assert.equal(firstYearJanuary.rate,20);
- const secondYear=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-05-01',certificatePresent:true,originRequirementsConfirmed:true});
+ const secondYear=evaluateAnnualAgreementRecord(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-05-01',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(secondYear.scheduleYear,2);
  assert.equal(secondYear.rate,15);
  const draftReference=evaluateAnnualAgreementRecord(annualStageRecord,{...annualStageVersion,status:'draft',source_verified:false},annualStageAgreement,{originCountry:'China',operationDate:'2025-05-01',certificatePresent:true,originRequirementsConfirmed:true});
@@ -680,13 +672,13 @@ for(const evaluate of [evaluateAnnualAgreementRecord,evaluatePreliquidationAnnua
  assert.equal(draftReference.official,false);
  assert.equal(draftReference.eligibleForPreference,false);
  assert.match(draftReference.warning,/borrador/i);
- const firstYearApril=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-04-30',certificatePresent:true,originRequirementsConfirmed:true});
+ const firstYearApril=evaluateAnnualAgreementRecord(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2025-04-30',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(firstYearApril.scheduleYear,1);
  assert.equal(firstYearApril.rate,20);
- const thirdYearJanuary=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2026-01-01',certificatePresent:true,originRequirementsConfirmed:true});
+ const thirdYearJanuary=evaluateAnnualAgreementRecord(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2026-01-01',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(thirdYearJanuary.scheduleYear,2);
  assert.equal(thirdYearJanuary.rate,15);
- const thirdYear=evaluate(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2026-05-01',certificatePresent:true,originRequirementsConfirmed:true});
+ const thirdYear=evaluateAnnualAgreementRecord(annualStageRecord,annualStageVersion,annualStageAgreement,{originCountry:'China',operationDate:'2026-05-01',certificatePresent:true,originRequirementsConfirmed:true});
  assert.equal(thirdYear.scheduleYear,3);
  assert.equal(thirdYear.rate,10);
 }
@@ -746,7 +738,7 @@ console.log('OK: 77 subpartidas Decreto 530, fecha efectiva, validación de bien
 
 /* Prueba de consistencia con el reporte real Mega Prime del 09-12-2026.
    El libro contiene costo económico unitario ya aterrizado; NO son valores FOB.
-   Se usa únicamente para validar costo final y márgenes comerciales. */
+   Se conserva la precisión original de los expedientes del estimador anterior. */
 const realReportedProducts=[
  [150,27.433365142824872,5235.9615],[250,23.276794666639276,7404.39],
  [100,20.782852380927924,2644.425],[150,19.120224190453687,3649.3065],
@@ -756,7 +748,11 @@ const realReportedProducts=[
  [50,1.280381570181107,55],[40,3.916461273495152,52],
  [15000,0.09037987554219581,150]
 ];
-const realReportCalc=calculateEstimate({mode:'compra_local',items:realReportedProducts.map(([qty,unit,weight])=>({qty,unit,weight,vat:0})),costs:{},vatCredit:true,saleVat:15,otherSaleTax:0,method:'margin',margins:{wholesale:15,occasional:25,retail:35}});
+const reportInputs={mode:'compra_local',items:realReportedProducts.map(([qty,unit,weight])=>({qty,unit,weight,vat:0})),costs:{},vatCredit:true,saleVat:15,otherSaleTax:0,method:'margin',margins:{wholesale:15,occasional:25,retail:35}};
+const restoredReport=normalizeEstimate({...reportInputs,specialInVatBase:false});
+assert.equal(restoredReport.preservePrecision,true);
+assert.deepEqual(normalizeEstimate(restoredReport),restoredReport,'Reabrir un expediente ya convertido debe conservar su precisión.');
+const realReportCalc=calculateEstimate(restoredReport);
 assert.equal(realReportedProducts.length,13);
 assert.equal(realReportedProducts.reduce((n,p)=>n+p[0],0),16890);
 near(realReportedProducts.reduce((n,p)=>n+p[2],0),28611.4695);
@@ -772,7 +768,14 @@ for(const product of realReportCalc.results){
  near(product.prices[1].actualMargin,25);
  near(product.prices[2].actualMargin,35);
 }
-console.log('OK: reporte real Mega Prime: 13 productos, 16.890 unidades, costo económico y márgenes mayorista/eventual/PVP coinciden.');
+// El último producto tiene 15.000 unidades, por eso el redondeo unitario afecta al total.
+const newReport=normalizeEstimate({...reportInputs,customSurcharges:[]});
+assert.equal(newReport.preservePrecision,false);
+const newReportCalc=calculateEstimate(newReport);
+assert.equal(newReportCalc.results.at(-1).unit,0.0904);
+assert.equal(newReportCalc.cash,24843.72);
+assert.equal(newReportCalc.base,24843.72);
+console.log('OK: el caso de 13 productos y 16.890 unidades conserva los totales originales al recuperar el expediente y usa cuatro decimales en operaciones nuevas.');
 
 const realLogistics=[
  {name:'Flete local / transporte terrestre',amount:950,treatment:'sin',rate:15,proration:'fob'},
@@ -781,9 +784,9 @@ const realLogistics=[
  {name:'Gastos administrativos de naviera',amount:580,treatment:'incluye',rate:15,proration:'fob'},
  {name:'Bodega / almacenamiento aduanero',amount:490,treatment:'incluye',rate:15,proration:'fob'},
  {name:'Alimentación de estibadores',amount:35,treatment:'sin',rate:15,proration:'fob'},
- {name:'TCH',amount:210,treatment:'sin',rate:15,proration:'fob'}
+ {name:'THC',amount:210,treatment:'sin',rate:15,proration:'fob'}
 ];
-const realExpenseCalc=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:0,preferential:0,vat:0}],logistics:realLogistics,costs:{fodinfa:0,local:853.78},vatCredit:true,margins:{wholesale:15,occasional:25,retail:35}});
+const realExpenseCalc=calculateEstimate({mode:'importacion',items:[{qty:1,unit:100,duty:0,preferential:0,vat:0}],logistics:realLogistics,costs:{fodinfa:0,bankFees:853.78},vatCredit:true,margins:{wholesale:15,occasional:25,retail:35}});
 near(realLogistics.reduce((n,x)=>n+x.amount,0),2873);
 near(realExpenseCalc.results[0].localNet,3543.78);
 near(realExpenseCalc.results[0].localTax,183);
@@ -792,16 +795,13 @@ near(realExpenseCalc.base,3643.78);
 near(realExpenseCalc.cash,3826.78);
 console.log('OK: gastos reales: USD 2.873 brutos, USD 2.690 netos, USD 183 IVA separado y USD 853,78 cargos bancarios.');
 
-assert.match(html,/name:'TCH \/ manejo terminal, referencia imagen',amount:0,treatment:'sin',rate:15,proration:'fob'/);
 assert.match(html,/class="product-file-tools"/);
 assert.doesNotMatch(html,/id="reports"/);
-assert.ok(html.indexOf('class="product-file-tools"')>html.indexOf('id="productSection"'));
 assert.ok(productImporter.includes("headers.includes('costo_unitario')"),'El importador debe rechazar reportes de rentabilidad como si fueran plantillas de productos.');
 assert.ok(productImporter.includes('El archivo es un reporte de resultados, no una plantilla de carga'),'El importador debe distinguir los reportes de rentabilidad de las plantillas de carga.');
 assert.match(html,/const bankFees=mode==='importacion'\?payments\.reduce/);
 assert.match(html,/\+\(Number\(p\.fee\)\|\|0\)\+\(Number\(p\.isd\)\|\|0\)\+\(Number\(p\.other\)\|\|0\)/);
-const panelHTML2=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
-assert.match(panelHTML2,/<option value="owner" selected>Ingreso de administrador<\/option><option value="editor">Ingreso de usuario editor<\/option>/);
+assert.match(panelHTML,/<option value="owner" selected>Ingreso de administrador<\/option><option value="editor">Ingreso de usuario editor<\/option>/);
 const panelJS2=await readFile(new URL('../frontend/panel.js',import.meta.url),'utf8');
 assert.match(panelJS2,/requestedEntry==='editor'\?'editor':'owner'/);
 const brandForms=await readFile(new URL('../frontend/content-forms.js',import.meta.url),'utf8');
@@ -814,9 +814,8 @@ assert.match(brandForms,/mp-content-branding-column/,'Cada columna debe apilar t
 const storiesCss=await readFile(new URL('../frontend/stories.css',import.meta.url),'utf8');
 assert.match(storiesCss,/background:#ffffff; color:#0b2233/,'El contador de estados debe tener fondo blanco y número oscuro.');
 assert.match(storiesCss,/border:2px solid #ffffff/,'El contador debe conservar un borde blanco visible.');
-const panelHtml3=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
-assert.match(panelHtml3,/admin-panel-polish\.css\?v=7/);
-assert.match(panelHtml3,/content-forms\.js\?v=139/);
+assert.match(panelHTML,/admin-panel-polish\.css\?v=7/);
+assert.match(panelHTML,/content-forms\.js\?v=139/);
 const storefrontHtml=await readFile(new URL('../frontend/index.html',import.meta.url),'utf8');
 assert.match(storefrontHtml,/stories\.css\?v=135/);
 assert.ok(storefrontHtml.includes("function ensureMobileNavControls()"),'La navegación móvil debe disponer de controles de desplazamiento horizontal.');

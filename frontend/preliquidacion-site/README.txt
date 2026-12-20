@@ -1,6 +1,6 @@
 CALCULADORA PREMIUM MEGA PRIME IMPORTACIONES
 
-Este directorio es el artefacto independiente de Cloudflare Pages para https://preliquidacion.megaprimeimportaciones.com/.
+Este directorio contiene la única aplicación de preliquidación de Cloudflare Pages para https://preliquidacion.megaprimeimportaciones.com/.
 
 Build settings existentes:
 - Framework preset: None
@@ -10,11 +10,11 @@ Build settings existentes:
 
 La aplicación Premium utiliza Supabase Auth, valida roles con staff_role() y calculator_staff_access(), guarda expedientes en public.import_estimates y parámetros en public.calculator_settings. La tienda principal y la calculadora de materiales no forman parte de este despliegue.
 
-Archivos de ejecución: index.html, calculator.mjs, decree-530.mjs, legal-amendments.mjs, tariff-reference.mjs y trade-agreement-reference.mjs. El antiguo shell preliquidacion.js fue retirado del directorio activo y archivado en archive/legacy-preliquidacion/.
+Archivos de ejecución: index.html, calculator.mjs, estimate-compatibility.mjs, product-importer.mjs, decree-530.mjs, legal-amendments.mjs, tariff-reference.mjs y trade-agreement-reference.mjs. El antiguo shell preliquidacion.js fue retirado del directorio activo y archivado en archive/legacy-preliquidacion/.
 
-Release marker: Mega Prime Premium estimator · 2026-12-09 · build 5.
+La documentación de expedientes está en CALCULADORA_PRELIQUIDACION.md, en la raíz del repositorio.
 
-Acceso: el subdominio sirve directamente esta aplicación Premium. Las páginas heredadas frontend/preliquidacion.html y frontend/calculadora-preliquidacion.html se conservan únicamente como redirecciones de compatibilidad.
+Acceso: el subdominio sirve directamente esta aplicación Premium. Los accesos heredados de la tienda, incluido /estimador/, se conservan únicamente como redirecciones de compatibilidad.
 
 Modalidades diferenciadas: Importación muestra los campos aduaneros y de comercio exterior; Compra local oculta y deshabilita esos controles y utiliza precio neto de compra, IVA y tributos adicionales de línea cuando correspondan. La plantilla Excel de carga masiva se genera según la modalidad activa; el importador valida que el archivo corresponda a la modalidad seleccionada.
 
