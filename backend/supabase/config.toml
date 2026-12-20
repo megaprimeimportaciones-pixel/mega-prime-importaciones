@@ -7,3 +7,8 @@ verify_jwt = false
 # comprueba el origen y aplica Turnstile antes de emitir enlaces.
 [functions.recovery]
 verify_jwt = false
+
+# El visitante no tiene sesión administrativa. La función valida el origen,
+# el consentimiento y Turnstile en el servidor antes de registrar la consulta.
+[functions.inquiry]
+verify_jwt = false

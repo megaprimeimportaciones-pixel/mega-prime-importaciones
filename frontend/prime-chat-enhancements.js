@@ -158,19 +158,10 @@
       search.setAttribute('aria-label', 'Consultar preguntas frecuentes');
       search.onclick = searchNow;
     }
-    if (form && typeof form.onsubmit === 'function') {
-      const originalSubmit = form.onsubmit;
-      form.onsubmit = function(event) {
-        if (teamQuestion?.value.trim()) addLog('user', teamQuestion.value);
-        return originalSubmit.call(this, event);
-      };
-    }
   }
 
   window.addEventListener('mp:assistant-mounted', bindPrimeChat);
   window.addEventListener('DOMContentLoaded', bindPrimeChat, { once: true });
-  window.addEventListener('mpi:cms-updated', () => {
-    document.getElementById('mp-chat')?.removeAttribute('data-mp-prime-enhanced');
-    requestAnimationFrame(bindPrimeChat);
-  });
+  // Un nuevo panel se enlaza una vez, aunque el CMS y el asistente avisen a la vez.
+  window.addEventListener('mpi:cms-updated', () => requestAnimationFrame(bindPrimeChat));
 })();

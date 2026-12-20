@@ -70,13 +70,17 @@ console.log('PASS: videoteca, cierre de sesión revocada, vigencia del token y p
  let scripts=0,resets=0,clears=0,submitted=0,reply=null;
  const fields={};
  const doc={getElementById:()=>null,createTextNode:()=>'',body:make(),head:{append(script){scripts++;script.onload()}}};
- const chatEnv={document:doc,el:(tag,text)=>{
+ const submittedLogs=[];
+ const chatEnv={document:doc,TextEncoder,el:(tag,text)=>{
   const item=make();item.style={setProperty(){},removeProperty(){}};item.removeAttribute=()=>{};
   if(tag==='form'){fields.form=item;item.reset=()=>clears++}
   if(tag==='p')fields.status=item;
   if(tag==='button'&&text?.includes('¿Te ayudamos?'))fields.open=item;
   return item;
- },MP_CONFIG:{turnstileSiteKey:'site'},MP:{async request(){submitted++;return reply}},
+ },MP_CONFIG:{turnstileSiteKey:'site'},MP:{async request(path,options){
+   assert.equal(path,'/functions/v1/inquiry');assert.equal(options.auth,false);
+   submittedLogs.push(options.body.transcript);submitted++;return reply;
+  }},
  FormData:class extends Map{constructor(){super()}},window:null};
  chatEnv.window=chatEnv;
  runInNewContext(code+"\nchat({visible:true,name:'Prime'});",chatEnv);
@@ -90,10 +94,22 @@ console.log('PASS: videoteca, cierre de sesión revocada, vigencia del token y p
  fields.open.onclick();await tick();
  assert.equal(scripts,1);
  const event={preventDefault(){}};
+ chatEnv.MP_CHAT_LOG=Array.from({length:40},(_,i)=>({
+  role:i%2?'assistant':'user',text:'🟡'.repeat(965)+i,at:'local'
+ }));
  await fields.form.onsubmit(event);
  assert.equal(clears,0);
+ assert.equal(chatEnv.MP_CHAT_LOG.length,40);
+ const log=submittedLogs[0];
+ assert.ok(log.length>=2 && log.length<40);
+ assert.equal(log[0].role,'user');
+ assert.ok(log.at(-1).text.endsWith('39'));
+ assert.ok(!('at' in log[0]));
+ assert.ok(Buffer.byteLength(JSON.stringify(log))<=38000);
  assert.match(fields.status.textContent,/No se pudo confirmar/);
  reply={ok:true};await fields.form.onsubmit(event);
+ assert.deepEqual(submittedLogs[1],submittedLogs[0]);
+ assert.equal(chatEnv.MP_CHAT_LOG.length,0);
  assert.equal(submitted,2);assert.equal(clears,1);assert.equal(resets,2);
  assert.match(fields.status.textContent,/Consulta registrada/);
  console.log('PASS: verificación bajo demanda y confirmación de consulta simulada.');

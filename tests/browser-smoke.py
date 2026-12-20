@@ -121,6 +121,40 @@ with sync_playwright() as pw:
         assert any(url.startswith(canonical + "calculator.mjs") for url in seen)
         assert not any(any(lib in url for lib in ("xlsx.full","exceljs","jspdf")) for url in seen)
     assert not errors,errors
+    # Prueba aislada del chat. Ninguna solicitud llega a Turnstile ni a la tienda.
+    for width in (390,1366):
+        page=browser.new_page(viewport={'width':width,'height':820})
+        page.set_default_timeout(5000)
+        errors=[]
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.route('**/*',lambda route: route.abort())
+        page.set_content("""<body><footer></footer><script>
+        window.MPI_CMS_DEFAULTS={chatbot:{name:'Prime',visible:true,greeting:'Hola',faq:[{question:'¿Tienen tejas?',answer:'Sí, de varios tamaños.'}]},whatsapp:{}};
+        window.MP_CONFIG={turnstileSiteKey:'test'};window.turnstile={render:()=>0,remove(){},reset(){},getResponse:()=>'test-token'};
+        window.payloads=[];window.MP={request:async(path,opt)=>{payloads.push(opt.body);return {ok:payloads.length===2}}};
+        </script></body>""")
+        for module in ['public-integrations.js', 'animated-chatbot.js', 'prime-chat-enhancements.js', 'chat-workspace.js']:
+            page.add_script_tag(path=str(web / module))
+        page.evaluate("""()=>{window.MPI_CMS_ACTIVE=MPI_CMS_DEFAULTS;dispatchEvent(new Event('mpi:cms-updated'))}""")
+        page.wait_for_function("document.querySelector('#mp-chat')?.dataset.mpPrimeEnhanced==='true'")
+        page.evaluate('()=>new Promise(done=>requestAnimationFrame(done))')
+        page.click('#mp-chat-toggle',timeout=3500)
+        page.click('.mp-chat-quick-questions button',timeout=3500)
+        assert page.evaluate('MP_CHAT_LOG.length')==2, (errors,page.evaluate('MP_CHAT_LOG'))
+        page.fill('#mp-chat [name=name]','Prueba')
+        page.fill('#mp-chat [name=contact]','example@example.invalid')
+        page.fill('#mp-chat [name=question]','Consulta de prueba')
+        page.check('#mp-chat [name=consent]')
+        page.click('#mp-chat button[type=submit]')
+        assert page.evaluate('payloads.length===1 && MP_CHAT_LOG.length===2')
+        assert page.input_value('#mp-chat [name=question]')=='Consulta de prueba'
+        page.click('#mp-chat button[type=submit]')
+        assert page.evaluate('payloads.length===2 && JSON.stringify(payloads[0].transcript)===JSON.stringify(payloads[1].transcript) && MP_CHAT_LOG.length===0')
+        assert not page.input_value('#mp-chat [name=question]')
+        assert 'registrada' in page.inner_text('.mp-chat-form-status')
+        assert not errors,errors
+        print('PASS',width,'px, CMS, única pregunta y respuesta, reintento, confirmación y borrado del estado local.')
+        page.close()
     browser.close()
 server.shutdown()
 print("PASS navegador: tienda, WPC, catálogo, panel, seis redirecciones y una sola calculadora de preliquidación.")
