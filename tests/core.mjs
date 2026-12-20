@@ -106,10 +106,10 @@ assert(typographyFormsSource.includes("typography:'Tipografía y tamaños de tex
 assert(typographyFormsSource.includes('applyAdminTypography(draft.typography)'),'La tipografía debe aplicarse también al panel administrativo.');
 assert(publicIndex.includes('applyTypographyV1(c)'),'La tienda y su calculadora integrada deben aplicar la tipografía central.');
 assert(digitalCatalog.includes('mpiCatalogTypography'),'El catálogo digital debe aplicar la tipografía central.');
-assert(digitalCatalog.includes('client.js?v=126'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
+assert(digitalCatalog.includes('client.js?v=127'),'El catálogo debe cargar la misma versión actualizada del cliente Supabase que la tienda.');
 assert(publicIndex.includes('config.js?v=2026.12.17-integral-2'),'La tienda debe cargar la configuración canónica actualizada.');
 assert(digitalCatalog.includes('config.js?v=2026.12.17-integral-2'),'El catálogo debe cargar la configuración canónica actualizada.');
-assert(panel.includes('config.js?v=2026.12.17-integral-2')&&panel.includes('client.js?v=126'),'El panel debe cargar la sesión y configuración actuales.');
+assert(panel.includes('config.js?v=2026.12.17-integral-2')&&panel.includes('client.js?v=127'),'El panel debe cargar la sesión y configuración actuales.');
 assert(configSource.includes('megaprimeimportaciones-pixel.github.io'),'Los accesos antiguos de GitHub Pages deben redirigir al dominio canónico.');
 assert(configSource.includes("window.location.replace('https://'+canonicalHost+suffix+window.location.search+window.location.hash)"),'La redirección antigua debe conservar ruta, consulta y fragmento.');
 
@@ -184,9 +184,20 @@ assert(!stories.includes("media.preload = 'metadata'"),'Las miniaturas de estado
 const mediaGallery=readFileSync(new URL('media-gallery.js',base),'utf8');
 assert(mediaGallery.includes('galería administrativa usa portadas estáticas'),'La galería del administrador debe evitar precargar MP4.');
 assert(!mediaGallery.includes("make(poster||!video?'img':'video')"),'La galería administrativa no debe crear reproductores para miniaturas.');
+// Una página pública o un proceso en segundo plano no debe explorar logs
+// de Supabase. El volumen consultado se contabiliza aparte del almacenamiento.
+for (const folder of ['frontend','backend']){
+ const source=new URL('../'+folder+'/',import.meta.url);
+ for (const name of readdirSync(source,{recursive:true})){
+  if(!/\.(?:html|js|ts|mjs)$/.test(name)||name.startsWith('vendor/'))continue;
+  const code=readFileSync(new URL(name,source),'utf8');
+  assert.doesNotMatch(code,/analytics\/endpoints\/logs|api\.supabase\.com\/v1\/projects\/[^\s"']+\/analytics|\bquery_logs\b|api\.logflare\.app/i, 'Revisar acceso a registros de diagnóstico en '+name);
+ }
+}
 const uploadClient=readFileSync(new URL('client.js',base),'utf8');
+assert(uploadClient.includes("0.84,0.77")&&uploadClient.includes('blob.size<best.size'),'No subir una imagen más pesada que la original.');
 assert(uploadClient.includes("createImageBitmap(file)"),'La carga de imágenes debe optimizar los archivos grandes antes de enviarlos.');
-assert(uploadClient.includes("canvas.toBlob(resolve,'image/webp',0.84)"),'Las imágenes grandes deben convertirse a WebP antes de almacenarse.');
+assert(uploadClient.includes("canvas.toBlob(resolve,'image/webp',quality)"),'Las imágenes grandes deben convertirse a WebP antes de almacenarse.');
 assert(uploadClient.includes('async function inspectVideoUpload(file)'),'La subida central debe inspeccionar los videos antes de almacenarlos.');
 assert(uploadClient.includes("video/mp4':['.mp4']")&&uploadClient.includes("video/webm':['.webm']"),'La extensión debe coincidir con el MIME del video.');
 assert(uploadClient.includes('file.size>20*1024*1024'),'Los videos deben respetar el límite absoluto de 20 MB.');
@@ -364,7 +375,7 @@ const catalogManagerJs=readFileSync(new URL('catalog-manager.js',base),'utf8');
 const clientJs=readFileSync(new URL('client.js',base),'utf8');
 assert.ok(publicHomeHtml.includes("const catalogSpecOrder=['format','thickness','width','usefulWidth','length']")&&publicHomeHtml.includes('Medidas y presentaciones disponibles para cotizar'),'El comprador debe poder elegir todas las medidas que el administrador haya registrado, incluido ancho útil y longitud.');
 assert.ok(catalogManagerJs.includes('Longitud disponible para cotizar (m)')&&catalogManagerJs.includes('si hay varias longitudes compatibles, aparecerán como selector'),'El administrador debe distinguir claramente las longitudes que el cliente podrá seleccionar al cotizar.');
-assert.ok(clientJs.includes("canvas.toBlob(resolve,'image/webp',0.84)")&&clientJs.includes('maxSide=1920'),'Las imágenes deben redimensionarse y convertirse automáticamente a WebP antes de subirlas.');
+assert.ok(clientJs.includes("canvas.toBlob(resolve,'image/webp',quality)")&&clientJs.includes('maxSide=1920'),'Las imágenes deben redimensionarse y convertirse automáticamente a WebP antes de subirlas.');
 assert.ok(clientJs.includes("'x-upsert':'true'")&&clientJs.includes('removeTechnicalDocument(objectPath)'),'Las fichas PDF deben reemplazarse en la misma ruta y admitir limpieza segura.');
 assert.ok(clientJs.includes('removeMediaObject(objectPath)')&&catalogManagerJs.includes('function collectMediaPaths(config)')&&catalogManagerJs.includes('MP.removeMediaObject(path)'),'Los archivos multimedia reemplazados sin referencias deben limpiarse tras publicar correctamente.');
 assert.ok(clientJs.includes('async function inspectVideoUpload')&&clientJs.includes('El video supera el máximo de 20 MB'),'Los videos deben validarse por formato y tamaño, sin fingir una transcodificación que no está implementada.');
@@ -388,7 +399,7 @@ const managerSource=readFileSync(new URL('catalog-manager.js',base),'utf8');
 assert.ok(publicHomeHtml.includes("const catalogSpecOrder=['format','thickness','width','usefulWidth','length']")&&publicHomeHtml.includes('Medidas y presentaciones disponibles para cotizar'),'Las cotizaciones deben permitir elegir espesor, ancho comercial, ancho útil y longitud cuando existan varias opciones publicadas.');
 assert.ok(publicHomeHtml.includes("if(v.length)parts.push('Largo: '+v.length+' m')")&&publicHomeHtml.includes('length:v.length'),'Las dimensiones seleccionadas deben aparecer en el resumen y conservarse en el carrito de cotización.');
 assert.ok(managerSource.includes('Longitud disponible para cotizar (m)')&&managerSource.includes('si hay varias longitudes compatibles, aparecerán como selector'),'El administrador debe explicar cómo publicar longitudes que el cliente podrá seleccionar.');
-assert.ok(adminClientJs.includes("canvas.toBlob(resolve,'image/webp',0.84)")&&adminClientJs.includes('maxSide=1920'),'Las imágenes deben convertirse a WebP y redimensionarse antes de subirlas.');
+assert.ok(adminClientJs.includes("canvas.toBlob(resolve,'image/webp',quality)")&&adminClientJs.includes('maxSide=1920'),'Las imágenes deben convertirse a WebP y redimensionarse antes de subirlas.');
 assert.ok(adminClientJs.includes("'x-upsert':'true'")&&adminClientJs.includes('removeTechnicalDocument(objectPath)'),'Las fichas PDF deben reemplazarse en su ruta estable y permitir retirar el archivo sin referencia.');
 assert.ok(managerSource.includes('function collectMediaPaths(config)')&&managerSource.includes('MP.removeMediaObject(path)')&&managerSource.indexOf("publish_content")<managerSource.indexOf("MP.removeMediaObject(path)"),'Las fotos y medios antiguos solo deben limpiarse después de una publicación confirmada.');
 assert.ok(adminClientJs.includes('async function inspectVideoUpload')&&adminClientJs.includes('El video supera el máximo de 20 MB'),'Los videos deben validarse antes de subirlos; no se debe declarar una transcodificación inexistente.');

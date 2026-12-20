@@ -7,35 +7,105 @@ window.MP = (()=>{
  let closing=false;let session=null;try{session=JSON.parse(sessionStorage.getItem(key)||'null')}catch{try{sessionStorage.removeItem(key)}catch{}}
  let publicContentCache=null,publicContentCacheAt=0,publicContentPromise=null,publicContentGeneration=0;
  const PUBLIC_CONTENT_TTL=120000;
- async function optimizeImageUpload(file){
-  if(!file || !['image/jpeg','image/png','image/webp'].includes(file.type))return file;
-  // En Node (pruebas automatizadas) no hay canvas del navegador; la conversión se ejecuta en navegadores reales.
-  if(typeof document==='undefined'||typeof createImageBitmap!=='function')return file;
-  let bitmap;
-  try{
-   bitmap=await createImageBitmap(file);
-   const maxSide=1920,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
-   const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
-   const needsResize=width!==bitmap.width||height!==bitmap.height;
-   // Las imágenes ya WebP y pequeñas no necesitan otra compresión; todas las demás pasan por conversión.
-   if(file.type==='image/webp'&&!needsResize&&file.size<=100*1024)return file;
-   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-   const context=canvas.getContext('2d',{alpha:true});
-   if(!context)throw Error('No se pudo preparar la imagen para convertirla a WebP.');
-   context.drawImage(bitmap,0,0,width,height);
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.84));
-   if(!blob||blob.type!=='image/webp')throw Error('El navegador no pudo generar el archivo WebP. No se subió la imagen original.');
-   // Nunca se reemplaza una imagen por otra más pesada si no hubo reducción de dimensiones.
-   if(!needsResize&&blob.size>=file.size)return file;
-   const base=String(file.name||'imagen').replace(/\\.[^.]+$/,'')||'imagen';
-   const optimized=new File([blob],base+'.webp',{type:'image/webp',lastModified:Date.now()});
-   console.info('[MEGA PRIME] Imagen optimizada:',file.name,'→',optimized.name,Math.round(file.size/1024)+' KB → '+Math.round(optimized.size/1024)+' KB');
-   return optimized;
-  }catch(error){
-   console.error('Falló la conversión automática a WebP.',error);
-   throw error;
-  }finally{bitmap?.close?.();}
+ async function animatedImage(file){
+  if(file.type==='image/jpeg')return false;
+  const bytes=new Uint8Array(await file.slice(0,65536).arrayBuffer());
+  const tag=i=>String.fromCharCode(...bytes.subarray(i,i+4));
+  if(file.type==='image/webp')return tag(12)==='VP8X' && !!(bytes[20]&2);
+  // El control de animación de APNG aparece antes del primer bloque de píxeles.
+  const view=new DataView(bytes.buffer);
+  for(let i=8;i+12<=bytes.length;i+=12+view.getUint32(i)){
+   const type=tag(i+4);
+   if(type==='acTL')return true;
+   if(type==='IDAT'||type==='IEND')return false;
+  }
+  return true;
  }
+ async function decodeImage(file){
+  if(typeof createImageBitmap==='function'){
+   try{return await createImageBitmap(file)}catch{/* Intentar con el decodificador del navegador. */}
+  }
+  const url=URL.createObjectURL(file);
+  try{
+   const img=new Image();
+   await new Promise((resolve,reject)=>{
+    img.onload=resolve;
+    img.onerror=()=>reject(Error('No se pudo abrir la imagen. Revisa que el archivo sea válido.'));
+    img.src=url;
+   });
+   return img;
+  }finally{URL.revokeObjectURL(url)}
+ }
+ async function optimizeImageUpload(file){
+  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type))return file;
+  if(typeof document==='undefined'||!document.createElement)return file;
+  if(await animatedImage(file))return file;
+  const bitmap=await decodeImage(file);
+  const canvas=document.createElement('canvas');
+  try{
+   const w=bitmap.naturalWidth||bitmap.width,h=bitmap.naturalHeight||bitmap.height;
+   if(!w||!h)throw Error('No se pudieron leer las dimensiones de la imagen.');
+   const maxSide=1920,target=320*1024,side=Math.max(w,h);
+   if(file.type==='image/webp'&&file.size<=target&&side<=maxSide)return file;
+   let best=file,previous=0;
+   for(const limit of [maxSide,1600,1280]){
+    const scale=Math.min(1,limit/side);
+    if(scale===previous)continue;
+    previous=scale;
+    canvas.width=Math.max(1,Math.round(w*scale));
+    canvas.height=Math.max(1,Math.round(h*scale));
+    const context=canvas.getContext('2d',{alpha:true});
+    if(!context)throw Error('No se pudo preparar la imagen para la carga.');
+    context.imageSmoothingQuality='high';
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    for(const quality of (limit===maxSide?[0.84,0.77]:[0.78])){
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+     if(!blob||blob.type!=='image/webp'){
+      // En navegadores sin codificador WebP se conserva la transparencia.
+      if(file.type==='image/jpeg'){
+       const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.83));
+       if(jpeg?.type==='image/jpeg'&&jpeg.size<best.size)best=jpeg;
+      }else if(blob?.type==='image/png'&&blob.size<best.size)best=blob;
+      break;
+     }
+     if(blob.size&&blob.size<best.size)best=blob;
+     if(best.size<=target)break;
+    }
+    if(best.size<=target)break;
+   }
+   return best;
+  }finally{bitmap.close?.();canvas.width=canvas.height=0}
+ }
+ async function optimizePdf(file){
+  if(!(await file.slice(0,1024).text()).includes('%PDF-'))throw Error('El contenido del archivo no corresponde a un PDF.');
+  if(file.size<32*1024||typeof Worker==='undefined')return file;
+  // El archivo se procesa en el dispositivo. Si algo falla se mantiene el original.
+  let worker,timer;
+  try{
+   const bytes=await file.arrayBuffer();
+   worker=new Worker('./pdf-optimize-worker.js?v=1');
+   const result=await new Promise(resolve=>{
+    timer=setTimeout(()=>resolve(null),12000);
+    worker.onmessage=event=>resolve(event.data);
+    worker.onerror=worker.onmessageerror=()=>resolve(null);
+    worker.postMessage(bytes,[bytes]);
+   });
+   if(result instanceof ArrayBuffer&&result.byteLength>0&&result.byteLength<file.size){
+    return new Blob([result],{type:'application/pdf'});
+   }
+  }catch{/* No impedir la carga de un PDF válido si falta el optimizador. */}
+  finally{clearTimeout(timer);worker?.terminate()}
+  return file;
+ }
+ function reportSize(original,uploaded){
+  const status=document.getElementById?.('mpUploadSize');
+  if(!status)return;
+  const size=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':Math.ceil(n/1024)+' KB';
+  status.textContent=uploaded.size<original.size
+   ?'Última carga optimizada de '+size(original.size)+' a '+size(uploaded.size)+' (ahorro del '+Math.floor((1-uploaded.size/original.size)*100)+' %).'
+   :'Última carga de '+size(uploaded.size)+'. Se conservó el archivo original.';
+ }
+ const documentUploads=new Map();
  // Los videos se validan y suben sin transcodificación en el navegador; requieren un procesador dedicado para compresión segura.
  async function inspectVideoUpload(file){
   const allowed={'video/mp4':['.mp4'],'video/webm':['.webm']};
@@ -121,13 +191,29 @@ window.MP = (()=>{
    if(!session?.user?.id)throw Error('La sesión administrativa ha caducado. Vuelve a ingresar.');
    const path=String(objectPath||'');
    if(!/^products\/\d+(?:-model-[a-z0-9_-]+)?\.pdf$/i.test(path)&&!/^sections\/(supplier|company)\.pdf$/.test(path))throw Error('La ruta de la ficha técnica no es válida.');
-   await request('/storage/v1/object/product-documents/'+path,{method:'POST',body:file,headers:{'Content-Type':'application/pdf','x-upsert':'true','cache-control':'max-age=60'}});
-   return {path,url:cfg.url+'/storage/v1/object/public/product-documents/'+path,name:String(file.name).slice(0,180),size:file.size,updatedAt:new Date().toISOString()};
+   const owner=session.user.id,key=owner+'/'+path;
+   const pending=documentUploads.get(key);
+   if(pending){
+    if(pending.file===file)return pending.task;
+    throw Error('Ya hay una carga en curso para esta ficha. Espera a que finalice.');
+   }
+   const task=(async()=>{
+    const body=await optimizePdf(file);
+    if(session?.user?.id!==owner)throw Error('La sesión ha cambiado. Vuelve a seleccionar la ficha.');
+    await request('/storage/v1/object/product-documents/'+path,{method:'POST',body,headers:{'Content-Type':'application/pdf','x-upsert':'true','cache-control':'max-age=60'}});
+    reportSize(file,body);
+    return {path,url:cfg.url+'/storage/v1/object/public/product-documents/'+path,name:String(file.name).slice(0,180),size:body.size,updatedAt:new Date().toISOString()};
+   })();
+   documentUploads.set(key,{file,task});
+   try{return await task}finally{documentUploads.delete(key)}
   },
   async removeTechnicalDocument(objectPath){const path=String(objectPath||'');if(!/^products\/\d+(?:-model-[a-z0-9_-]+)?\.pdf$/i.test(path)&&!/^sections\/(supplier|company)\.pdf$/.test(path))throw Error('La ruta del PDF que se desea retirar no es válida.');if(!session?.user?.id)throw Error('La sesión administrativa ha caducado. Vuelve a ingresar.');return request('/storage/v1/object/product-documents/'+path,{method:'DELETE'});},
   async upload(file){
    const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav'];
    if(!file||!allowed.includes(file.type))throw Error('Admite JPG, PNG, WEBP, MP4, WEBM o audio MP3, M4A, OGG, WAV.');
+   if(file.size===0)throw Error('El archivo está vacío.');
+   const owner=session?.user?.id;
+   if(!owner)throw Error('La sesión administrativa ha caducado. Vuelve a ingresar.');
    const isVideo=file.type.startsWith('video/');
    if(isVideo){
     const report=await inspectVideoUpload(file);
@@ -141,9 +227,11 @@ window.MP = (()=>{
    const uploadFile=await optimizeImageUpload(file);
    if(uploadFile.size>20*1024*1024)throw Error('El archivo supera el límite de 20 MB después de la optimización automática. Reduce sus dimensiones o comprímelo en tu computadora y vuelve a intentarlo.');
    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav'}[uploadFile.type];
-   const path=session.user.id+'/'+crypto.randomUUID()+'.'+ext;
+   if(session?.user?.id!==owner)throw Error('La sesión ha cambiado. Vuelve a seleccionar el archivo.');
+   const path=owner+'/'+crypto.randomUUID()+'.'+ext;
    // Cada carga usa una ruta UUID nueva: permite caché del navegador de un año sin servir versiones obsoletas.
    await request('/storage/v1/object/media/'+path,{method:'POST',body:uploadFile,headers:{'Content-Type':uploadFile.type,'cache-control':'max-age=31536000'}});
+   reportSize(file,uploadFile);
    return cfg.url+'/storage/v1/object/public/media/'+path;
   },
   async removeMediaObject(objectPath){const path=String(objectPath||'');const owner=String(session?.user?.id||'');if(!/^[0-9a-f-]{36}$/i.test(owner)||!new RegExp('^'+owner+'/[0-9a-f-]{36}\\.(?:webp|jpe?g|png|mp4|webm|mp3|m4a|ogg|wav)$','i').test(path))throw Error('La ruta del archivo no pertenece a esta sesión administrativa.');return request('/storage/v1/object/media/'+path,{method:'DELETE'});}
