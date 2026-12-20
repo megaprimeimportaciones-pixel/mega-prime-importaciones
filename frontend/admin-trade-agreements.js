@@ -1,4 +1,6 @@
 (()=> {
+ // Reutilizar solo la fuente privada leída y verificada al reprocesar el mismo acuerdo.
+ const recoveredFiles=new WeakMap();
  const workspace=document.getElementById('workspace');if(!workspace||!window.MP)return;
  const nav=workspace.querySelector('nav');if(!nav)return;
  const tab=document.createElement('section');tab.id='tradeAgreementsTab';tab.className='tab';tab.hidden=true;tab.innerHTML=`
@@ -116,6 +118,7 @@
       const blob=await response.blob(),extension=String(latest.source_file||'TARIFF-ECUADOR-SPANISH.xlsx').toLowerCase().split('.').pop();
       const file=new File([blob],latest.source_file||'TARIFF-ECUADOR-SPANISH.xlsx',{type:extension==='csv'?'text/csv':extension==='xls'?'application/vnd.ms-excel':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
       const transfer=new DataTransfer();transfer.items.add(file);$('taDataFile').files=transfer.files;
+      recoveredFiles.set($('taDataFile').files[0],{agreement:a.id,path:latest.source_storage_path,sha:latest.source_sha256,owner:MP.session.user.id});
       selectedAgreement=a.id;$('taAgreement').value=a.id;$('taMethod').value=latest.calculation_method||'annual_schedule';$('taFrom').value=latest.effective_from;$('taTo').value=latest.effective_to;$('taSourceUrl').value=latest.source_url||'https://www.produccion.gob.ec/cronogramas-de-desgravacion/';
       status('Archivo original recuperado del almacenamiento privado. Se procesará con el importador corregido; la versión anterior se conserva.');$('taUploadForm').requestSubmit();
      }catch(error){status('No se pudo reprocesar el archivo original: '+error.message,true);reprocess.disabled=false}});
@@ -245,8 +248,16 @@ async function renderVersions(id){
    const versions=await MP.table('trade_agreement_versions','?agreement_id=eq.'+encodeURIComponent(agreementId)+'&select=version_no&order=version_no.desc&limit=1');
    const versionNo=(versions[0]?.version_no||0)+1;
    const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer()),sha=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
-   const path=MP.session.user.id+'/'+crypto.randomUUID()+'/'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-   const uploadMime=extension==='csv'?'text/csv':extension==='xls'?'application/vnd.ms-excel':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';await MP.request('/storage/v1/object/trade-agreements/'+path,{method:'POST',body:file,headers:{'Content-Type':uploadMime,'x-upsert':'false'}});
+   const source=recoveredFiles.get(file);
+   let path;
+   if(source && source.agreement===agreementId && source.owner===MP.session.user.id){
+    if(!source.sha || String(source.sha).toLowerCase()!==sha)throw Error('El archivo recuperado no coincide con la huella original. Revisa el documento antes de reprocesar.');
+    path=source.path;
+   }else{
+    path=MP.session.user.id+'/'+crypto.randomUUID()+'/'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    const uploadMime=extension==='csv'?'text/csv':extension==='xls'?'application/vnd.ms-excel':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    await MP.request('/storage/v1/object/trade-agreements/'+path,{method:'POST',body:file,headers:{'Content-Type':uploadMime,'x-upsert':'false'}});
+   }
    const versionRows=await MP.insert('trade_agreement_versions',{agreement_id:agreementId,version_no:versionNo,calculation_method:method,status:'draft',source_file:file.name,source_sha256:sha,source_storage_path:path,source_url:sourceUrl,effective_from:from,effective_to:to,total_rows:parsed.rows.length,valid_rows:parsed.valid.length,invalid_rows:parsed.errors.length,source_verified:false,change_summary:{...comparison,yearColumns:parsed.yearColumns,invalidExamples:parsed.errors.slice(0,30)},notes:'Borrador importado. Pendiente de revisión y aprobación de la fuente oficial.',created_by:MP.session.user.id});
    const versionId=versionRows[0]?.id;if(!versionId)throw Error('No se pudo registrar la versión del acuerdo.');
    for(let offset=0;offset<parsed.valid.length;offset+=300){await MP.request('/rest/v1/trade_agreement_rates',{method:'POST',body:parsed.valid.slice(offset,offset+300).map(r=>({...r,version_id:versionId})),headers:{Prefer:'return=minimal'}});}

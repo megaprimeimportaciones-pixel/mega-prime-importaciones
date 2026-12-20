@@ -8,6 +8,7 @@ on:
       - 'frontend/**'
       - 'tests/**'
       - 'scripts/prepare-pages.py'
+      - 'scripts/prepare-pdf.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -42,6 +43,8 @@ jobs:
           node tests/preliquidation-calculator.mjs
           npm install --prefix "$RUNNER_TEMP/mpi-qa" --no-save --no-audit --no-fund @electric-sql/pglite@0.3.14
           PGLITE_MODULE="$RUNNER_TEMP/mpi-qa/node_modules/@electric-sql/pglite/dist/index.js" node tests/permissions.mjs
+      - name: Instalar optimizador local de fichas PDF
+        run: python3 scripts/prepare-pdf.py
       - name: Preparar la tienda sin duplicar la calculadora de Cloudflare
         run: python3 scripts/prepare-pages.py "$RUNNER_TEMP/mega-prime-pages"
       - uses: actions/configure-pages@v6.0.0
