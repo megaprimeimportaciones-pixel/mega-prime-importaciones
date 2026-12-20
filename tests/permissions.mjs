@@ -17,6 +17,10 @@ create function storage.foldername(name text) returns text[] language sql as $$s
 grant usage on schema public,auth,storage to anon,authenticated,service_role;
 grant select,insert,update,delete on storage.objects to anon,authenticated;`);
 for(const f of readdirSync(new URL('../migraciones/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort()){try{await db.exec(readFileSync(new URL('../migraciones/'+f,import.meta.url),'utf8'))}catch(error){console.error('Migration failed:',f);throw error}}
+const migrations=new URL('../supabase/migrations/',import.meta.url);
+const alertMigration=readdirSync(migrations).filter(f=>f.endsWith('_owner_chat_alert_delivery.sql'));
+assert.equal(alertMigration.length,1);
+await db.exec(readFileSync(new URL(alertMigration[0],migrations),'utf8'));
 const owner='10000000-0000-4000-8000-000000000001',editor='10000000-0000-4000-8000-000000000002';
 const os='20000000-0000-4000-8000-000000000001',es='20000000-0000-4000-8000-000000000002';
 await db.exec(`insert into auth.users values('${owner}'),('${editor}');insert into auth.sessions(id,user_id) values('${os}','${owner}'),('${es}','${editor}');insert into public.members(id,email,role) values('${owner}','owner@example.test','owner'),('${editor}','editor@example.test','editor');`);
@@ -63,6 +67,32 @@ await db.exec('reset role');const inquiry=(await db.query("insert into inquiries
 await as(null);assert.equal((await db.query('select * from videos')).rows.length,1);await denied("insert into videos(title,url) values('No','https://example.test/no.mp4')");await denied('select * from inquiry_messages');
 await as(owner,os);await db.query('insert into inquiry_messages(inquiry_id,actor,body) values($1,$2,$3)',[inquiry,owner,'Nota interna']);await denied('insert into inquiry_messages(inquiry_id,actor,body) values($1,$2,$3)',[inquiry,editor,'Actor incorrecto']);assert.equal((await db.query('select * from chat_notifications')).rows.length,1);
 await db.exec('reset role;set role service_role');const notice=(await db.query('select public.claim_chat_notification() n')).rows[0].n;assert.equal(notice.job.phone,'+593963796222');assert.equal(notice.inquiry.transcript[0].text,'Hola');
+// La función auxiliar tiene privilegios de invocador. En producción el rol
+// de servicio tiene estos permisos explícitos sobre las tablas de trabajo.
+await db.exec('reset role; grant select on public.members, public.notification_targets, public.chat_notifications to service_role; grant update on public.chat_notifications to service_role;');
+const alertPhone='+593963796222';
+async function createAlert(){
+  const q=(await db.query("insert into public.inquiries(name,contact,question,consent) values('QA','test@example.test','Prueba de aviso',true) returning id")).rows[0].id;
+  return (await db.query('select id,inquiry_id from public.chat_notifications where inquiry_id=$1',[q])).rows[0];
+}
+const a1=await createAlert(), a2=await createAlert();
+const claimSql='select public.claim_owner_chat_alert($1,$2,$3,$4) as result';
+const params=[alertPhone,a1.inquiry_id,null,null];
+const claim=async (...values)=>(await db.query(claimSql,values)).rows[0].result;
+await as(owner,os);await denied(claimSql,params);
+await as(null);await denied(claimSql,params);
+await db.exec('reset role; set role service_role');
+assert.equal(await claim('+15550100999',a1.inquiry_id,null,null),null);
+assert.equal(await claim(alertPhone,null,a1.id,editor),null);
+assert.equal(await claim(alertPhone,null,null,null),null);
+assert.equal(await claim(alertPhone,a1.inquiry_id,a1.id,owner),null);
+assert.equal(await claim(alertPhone,a2.inquiry_id,null,null),a2.id);
+assert.equal(await claim(alertPhone,a2.inquiry_id,null,null),null);
+await db.exec("reset role; update public.notification_targets set enabled=false; set role service_role");
+assert.equal(await claim(...params),null);
+await db.exec("reset role; update public.notification_targets set enabled=true; set role service_role");
+assert.equal(await claim(alertPhone,null,a1.id,owner),a1.id);
+assert.equal(await claim(...params),null);
 await as(owner,os);
 await db.query("insert into public.mpi_material_prices(code,price,unit,public_visible) values('MPI00001',10,'unidad',true),('MPI00002',20,'unidad',false)");
 assert.equal((await db.query('select count(*)::int n from public.mpi_material_prices')).rows[0].n,2,'El propietario debe ver todos los precios, aunque estén ocultos al público.');

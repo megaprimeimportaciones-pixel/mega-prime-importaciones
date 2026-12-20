@@ -110,6 +110,119 @@ const sample=Array.from({length:100},(_,id)=>({id:String(id),kind:'chat',name:'C
  assert.ok(box.children[0].children.some(n=>n.href?.startsWith('https://wa.me/')));
 
 }
+// Avisos personales. Todas las respuestas de Meta y Supabase son simuladas.
+{
+ const e=environment(),requests=[],confirmations=[];
+ let answer=false,failSend=false,failStatus=false,waitStatus=null;
+ const own={enabled:true,last4:'0123',configured:true,automatic:false,canSend:true,
+  latest:{id:'notice-test',status:'pendiente',created_at:'2026-12-20T12:00:00Z',delivered_at:null}};
+ e.confirm=message=>{confirmations.push(message);return answer};
+ e.MP={session:{user:{id:'demo'}},async request(url,options){
+  requests.push({url,...structuredClone(options)});
+  if(options.body.action==='status'){
+   if(waitStatus)await waitStatus;
+   if(failStatus)throw Error('Mensaje privado del servidor');
+   return structuredClone(own);
+  }
+  if(options.body.action==='send'){
+   if(failSend)throw Error('Mensaje privado del servidor');
+   own.latest.status='enviado';
+   return {ok:true};
+  }
+ }};
+ runInContext(read('chat-workspace.js'),e);
+ const settings=e.$('inquiriesTab').children.find(c=>c.tag==='details');
+ const find=text=>settings.children.find(c=>c.text===text);
+ const refresh=find('Actualizar'),send=find('Enviar último aviso pendiente');
+ const save=find('Guardar preferencia'),disable=find('Desactivar mis avisos');
+ const [result,info]=settings.children.filter(c=>c.role==='status');
+ const toggle=open=>{settings.open=open;return settings.ontoggle()};
+ const phone=e.$('myNotifyPhone'),consent=e.$('myNotifyConsent');
+ const actions=()=>requests.map(r=>r.body.action);
+ assert.equal(requests.length,0);
+ await toggle(true);
+ assert.deepEqual(requests,[{url:'/functions/v1/chat-whatsapp',method:'POST',body:{action:'status'}}]);
+ assert.match(info.textContent,/•••• 0123.*autorización vigente.*pendiente/);
+ assert.equal(send.hidden,false);
+ await send.onclick();
+ assert.match(confirmations[0],/0123.*Meta.*cobrar/);
+ assert.deepEqual(actions(),['status']);
+ answer=true;
+ await Promise.all([send.onclick(),send.onclick()]);
+ assert.deepEqual(actions(),['status','send','status']);
+ assert.deepEqual(requests[1],{url:'/functions/v1/chat-whatsapp',method:'POST',body:{action:'send',id:'notice-test'}});
+ assert.equal(send.hidden,true);
+ assert.match(info.textContent,/aceptado por Meta, sin confirmación de entrega/);
+ assert.doesNotMatch(info.textContent,/entregado/);
+ own.latest.delivered_at='2026-12-20T12:01:00Z';
+ await refresh.onclick();assert.match(info.textContent,/entregado/);
+ own.pending={id:'previous',created_at:'2026-12-19T11:00:00Z'};
+ await refresh.onclick();assert.equal(send.hidden,false);assert.match(info.textContent,/aviso pendiente del/);
+ delete own.pending;
+ own.latest.delivered_at=null;
+ for(const [status,label] of [['procesando','en proceso'],['incierto','incierto'],['cancelado','cancelado'],['fallido','fallido']]){
+  own.latest.status=status;
+  await refresh.onclick();assert.ok(info.textContent.includes(label));assert.equal(send.hidden,true);
+ }
+ own.latest.status='pendiente';
+ failSend=true;
+ await refresh.onclick();await send.onclick();
+ assert.deepEqual(actions().slice(-2),['send','status']);
+ assert.match(result.textContent,/No se pudo confirmar el envío/);
+ failStatus=true;
+ await refresh.onclick();
+ assert.match(info.textContent,/No se pudo consultar/);assert.doesNotMatch(info.textContent,/privado/);
+ assert.equal(send.hidden,true);assert.equal(refresh.disabled,false);
+ failStatus=false;
+ e.member.role='editor';
+ await refresh.onclick();assert.equal(send.hidden,true);
+ e.member.role='owner';
+ for(const key of ['canSend','configured','enabled']){
+  own[key]=false;await refresh.onclick();assert.equal(send.hidden,true);own[key]=true;
+ }
+ own.last4='+12025550123';
+ await refresh.onclick();assert.equal(send.hidden,true);assert.doesNotMatch(info.textContent,/12025550123/);
+ const guide=settings.children.find(item=>item.tag==='details');
+ assert.equal(guide.hidden,true);
+ const copied=[];
+ e.navigator={clipboard:{writeText:async val=>copied.push(val)}};
+ own.configured=false;await refresh.onclick();assert.equal(guide.hidden,false);
+ await guide.children.find(n=>n.text==='Copiar nombre').onclick();
+ await guide.children.find(n=>n.text==='Copiar mensaje').onclick();
+ assert.equal(copied[0],'aviso_consulta_mega_prime');
+ assert.ok(copied[1].includes('https://megaprimeimportaciones.com/panel.html'));
+ assert.ok(!copied[1].includes('0123'));
+ own.configured=true;
+ const before=requests.length;
+ phone.value='+12025550123';await save.onclick();assert.equal(requests.length,before);
+ consent.checked=true;own.last4='0123';await save.onclick();
+ const saved=requests.at(-2);
+ assert.equal(saved.body.user_id,'demo');assert.equal(saved.body.phone,'+12025550123');
+ assert.equal(saved.body.enabled,true);assert.ok(saved.body.consent_at);
+ assert.equal(result.textContent,'Preferencia guardada.');
+ assert.equal(phone.value,'');assert.equal(consent.checked,false);
+ own.enabled=false;own.latest=null;
+ await disable.onclick();
+ assert.deepEqual(requests.at(-2),{url:'/rest/v1/notification_targets?user_id=eq.demo',method:'PATCH',body:{enabled:false}});
+ assert.match(info.textContent,/Sin autorización activa.*no hay avisos/);
+ assert.equal(send.hidden,true);
+ let release;
+ waitStatus=new Promise(resolve=>{release=resolve});
+ const outdated=refresh.onclick();
+ phone.value='+12025550123';consent.checked=true;
+ e.MP.session={user:{id:'different'}};
+ e.dispatchEvent({type:'mp:permissions'});
+ release();await outdated;
+ assert.equal(settings.open,false);assert.equal(info.textContent,'');
+ assert.equal(phone.value,'');assert.equal(consent.checked,false);
+ own.last4='4567';await toggle(true);assert.match(info.textContent,/4567/);
+ e.MP.session=null;e.dispatchEvent({type:'mp:session-locked'});
+ assert.equal(info.textContent,'');assert.equal(settings.open,false);
+ const stopped=requests.length;
+ await toggle(true);await send.onclick();assert.equal(requests.length,stopped);
+ assert.equal(actions().filter(a=>a==='send').length,2);
+ console.log('PASS: estado de avisos, consentimiento, envío individual simulado y cambio de cuenta.');
+}
 {
  const e=environment();
  e.MP={session:{},async table(name,q){

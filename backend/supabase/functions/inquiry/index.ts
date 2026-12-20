@@ -1,4 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.49.8';
+import {dispatchAlert} from '../_shared/chat-alert.ts';
+
+declare const EdgeRuntime: {waitUntil: (task: Promise<unknown>) => void};
 
 const storeOrigin = 'https://megaprimeimportaciones.com';
 const origins = new Set([storeOrigin]);
@@ -101,11 +104,21 @@ Deno.serve(async req => {
     if (verification.hostname !== new URL(origin).hostname) return fail(403, 'Verificación antispam inválida.');
 
     const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const inquiryId = Deno.env.get('WHATSAPP_NOTIFY_MODE')?.trim() === 'automatic' ? crypto.randomUUID() : null;
     const {error} = await service.from('inquiries').insert({
+      ...(inquiryId ? {id:inquiryId} : {}),
       name: b.name.trim(), contact: b.contact.trim(), question: b.question.trim(),
       consent: true, transcript, kind, quote
     });
     if (error) return fail(503, 'No se pudo registrar la consulta.');
+    // El cliente ya tiene su consulta registrada. Un problema con el aviso
+    // interno nunca debe inducirle a enviar el formulario dos veces.
+    if (inquiryId) {
+      const task = dispatchAlert(service, {inquiryId}).catch(() => {
+        console.warn('Revisar el estado de los avisos de consultas en el panel.');
+      });
+      try { EdgeRuntime.waitUntil(task); } catch { await task; }
+    }
     return Response.json({ok: true}, {headers});
   } catch (error) {
     return error instanceof SyntaxError ? fail(400, 'JSON inválido.') : fail(503, 'Servicio no disponible.');

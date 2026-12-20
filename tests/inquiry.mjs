@@ -21,8 +21,20 @@ const valid = {
 // Una instancia aislada por caso. Ninguna petición sale del proceso.
 async function send(changes = {}, options = {}) {
   const checks = [], inserts = [];
-  let handler;
-  const Deno = { env: { get: key => key === options.omit ? undefined : env[key] }, serve: fn => { handler = fn } };
+  const alerts = [], tasks = [], generated = [];
+  let handler, committed = false;
+  const settings = { ...env, WHATSAPP_NOTIFY_MODE: options.mode };
+  const Deno = { env: { get: key => key === options.omit ? undefined : settings[key] }, serve: fn => { handler = fn } };
+  const EdgeRuntime = { waitUntil(task) { tasks.push(task) } };
+  const mockCrypto = { randomUUID() {
+    const id = crypto.randomUUID();
+    generated.push(id);
+    return id;
+  } };
+  async function dispatchAlert(client, payload) {
+    alerts.push({ sameClient: client === service, committed, payload: structuredClone(payload) });
+    if (options.alertError) throw new Error('Aviso simulado sin conexión');
+  }
   async function fetch(url, init) {
     const body = init.body;
     const fields = typeof body === 'string' && body.startsWith('{')
@@ -31,17 +43,18 @@ async function send(changes = {}, options = {}) {
     if (options.offline) throw new Error('Verificación sin conexión');
     return Response.json(options.verification ?? { success: true, hostname });
   }
-  function createClient() {
-    return { from: table => ({
-      async insert(data) {
-        inserts.push({ table, data: structuredClone(data) });
-        return { error: options.dbError ? { message: 'internal-test-error' } : null };
-      }
-    }) };
-  }
+  const service = { from: table => ({
+    async insert(data) {
+      inserts.push({ table, data: structuredClone(data) });
+      await Promise.resolve();
+      committed = !options.dbError;
+      return { error: options.dbError ? { message: 'internal-test-error' } : null };
+    }
+  }) };
   runInNewContext(script, {
-    Deno, fetch, createClient, URL, URLSearchParams, Request, Response, FormData,
-    Headers, TextEncoder, TextDecoder, AbortSignal, AbortController, crypto, setTimeout, clearTimeout
+    Deno, fetch, createClient: () => service, EdgeRuntime, dispatchAlert,
+    URL, URLSearchParams, Request, Response, FormData, crypto: mockCrypto,
+    Headers, TextEncoder, TextDecoder, AbortSignal, AbortController, setTimeout, clearTimeout
   }, { filename: 'inquiry.ts' });
   const request = new Request(env.SUPABASE_URL + '/functions/v1/inquiry', {
     method: options.method ?? 'POST',
@@ -49,7 +62,8 @@ async function send(changes = {}, options = {}) {
     body: options.method ? undefined : options.raw ?? JSON.stringify({ ...valid, ...changes })
   });
   const response = await handler(request);
-  return { response, checks, inserts };
+  await Promise.allSettled(tasks);
+  return { response, checks, inserts, alerts, tasks, generated };
 }
 
 const preflight = await send({}, { method: 'OPTIONS' });
@@ -78,6 +92,31 @@ const { name, contact, question, consent, transcript } = valid;
 assert.deepEqual(success.inserts, [{
   table: 'inquiries', data: { name, contact, question, consent, transcript, kind: 'chat', quote: null }
 }]);
+assert.equal(success.alerts.length + success.tasks.length, 0, 'Sin configuración no debe haber avisos.');
+
+// Un aviso solo puede corresponder a la consulta recién confirmada por el servidor.
+const clientId = '11111111-1111-4111-8111-111111111111';
+for (const alertError of [false, true]) {
+  const result = await send({ id: clientId }, { mode: 'automatic', alertError });
+  assert.equal(result.response.ok, true);
+  assert.deepEqual(await result.response.json(), { ok: true });
+  assert.equal(result.inserts.length, 1);
+  const inquiryId = result.inserts[0].data.id;
+  assert.notEqual(inquiryId, clientId);
+  assert.ok(result.generated.includes(inquiryId));
+  assert.deepEqual(result.alerts, [{ sameClient: true, committed: true, payload: { inquiryId } }]);
+  assert.equal(result.tasks.length, 1);
+  assert.equal(typeof result.tasks[0]?.then, 'function');
+}
+for (const [options, expectedStatus] of [
+  [{ mode: 'manual' }, 200],
+  [{ mode: 'automatic', verification: { success: false, hostname } }, 403],
+  [{ mode: 'automatic', dbError: true }, 503]
+]) {
+  const result = await send({}, options);
+  assert.equal(result.response.status, expectedStatus);
+  assert.equal(result.alerts.length + result.tasks.length, 0);
+}
 
 const longTranscript = Array.from({ length: 17 }, () => ({ role: 'user', text: 'x'.repeat(1950) }));
 for (const [label, changes, options] of [
