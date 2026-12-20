@@ -1,0 +1,1 @@
+drop policy import_estimates_archive_own on public.import_estimates;

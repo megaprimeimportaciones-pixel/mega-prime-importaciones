@@ -9,6 +9,7 @@ on:
       - 'backend/**'
       - 'migraciones/**'
       - 'supabase/**'
+      - 'scripts/check-migrations.py'
       - 'tests/**'
       - 'panel.html'
       - 'panel.js'
@@ -22,6 +23,7 @@ on:
       - 'backend/**'
       - 'migraciones/**'
       - 'supabase/**'
+      - 'scripts/check-migrations.py'
       - 'tests/**'
       - 'panel.html'
       - 'panel.js'
@@ -39,6 +41,10 @@ jobs:
     steps:
       - name: Obtener código
         uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Verificar el historial de migraciones de Supabase
+        run: python3 scripts/check-migrations.py --base HEAD^1
       - name: Configurar Node.js
         uses: actions/setup-node@v6.0.0
         with:
