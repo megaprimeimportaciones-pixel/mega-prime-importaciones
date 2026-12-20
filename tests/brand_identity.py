@@ -71,7 +71,15 @@ with sync_playwright() as driver:
                 assert item['words']==['rgb(232, 185, 78)']*3,item
                 assert item['white']==['rgb(255, 255, 255)']*2,item
                 assert item['prime']==['rgb(232, 185, 78)'],item
-                assert abs(item['nameBox']['c']-item['tagBox']['c'])<=1,item
+                # La cabecera compacta alinea por el borde izquierdo para dejar sitio al carrito.
+                # En escritorio y en el pie de página se conserva el eje central.
+                axis='x' if key=='header' and width<=600 else 'c'
+                assert abs(item['nameBox'][axis]-item['tagBox'][axis])<=1,item
+                for line_box in [item['nameBox'],item['tagBox']]:
+                    assert line_box['w']>0 and line_box['x']>=-1 and line_box['x']+line_box['w']<=width+1,item
+                if key=='header' and width<=600:
+                    cart=page.locator('#mpi85StickyHeader .head .wrap>.mpi93-cart-button').first.bounding_box()
+                    assert cart and max(item[k]['x']+item[k]['w'] for k in ('nameBox','tagBox'))<=cart['x']+1,item
             assert data['scrollWidth']<=width+1,data
             if width in baseline_sizes:
                 old=baseline_sizes[width]
@@ -97,5 +105,5 @@ with sync_playwright() as driver:
     browser.close()
 server.shutdown()
 (OUTPUT/'report.json').write_text(json.dumps(reports,ensure_ascii=False,indent=2))
-print('PASS: 5 tamaños, centrado medido, mayúsculas, puntos blancos, CMS y ausencia de duplicados.')
+print('PASS: 5 tamaños, alineación de marca y separación del carrito, mayúsculas, puntos blancos, CMS y ausencia de duplicados.')
 print('Errores previos, no introducidos por esta corrección:',json.dumps(sorted(baseline_errors),ensure_ascii=False))
