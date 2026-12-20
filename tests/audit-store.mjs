@@ -182,6 +182,17 @@ const sample=Array.from({length:100},(_,id)=>({id:String(id),kind:'chat',name:'C
  }
  own.last4='+12025550123';
  await refresh.onclick();assert.equal(send.hidden,true);assert.doesNotMatch(info.textContent,/12025550123/);
+ const guide=settings.children.find(item=>item.tag==='details');
+ assert.equal(guide.hidden,true);
+ const copied=[];
+ e.navigator={clipboard:{writeText:async val=>copied.push(val)}};
+ own.configured=false;await refresh.onclick();assert.equal(guide.hidden,false);
+ await guide.children.find(n=>n.text==='Copiar nombre').onclick();
+ await guide.children.find(n=>n.text==='Copiar mensaje').onclick();
+ assert.equal(copied[0],'aviso_consulta_mega_prime');
+ assert.ok(copied[1].includes('https://megaprimeimportaciones.com/panel.html'));
+ assert.ok(!copied[1].includes('0123'));
+ own.configured=true;
  const before=requests.length;
  phone.value='+12025550123';await save.onclick();assert.equal(requests.length,before);
  consent.checked=true;own.last4='0123';await save.onclick();

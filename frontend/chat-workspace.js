@@ -40,6 +40,30 @@ window.MP_CHAT_LOG=[];
  sendNotice.hidden=true;
  settings.append(saveNotice,disableNotice,noticeResult,noticeInfo,refreshNotice,sendNotice);
 
+ // Guía estática para que el propietario prepare la plantilla desde su celular.
+ const templateGuide=make('details');
+ const templateName='aviso_consulta_mega_prime';
+ const templateBody='Recibiste una nueva consulta en la bandeja de Mega Prime Importaciones. Para revisarla, entra en Mensajes y cotizaciones en https://megaprimeimportaciones.com/panel.html';
+ const openTemplates=make('a','Abrir plantillas de WhatsApp en Meta ↗');
+ openTemplates.href='https://business.facebook.com/latest/whatsapp_manager/message_templates';
+ openTemplates.target='_blank';
+ openTemplates.rel='noopener noreferrer';
+ templateGuide.hidden=true;
+ templateGuide.append(make('summary','Preparar la plantilla de WhatsApp'),openTemplates,
+  make('p','Elige la cuenta del remitente. Crea una plantilla de utilidad en español, sin variables, encabezado ni botones. Meta revisará el contenido y la categoría.'));
+ function copyField(label,value){
+  const note=make('span');
+  note.setAttribute('aria-live','polite');
+  templateGuide.append(make('p',value),button(label,async()=>{
+   try{await navigator.clipboard.writeText(value);note.textContent=' Copiado.'}
+   catch{note.textContent=' Mantén pulsado el texto para copiarlo.'}
+  }),note);
+ }
+ copyField('Copiar nombre',templateName);
+ copyField('Copiar mensaje',templateBody);
+ templateGuide.append(make('p','Una vez aprobada, completa la conexión privada del servidor antes de probar el envío. Nunca pegues claves de Meta en la plantilla.'));
+ settings.append(templateGuide);
+
  const noticeApi=body=>MP.request('/functions/v1/chat-whatsapp',{method:'POST',body});
  const noticeUser=()=>canRead()?MP.session.user?.id:null;
  const noticeLabels=new Map([
@@ -50,6 +74,8 @@ window.MP_CHAT_LOG=[];
  function clearNotice(){
   ++noticeVersion;
   noticeAccount=null;
+  templateGuide.hidden=true;
+  templateGuide.open=false;
   pendingNotice=null;
   sendNotice.hidden=true;
   noticeInfo.textContent=noticeResult.textContent=phoneInput.value='';
@@ -59,6 +85,7 @@ window.MP_CHAT_LOG=[];
  function showNotice(data){
   if(typeof data?.enabled!=='boolean'||typeof data.configured!=='boolean')throw Error();
   const {enabled,last4,configured,automatic,latest,canSend}=data;
+  templateGuide.hidden=member?.role!=='owner'||configured;
   const destination=typeof last4==='string'&&/^\d{4}$/.test(last4)?'•••• '+last4:null;
   const consent=enabled?'Con autorización vigente.':'Sin autorización activa.';
   const service=!configured?'Falta configurar la conexión con Meta.':automatic?'Envío automático configurado.':'Envío automático desactivado.';
