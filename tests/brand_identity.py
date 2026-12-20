@@ -43,6 +43,10 @@ with sync_playwright() as driver:
             url=request.request.url
             if url.startswith(base): request.continue_()
             elif '/rpc/public_content' in url: request.fulfill(json={'config':config,'revision':44})
+            elif '/rest/v1/module_registry' in url:
+                # La tienda oculta la identidad y productos cuando se deshabilitan sus módulos.
+                modules='brand_content catalog quotes_sales calculators communication custom_sections team_access history_backups'
+                request.fulfill(json=[{'module_key':key} for key in modules.split()])
             elif '/rest/v1/' in url: request.fulfill(json=[])
             else: request.abort()
         context.route('**/*',route)
@@ -52,6 +56,7 @@ with sync_playwright() as driver:
         page.wait_for_timeout(500)
         for width in [1440,1024,768,390,320]:
             page.set_viewport_size({'width':width,'height':1000});page.wait_for_timeout(120)
+            print(f'Comprobando {folder} a {width}px',flush=True)
             data=page.evaluate(inspect);data.update(variant=folder,errors=errors.copy());reports.append(data)
             if not is_new:
                 baseline_errors.update(errors);baseline_sizes[width]=data
@@ -74,8 +79,8 @@ with sync_playwright() as driver:
                     assert before['id']==after['id'] and before['text']==after['text'],(before,after)
                     assert abs(before['box']['x']-after['box']['x'])<1,(before,after)
                     assert abs(before['box']['w']-after['box']['w'])<1,(before,after)
-            page.locator('.mpi-header-brand').screenshot(path=str(OUTPUT/f'header-{width}.png'))
-            page.locator('.mpi-footer-lockup').screenshot(path=str(OUTPUT/f'footer-{width}.png'))
+            page.locator('.mpi-header-brand').screenshot(animations='disabled',timeout=5000,path=str(OUTPUT/f'header-{width}.png'))
+            page.locator('.mpi-footer-lockup').screenshot(animations='disabled',timeout=5000,path=str(OUTPUT/f'footer-{width}.png'))
         if is_new:
             for text in ['SERVICIO · CALIDAD · CONFIANZA','','CALIDAD · CONFIANZA · DURABILIDAD']:
                 result=page.evaluate('(s)=>{const c=structuredClone(window.MPI_CMS_ACTIVE);c.branding.tagline=s;return window.MPI_APPLY_CMS(c)}',text)
