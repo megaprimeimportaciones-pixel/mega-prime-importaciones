@@ -1,22 +1,101 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.49.8';
-Deno.serve(async req=>{
- const origin=Deno.env.get('SITE_URL')!;
- const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Content-Type':'application/json'};
- if(req.method==='OPTIONS')return new Response(null,{headers});
- try{
-  if(req.method!=='POST'||req.headers.get('origin')!==origin)throw Error('Origen no permitido');
-  const b=await req.json();if(!b.consent||![b.name,b.contact,b.question].every(x=>typeof x==='string'&&x.trim())||b.name.length>190||b.contact.length>190||b.question.length>2000)throw Error('Datos inválidos');
-  const transcript=b.transcript??[];if(!Array.isArray(transcript)||transcript.length>40||JSON.stringify(transcript).length>32000||transcript.some(x=>!x||!['user','assistant'].includes(x.role)||typeof x.text!=='string'||x.text.length>2000))throw Error('Conversación inválida');
-  const kind=b.kind==='cotizacion'?'cotizacion':'chat';let quote=null;
-  if(kind==='cotizacion'){
-   const q=b.quote;if(!q||!Array.isArray(q.items)||q.items.length<1||q.items.length>100)throw Error('Cotización inválida');
-   if(q.items.some((i:any)=>!i||typeof i.name!=='string'||!i.name.trim()||i.name.length>200||!Number.isFinite(i.quantity)||i.quantity<=0||i.quantity>1000000))throw Error('Revisa los productos y cantidades');
-   quote={project:String(q.project||'').slice(0,190),client:String(q.client||'').slice(0,190),paper:['A4','A5','A3','LETTER','LEGAL'].includes(q.paper)?q.paper:'A4',items:q.items.map((i:any)=>({name:i.name,quantity:i.quantity,unit:String(i.unit||'').slice(0,20),details:String(i.details||'').slice(0,1000)}))};if(JSON.stringify(quote).length>50000)throw Error('La cotización es demasiado extensa');
+
+const storeOrigin = 'https://megaprimeimportaciones.com';
+const origins = new Set([storeOrigin]);
+const configured = Deno.env.get('SITE_URL');
+if (configured) {
+  const site = new URL(configured);
+  if (site.protocol === 'https:') origins.add(site.origin);
+}
+const encoder = new TextEncoder();
+const validText = (value: unknown, limit: number) =>
+  typeof value === 'string' && !!value.trim() && value.length <= limit && !value.includes('\0');
+
+function parseQuote(q: any) {
+  if (!Array.isArray(q?.items) || !q.items.length || q.items.length > 100) return null;
+  if (q.items.some((i: any) => !validText(i?.name, 200) || !Number.isFinite(i.quantity)
+      || i.quantity <= 0 || i.quantity > 1000000)) return null;
+  const quote = {
+    project: String(q.project || '').slice(0, 190),
+    client: String(q.client || '').slice(0, 190),
+    paper: ['A4', 'A5', 'A3', 'LETTER', 'LEGAL'].includes(q.paper) ? q.paper : 'A4',
+    items: q.items.map((i: any) => ({
+      name: i.name, quantity: i.quantity,
+      unit: String(i.unit || '').slice(0, 20), details: String(i.details || '').slice(0, 1000)
+    }))
+  };
+  const json = JSON.stringify(quote);
+  return json.length <= 50000 && encoder.encode(json).length <= 58000 ? quote : null;
+}
+
+Deno.serve(async req => {
+  const origin = req.headers.get('origin') || '';
+  const headers = {
+    'Access-Control-Allow-Origin': origins.has(origin) ? origin : 'null',
+    'Access-Control-Allow-Headers': 'authorization,apikey,content-type',
+    'Access-Control-Allow-Methods': 'POST,OPTIONS',
+    'Cache-Control': 'no-store', 'Vary': 'Origin'
+  };
+  const fail = (status: number, error: string) => Response.json({error}, {status, headers});
+  if (!origins.has(origin)) return fail(403, 'Origen no permitido.');
+  if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers});
+  if (req.method !== 'POST') return fail(405, 'Método no permitido.');
+  if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
+    return fail(415, 'Se requiere JSON.');
+  const maxBody = 128 * 1024;
+  if (Number(req.headers.get('content-length')) > maxBody) return fail(413, 'Solicitud demasiado grande.');
+  try {
+    const reader = req.body?.getReader();
+    if (!reader) return fail(400, 'Faltan los datos de la consulta.');
+    const decoder = new TextDecoder();
+    let size = 0, raw = '';
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBody) {
+        await reader.cancel();
+        return fail(413, 'Solicitud demasiado grande.');
+      }
+      raw += decoder.decode(value, {stream: true});
+    }
+    const b = JSON.parse(raw + decoder.decode());
+    if (b?.consent !== true || !validText(b.name, 190) || !validText(b.contact, 190)
+        || !validText(b.question, 2000) || !validText(b.token, 2048))
+      return fail(400, 'Revisa la consulta, el contacto y la verificación.');
+
+    const log = b.transcript ?? [];
+    if (!Array.isArray(log) || log.length > 40 || log.some(x =>
+      !['user','assistant'].includes(x?.role) || !validText(x?.text, 2000)))
+      return fail(400, 'Conversación inválida.');
+    // La bandeja solo lee el rol y el texto. Dejar margen para el formato de jsonb.
+    const transcript = log.map(({role, text}) => ({role, text}));
+    const json = JSON.stringify(transcript);
+    if (json.length > 32000 || encoder.encode(json).length > 38000)
+      return fail(400, 'Conversación demasiado extensa.');
+    const kind = b.kind === 'cotizacion' ? 'cotizacion' : 'chat';
+    const quote = kind === 'cotizacion' ? parseQuote(b.quote) : null;
+    if (kind === 'cotizacion' && !quote) return fail(400, 'Cotización inválida.');
+
+    const secret = Deno.env.get('TURNSTILE_SECRET_KEY');
+    if (!secret) return fail(503, 'Verificación no disponible.');
+    const check = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST', signal: AbortSignal.timeout(8000),
+      body: new URLSearchParams({secret, response: b.token})
+    });
+    if (!check.ok) return fail(503, 'Verificación no disponible.');
+    const verification = await check.json();
+    if (verification.success !== true || verification.hostname !== new URL(origin).hostname)
+      return fail(403, 'Verificación antispam inválida.');
+
+    const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const {error} = await service.from('inquiries').insert({
+      name: b.name.trim(), contact: b.contact.trim(), question: b.question.trim(),
+      consent: true, transcript, kind, quote
+    });
+    if (error) return fail(503, 'No se pudo registrar la consulta.');
+    return Response.json({ok: true}, {headers});
+  } catch (error) {
+    return error instanceof SyntaxError ? fail(400, 'JSON inválido.') : fail(503, 'Servicio no disponible.');
   }
-  const verification=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:Deno.env.get('TURNSTILE_SECRET_KEY')!,response:String(b.token||'')})}).then(r=>r.json());
-  if(!verification.success||verification.hostname!==new URL(origin).hostname)throw Error('Verificación antispam inválida');
-  const service=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const {error}=await service.from('inquiries').insert({name:b.name.trim(),contact:b.contact.trim(),question:b.question.trim(),consent:true,transcript,kind,quote});if(error)throw Error('No se pudo registrar');
-  return new Response(JSON.stringify({ok:true}),{headers});
- }catch(e){return new Response(JSON.stringify({error:e instanceof Error?e.message:'Error'}),{status:400,headers})}
 });

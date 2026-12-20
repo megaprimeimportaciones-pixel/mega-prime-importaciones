@@ -2,6 +2,7 @@ import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {stripTypeScriptTypes} from 'node:module';
+import './inquiry.mjs';
 const base=new URL('../frontend/',import.meta.url),store=new Map();
 const sandbox={window:null,document:{documentElement:{dataset:{}},getElementById:()=>null},sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},console,URL,Blob,Response,crypto,location:{href:'https://example.test/',origin:'https://example.test'},fetch:async()=>new Response(JSON.stringify({access_token:'test',refresh_token:'refresh',user:{id:'u1'}}))};sandbox.window=sandbox;
 vm.createContext(sandbox);
