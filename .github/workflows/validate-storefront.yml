@@ -49,5 +49,7 @@ jobs:
           python3 scripts/optimize-static-images.py
           node tests/core.mjs
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
-          python3 tests/browser-smoke.py
-          python3 tests/brand_identity.py
+          failed=0
+          python3 tests/browser-smoke.py || failed=1
+          python3 tests/brand_identity.py || failed=1
+          exit "$failed"

@@ -31,6 +31,10 @@ def route(r):
         r.fulfill(json={"config": config, "revision": 44})
     elif "/rest/v1/module_registry" in url:
         r.fulfill(json=[{"module_key": key} for key in modules.split()])
+    elif "/rest/v1/mpi_materiales_config" in url:
+        r.fulfill(json=[{"config": {}, "revision": 1}])
+    elif "/rest/v1/mpi_material_price_settings" in url:
+        r.fulfill(json=[{"show_prices": False, "vat_rate": 15}])
     elif "/rest/v1/" in url:
         r.fulfill(json=[])
     elif "/@supabase/supabase-js@" in url:
