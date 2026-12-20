@@ -28,7 +28,7 @@ LEGACY = {
 MOCK = """
 export function createClient(){
  const record={id:'previo',kind:'importacion',name:'Prueba histórica',
-               updated_at:'2026-12-01',payload:window.legacy};
+               updated_at:'2026-12-01',payload:__LEGACY__};
  const db=new Map([[record.id,record]]);
  const user={id:'prueba'};
  window.writes=[];
@@ -77,13 +77,16 @@ def verify(page):
 
 def open_record(page, record):
     page.locator("#history").click()
-    # El panel se desplaza suavemente debajo de la barra fija al abrirse.
+    # La barra superior es fija. Centrar la fila detiene el desplazamiento
+    # suave del panel antes del clic y deja visible el botón que se va a usar.
     button = page.locator(f'[data-open="{record}"]')
     expect(button).to_be_visible()
-    button.press("Enter")
+    button.evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
+    button.click()
+    expect(page.locator("#backupStatus")).to_contain_text("Expediente recuperado")
     verify(page)
     if page.locator("#closeHistory").is_visible():
-        page.locator("#closeHistory").press("Enter")
+        page.locator("#closeHistory").click()
 
 
 def run(server):
@@ -95,7 +98,7 @@ def run(server):
         if url.startswith(base):
             r.continue_()
         elif "/@supabase/supabase-js@" in url:
-            r.fulfill(content_type="text/javascript", body=MOCK,
+            r.fulfill(content_type="text/javascript", body=MOCK.replace("__LEGACY__", json.dumps(LEGACY)),
                       headers={"Access-Control-Allow-Origin": "*"})
         else:
             r.abort()
@@ -108,9 +111,12 @@ def run(server):
         page.set_default_timeout(7000)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("dialog", lambda dialog: dialog.accept())
-        page.add_init_script("window.legacy=" + json.dumps(LEGACY))
         page.goto(base)
-        open_record(page, "previo")
+        try:
+            open_record(page, "previo")
+        except Exception:
+            print("Al recuperar el historial simulado:", page.locator("#msg").text_content(), errors)
+            raise
         assert page.evaluate("window.writes") == [], "Abrir un expediente no debe guardarlo."
         page.locator("#save").click()
         page.wait_for_function("window.writes.length===1")
