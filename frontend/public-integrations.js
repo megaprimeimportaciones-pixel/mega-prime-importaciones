@@ -64,6 +64,23 @@
   });
   return turnstileReady;
  }
+ // Conservar solo intercambios recientes dentro de los límites del servidor y de jsonb.
+ function recentTranscript(){
+  const entries=[], encoder=new TextEncoder();
+  let chars=2, bytes=2;
+  for(const row of (window.MP_CHAT_LOG||[]).slice(-40).reverse()){
+   if(!['user','assistant'].includes(row?.role)||typeof row.text!=='string')continue;
+   const text=row.text.trim().slice(0,2000).replace(/[\uD800-\uDBFF]$/,'');
+   if(!text)continue;
+   const item={role:row.role,text}, json=JSON.stringify(item);
+   chars+=json.length+(entries.length?1:0);
+   bytes+=encoder.encode(json).length+(entries.length?1:0);
+   if(chars>32000||bytes>38000)break;
+   entries.unshift(item);
+  }
+  if(entries[0]?.role==='assistant')entries.shift();
+  return entries;
+ }
  function chat(a){
   releaseCaptcha?.();
   document.getElementById('mp-chat-toggle')?.remove();
@@ -132,7 +149,7 @@
   consent.type='checkbox';
   consent.name='consent';
   consent.required=true;
-  label.append(consent,document.createTextNode(' Autorizo al equipo a contactarme por esta consulta.'));
+  label.append(consent,document.createTextNode(' Autorizo el envío de mi consulta y del historial reciente de este chat para que el equipo me contacte.'));
   form.append(label);
 
   const captcha=el('div',undefined,'mp-chat-captcha');
@@ -177,12 +194,15 @@
           ...Object.fromEntries(new FormData(form)),
           consent:consent.checked,
           token,
-          transcript:(window.MP_CHAT_LOG||[]).slice(-40)
+          transcript:recentTranscript()
         },
         auth:false
       });
       if(result?.ok!==true)throw Error('Falta la confirmación del registro.');
       form.reset();
+      window.MP_CHAT_LOG=[];
+      ask.value='';
+      response.textContent='';
       status.textContent='Consulta registrada. El equipo revisará tu mensaje.';
     }catch{
       status.textContent='No se pudo confirmar la consulta. Tu texto sigue aquí. Puedes volver a intentarlo o comunicarte por WhatsApp.';
