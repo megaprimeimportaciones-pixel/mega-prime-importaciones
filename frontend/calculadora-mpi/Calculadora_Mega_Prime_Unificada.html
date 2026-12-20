@@ -1314,9 +1314,8 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     room.querySelector('.dim').hidden=!spc||(!dim&&campo(room,'bordes').value!=='auto');
     room.querySelector('.wpc-modo-label').hidden=!wpc;
     campo(room,'area').parentElement.hidden=spc&&dim;
-    campo(room,'area').parentElement.querySelector('label')?.replaceChildren(document.createTextNode(wpc&&campo(room,'wpcModo').value==='ml'?'Longitud de pared (m)':'Área a instalar (m²)'),campo(room,'area'));
+    campo(room,'area').parentElement.firstChild.textContent=wpc&&campo(room,'wpcModo').value==='ml'?'Longitud de pared (m)':'Área a instalar (m²)';
     campo(room,'altura').parentElement.hidden=!esPared()&&!wpc;
-    campo(room,'altura').parentElement.hidden=!esPared();
     const usarLargo=campo(room,'usarLargoPVC');
     usarLargo.parentElement.hidden=tipoActivo!=='cielo_pvc';
     const largoPVC=campo(room,'largoPVC');
@@ -1404,7 +1403,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   function calcularAmbiente(room) {
     const spc=tipoActivo==='spc'?calcPisoSPC(room):null;
     const area=spc?.area??areaAmbiente(room);
-    const altura=esPared()?positivo(room,'altura'):2.4;
+    const altura=(esPared()||['wpc_interior','wpc_exterior'].includes(tipoActivo))?positivo(room,'altura'):2.4;
     const v = variantes[tipoActivo] || null;
     let items = spc?.items || [], note = spc?.note || '';
 
@@ -1477,7 +1476,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     const items=consolidar(detalles), area=detalles.reduce((n,d)=>n+d.area,0);
     for(const item of items){const custom=mpiConfig.outputNames?.[item.code];if(typeof custom==='string'&&custom.trim())item.name=custom.trim();}
     const adicionalGeneral=Number(mp('adicionalGeneral'))||0;
-    if(adicionalGeneral>0){for(const item of items)if(typeof item.qty==='number'&&Number.isFinite(item.qty))item.qty=Math.ceil(item.qty*(1+adicionalGeneral/100));}
+    if(adicionalGeneral>0){for(const item of items)if(typeof item.qty==='number'&&Number.isFinite(item.qty))item.qty=Math.ceil(Number((item.qty*(1+adicionalGeneral/100)).toPrecision(15)));}
     const v=variantes[tipoActivo];
     const visibleVariant=document.querySelector('#v_'+tipoActivo+' .v-btn.active');
     const vLabel=v&&visibleVariant?' <span class="chip">'+mpiText(visibleVariant.textContent)+'</span>':'';
@@ -1623,7 +1622,20 @@ function num(v,name,min=0,max=1000){if(v===null||v===''||typeof v==='boolean')th
 function polygon(p){let b=num(p.base,'base',.01,200),h=num(p.run,'recorrido horizontal',.01,200);if(p.shape==='rectangle')return [[0,0],[b,0],[b,h],[0,h]];if(p.shape==='triangle')return [[0,0],[b,0],[b/2,h]];if(p.shape==='trapezoid'){let t=num(p.top,'base superior',.01,b);return [[0,0],[b,0],[(b+t)/2,h],[(b-t)/2,h]];}throw Error('Forma no compatible. Divide el faldón en figuras simples.');}
 function clip(poly,x,greater){let out=[];for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length],ia=greater?a[0]>=x:a[0]<=x,ib=greater?b[0]>=x:b[0]<=x;if(ia)out.push(a);if(ia!==ib){let t=(x-a[0])/(b[0]-a[0]);out.push([x,a[1]+t*(b[1]-a[1])]);}}return out;}
 function area(poly){return Math.abs(poly.reduce((s,a,i)=>{let b=poly[(i+1)%poly.length];return s+a[0]*b[1]-b[0]*a[1];},0))/2;}
-function options(lengths,lap,joints){let out=[];function visit(arr,start,sum){if(arr.length)out.push({parts:arr.slice(),total:sum,coverage:sum-(arr.length-1)*lap});if(arr.length===(joints?4:1))return;for(let i=start;i<lengths.length;i++)visit([...arr,lengths[i]],i,sum+lengths[i]);}visit([],0,0);return out.sort((a,b)=>a.total-b.total||a.parts.length-b.parts.length);}
+function options(lengths,lap,joints){let out=[];function visit(arr,start,sum){if(arr.length)out.push({parts:arr.slice(),total:sum,coverage:sum-(arr.length-1)*lap});if(arr.length===(joints?4:1))return;for(let i=start;i<lengths.length;i++)visit([...arr,lengths[i]],i,sum+lengths[i]);}visit([],0,0);out.sort((a,b)=>a.total-b.total||a.parts.length-b.parts.length);
+ // Una combinación más cara con igual o menor cobertura nunca será la primera válida.
+ const candidates=[];
+ for(const option of out)if(!candidates.length||option.coverage>candidates[candidates.length-1].coverage)candidates.push(option);
+ return candidates;
+}
+function firstCovering(candidates,required){
+ let lo=0,hi=candidates.length;
+ while(lo<hi){
+   const mid=(lo+hi)>>>1;
+   if(candidates[mid].coverage+1e-9>=required)hi=mid;else lo=mid+1;
+ }
+ return candidates[lo];
+}
 function calculate(state){
  const width=num(state.width,'ancho útil',.01,5),totalWidth=num(state.totalWidth,'ancho total',width,5),lap=num(state.lap,'traslape longitudinal',0,2);
  let lengths=state.lengths.map(x=>num(x,'largo comercial',.1,30));if(!lengths.length||lengths.length>30||Math.min(...lengths)<=lap)throw Error('Revisa los largos y el traslape.');
@@ -1641,7 +1653,7 @@ function calculate(state){
    factor=Math.sqrt(1+(num(p.slope,'pendiente de '+p.name,0,300)/100)**2);
  }
  if(!Number.isFinite(factor))throw Error('Unidad de pendiente no válida');let n=Math.ceil((Number(p.base)-1e-10)/width),strips=[];if(n>1000)throw Error('Demasiadas franjas; revisa las unidades.');
- for(let i=0;i<n;i++){let part=clip(clip(poly,i*width,true),(i+1)*width,false);if(part.length<3||area(part)<1e-10)continue;let ys=part.map(v=>v[1]),required=(Math.max(...ys)-Math.min(...ys))*factor;let choice=opts.find(o=>o.coverage+1e-9>=required);if(!choice)throw Error(p.name+': una franja requiere '+required.toFixed(3)+' m. Activa empalmes (máximo 4 piezas) o revisa el catálogo.');
+ for(let i=0;i<n;i++){let part=clip(clip(poly,i*width,true),(i+1)*width,false);if(part.length<3||area(part)<1e-10)continue;let ys=part.map(v=>v[1]),required=(Math.max(...ys)-Math.min(...ys))*factor;let choice=firstCovering(opts,required);if(!choice)throw Error(p.name+': una franja requiere '+required.toFixed(3)+' m. Activa empalmes (máximo 4 piezas) o revisa el catálogo.');
  choice.parts.forEach(l=>{let k=l.toFixed(3);bom[k]=(bom[k]||0)+1;count++;});purchased+=choice.total*width;netStrip+=required*width;jointArea+=(choice.parts.length-1)*lap*width;
  strips.push({index:i+1,required,parts:choice.parts,coverage:choice.coverage,cut:choice.coverage-required});}
  let a=area(poly)*factor;totalArea+=a;planes.push({name:p.name,area:a,strips,poly,factor});}
@@ -2327,7 +2339,7 @@ function renumber(){results.querySelectorAll('.mpi-ai-row').forEach((row,i)=>{ro
 <div class="actions"><button type="submit" id="mpiPublish">Guardar cambios</button><a id="mpiBack">Abrir calculadora</a></div></form>
 <p role="status" aria-live="polite" id="mpiMessage"></p></main>
 
-<script>
+<script id="mpiGlobalTypographyMaterials">
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -2381,8 +2393,6 @@ function validate(raw){
  check(typeof c.pricing.enabled==='boolean','La opción de mostrar precios debe ser válida.');
  check(positive(c.pricing.vatRate,0,100),'El IVA debe estar entre 0 y 100 %.');
  check(c.pricing.items&&typeof c.pricing.items==='object'&&!Array.isArray(c.pricing.items),'La lista de precios no es válida.');
- const validPriceCodes=new Set([...codigosMPI.values(),...c.formats.map(f=>f.code),...c.recipes.flatMap(r=>r.rows.map(x=>x.code)),...c.accessories.map(a=>a.code),...c.familyAccessories.map(a=>a.code)]);
- for(const [code,p] of Object.entries(c.pricing.items))check(validPriceCodes.has(code)&&p&&typeof p==='object'&&positive(p.price,0,1000000)&&['unidad','pieza','metro_lineal','metro_cuadrado','caja','cartucho','barra','tira'].includes(p.unit),'Precio o unidad inválidos para '+code+'.');
  for(const [k,[name,,min]] of Object.entries(MPI_FIELDS))check(positive(c.params[k],min??0.000001),'Revisa '+name+'.');
  check(positive(c.params.adicionalGeneral,0,100),'El adicional general debe estar entre 0 y 100 %.');
  check(Number.isSafeInteger(c.params.tornillos),'La cantidad de tornillos por caja debe ser entera.');
@@ -2414,6 +2424,8 @@ function validate(raw){
      checkFormula(row,['area','length','width','waste'],{area:20,length:r.length,width:r.width,waste:r.waste});
    }
  }
+ const validPriceCodes=new Set([...codigosMPI.values(),...c.formats.map(f=>f.code),...c.recipes.flatMap(r=>r.rows.map(x=>x.code)),...c.accessories.map(a=>a.code),...c.familyAccessories.map(a=>a.code)]);
+ for(const [code,p] of Object.entries(c.pricing.items))check(validPriceCodes.has(code)&&p&&typeof p==='object'&&positive(p.price,0,1000000)&&['unidad','pieza','metro_lineal','metro_cuadrado','caja','cartucho','barra','tira'].includes(p.unit),'Precio o unidad inválidos para '+code+'.');
  for(const row of c.rules){
    check(Object.hasOwn(builtins,row.system)&&row.system!=='spc','Selecciona un sistema de la lista para la regla.');
    check(codes.has(row.code),'El código de la regla debe existir en el catálogo.');
@@ -2483,21 +2495,33 @@ function render(){
    fields.append(node('p','Los precios comienzan en $0,00 y permanecen ocultos al público. Ingresa los valores comerciales cuando tengas tu lista definitiva.'));
    input(fields,'Mostrar precios al público',draft.pricing,'enabled','checkbox');
    input(fields,'IVA (%)',draft.pricing,'vatRate','number');
+   const stripCodes=new Set(['MPI00044','MPI00061','MPI00063','MPI00066','MPI00067','MPI00068','MPI00069']);
+   const listed=new Set(codigosMPI.values());
+   const units=[['unidad','Unidad / pieza'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']];
+   function priceFields(box,code){
+     const item=draft.pricing.items[code];
+     if(item.unit==='pieza')item.unit='unidad';
+     input(box,'Precio de venta ($)',item,'price','number');
+     input(box,'Unidad comercial',item,'unit','text',units);
+   }
    for(const [clave,code] of codigosMPI){
-     const stripCodes=new Set(['MPI00044','MPI00061','MPI00063','MPI00066','MPI00067','MPI00068','MPI00069']);
      const defaultUnit=stripCodes.has(code)?'tira':'unidad';
      draft.pricing.items[code]??={price:0,unit:defaultUnit};
-     const descripcion=descripcionProductosMPI.get(clave)||'Descripción comercial pendiente de confirmar en el catálogo.';
      const box=group(fields,code+' · '+clave);
      draft.productNames??=defaultProductNames();
      const nameInput=input(box,'Nombre / descripción comercial',draft.productNames,code,'text');
      nameInput.maxLength=120;
      nameInput.placeholder='Escribe el nombre que te ayude a identificar el producto';
      nameInput.style.fontWeight='600';
-     input(box,'Precio de venta ($)',draft.pricing.items[code],'price','number');
-     input(box,'Unidad comercial',draft.pricing.items[code],'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']]);
+     priceFields(box,code);
    }
-   for(const a of [...draft.accessories,...draft.familyAccessories]){draft.pricing.items[a.code]??={price:0,unit:['pieza','tira','barra','metro_lineal','metro_cuadrado'].includes(a.unit)?a.unit:'unidad'};const box=group(fields,a.code+' · '+a.name);input(box,'Precio de venta ($)',draft.pricing.items[a.code],'price','number');input(box,'Unidad comercial',draft.pricing.items[a.code],'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho'],['barra','Barra'],['tira','Tira']]);}
+   for(const a of [...draft.accessories,...draft.familyAccessories]){
+     if(listed.has(a.code))continue;
+     listed.add(a.code);
+     draft.pricing.items[a.code]??={price:0,unit:units.some(([id])=>id===a.unit)?a.unit:'unidad'};
+     const box=group(fields,a.code+' · '+a.name);
+     priceFields(box,a.code);
+   }
  }else if(section==='Cubiertas'){
    fields.append(node('p','Separa los largos comerciales con punto y coma. Activa la ficha cuando las medidas estén confirmadas.'));
    for(const p of draft.profiles){
@@ -2580,7 +2604,7 @@ form.onsubmit=async ev=>{
    if(web){
      const jwt=await token();
      const publicConfig=structuredClone(config);delete publicConfig.pricing;
-     const priceRows=Object.entries(config.pricing.items||{}).map(([code,p])=>({code,price:p.price,unit:p.unit}));
+     const priceRows=Object.entries(config.pricing.items||{}).map(([code,p])=>({code,price:p.price,unit:p.unit==='pieza'?'unidad':p.unit}));
      const saved=await api('/rest/v1/rpc/save_mpi_material_calculator',{
        method:'POST',headers:{Authorization:'Bearer '+jwt},
        body:JSON.stringify({p_config:publicConfig,p_expected_revision:version,p_prices:priceRows,p_show_prices:config.pricing.enabled,p_vat_rate:config.pricing.vatRate})
@@ -2595,7 +2619,18 @@ form.onsubmit=async ev=>{
  }catch(e){message(e.message)}finally{busy=false;$('mpiPublish').disabled=false}
 };
 
- let publishedPhone='';
+ let publishedPhone='',publicDetailsRequest;
+ async function publicDetails(){
+   if(!publicDetailsRequest){
+     publicDetailsRequest=(async()=>{
+       const auth=connection.publishableKey.startsWith('eyJ')?{Authorization:'Bearer '+connection.publishableKey}:{};
+       const live=await api('/rest/v1/rpc/public_content',{method:'POST',body:'{}',headers:auth});
+       const config=live?.config;
+       return {typography:config?.typography,phone:window.MP_getDepartmentPhone?.(config,'quote')||config?.whatsapp?.number||''};
+     })().catch(error=>{publicDetailsRequest=null;throw error});
+   }
+   return publicDetailsRequest;
+ }
  const quoteRows=[
    {link:$('materialWhatsApp'),container:$('results'),title:()=>$('resTitle').innerText,
     subtitle:()=>'Área: '+$('metaArea').innerText+' m²',data:()=>[...$('resBody').rows].map(row=>[row.cells[1],row.cells[2]])},
@@ -2612,7 +2647,7 @@ form.onsubmit=async ev=>{
          :parentConfig?.whatsapp?.number;
      }
    }catch{}
-   const number=String(originPhone??publishedPhone).replace(/\D/g,'');
+   const number=String(originPhone||publishedPhone).replace(/\D/g,'');
    return /^[1-9]\d{7,14}$/.test(number)?number:'';
  }
  function shareHref(quote){
@@ -2637,9 +2672,7 @@ form.onsubmit=async ev=>{
  async function loadQuotePhone(){
    if(quotePhone())return;
    try{
-     const auth=connection.publishableKey.startsWith('eyJ')?{Authorization:'Bearer '+connection.publishableKey}:{};
-     const live=await api('/rest/v1/rpc/public_content',{method:'POST',body:'{}',headers:auth});
-     publishedPhone=window.MP_getDepartmentPhone?.(live?.config,'quote')||live?.config?.whatsapp?.number||'';
+     publishedPhone=(await publicDetails()).phone;
    }catch{}
    window.MP_materialWhatsAppSync();
  }
@@ -2665,24 +2698,25 @@ async function init(){
        let role;try{role=JSON.parse(atob(connection.publishableKey.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role}catch{}
        check(role==='anon','Usa únicamente la clave publicable o anon de tu proyecto.');
      }
-     const rows=await api('/rest/v1/mpi_materiales_config?id=eq.1&select=config,revision');
-     check(rows.length===1,'Falta inicializar la configuración en Supabase.');version=rows[0].revision;saved=rows[0].config;
-   }else{
-     try{const t=localStorage.getItem(localKey);if(t)saved=JSON.parse(t)}catch(e){if(e instanceof SyntaxError)throw Error('La configuración local guardada está dañada.')}
-   }
-   draft=validate(saved??fresh());
-   if(web){
+     void applyTypography();
      const jwt=admin?await token():null;
      const headers=jwt?{Authorization:'Bearer '+jwt}:{};
-     const [priceRows,settings]=await Promise.all([
-       api('/rest/v1/mpi_material_prices?select=code,price,unit,public_visible', {headers}),
+     const [rows,settings]=await Promise.all([
+       api('/rest/v1/mpi_materiales_config?id=eq.1&select=config,revision'),
        api('/rest/v1/mpi_material_price_settings?id=eq.1&select=show_prices,vat_rate',{headers})
      ]);
-     const show=!!settings?.[0]?.show_prices;
+     check(rows.length===1,'Falta inicializar la configuración en Supabase.');
+     version=rows[0].revision;
+     draft=validate(rows[0].config??fresh());
+     const show=settings?.[0]?.show_prices===true;
+     const priceRows=admin||show?await api('/rest/v1/mpi_material_prices?select=code,price,unit',{headers}):[];
      draft.pricing={enabled:show,vatRate:Number(settings?.[0]?.vat_rate??15),items:Object.fromEntries((priceRows||[]).map(p=>[p.code,{price:Number(p.price),unit:p.unit}]))};
      window.MPI_PRICE_CATALOG=structuredClone(draft.pricing.items);
      window.MPI_SHOW_PRICES=!!draft.pricing.enabled;
      window.MPI_PRICE_VAT_RATE=Number(draft.pricing.vatRate);
+   }else{
+     try{const t=localStorage.getItem(localKey);if(t)saved=JSON.parse(t)}catch(e){if(e instanceof SyntaxError)throw Error('La configuración local guardada está dañada.')}
+     draft=validate(saved??fresh());
    }
    if(admin){
      $('mpiMode').textContent=web?'Configuración compartida de la web. Publica para aplicar los cambios.':'Modo local. Los cambios se guardan en este navegador.';
@@ -2691,20 +2725,13 @@ async function init(){
    calc.inert=false;$('mpiServiceStatus').hidden=true;
  }catch(e){$('mpiServiceStatus').hidden=false;$('mpiServiceStatus').textContent=e.message+' Revisa la configuración y vuelve a cargar la página.';calc.inert=true}
 }
-init();
-})();
-
-</script>
-<script id="mpiGlobalTypographyMaterials">
-(async()=>{
+async function applyTypography(){
  try{
-  const cfg=window.MP_CONFIG;if(!cfg?.url||!cfg?.anonKey)return;
   const cacheKey='mpi_global_typography_v1';let t=null;
-  try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached?.typography&&Date.now()-Number(cached.savedAt)<900000)t=cached.typography}catch{}
+  try{if(window.parent!==window&&window.parent.MP_CONFIG?.url===connection.url)t=window.parent.MPI_CMS_ACTIVE?.typography}catch{}
+  if(!t)try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached?.typography&&Date.now()-Number(cached.savedAt)<900000)t=cached.typography}catch{}
   if(!t){
-   const response=await fetch(cfg.url+'/rest/v1/rpc/public_content',{method:'POST',cache:'no-store',credentials:'omit',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+cfg.anonKey,'Content-Type':'application/json'},body:'{}'});
-   if(!response.ok)return;
-   const data=await response.json();t=data?.config?.typography;if(!t)return;
+   t=(await publicDetails()).typography;if(!t)return;
    try{localStorage.setItem(cacheKey,JSON.stringify({typography:t,savedAt:Date.now()}))}catch{}
   }
   const size=(key,fallback,min,max)=>Math.max(min,Math.min(max,Number(t[key])||fallback));
@@ -2719,6 +2746,8 @@ init();
    small,.note{font-size:${v.small}px!important}
   `;
  }catch(error){console.warn('Se mantienen los tamaños originales de la calculadora de materiales.',error)}
+}
+init();
 })();
 </script>
 </body>

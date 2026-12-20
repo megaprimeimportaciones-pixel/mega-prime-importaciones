@@ -6,12 +6,16 @@ on:
     paths:
       - 'frontend/**'
       - 'tests/**'
+      - 'scripts/**'
+      - 'client.js'
       - '.github/workflows/validate-storefront.yml'
   pull_request:
     branches: [main]
     paths:
       - 'frontend/**'
       - 'tests/**'
+      - 'scripts/**'
+      - 'client.js'
       - '.github/workflows/validate-storefront.yml'
   workflow_dispatch:
 
@@ -26,13 +30,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Validar sintaxis JavaScript
+      - name: Comprobar sintaxis y flujos de tienda, administrador y calculadoras
         run: |
-          node --check frontend/client.js
-          node --check frontend/visibility-controls.js
-          node --check frontend/public-integrations.js
-          node --check frontend/stories.js
-      - name: Ejecutar pruebas funcionales existentes
+          node --check client.js
+          node tests/audit-import.mjs
+          node tests/audit-materials.mjs
+          node tests/audit-store.mjs
+          node tests/audit-sync.mjs
+          node tests/tejas-editor.mjs
+          node tests/tejas-public.mjs
+      - name: Verificar el paquete de fuentes
         run: |
+          node scripts/package.mjs
+          python3 tests/delivery-check.py
+      - name: Comprobar la copia web optimizada y su identidad visual
+        run: |
+          python3 -m pip install --quiet Pillow playwright
+          python3 scripts/optimize-static-images.py
           node tests/core.mjs
-          node tests/estimator.mjs
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)" python3 tests/brand_identity.py

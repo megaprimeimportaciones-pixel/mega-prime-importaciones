@@ -66,7 +66,34 @@
   const draw=()=>{pause(cards);const term=search.value.trim().toLowerCase(),rows=categoryRows().filter(v=>(sub.value==='Todas las subcategorías'||(v.subgroup_name||'General')===sub.value)&&(!term||(v.title+' '+v.description).toLowerCase().includes(term))),count=Math.max(1,Math.ceil(rows.length/6));page=Math.min(page,count-1);cards.replaceChildren();for(const v of rows.slice(page*6,page*6+6)){const card=libraryCard(v);card.append(make('small',(v.guide?'Guía de visualización · ':'')+groupKey(v)+' › '+(v.subgroup_name||'General')));cards.append(card)}if(!rows.length)cards.append(make('p','No hay fotos ni videos para esta búsqueda.'));const prev=make('button','← Anterior','btn'),next=make('button','Siguiente →','btn');prev.type=next.type='button';prev.disabled=page===0;next.disabled=page===count-1;prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};pages.replaceChildren(prev,make('span','Página '+(page+1)+' de '+count+' · '+rows.length+' publicaciones'),next)};
   category.onchange=()=>{page=0;updateSub();draw()};search.oninput=sub.onchange=()=>{page=0;draw()};updateSub();filters.append(category,sub,search);dialog.append(close,title,caption(group.description),filters,cards,pages);draw();if(!dialog.open)dialog.showModal();}
 
- async function refresh(){if(document.hidden||!host||refreshing)return;refreshing=true;const target=host;try{const rows=[];let offset=0;while(true){const chunk=await MP.publicTable('videos','?published=eq.true&order=sort_order.asc,created_at.desc&limit=100&offset='+offset);rows.push(...chunk);if(chunk.length<100)break;offset+=100}if(target!==host)return;const current=JSON.stringify(rows);if(current===signature)return;signature=current;pause(grid);grid.replaceChildren();
+ // Solo se reutilizan metadatos públicos, en memoria y durante dos minutos.
+ let videoRows=null, loadedAt=0, videoRequest=null, videoGeneration=0, layoutKey='';
+ function readVideos(){
+  if(videoRows&&Date.now()-loadedAt<120000)return Promise.resolve(videoRows);
+  if(videoRequest)return videoRequest;
+  const generation=videoGeneration;
+  const pending=(async()=>{
+   const rows=[];
+   for(let offset=0;;offset+=100){
+    const chunk=await MP.publicTable('videos','?published=eq.true&order=sort_order.asc,created_at.desc,id.asc&limit=100&offset='+offset);
+    if(generation!==videoGeneration)return null;
+    rows.push(...chunk);
+    if(chunk.length<100)break;
+   }
+   videoRows=rows;loadedAt=Date.now();
+   return rows;
+  })().finally(()=>{if(videoRequest===pending)videoRequest=null});
+  videoRequest=pending;
+  return pending;
+ }
+ async function refresh(){
+  if(document.hidden||!host||refreshing)return;
+  refreshing=true;
+  const target=host,generation=videoGeneration;
+  try{
+   const rows=await readVideos();
+   if(!rows||target!==host||generation!==videoGeneration)return;
+   const current=JSON.stringify(rows);if(current===signature)return;signature=current;pause(grid);grid.replaceChildren();
    const mainLimit=Math.max(1,Math.min(4,Math.round(Number(settings().mainVideosLimit)||4)));const main=rows.filter(v=>v.featured===true).slice(0,mainLimit);
    // El video de guía es independiente de los videos publicados: debe añadirse siempre a Más videos, aunque ya existan publicaciones permanentes.
    const publishedLibrary=rows.filter(v=>!main.includes(v));
@@ -99,7 +126,7 @@
    if(!host.hidden)grid.append(stage);
 
 
-  }catch{if(target===host){signature='';host.hidden=false;grid.replaceChildren(make('p','No se pudo actualizar la videoteca. Recarga para volver a intentarlo.','mp-video-empty'))}}finally{refreshing=false;if(target!==host&&host)Promise.resolve().then(refresh)}}
+  }catch{if(target===host&&generation===videoGeneration){signature='';host.hidden=false;grid.replaceChildren(make('p','No se pudo actualizar la videoteca. Recarga para volver a intentarlo.','mp-video-empty'))}}finally{refreshing=false;if((target!==host||generation!==videoGeneration)&&host)Promise.resolve().then(refresh)}}
  function libraryCard(v){
   const card=make('article',undefined,'mp-video-card');
   media(card,v);
@@ -107,9 +134,18 @@
   const sheet=sheetLink(v);if(sheet)card.append(sheet);
   return card;
  }
- function mount(){if(!document.getElementById('catalogo'))return;const c=window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS,a=c.videoLibrary||MPI_CMS_DEFAULTS.videoLibrary;pause(host);host?.remove();host=null;if(a?.visible===false){dialog?.close();return}signature='';host=make('section',undefined,'mp-section mp-video-library');host.id='videos';host.append(make('span',a?.eyebrow??'CONOCE NUESTRO TRABAJO','mp-eyebrow'),make('h2',a?.title??'Videos de cargas, estructuras y materiales'),caption(a?.description??''));grid=make('div',undefined,'mp-video-grouped');host.append(grid);document.getElementById('catalogo').after(host);refresh()}
+ function mount(){if(!document.getElementById('catalogo'))return;const c=window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS,a=c.videoLibrary||MPI_CMS_DEFAULTS.videoLibrary;const key=JSON.stringify(settings());
+  if(host?.isConnected&&key===layoutKey){refresh();return}
+  layoutKey=key;
+  pause(host);host?.remove();host=null;if(a?.visible===false){dialog?.close();return}signature='';host=make('section',undefined,'mp-section mp-video-library');host.id='videos';host.append(make('span',a?.eyebrow??'CONOCE NUESTRO TRABAJO','mp-eyebrow'),make('h2',a?.title??'Videos de cargas, estructuras y materiales'),caption(a?.description??''));grid=make('div',undefined,'mp-video-grouped');host.append(grid);document.getElementById('catalogo').after(host);refresh()}
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',mount);else mount();window.addEventListener('mpi:cms-updated',mount);setInterval(refresh,900000);window.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ window.addEventListener('storage',event=>{
+  if(event.key!=='mp_videos_published')return;
+  videoGeneration++;videoRows=null;videoRequest=null;refresh();
+ });
  if(!document.getElementById('workspace'))return;
+ function notifyVideoChange(){try{localStorage.setItem('mp_videos_published',String(Date.now()))}catch{}}
+ window.MP_notifyVideoChange=notifyVideoChange;
  const nav=document.querySelector('#workspace nav'),tab=make('section');tab.id='videosTab';tab.className='tab';tab.hidden=true;
  tab.innerHTML='<h1 id="videoAdminHeading">Fotos y videos permanentes</h1><p>Publica fotos y videos debajo del catálogo. También puedes añadir el enlace a una ficha técnica.</p><p id="videoStatus" role="status" aria-live="polite" style="white-space:pre-wrap"></p><p>Fotos JPG, PNG o WEBP: se optimizan automáticamente cuando es posible y no pueden superar 20 MB después de optimizar. Videos MP4 H.264 o WEBM: recomendado hasta 12 MB y máximo 20 MB. Si supera 12 MB o no cumple la calidad recomendada, comprímelo en tu computadora antes de subirlo.</p><div class="mp-video-admin-modes"><button type="button" id="videoViewMain">Videos principales</button><button type="button" id="videoViewMore">Más videos</button><button type="button" id="videoViewAll">Toda la videoteca</button></div><section class="mp-video-admin-browser"><h2>Videos guardados y publicados</h2><label>Mostrar<select id="videoSavedState"><option value="all">Publicados y borradores</option><option value="published">Solo publicados</option><option value="draft">Solo borradores</option></select></label><label>Grupo / categoría<input id="videoSavedGroup" placeholder="Todos los grupos (opcional)"></label><label>Buscar por nombre<input id="videoSavedSearch" placeholder="Nombre del video"></label><button type="button" id="videoSavedRefresh">Buscar / actualizar lista</button><p id="videoPageSummary" role="status"></p></section><label>Título de la foto o video<input id="videoTitle" maxlength="199"></label><label>Descripción<textarea id="videoDescription"></textarea></label><label>Grupo / categoría de videos<input id="videoGroup" maxlength="90" placeholder="Ejemplo: Cargas y entregas" value="Novedades"></label><label>Subcategoría<input id="videoSubgroup" maxlength="90" placeholder="Ejemplo: Llegada de tejas"></label><label><input id="videoFeatured" type="checkbox">Mostrar en Página principal (hasta el límite configurado en el CMS). Desmarcado: guardar dentro de Más videos.</label><label>Tipo de archivo<select id="videoKind"><option value="video">Video</option><option value="image">Foto</option></select></label><label>Origen<select id="videoSource"><option value="upload">Archivo o URL directa</option><option value="external">Video público de YouTube, TikTok u otra red</option></select></label><label>Archivo de foto o video<input id="videoFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label><button type="button" id="videoUpload">Subir / reemplazar archivo</button><label>URL directa o enlace del video<input id="videoURL" type="url"></label><label>Portada HTTPS (opcional)<input id="videoPoster" type="url"></label><label>Enlace HTTPS de ficha técnica o PDF (opcional)<input id="videoSheet" type="url" maxlength="2000"></label><label>Orden<input id="videoOrder" type="number" value="0"></label><label><input id="videoPublished" type="checkbox">Publicado en la página</label><button id="videoPreview">Previsualizar</button><button id="videoSave">Guardar publicación</button><button id="videoNew">Nueva publicación</button><div id="videoPreviewArea"></div><div id="videoRows"></div><button id="videosPrevious">← Anterior</button><button id="videosNext">Más videos →</button>';
  $('workspace').append(tab);const entry=button('Fotos y videos permanentes',()=>openAdmin('all')),moreEntry=button('▶ Más videos',()=>openAdmin('more'));entry.setAttribute('data-permission','manage_videos');moreEntry.setAttribute('data-permission','manage_videos');nav.insertBefore(entry,nav.children[2]);nav.insertBefore(moreEntry,nav.children[3]);
@@ -139,7 +175,7 @@ async function ensureGroups(){if(schemaReady)return;try{await MP.table('videos',
  const data=()=>{const title=$('videoTitle').value.trim();if(!title)throw Error('Escribe el título de la foto o video.');if(!$('videoURL').value.trim())throw Error('Selecciona un archivo o introduce un enlace HTTPS.');return {title,description:$('videoDescription').value,url:url($('videoURL').value),poster:$('videoKind').value==='video'&&$('videoPoster').value?url($('videoPoster').value):null,source:$('videoSource').value,media_kind:$('videoKind').value,sheet_url:$('videoSheet').value.trim()?url($('videoSheet').value.trim()):null,published:$('videoPublished').checked,sort_order:Number($('videoOrder').value)||0,group_name:$('videoGroup').value.trim()||'Novedades',subgroup_name:$('videoSubgroup').value.trim(),featured:$('videoFeatured').checked}};
  function clear(){id=null;$('videoSubgroup').value='';$('videoFeatured').checked=view==='main';for(const name of ['videoTitle','videoDescription','videoURL','videoPoster','videoSheet'])$(name).value='';$('videoPublished').checked=true;$('videoKind').value='video';$('videoSource').value='upload';$('videoOrder').value='0';syncType();$('videoFile').value='';uploadedFile=null;$('videoPreviewArea').replaceChildren();window.dispatchEvent(new Event('mp:video-preview'))}
  function editVideo(v){if(tab.getAttribute('aria-busy')==='true')return;id=v.id;$('videoGroup').value=v.group_name||'Novedades';$('videoSubgroup').value=v.subgroup_name||'';$('videoFeatured').checked=!!v.featured;$('videoFile').value='';uploadedFile=null;$('videoTitle').value=v.title;$('videoDescription').value=v.description||'';$('videoURL').value=v.url;$('videoPoster').value=v.poster||'';$('videoSource').value=v.source;$('videoKind').value=v.media_kind||'video';$('videoSheet').value=v.sheet_url||'';syncType();$('videoOrder').value=v.sort_order;$('videoPublished').checked=v.published;$('videoPreviewArea').replaceChildren();if(!window.MP_LIVE_PREVIEW)media($('videoPreviewArea'),v);status('Editando: '+v.title+' · Destino: '+(v.featured?'Página principal':'Más videos')+'. Guarda para aplicar los cambios a este video. Para añadir otro, pulsa Nuevo video.');window.dispatchEvent(new Event('mp:video-preview'))}
- async function deleteVideo(v){if(confirm('¿Retirar este video de la biblioteca?')){await MP.remove('videos',v.id);if(id===v.id)clear();await list()}}
+ async function deleteVideo(v){if(confirm('¿Retirar este video de la biblioteca?')){await MP.remove('videos',v.id);notifyVideoChange();if(id===v.id)clear();await list()}}
  async function list(){const token=++loadToken;let query='?order=sort_order.asc,created_at.desc,id.asc&limit=50&offset='+offset;if(view==='main')query+='&featured=eq.true';if(view==='more')query+='&featured=eq.false';const state=$('videoSavedState').value;if(state==='published'||state==='draft')query+='&published=eq.'+(state==='published');const group=$('videoSavedGroup').value.trim();if(group)query+='&group_name=eq.'+encodeURIComponent(group);const name=$('videoSavedSearch').value.trim().replace(/[%*(),]/g,' ');if(name)query+='&title=ilike.'+encodeURIComponent('*'+name+'*');const rows=await MP.table('videos',query);if(token!==loadToken)return;$('videoRows').replaceChildren();$('videosPrevious').disabled=offset===0;$('videosNext').disabled=rows.length<50;$('videoPageSummary').textContent=(view==='more'?'Más videos':view==='main'?'Videos principales':'Toda la videoteca')+' · Página '+(Math.floor(offset/50)+1)+' · '+rows.length+' registros. Puedes seguir añadiendo videos; usa Anterior / Más videos para revisar todas las páginas.';
  if(window.MP_renderMediaGallery){MP_renderMediaGallery({host:$('videoRows'),rows,headingText:view==='more'?'Más videos: publicados y borradores':view==='main'?'Principales: publicados y borradores':'Todos los videos guardados',edit:editVideo,remove:v=>run(()=>deleteVideo(v))(),refresh:run(list)});
  }else for(const v of rows){const a=card('videoRows',v.title,(v.published?'Publicado':'Borrador')+' · '+groupKey(v)+' › '+(v.subgroup_name||'General')+' · '+v.description);a.append(button('Editar / reemplazar',()=>editVideo(v)),button('Eliminar video',()=>deleteVideo(v)))}}
@@ -152,7 +188,8 @@ async function ensureGroups(){if(schemaReady)return;try{await MP.table('videos',
   if($('videoFile').files[0]&&$('videoSource').value==='upload')await uploadSelected();
   const v=data();status('Guardando publicación…');
   if(id)await MP.update('videos',id,v);else{const rows=await MP.insert('videos',v);if(rows?.[0]?.id)id=rows[0].id;}
-  status(v.published?'Publicación guardada y visible en '+(v.featured?'Página principal':'Más videos')+'. Los otros videos conservan su destino. Recarga la web o espera hasta 45 segundos.':'Publicación guardada como borrador. Marca Publicado en la página y guarda para mostrarlo.');
+  notifyVideoChange();
+  status(v.published?'Publicación guardada y visible en '+(v.featured?'Página principal':'Más videos')+'. Los otros videos conservan su destino. Recarga la página para ver el cambio de inmediato.':'Publicación guardada como borrador. Marca Publicado en la página y guarda para mostrarlo.');
   try{await list()}catch(e){status('Video guardado; no se pudo actualizar la lista: '+e.message,true)}
  });
  $('videoPreview').onclick=action(async()=>{if(window.MP_LIVE_PREVIEW){window.dispatchEvent(new Event('mp:video-preview'));status('Vista previa local. Guarda el video para publicarlo.');return}if($('videoFile').files[0]&&$('videoSource').value==='upload')await uploadSelected();$('videoPreviewArea').replaceChildren();media($('videoPreviewArea'),data());status('Vista previa lista. Guarda el video para conservarlo en la biblioteca.');});$('videoNew').onclick=()=>{clear();status('Nuevo video. Completa los datos y selecciona el archivo.');};

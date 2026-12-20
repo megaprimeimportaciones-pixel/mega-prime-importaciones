@@ -52,7 +52,20 @@
  whatsapp(c);chat(c.chatbot);
  }
  function whatsapp(c){const w=c.whatsapp||{},rows=Array.isArray(w.numbers)?w.numbers:[],main=String(w.number||'').replace(/\D/g,'');for(const a of document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],[data-mp-whatsapp]')){if(a.dataset.mpContactId||a.id==='quoteWhatsAppLink')continue;const purpose=a.dataset.mpWhatsappPurpose||'general',route=window.MP_CONTACTS?.route(c,purpose),raw=route?.number||main,n=String(raw).replace(/\D/g,'');if(/^[1-9]\d{7,14}$/.test(n)){a.href='https://wa.me/'+n+'?text='+encodeURIComponent(w.welcome||'Hola, quisiera información.');a.target='_blank';a.rel='noopener noreferrer';a.hidden=false}else{a.removeAttribute('href');a.hidden=true}}}
+ let turnstileReady,releaseCaptcha;
+ function loadTurnstile(){
+  if(window.turnstile?.render)return Promise.resolve(window.turnstile);
+  if(!turnstileReady)turnstileReady=new Promise((resolve,reject)=>{
+   const script=el('script');
+   script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+   script.onerror=()=>{script.remove();turnstileReady=null;reject(Error('No se pudo iniciar la verificación.'))};
+   script.onload=()=>window.turnstile?.render?resolve(window.turnstile):script.onerror();
+   document.head.append(script);
+  });
+  return turnstileReady;
+ }
  function chat(a){
+  releaseCaptcha?.();
   document.getElementById('mp-chat-toggle')?.remove();
   document.getElementById('mp-chat')?.remove();
   if(!a?.visible)return;
@@ -133,25 +146,32 @@
   status.setAttribute('aria-live','polite');
   form.append(status);
 
-  let widget;
-  if(window.MP_CONFIG.turnstileSiteKey){
-    const load=()=>{widget=window.turnstile.render(captcha,{sitekey:MP_CONFIG.turnstileSiteKey})};
-    if(window.turnstile)load();
-    else{
-      const script=el('script');
-      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      script.onload=load;
-      document.head.append(script);
-    }
+  let widget,loading=false,disposed=false;
+  releaseCaptcha=()=>{
+    disposed=true;
+    if(widget!==undefined)window.turnstile?.remove?.(widget);
+  };
+  async function initCaptcha(){
+    if(widget!==undefined||loading||disposed||!window.MP_CONFIG.turnstileSiteKey)return;
+    loading=true;
+    try{
+      const api=await loadTurnstile();
+      if(!disposed)widget=api.render(captcha,{sitekey:MP_CONFIG.turnstileSiteKey});
+    }catch{
+      status.textContent='No se pudo iniciar la verificación. Vuelve a abrir el chat o usa WhatsApp.';
+    }finally{loading=false}
   }
 
   form.onsubmit=async e=>{
     e.preventDefault();
+    if(submit.disabled)return;
+    submit.disabled=true;
+    let token;
     try{
-      const token=window.turnstile?.getResponse(widget);
-      if(!token)throw Error('La consulta requiere la verificación antispam configurada por el administrador.');
-      submit.disabled=true;
-      await MP.request('/functions/v1/inquiry',{
+      await initCaptcha();
+      token=widget!==undefined&&window.turnstile?.getResponse(widget);
+      if(!token){status.textContent='Completa la verificación antes de enviar tu consulta. También puedes usar WhatsApp.';return}
+      const result=await MP.request('/functions/v1/inquiry',{
         method:'POST',
         body:{
           ...Object.fromEntries(new FormData(form)),
@@ -161,13 +181,14 @@
         },
         auth:false
       });
+      if(result?.ok!==true)throw Error('Falta la confirmación del registro.');
       form.reset();
       status.textContent='Consulta registrada. El equipo revisará tu mensaje.';
-      window.turnstile.reset(widget);
-    }catch(e){
-      status.textContent=e.message;
+    }catch{
+      status.textContent='No se pudo confirmar la consulta. Tu texto sigue aquí. Puedes volver a intentarlo o comunicarte por WhatsApp.';
     }finally{
       submit.disabled=false;
+      if(token&&!disposed)window.turnstile?.reset?.(widget);
     }
   };
 
@@ -175,7 +196,7 @@
   box.append(header,layout);
   const setChatOpen=open=>{
     box.hidden=!open;
-    if(open){box.removeAttribute('hidden');box.style.removeProperty('display')}
+    if(open){box.removeAttribute('hidden');box.style.removeProperty('display');initCaptcha()}
     else{box.setAttribute('hidden','');box.style.setProperty('display','none','important')}
     b.setAttribute('aria-expanded',String(!!open));
     document.getElementById('mp-assistant-dock')?.classList.toggle('mp-conversation-open',!!open);

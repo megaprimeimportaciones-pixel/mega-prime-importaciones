@@ -90,7 +90,7 @@ for(const file of ['index.html','catalogo-digital.html']){
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
 assert(panel.includes('cms_shared.js?v=118'),'El administrador debe cargar el CMS compartido actualizado.');
 assert(panel.includes('content-forms.js?v=139'),'El administrador debe cargar el editor de marca actualizado.');
-assert(panel.includes('video-management.js?v=8'),'El administrador debe cargar el módulo central de administración de videos.');
+assert(panel.includes('video-management.js?v=9'),'El administrador debe cargar el módulo central de administración de videos.');
 const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
 const typographyFormsSource=readFileSync(new URL('content-forms.js',base),'utf8');
 const publicIndex=readFileSync(new URL('index.html',base),'utf8');
@@ -128,7 +128,7 @@ assert(preliquidation.includes("db.rpc('public_content')")&&preliquidation.inclu
 assert(materialsCalc.includes('mpiGlobalTypographyMaterials'),'La calculadora de materiales debe consumir la tipografía central.');
 
 assert(panel.includes('admin-panel-polish.css?v=7'),'El administrador debe cargar los estilos premium actualizados.');
-assert(panel.includes('panel.js?v=125'),'El administrador debe cargar el acceso predeterminado actualizado.');
+assert(panel.includes('panel.js?v=126'),'El administrador debe cargar el acceso predeterminado actualizado.');
 assert(panel.includes('<option value="owner" selected>Ingreso de administrador</option>'));
 const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
 assert(contentForms.includes('Eslogan debajo del nombre comercial (los puntos separadores se muestran en blanco)'));

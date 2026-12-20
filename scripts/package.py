@@ -1,20 +1,79 @@
+"""Empaqueta los bytes originales y genera el manifiesto solo dentro del ZIP."""
+import datetime
+import hashlib
+import json
 from pathlib import Path
-import hashlib,json,zipfile,datetime
-root=Path(__file__).resolve().parents[1]
-allowed={'.github','frontend','backend','migraciones','scripts','tests'}
-def eligible(p):
- rel=p.relative_to(root)
- return (rel.parts[0] in allowed or len(rel.parts)==1) and not any(v in {'.git','node_modules','backups','secrets','__pycache__'} for v in rel.parts) and not p.name.startswith('.env') and p.suffix.lower() not in {'.docx','.zip','.bak','.log','.pyc'} and 'config.local' not in p.name and p.name!='MANIFEST.json'
-files=sorted(p for p in root.rglob('*') if p.is_file() and eligible(p))
-example=root/'backend/.env.example'
-if example not in files:files.append(example)
-for p in files:
- if 'vendor' not in p.relative_to(root).parts and (p.suffix.lower() in {'.js','.mjs','.py','.ts','.sql','.html','.css','.md','.txt','.json','.example'} or p.name in {'.gitignore','.gitattributes','.htaccess','_headers'}):
-  original=p.read_bytes();normalized=original.replace(b'\r\n',b'\n')
-  if original!=normalized:p.write_bytes(normalized)
-manifest={'version':'94.1','generated_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'files':{str(p.relative_to(root)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}}
-(root/'MANIFEST.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')
-out=root.parent/'Mega_Prime_Importaciones_94_1_CODIGO_GITHUB.zip'
-with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
- for p in files+[root/'MANIFEST.json']:z.write(p,str(p.relative_to(root)))
-print('Código empaquetado; Word y credenciales excluidos. Archivos:',len(files))
+import re
+import subprocess
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+ARCHIVE = ROOT.parent / 'Mega_Prime_Importaciones_94_1_CODIGO_GITHUB.zip'
+FOLDERS = {'.github', 'archive', 'frontend', 'backend', 'migraciones', 'supabase', 'scripts', 'tests'}
+EXTENSIONS = {
+    '.css', '.html', '.js', '.json', '.md', '.mjs', '.png', '.py', '.sql',
+    '.toml', '.ts', '.txt', '.webp', '.xml', '.yml', '.yaml', '.svg', '.jpg',
+    '.jpeg', '.ico', '.webmanifest', '.woff', '.woff2'
+}
+PRIVATE = re.compile(r'(^|[._-])(private|privad[oa]s?|secrets?|credentials?|credenciales|'
+                     r'passwords?|tokens?|backups?|local|dump|keys?)([._-]|$)', re.I)
+
+
+def eligible(rel):
+    if len(rel.parts) > 1 and rel.parts[0] not in FOLDERS:
+        return False
+    # Son fuentes que gestionan respaldos y acceso privado, no los datos.
+    if rel.as_posix() in {
+        '.gitignore', '.gitattributes', 'scripts/backup.mjs',
+        'supabase/migrations/20261212173112_mpi_private_material_prices.sql',
+        'supabase/migrations/20261217214714_mpi_price_helper_private_schema.sql',
+    }:
+        return True
+    if rel.name == 'MANIFEST.json' or '\\' in rel.as_posix():
+        return False
+    for i, part in enumerate(rel.parts):
+        if part.startswith('.') and not (i == 0 and part == '.github'):
+            return False
+        if part.lower() in {'node_modules', '__pycache__'} or PRIVATE.search(part):
+            return False
+    return rel.suffix.lower() in EXTENSIONS or rel.name in {'CNAME', '_headers', '_redirects'}
+
+
+def sources():
+    # En un checkout, no añadir archivos locales ajenos al índice. También se
+    # admite una copia del código sin metadatos de Git.
+    if (ROOT / '.git').exists():
+        tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT)
+        paths = (ROOT / name for name in tracked.decode('utf-8').split('\0') if name)
+    else:
+        paths = ROOT.rglob('*')
+    files = {}
+    for path in paths:
+        rel = path.relative_to(ROOT)
+        if eligible(rel) and path.is_file() and path.resolve() == path:
+            files[rel.as_posix()] = path
+    return dict(sorted(files.items()))
+
+
+def build():
+    files = sources()
+    hashes = {}
+    # Un fallo no debe sustituir una entrega anterior por un archivo incompleto.
+    with tempfile.TemporaryDirectory(dir=ARCHIVE.parent) as tmp:
+        pending = Path(tmp) / ARCHIVE.name
+        with zipfile.ZipFile(pending, 'w', zipfile.ZIP_DEFLATED) as bundle:
+            for name, path in files.items():
+                data = path.read_bytes()
+                hashes[name] = hashlib.sha256(data).hexdigest()
+                bundle.writestr(name, data)
+            manifest = {'version': '94.1',
+                        'generated_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                        'files': hashes}
+            bundle.writestr('MANIFEST.json', json.dumps(manifest, indent=2))
+        pending.replace(ARCHIVE)
+    print(f'Código empaquetado en {ARCHIVE.name}. Archivos con hash: {len(files)}')
+
+
+if __name__ == '__main__':
+    build()

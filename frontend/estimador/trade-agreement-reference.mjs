@@ -2,9 +2,18 @@ import {normalizeTariffCode} from './tariff-reference.mjs';
 
 function countryKey(value){
  const raw=String(value||'').trim();
- const key=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
- const known={'CHINA':'CN','CHINA (REPUBLICA POPULAR)':'CN','CHINA (REPÚBLICA POPULAR)':'CN','COLOMBIA':'CO','PERU':'PE','PERÚ':'PE','MEXICO':'MX','MÉXICO':'MX','CHILE':'CL','ESTADOS UNIDOS':'US','USA':'US','UNION EUROPEA':'EU','UNIÓN EUROPEA':'EU'};
- return known[key]||(/^[A-Z]{2,3}$/.test(key)?key:key);
+ const key=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[.,'’]/g,' ').replace(/\s+/g,' ').trim();
+ const compact=key.replace(/[()]/g,' ').replace(/\s+/g,' ').trim();
+ const known={
+  'CHINA':'CN','CHINA (REPUBLICA POPULAR)':'CN','CHINA (PEOPLES REPUBLIC)':'CN','CN':'CN','PRC':'CN','P R CHINA':'CN','CHINA PRC':'CN','CHINA PEOPLE REPUBLIC':'CN',
+  'PEOPLES REPUBLIC OF CHINA':'CN','PEOPLE S REPUBLIC OF CHINA':'CN','REPUBLICA POPULAR CHINA':'CN',
+  'CHINA REPUBLICA POPULAR':'CN','CHINA REPUBLIC POPULAR':'CN','REPUBLICA POPULAR DE CHINA':'CN',
+  'COLOMBIA':'CO','CO':'CO','PERU':'PE','PE':'PE','MEXICO':'MX','MX':'MX','CHILE':'CL','CL':'CL',
+  'ESTADOS UNIDOS':'US','UNITED STATES':'US','USA':'US','US':'US','UNION EUROPEA':'EU','EU':'EU'
+ };
+ if(known[key])return known[key];
+ if(known[compact])return known[compact];
+ return key;
 }
 function numericRaw(value){
  const raw=String(value??'').trim().replace(',','.');
@@ -84,6 +93,39 @@ function fixedResult(record,version,agreement,{operationDate,certificatePresent,
  const category=String(record.category_code||'');
  const sameSpecificUnit=(preferentialComponents.specificUnit||null)===(baseComponents.specificUnit||null);const specificReduced=Number(preferentialComponents.specificAmount||0)<=Number(baseComponents.specificAmount||0);const eligibleForPreference=version.source_verified===true&&inDate&&category.toUpperCase()!=='E'&&!preferentialComponents.unsupported&&sameSpecificUnit&&rate!==null&&base!==null&&rate<=base&&specificReduced&&(rate<base||Number(preferentialComponents.specificAmount||0)<Number(baseComponents.specificAmount||0))&&certificatePresent===true&&originRequirementsConfirmed===true;
  return {found:true,official:version.source_verified===true,eligibleForPreference,rate:Number.isFinite(rate)?rate:null,baseRate:base,baseRateRaw:record.base_rate_raw,baseComponents,preferentialComponents,category,effectiveFrom:from,effectiveTo:to,sourceStatus:version.status,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,versionId:version.id,warning:!inDate?'La fecha está fuera de la vigencia del acuerdo.':category.toUpperCase()==='E'?'Categoría excluida del beneficio.':!certificatePresent||!originRequirementsConfirmed?'Verifica el certificado, las reglas de origen y el transporte directo.':'Preferencia fija publicada y verificada.'};
+}
+
+export async function lookupTradeAgreementBatch(db,{entries=[],originCountry,operationDate}={}){
+ const normalized=(entries||[]).map((entry,index)=>({...entry,index,code:normalizeTariffCode(entry.tariffCode)})).filter(entry=>/^\d{10}$/.test(entry.code));
+ const results=new Map();
+ if(!normalized.length)return results;
+ const country=countryKey(originCountry);
+ const missing=message=>{for(const entry of normalized)results.set(entry.index,{found:false,official:false,eligibleForPreference:false,rate:null,warning:message});return results;};
+ if(!country)return missing('Indica el país de origen/procedencia para consultar el acuerdo comercial.');
+ const {data:agreements,error:agreementError}=await db.from('trade_agreements').select('id,agreement_code,title,origin_country,origin_country_name,destination_country,calculation_method,active_version_id').eq('destination_country','EC');
+ if(agreementError)throw new Error('No se pudo consultar el registro de acuerdos comerciales: '+agreementError.message);
+ const agreement=(agreements||[]).find(a=>String(a.origin_country||'').toUpperCase()===country||countryKey(a.origin_country_name)===country);
+ if(!agreement)return missing('No existe un acuerdo comercial registrado para el país de origen indicado. No se aplicará preferencia.');
+ if(!agreement.active_version_id)return missing('El acuerdo comercial no tiene una versión activa publicada.');
+ const {data:version,error:versionError}=await db.from('trade_agreement_versions').select('id,version_no,status,source_verified,effective_from,effective_to,calculation_method').eq('id',agreement.active_version_id).eq('status','published').maybeSingle();
+ if(versionError)throw new Error('No se pudo leer la versión publicada: '+versionError.message);
+ if(!version||version.source_verified!==true)return missing('El acuerdo no tiene una versión oficial publicada y verificada.');
+ const codes=[...new Set(normalized.map(entry=>entry.code))];
+ const records=[];
+ for(let offset=0;offset<codes.length;offset+=200){
+  const batch=codes.slice(offset,offset+200);
+  const {data,error:rateError}=await db.from('trade_agreement_rates').select('tariff_code,description,category_code,base_rate_raw,annual_schedule_raw,fixed_preferential_rate').eq('version_id',version.id).in('tariff_code',batch);
+  if(rateError)throw new Error('No se pudieron consultar las subpartidas del acuerdo: '+rateError.message);
+  records.push(...(data||[]));
+ }
+ const byCode=new Map(records.map(record=>[record.tariff_code,record]));
+ for(const entry of normalized){
+  const record=byCode.get(entry.code);
+  if(!record){results.set(entry.index,{found:false,official:true,eligibleForPreference:false,rate:null,agreementCode:agreement.agreement_code,agreementTitle:agreement.title,versionNo:version.version_no,warning:'La subpartida '+entry.code+' no aparece en la versión publicada de este acuerdo.'});continue;}
+  const args={originCountry,operationDate,certificatePresent:entry.certificatePresent===true,originRequirementsConfirmed:entry.originRequirementsConfirmed===true};
+  results.set(entry.index,version.calculation_method==='fixed_rate'?fixedResult(record,version,agreement,args):annualResult(record,version,agreement,args));
+ }
+ return results;
 }
 
 export async function lookupTradeAgreement(db,{tariffCode,originCountry,operationDate,certificatePresent=false,originRequirementsConfirmed=false}={}){
