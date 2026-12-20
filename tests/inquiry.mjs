@@ -101,6 +101,18 @@ for (const [label, changes, options] of [
   assert.equal(inserts.length, 0, label);
 }
 
+for (const [code, expected, description] of [
+  ['invalid-input-response',403,'Verificación antispam inválida.'],
+  ['timeout-or-duplicate',403,'Verificación vencida.'],
+  ['invalid-input-secret',503,'Verificación no disponible.'],
+  ['internal-error',503,'Verificación no disponible.']
+]) {
+  const { response, inserts } = await send({}, { verification: {success:false, 'error-codes':[code]} });
+  assert.equal(response.status, expected);
+  assert.equal((await response.json()).error, description);
+  assert.equal(inserts.length, 0);
+}
+
 const quotation = await send({
   kind: 'cotizacion', quote: { items: [{ name: 'Teja de prueba', quantity: 2 }] }
 });

@@ -58,8 +58,19 @@
   if(!turnstileReady)turnstileReady=new Promise((resolve,reject)=>{
    const script=el('script');
    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-   script.onerror=()=>{script.remove();turnstileReady=null;reject(Error('No se pudo iniciar la verificación.'))};
-   script.onload=()=>window.turnstile?.render?resolve(window.turnstile):script.onerror();
+   const timer=setTimeout(()=>script.onerror?.(),15000);
+   script.onerror=()=>{
+    clearTimeout(timer);
+    script.onload=script.onerror=null;
+    script.remove();
+    turnstileReady=null;
+    reject(Error('No se pudo iniciar la verificación.'));
+   };
+   script.onload=()=>{
+    clearTimeout(timer);
+    if(window.turnstile?.render)resolve(window.turnstile);
+    else script.onerror();
+   };
    document.head.append(script);
   });
   return turnstileReady;
@@ -173,20 +184,42 @@
   keepActiveChat=()=>box.isConnected && b.isConnected && (
     !box.hidden || submit.disabled || consent.checked || ask.value || fields.some(field=>field.value)
   );
-  let widget,loading=false,disposed=false;
+  let widget,starting,disposed=false;
+  let captchaMessage='';
+  function verificationNotice(message){
+    if(disposed)return;
+    if(message||status.textContent===captchaMessage)status.textContent=message;
+    captchaMessage=message;
+  }
   releaseCaptcha=()=>{
     disposed=true;
     if(widget!==undefined)window.turnstile?.remove?.(widget);
   };
-  async function initCaptcha(){
-    if(widget!==undefined||loading||disposed||!window.MP_CONFIG.turnstileSiteKey)return;
-    loading=true;
-    try{
-      const api=await loadTurnstile();
-      if(!disposed)widget=api.render(captcha,{sitekey:MP_CONFIG.turnstileSiteKey});
-    }catch{
-      status.textContent='No se pudo iniciar la verificación. Vuelve a abrir el chat o usa WhatsApp.';
-    }finally{loading=false}
+  function initCaptcha(){
+    if(disposed||widget!==undefined)return;
+    if(starting)return starting;
+    if(!window.MP_CONFIG.turnstileSiteKey){
+      verificationNotice('La verificación no está disponible. Puedes comunicarte por WhatsApp.');
+      return;
+    }
+    verificationNotice('Cargando la verificación de seguridad…');
+    starting=loadTurnstile().then(api=>{
+      if(disposed)return;
+      verificationNotice('');
+      widget=api.render(captcha,{
+        sitekey:MP_CONFIG.turnstileSiteKey,
+        callback:()=>verificationNotice(''),
+        'expired-callback':()=>verificationNotice('La verificación venció. Vuelve a completarla antes de enviar.'),
+        'timeout-callback':()=>verificationNotice('Se agotó el tiempo de verificación. Vuelve a intentarlo.'),
+        'error-callback':()=>{
+          verificationNotice('La verificación no pudo completarse. Revisa tu conexión o usa WhatsApp.');
+          return true;
+        }
+      });
+    }).catch(()=>{
+      verificationNotice('No se pudo iniciar la verificación. Revisa tu conexión y vuelve a intentarlo o usa WhatsApp.');
+    }).finally(()=>{starting=null});
+    return starting;
   }
 
   form.onsubmit=async e=>{
@@ -197,10 +230,16 @@
     let token;
     try{
       await initCaptcha();
-      token=widget!==undefined&&window.turnstile?.getResponse(widget);
-      if(!token){status.textContent='Completa la verificación antes de enviar tu consulta. También puedes usar WhatsApp.';return}
-      if(disposed)return;
-      const body={...Object.fromEntries(new FormData(form)),consent:consent.checked,token,transcript:recentTranscript()};
+      if(disposed||widget===undefined)return;
+      token=window.turnstile?.getResponse(widget);
+      if(!token){
+        if(!captchaMessage)verificationNotice('Completa la verificación antes de enviar tu consulta. También puedes usar WhatsApp.');
+        return;
+      }
+      const data=new FormData(form);
+      const body={name:data.get('name'),contact:data.get('contact'),question:data.get('question'),
+       consent:consent.checked,token,transcript:recentTranscript()};
+      status.textContent='Enviando consulta…';
       controls.forEach(control=>control.disabled=true);
       const result=await MP.request('/functions/v1/inquiry',{
         method:'POST',
@@ -214,8 +253,15 @@
       ask.value='';
       response.textContent='';
       status.textContent='Consulta registrada. El equipo revisará tu mensaje.';
-    }catch{
-      status.textContent='No se pudo confirmar la consulta. Tu texto sigue aquí. Puedes volver a intentarlo o comunicarte por WhatsApp.';
+    }catch(error){
+      if(disposed)return;
+      const messages=new Map([
+        ['Verificación antispam inválida.','Completa la nueva verificación y vuelve a enviar. Tu mensaje sigue aquí.'],
+        ['Verificación vencida.','La verificación venció. Complétala otra vez y vuelve a enviar tu mensaje.'],
+        ['Verificación no disponible.','La verificación no está disponible en este momento. Tu mensaje sigue aquí. Puedes usar WhatsApp.'],
+        ['Revisa la consulta, el contacto y la verificación.','Revisa que los campos estén completos y autoriza el contacto.']
+      ]);
+      status.textContent=messages.get(error?.message)||'No se pudo confirmar la consulta. Tu texto sigue aquí. Puedes volver a intentarlo o comunicarte por WhatsApp.';
     }finally{
       controls.forEach(control=>control.disabled=false);
       submit.disabled=false;
