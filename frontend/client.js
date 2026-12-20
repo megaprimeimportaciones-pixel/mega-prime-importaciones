@@ -36,6 +36,23 @@ window.MP = (()=>{
    return img;
   }finally{URL.revokeObjectURL(url)}
  }
+ // Compare both decodes at identical dimensions. Ignore invisible RGB values.
+ function validImageCopy(before,after){
+  if(!before.length||before.length!==after.length)return false;
+  let weight=0,error=0,lit=0,lost=0;
+  for(let i=0;i<before.length;i+=4){
+   const alpha=before[i+3];
+   if(Math.abs(alpha-after[i+3])>3)return false;
+   if(!alpha)continue;
+   weight+=alpha;
+   error+=alpha*(Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]));
+   if(Math.max(before[i],before[i+1],before[i+2])>40){
+    lit+=alpha;
+    if(Math.max(after[i],after[i+1],after[i+2])<8)lost+=alpha;
+   }
+  }
+  return weight>0 && error<=weight*3*12 && (!lit||lost<=lit*.05);
+ }
  async function optimizeImageUpload(file){
   if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type))return file;
   if(typeof document==='undefined'||!document.createElement)return file;
@@ -47,7 +64,10 @@ window.MP = (()=>{
    if(!w||!h)throw Error('No se pudieron leer las dimensiones de la imagen.');
    const maxSide=1920,target=320*1024,side=Math.max(w,h);
    if(file.type==='image/webp'&&file.size<=target&&side<=maxSide)return file;
-   let best=file,previous=0;
+   let best=file,previous=0,bestWidth,bestHeight;
+   function remember(blob){
+    best=blob;bestWidth=canvas.width;bestHeight=canvas.height;
+   }
    for(const limit of [maxSide,1600,1280]){
     const scale=Math.min(1,limit/side);
     if(scale===previous)continue;
@@ -64,16 +84,29 @@ window.MP = (()=>{
       // En navegadores sin codificador WebP se conserva la transparencia.
       if(file.type==='image/jpeg'){
        const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.83));
-       if(jpeg?.type==='image/jpeg'&&jpeg.size<best.size)best=jpeg;
-      }else if(blob?.type==='image/png'&&blob.size<best.size)best=blob;
+       if(jpeg?.type==='image/jpeg'&&jpeg.size<best.size)remember(jpeg);
+      }else if(blob?.type==='image/png'&&blob.size<best.size)remember(blob);
       break;
      }
-     if(blob.size&&blob.size<best.size)best=blob;
+     if(blob.size&&blob.size<best.size)remember(blob);
      if(best.size<=target)break;
     }
     if(best.size<=target)break;
    }
-   return best;
+   if(best===file)return file;
+   let decoded;
+   try{
+    decoded=await decodeImage(best);
+    if((decoded.naturalWidth||decoded.width)!==bestWidth||(decoded.naturalHeight||decoded.height)!==bestHeight)return file;
+    canvas.width=bestWidth;canvas.height=bestHeight;
+    const ctx=canvas.getContext('2d',{alpha:true});
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(bitmap,0,0,bestWidth,bestHeight);
+    const before=ctx.getImageData(0,0,bestWidth,bestHeight).data;
+    ctx.clearRect(0,0,bestWidth,bestHeight);
+    ctx.drawImage(decoded,0,0);
+    return validImageCopy(before,ctx.getImageData(0,0,bestWidth,bestHeight).data)?best:file;
+   }catch{return file}finally{decoded?.close?.()}
   }finally{bitmap.close?.();canvas.width=canvas.height=0}
  }
  async function optimizePdf(file){
@@ -106,7 +139,7 @@ window.MP = (()=>{
    :'Última carga de '+size(uploaded.size)+'. Se conservó el archivo original.';
  }
  const documentUploads=new Map();
- // Los videos se validan y suben sin transcodificación en el navegador; requieren un procesador dedicado para compresión segura.
+ // El panel prepara los videos antes de validar el archivo final.
  async function inspectVideoUpload(file){
   const allowed={'video/mp4':['.mp4'],'video/webm':['.webm']};
   if(!file||!allowed[file.type])throw Error('Formato no admitido. Sube un video MP4 o WEBM.');
