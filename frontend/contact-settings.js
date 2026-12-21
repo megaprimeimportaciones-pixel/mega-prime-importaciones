@@ -70,6 +70,7 @@ if(document.getElementById('contentTab')){
  const controls=[save,host,email,welcome,...Object.values(routeFields),$('publish')].filter(Boolean);
  const signature=config=>configSignature({whatsapp:config?.whatsapp,email:config?.footer?.email});
  let rows=[],primary='',routes={},source='',dirty=false,busy=false;
+ window.MP_pendingContent?.add(()=>dirty||busy);
 
  function tell(message,error=false){
   status.textContent=message;

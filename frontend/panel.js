@@ -52,20 +52,18 @@ function preview(){
 window.addEventListener('mp:session-locked',()=>$('previewFrame').removeAttribute('src'));
 // Algunos formularios mantienen su propia edición hasta pulsar Guardar.
 // Vigilar los controles, sin copiar archivos, contraseñas ni datos de clientes.
-let editing=new WeakSet();
-function watchEditor(event){
- const field=event.target;
- window.MP_adminNavigated=true;
- if(field.closest('#contentTab,#catalogManagerTab,#roofingTab,#faqTab,#publicVisibilityTab') &&
-    field.matches('textarea,input:not([type=search]),select:not(#contentForms > select)'))editing.add(field);
-}
-for(const type of ['input','change'])$('workspace').addEventListener(type,watchEditor,true);
-window.addEventListener('mp:session-locked',()=>{editing=new WeakSet()});
+window.MP_pendingContent=new Set();
+const hasPendingContent=()=>[...window.MP_pendingContent].some(check=>check());
+for(const type of ['input','change'])$('workspace').addEventListener(type,()=>{window.MP_adminNavigated=true},true);
 function canRefreshContent(){
- const changed=Array.from($('workspace').querySelectorAll('input,textarea,select')).some(field=>editing.has(field));
- return !changed&&!document.activeElement?.closest('#workspace input,#workspace textarea,#workspace select,[contenteditable=true]')
-  &&configSignature(draft)===configSignature(current);
+ return !document.activeElement?.closest('#workspace input,#workspace textarea,#workspace select,[contenteditable=true]')
+  &&!hasPendingContent()&&configSignature(draft)===configSignature(current);
 }
+window.addEventListener('beforeunload',event=>{
+ if(MP.session&&!$('workspace').hidden&&hasPendingContent()){
+  event.preventDefault();event.returnValue='';
+ }
+});
 async function load(keep=false,background=false){
  const account=MP.session?.user?.id,base=revision;
  const rows=await MP.table('content','?id=eq.1');
@@ -74,7 +72,7 @@ async function load(keep=false,background=false){
  if(background&&(revision!==base||!canRefreshContent()))return;
  current=rows[0]?.config||MPI_CMS_DEFAULTS;
  revision=rows[0]?.revision||0;
- if(!keep){draft=structuredClone(current);editing=new WeakSet()}
+ if(!keep)draft=structuredClone(current);
  $('revision').textContent='Tienda publicada y actualizada';
  fields();preview();
 }
@@ -207,10 +205,29 @@ $('exportContacts').onclick=()=>{const {valid}=normalize();download('contactos.c
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=run(async()=>{for(const t of document.querySelectorAll('.tab'))t.hidden=t.id!==b.dataset.tab;const fn={postsTab:posts,inquiriesTab:inquiries,usersTab:users,historyTab:loadHistory,contactsTab:lists}[b.dataset.tab];if(fn)await fn()});
 $('loginForm').onsubmit=async e=>{e.preventDefault();const password=$('password').value;$('password').value='';$('password').type='password';window.dispatchEvent(new Event('mp:login-password-captured'));await run(async()=>{await MP.login($('email').value,password);await enter();if(member.role!==$('entry').value&&$('entry').value==='owner'){await MP.logout();throw Error('Esta cuenta no es administradora')}})()};
 $('recover').onclick=run(async()=>{if($('entry').value!=='owner')throw Error('Solicita al administrador que cambie tu contraseña');if(!$('email').value)throw Error('Introduce tu correo');const alternate=document.querySelector('#login details');if(!alternate)throw Error('No está disponible la recuperación alternativa. Recarga la página e inténtalo nuevamente.');alternate.open=true;alternate.scrollIntoView({behavior:'smooth',block:'center'});say('Para recuperar el acceso, utiliza el correo alternativo verificado y completa la comprobación de seguridad.');});
-$('changePassword').onclick=()=>{if(member?.role!=='owner'){say('Solo el administrador principal puede cambiar esta contraseña.');return}$('workspace').hidden=true;$('recovery').hidden=false;$('recovery').querySelector('h2').textContent='Cambiar contraseña';$('setPassword').textContent='Guardar nueva contraseña';$('newPassword').value='';$('newPassword').focus();};
+$('changePassword').onclick=()=>{if(member?.role!=='owner'){say('Solo el administrador principal puede cambiar esta contraseña.');return}$('workspace').hidden=true;$('recovery').hidden=false;$('recovery').querySelector('h2').textContent='Cambiar contraseña';$('setPassword').textContent='Guardar nueva contraseña';$('cancelPassword').hidden=false;$('newPassword').value='';$('newPassword').focus();};
+$('cancelPassword').onclick=run(async()=>{
+ const account=MP.session?.user?.id;
+ if(!account||member?.id!==account||$('cancelPassword').hidden)return;
+ $('newPassword').value='';
+ const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});
+ if(MP.session?.user?.id!==account)return;
+ if(role!=='owner'){await MP.logout();return}
+ $('cancelPassword').hidden=true;
+ $('recovery').hidden=true;
+ $('workspace').hidden=false;
+ $('changePassword').focus();
+});
 $('setPassword').onclick=run(async()=>{const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(role!=='owner')throw Error('Solo el administrador puede cambiar contraseñas desde el panel');const password=$('newPassword').value;if(password.length<16)throw Error('Usa al menos 16 caracteres');await MP.request('/auth/v1/user',{method:'PUT',body:{password}});await MP.logout()});
 $('logout').onclick=run(()=>MP.logout());
-async function enter(){const rows=await MP.table('members','?id=eq.'+MP.session.user.id);member=rows[0];const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(!member||!role)throw Error('Tu cuenta está suspendida o tu acceso fue revocado');$('login').hidden=true;$('workspace').hidden=false;$('headerLogout').hidden=false;for(const el of document.querySelectorAll('.owner'))el.hidden=role!=='owner';await load();window.dispatchEvent(new Event('mp:permissions'));const saved=JSON.parse(sessionStorage.getItem('mp_draft_restore')||'null');if(saved?.account===MP.session?.user?.id)restorePanelDraft(saved);sessionStorage.removeItem('mp_draft_restore');say('');
+async function enter(){const rows=await MP.table('members','?id=eq.'+MP.session.user.id);member=rows[0];const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(!member||!role)throw Error('Tu cuenta está suspendida o tu acceso fue revocado');$('login').hidden=true;$('workspace').hidden=false;$('headerLogout').hidden=false;for(const el of document.querySelectorAll('.owner'))el.hidden=role!=='owner';
+ $('workspace').inert=true;
+ try{await load()}finally{$('workspace').inert=false}
+ window.dispatchEvent(new Event('mp:permissions'));
+ let saved;
+ try{saved=JSON.parse(sessionStorage.getItem('mp_draft_restore')||'null');sessionStorage.removeItem('mp_draft_restore')}catch{}
+ if(saved?.account===MP.session?.user?.id)restorePanelDraft(saved);
+ say('');
 }
 (async()=>{try{const saved=sessionStorage.getItem('mp_draft');if(saved)sessionStorage.setItem('mp_draft_restore',saved);const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('access_token')){const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');MP.acceptRecovery({access_token,refresh_token});const user=await MP.request('/auth/v1/user');MP.store({access_token,refresh_token,user});window.history.replaceState(null,'',location.pathname);const recoveryRole=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});$('recovery').hidden=recoveryRole!=='owner';if(recoveryRole!=='owner')say('Solicita al administrador que cambie tu contraseña')}
 if(MP.session){try{await MP.refresh();await enter()}catch(sessionError){MP.store(null);$('workspace').hidden=true;$('login').hidden=false;$('headerLogout').hidden=true;say('Tu sesión anterior venció. Ingresa nuevamente para continuar.')}}

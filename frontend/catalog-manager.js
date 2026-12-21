@@ -13,6 +13,7 @@
  tab.append(make('h1','Productos, modelos y categorías'),make('p','Aquí puedes añadir cubiertas, acabados, herramientas, maquinaria, accesorios, materiales, vehículos y servicios. Selecciona una tarjeta para editar fotos, colores y medidas. El catálogo digital usa estos mismos datos al publicar.'),message,auditPanel,toolbar,palette,gallery,editor);get('workspace').append(tab);
  let selected=null,type='product',dirty=false,busy=false,session=0;
  const pendingImages=new Map();
+ window.MP_pendingContent?.add(()=>dirty||pendingImages.size>0);
  const pendingImage=(record,key='image')=>pendingImages.get(record)?.get(key);
  function clearPendingImages(){for(const entries of pendingImages.values())for(const item of entries.values())URL.revokeObjectURL(item.url);pendingImages.clear()}
  function forgetImage(record,key){const entries=pendingImages.get(record),item=entries?.get(key);if(item)URL.revokeObjectURL(item.url);entries?.delete(key);if(!entries?.size)pendingImages.delete(record)}

@@ -202,6 +202,28 @@
  function assign(path,v){let o=draft;for(const k of path.slice(0,-1))o=o[k];o[path.at(-1)]=v;updating=true;try{remember()}finally{updating=false}}
  function title(k){return labels[k]||groups[k]||String(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ')}
  function normalizeContentKey(k){return String(k||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()}
+ // Reutilizar el control de archivo de una misma ficha al volver, sin guardar
+ // el archivo en el navegador ni asociarlo a otro producto si cambia la lista.
+ const picks=new Map();
+ window.MP_pendingContent?.add(()=>picks.size>0);
+ function fileField(path){
+  const key=JSON.stringify(path);
+  const item=path.findLastIndex(k=>typeof k==='number');
+  const owner=item<0?null:at(draft,path.slice(0,item+1));
+  const previous=picks.get(key);
+  if(previous&&previous.owner===owner)return previous.input;
+  picks.delete(key);
+  const input=el('input');input.type='file';
+  input.onchange=()=>{
+   if(input.files?.length)picks.set(key,{input,owner});
+   else picks.delete(key);
+  };
+  return input;
+ }
+ function uploaded(path,file,chosen){
+  if(chosen!==file.files[0])throw Error('Cambiaste el archivo durante la subida. Revisa tu selección antes de guardar.');
+  picks.delete(JSON.stringify(path));file.value='';
+ }
  function draw(value,path,host){
   if(Array.isArray(value)){
    const list=el('div');host.append(list);value.forEach((v,i)=>{const item=el('details'),summary=el('summary',(v&&typeof v==='object'?(v.name||v.title||v.label||v.question):v)||'Elemento '+(i+1));item.append(summary);let built=false;item.ontoggle=()=>{if(item.open&&!built){built=true;draw(v,[...path,i],item)}};
@@ -218,20 +240,20 @@
   if(typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)){const picker=el('input');picker.type='color';picker.value=value;picker.setAttribute('aria-label','Elegir '+title(key));picker.oninput=()=>{input.value=picker.value;assign(path,picker.value)};label.append(picker)}
   if(path[0]==='videoLibrary'&&key==='guideUrl'){
    const video=el('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.style.cssText='display:block;width:min(100%,420px);max-height:240px;margin:12px 0';
-   const safeVideo=v=>{if(/^uploads\/videos\/[a-z0-9._-]+\.(mp4|webm)$/i.test(v))return v;try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};video.src=safeVideo(value);video.hidden=!video.src;fieldBox.append(video);const original=input.oninput;input.oninput=()=>{original?.();video.src=safeVideo(input.value);video.hidden=!video.src};const file=el('input');file.type='file';file.accept='video/mp4,video/webm';const upload=el('button','Subir y usar otro video tutorial'),notice=el('p');upload.type='button';upload.onclick=async()=>{upload.disabled=true;try{if(!file.files[0])throw Error('Selecciona un video MP4 o WEBM');const result=await MP.upload(file.files[0]);input.value=result;video.src=result;video.hidden=false;assign(path,result);notice.textContent='Video tutorial en el borrador. Guarda y publica para mostrarlo.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};fieldBox.append(file,upload,notice);
+   const safeVideo=v=>{if(/^uploads\/videos\/[a-z0-9._-]+\.(mp4|webm)$/i.test(v))return v;try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};video.src=safeVideo(value);video.hidden=!video.src;fieldBox.append(video);const original=input.oninput;input.oninput=()=>{original?.();video.src=safeVideo(input.value);video.hidden=!video.src};const file=fileField(path);file.accept='video/mp4,video/webm';const upload=el('button','Subir y usar otro video tutorial'),notice=el('p');upload.type='button';upload.onclick=async()=>{upload.disabled=true;try{if(!file.files[0])throw Error('Selecciona un video MP4 o WEBM');const chosen=file.files[0],result=await MP.upload(chosen);uploaded(path,file,chosen);input.value=result;video.src=result;video.hidden=false;assign(path,result);notice.textContent='Video tutorial en el borrador. Guarda y publica para mostrarlo.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};fieldBox.append(file,upload,notice);
   }
   if(key==='technicalUrl'&&['supplier','company'].includes(path[0])&&typeof value==='string'){
    const preview=el('p',value?'Ficha técnica enlazada: '+value:'No hay una ficha PDF cargada todavía.');
-   const file=el('input');file.type='file';file.accept='application/pdf,.pdf';file.setAttribute('aria-label','Seleccionar ficha técnica PDF para '+path[0]);
+   const file=fileField(path);file.accept='application/pdf,.pdf';file.setAttribute('aria-label','Seleccionar ficha técnica PDF para '+path[0]);
    const upload=el('button',value?'Reemplazar ficha técnica PDF':'Cargar ficha técnica PDF'),notice=el('p');upload.type='button';
-   upload.onclick=async()=>{upload.disabled=true;try{const chosen=file.files?.[0];if(!chosen)throw Error('Selecciona un archivo PDF.');if(chosen.type!=='application/pdf'||!chosen.name.toLowerCase().endsWith('.pdf'))throw Error('Solo se admiten documentos PDF.');const saved=await MP.uploadTechnicalDocument(chosen,'sections/'+path[0]+'.pdf');input.value=saved.url;assign(path,saved.url);preview.textContent='Ficha PDF cargada en el borrador: '+saved.name+'. Al reemplazarla se sobrescribe la misma ruta.';notice.textContent='Guarda y publica para mostrar el enlace a los visitantes.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};
+   upload.onclick=async()=>{upload.disabled=true;try{const chosen=file.files?.[0];if(!chosen)throw Error('Selecciona un archivo PDF.');if(chosen.type!=='application/pdf'||!chosen.name.toLowerCase().endsWith('.pdf'))throw Error('Solo se admiten documentos PDF.');const saved=await MP.uploadTechnicalDocument(chosen,'sections/'+path[0]+'.pdf');uploaded(path,file,chosen);input.value=saved.url;assign(path,saved.url);preview.textContent='Ficha PDF cargada en el borrador: '+saved.name+'. Al reemplazarla se sobrescribe la misma ruta.';notice.textContent='Guarda y publica para mostrar el enlace a los visitantes.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};
    fieldBox.append(preview,file,upload,notice);
   }
   if((/image|photo|logo|emblem|wordmark|browserIcon/i.test(String(key))||path.some(k=>/^(gallery|images|photos|imageSets)$/i.test(String(k))))&&typeof value==='string'){
    const imageValue=v=>/^photo-[a-z0-9-]+$/i.test(v)?'https://images.unsplash.com/'+v+'?auto=format&fit=crop&w=1200&q=85':v||(/^(logoEmblem|footerLogoEmblem|browserIcon)$/.test(String(key))?'mpi_emblema_leon_cubierta.webp':'');const thumb=el('img');thumb.className='mp-content-image-preview';thumb.alt=title(key);thumb.src=imageValue(value);thumb.hidden=!imageValue(value);fieldBox.append(el('p',typeof current!=='undefined'&&at(current,path)===value&&value?'Imagen publicada (también en el borrador)':'Imagen del borrador (la que se publicará al guardar)'),thumb);
    const tools=(source,label)=>{const row=el('div');row.className='mp-image-tools';const open=el('button','Abrir '+label),download=el('button','Descargar '+label),info=el('p');open.type=download.type='button';const valid=()=>{const v=imageValue(source());if(!v)throw Error('No hay imagen seleccionada');const u=new URL(v,location.href);if(!['https:','http:','data:'].includes(u.protocol)||(u.protocol==='data:'&&!u.href.startsWith('data:image/')))throw Error('El enlace de imagen no es válido');return u.href};open.onclick=()=>{try{window.open(valid(),'_blank','noopener,noreferrer')}catch(e){info.textContent=e.message}};download.onclick=async()=>{download.disabled=true;try{info.textContent='Preparando copia de la imagen…';const response=await fetch(valid(),{credentials:'omit'});if(!response.ok)throw Error('No se pudo descargar la imagen');const blob=await response.blob();if(!blob.type.startsWith('image/'))throw Error('El enlace no devolvió una imagen');const u=URL.createObjectURL(blob),a=el('a');a.href=u;const ext=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/svg+xml':'svg','image/gif':'gif'})[blob.type]||'img';a.download='mega-prime-'+String(path.at(-1)).replace(/[^a-z0-9_-]/gi,'-')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);info.textContent='Copia preparada para descargar.'}catch(e){info.textContent=e.message+'. Puedes usar Abrir imagen para guardarla desde el navegador.'}finally{download.disabled=false}};row.append(open,download,info);fieldBox.append(row)};
    tools(()=>input.value,'imagen del borrador');const published=typeof current!=='undefined'?at(current,path):undefined;if(typeof published==='string'&&published&&published!==value){const currentImage=el('img');currentImage.className='mp-content-image-preview';currentImage.alt='Imagen publicada';currentImage.src=imageValue(published);fieldBox.append(el('p','Imagen actualmente publicada (sin los cambios del borrador)'),currentImage);tools(()=>published,'imagen publicada')}
-   const original=input.oninput;input.oninput=()=>{original?.();thumb.src=imageValue(input.value);thumb.hidden=!imageValue(input.value)};const file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';file.setAttribute('aria-label','Seleccionar imagen para '+title(key));const upload=el('button','Subir y usar esta imagen'),notice=el('p');upload.type='button';upload.onclick=async()=>{upload.disabled=true;try{if(!file.files[0])throw Error('Selecciona una imagen');notice.textContent='Subiendo imagen…';const u=await MP.upload(file.files[0]);input.value=u;thumb.src=u;thumb.hidden=false;assign(path,u);notice.textContent='Imagen añadida al borrador. Guarda y publica para mostrarla.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};fieldBox.append(file,upload,notice);
+   const original=input.oninput;input.oninput=()=>{original?.();thumb.src=imageValue(input.value);thumb.hidden=!imageValue(input.value)};const file=fileField(path);file.accept='image/png,image/jpeg,image/webp';file.setAttribute('aria-label','Seleccionar imagen para '+title(key));const upload=el('button','Subir y usar esta imagen'),notice=el('p');upload.type='button';upload.onclick=async()=>{upload.disabled=true;try{if(!file.files[0])throw Error('Selecciona una imagen');notice.textContent='Subiendo imagen…';const chosen=file.files[0],u=await MP.upload(chosen);uploaded(path,file,chosen);input.value=u;thumb.src=u;thumb.hidden=false;assign(path,u);notice.textContent='Imagen añadida al borrador. Guarda y publica para mostrarla.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};fieldBox.append(file,upload,notice);
   }
  }
 
@@ -292,14 +314,17 @@
   lastAccess=accessKey();
   lastForm=formKey();
  }
- window.addEventListener('mp:permissions',()=>{if(lastAccess!==accessKey())render()});
+ window.addEventListener('mp:permissions',()=>{
+  if(!window.MP_can?.('edit_content'))picks.clear();
+  if(lastAccess!==accessKey())render();
+ });
  window.addEventListener('mp:draft-changed',()=>{
   const next=formKey();
   if(updating)lastForm=next;
   else if(lastAccess!==accessKey()||lastForm!==next)render();
  });
  window.addEventListener('mp:session-locked',()=>{
-  lastAccess=lastForm=undefined;
+  picks.clear();lastAccess=lastForm=undefined;
   select.replaceChildren();
   form.replaceChildren();
  });

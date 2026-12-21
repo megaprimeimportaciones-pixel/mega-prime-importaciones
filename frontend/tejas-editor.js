@@ -11,6 +11,7 @@
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n};
   let fallback, initial, model, source, loadedRevision, dirty=false, busy=false, ticket=0, started=false;
+  window.MP_pendingContent?.add(()=>dirty||busy);
   const message=(value,err=false)=>{status.textContent=value;status.classList.toggle('rt-error',err)};
   const state=config=>({
     page:api.normalize(config.seo?.roofingPage,fallback),

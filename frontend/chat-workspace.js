@@ -65,6 +65,8 @@ window.MP_CHAT_LOG=[];
  const faqTab=make('section');faqTab.id='faqTab';faqTab.className='tab';faqTab.hidden=true;faqTab.innerHTML='<h1>🤖 Respuestas y configuración del chatbot</h1><label>Nombre<input id="faqName"></label><label>Saludo<textarea id="faqGreeting"></textarea></label><label>Respuesta cuando no encuentra una solución<textarea id="faqFallback"></textarea></label><div id="faqRows"></div>';
  $('workspace').append(faqTab);let faq=[],faqSource=null;
  function drawFaq(){const host=$('faqRows');host.replaceChildren();faq.forEach((f,i)=>{const a=make('article'),q=make('input'),r=make('textarea');q.value=f.question;q.setAttribute('aria-label','Pregunta '+(i+1));r.value=f.answer;r.setAttribute('aria-label','Respuesta '+(i+1));q.oninput=()=>f.question=q.value;r.oninput=()=>f.answer=r.value;a.append(q,r,button('Eliminar pregunta',()=>{faq.splice(i,1);drawFaq()}));host.append(a)})}
+ window.MP_pendingContent?.add(()=>[...initial.keys()].some(changed)||
+  (faqSource!==null&&JSON.stringify(faq)!==faqSource));
  function loadFaq(){
   if(!draft.chatbot)return;
   syncText(chatFields,draft.chatbot);

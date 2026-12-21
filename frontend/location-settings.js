@@ -67,6 +67,7 @@
  const currentAddress=$('mpLocationCurrent'),field=$('mpLocationAddress'),status=$('mpLocationStatus'),save=$('mpLocationSave');
  const hours=$('mpLocationHours'),arrival=$('mpLocationArrival'),latField=$('mpLocationLat'),lngField=$('mpLocationLng'),mapPreview=$('mpLocationMapPreview'),openMap=$('mpLocationOpenMap');
  let source='',busy=false,dirty=false;
+ window.MP_pendingContent?.add(()=>dirty||busy);
  $('mpLocationFields').addEventListener('input',()=>{dirty=true});
  function refresh(){currentAddress.textContent='Dirección actual: '+(resolve(current.location).address||'Pendiente de confirmar')}
  function previewMap(){

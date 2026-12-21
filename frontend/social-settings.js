@@ -40,6 +40,7 @@ if(document.getElementById('contentTab')){
  const publishedSignature=()=>JSON.stringify([itemsOf(current),usesContacts()]);
  const savedKey=()=>MP.session?.user?.id?'mp_social_draft:'+MP_CONFIG.url+':'+MP.session.user.id:'';
  let rows=[], pending=new Map(), cacheKey='', busy=false, signature='';
+ window.MP_pendingContent?.add(()=>busy||rows.some(row=>row.dirty));
 
  function tell(message,error=false){
   status.textContent=message;
