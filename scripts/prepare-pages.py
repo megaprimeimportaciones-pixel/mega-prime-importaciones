@@ -12,6 +12,18 @@ LEGACY = ('estimador/index.html', 'preliquidation-site/index.html',
           'preliquidacion.html', 'calculadora-preliquidacion.html')
 
 
+def roof_engine():
+    """Compartir con Prime el motor de la calculadora sin ejecutar la interfaz."""
+    path = FRONTEND / 'calculadora-mpi' / 'Calculadora_Mega_Prime_Unificada.html'
+    scripts = path.read_text(encoding='utf-8').split('<script>')[1:]
+    sources = [script.split('</script>', 1)[0] for script in scripts
+               if script.lstrip().startswith('/* Motor geométrico:')]
+    if len(sources) != 1 or 'root.MPIRoof=api' not in sources[0] or '<script' in sources[0]:
+        raise ValueError('Revisa el motor geométrico de la calculadora de cubiertas.')
+    # La portada conserva un objeto MPIRoof anterior. No reemplazarlo.
+    return sources[0].replace('root.MPIRoof=api', 'root.MPPrimeGeometry=api')
+
+
 def prepare(destination):
     destination = destination.resolve()
     if destination == FRONTEND or FRONTEND in destination.parents or destination.exists():
@@ -31,6 +43,7 @@ def prepare(destination):
 
     # La carpeta de Cloudflare sigue disponible en Git, nunca en la copia de publicación.
     shutil.copytree(FRONTEND, destination, ignore=shutil.ignore_patterns(APP))
+    (destination / 'prime-geometry.js').write_text(roof_engine(), encoding='utf-8')
     alias = destination / APP
     (alias / LANDING).mkdir(parents=True)
     (alias / 'index.html').write_text(redirect, encoding='utf-8')

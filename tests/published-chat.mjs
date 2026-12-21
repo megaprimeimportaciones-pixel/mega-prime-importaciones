@@ -16,7 +16,7 @@ const request = (url, method, headers, body) => fetch(url, {
 
 const checked=new Map();
 async function checkDesign(file, local, html) {
-  const assets=[...local.matchAll(/(?:src|href)="(premium-[a-z-]+\.(?:js|css)\?[^"]+)"/g)].map(m=>m[1]);
+  const assets=[...local.matchAll(/(?:src|href)="((?:premium-[a-z-]+|prime-(?:advisor|control|insights|product|roof))\.(?:js|css)\?[^"]+)"/g)].map(m=>m[1]);
   assert.ok(assets.length && html.includes('class="mp-premium '), 'Falta el diseño en '+file);
   for(const src of assets) {
     assert.ok(html.includes('"'+src+'"'), 'Falta la referencia a '+src+' en '+file);
@@ -26,6 +26,11 @@ async function checkDesign(file, local, html) {
       assert.ok((await res.text()).trim()===read(src.split('?')[0]).trim(),'Revisar recurso '+src);
     })());
     await checked.get(src);
+  }
+  if(file==='index.html'){
+    const engine=await request(new URL('prime-geometry.js',site),'GET');
+    assert.equal(engine.status,200);
+    assert.ok((await engine.text()).includes('MPPrimeGeometry'),'No se encontró el motor compartido de Prime.');
   }
   console.log('PASS diseño de', file, assets.length, 'recursos verificados.');
 }

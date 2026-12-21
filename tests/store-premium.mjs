@@ -97,3 +97,6 @@ console.log('PASS diseño en 11 páginas, recursos locales y enlaces a materiale
  assert.deepEqual(await available(),[]);
  console.log('PASS protección de la guía, respaldo, videoteca, estado y borrador oculto al retirar videos.');
 }
+
+await import('./prime-advisor.mjs');
+await import('./prime-roof.mjs');

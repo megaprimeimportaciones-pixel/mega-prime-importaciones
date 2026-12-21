@@ -48,15 +48,27 @@ window.MP_CHAT_LOG=[];
  }
  async function saveDraft(group,ids,description){
   const account=MP.session?.user?.id;
-  const before=structuredClone(draft),payload=structuredClone(before);
+  const isChat=group==='chatbot';
+  if(isChat&&(!account||!window.MP_can?.('manage_chatbot')))throw Error('No tienes permiso para publicar el asistente.');
+  // El botón del asistente no debe publicar otros apartados en edición.
+  const before=structuredClone(isChat?current:draft),payload=structuredClone(before);
+  if(isChat&&!payload.chatbot)payload.chatbot=structuredClone(MPI_CMS_DEFAULTS.chatbot);
   for(const [key,id] of Object.entries(ids))payload[group][key]=$(id).value;
-  if(group==='chatbot')payload.chatbot.faq=structuredClone(faq);
+  if(isChat){
+   payload.chatbot.faq=structuredClone(faq);
+   const advisor=window.MPPrimeControl?.pending();
+   if(advisor)payload.chatbot.advisor=advisor;
+  }
   MPI_cleanConfig(payload);
   await publishConfig(payload,description);
   if(!account||MP.session?.user?.id!==account)return;
   // No marcar como enviados los cambios hechos mientras se guardaba.
   for(const [key,id] of Object.entries(ids))initial.set(id,payload[group][key]);
-  if(group==='chatbot')faqSource=JSON.stringify(payload.chatbot.faq);
+  if(isChat){
+   if(!window.MP_can?.('manage_chatbot'))return;
+   faqSource=JSON.stringify(payload.chatbot.faq);
+   window.MPPrimeControl?.published(payload.chatbot.advisor);
+  }
   draft=mergePublishedDraft(before,draft,payload);
   fields();preview();persistText(group,ids);say('Cambios publicados.');
  }
@@ -66,7 +78,7 @@ window.MP_CHAT_LOG=[];
  $('workspace').append(faqTab);let faq=[],faqSource=null;
  function drawFaq(){const host=$('faqRows');host.replaceChildren();faq.forEach((f,i)=>{const a=make('article'),q=make('input'),r=make('textarea');q.value=f.question;q.setAttribute('aria-label','Pregunta '+(i+1));r.value=f.answer;r.setAttribute('aria-label','Respuesta '+(i+1));q.oninput=()=>f.question=q.value;r.oninput=()=>f.answer=r.value;a.append(q,r,button('Eliminar pregunta',()=>{faq.splice(i,1);drawFaq();persistText('chatbot',chatFields)}));host.append(a)})}
  window.MP_pendingContent?.add(()=>[...initial.keys()].some(changed)||
-  (faqSource!==null&&JSON.stringify(faq)!==faqSource));
+  (faqSource!==null&&JSON.stringify(faq)!==faqSource)||!!window.MPPrimeControl?.pending());
  function loadFaq(){
   if(!draft.chatbot)return;
   syncText(chatFields,draft.chatbot);
@@ -75,13 +87,35 @@ window.MP_CHAT_LOG=[];
   faq=structuredClone(rows);faqSource=JSON.stringify(faq);drawFaq();
  }
  faqTab.append(button('Añadir pregunta y respuesta',()=>{faq.push({question:'',answer:''});drawFaq();persistText('chatbot',chatFields)}),button('Guardar respuestas y publicar',async()=>{if(faq.some(f=>!f.question.trim()||!f.answer.trim()))throw Error('Completa todas las preguntas y respuestas');await saveDraft('chatbot',chatFields,'Respuestas del chatbot')}));
+ // Una sugerencia desde la bandeja se revisa en el editor antes de publicarse.
+ window.MPPrimeNewFAQ=(question='',answer='')=>{
+  const open=[...$('workspace').querySelectorAll('nav button')].find(b=>b.textContent.includes('Editar chatbot'));
+  if(!MP.session?.user?.id||$('workspace').hidden||!window.MP_can?.('manage_chatbot')||!open||open.hidden||open.disabled||
+     open.getAttribute('aria-disabled')==='true'||faqTab.dataset.moduleDisabled==='true'||
+     (open.dataset.moduleKey&&window.MP_enabledModules?.has(open.dataset.moduleKey)===false))return false;
+  const q=String(question).trim().slice(0,240),a=String(answer).trim().slice(0,2000);
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  loadFaq();
+  let index=faq.findIndex(row=>norm(row.question)===norm(q));
+  if(index>=0&&a)return false;
+  open.click();
+  if(faqTab.hidden)return false;
+  if(index<0){
+   index=faq.push({question:q,answer:a})-1;
+   drawFaq();persistText('chatbot',chatFields);
+  }
+  const target=$('faqRows').children[index]?.querySelector(q?'textarea':'input');
+  target?.focus();target?.scrollIntoView({block:'center'});
+  return true;
+ };
  // Estos dos formularios solo pasan al contenido público con su propio botón.
  function persistText(group,ids){
   if(!window.MPDrafts)return;
   const values={};
   for(const id of Object.values(ids))if(changed(id))values[id]=$(id).value;
   const questions=group==='chatbot'&&faqSource!==null&&JSON.stringify(faq)!==faqSource?faq:null;
-  if(Object.keys(values).length||questions)MPDrafts.save(group,{values,questions});
+  const advisor=group==='chatbot'?window.MPPrimeControl?.pending():null;
+  if(Object.keys(values).length||questions||advisor)MPDrafts.save(group,{values,questions,...(advisor?{advisor}:{})});
   else MPDrafts.clear(group);
  }
  for(const [group,ids,host,permission] of [
@@ -90,11 +124,12 @@ window.MP_CHAT_LOG=[];
   host.addEventListener('input',()=>persistText(group,ids));
   window.MPDrafts?.register(group,{
    allowed:()=>!!window.MP_can?.(permission),
-   restore({values,questions}){
+   restore({values,questions,advisor}){
     if(group==='chatbot')loadFaq();
     else{syncText(ids,draft.company);mission.open=true}
     for(const id of Object.values(ids))if(typeof values?.[id]==='string')$(id).value=values[id];
     if(group==='chatbot'&&Array.isArray(questions)){faq=questions;drawFaq()}
+    if(group==='chatbot'&&advisor)window.MPPrimeControl?.restore(advisor);
    }
   });
  }
@@ -386,7 +421,12 @@ window.MP_CHAT_LOG=[];
     if(details?.length)expanded.set(id,[...details].map(d=>d.open));
    }
    $('inquiries').replaceChildren();
-   for(const p of rows){const a=card('inquiries',(p.kind==='cotizacion'?'📋 Cotización · ':'💬 Chat · ')+p.name+' · '+(p.status==='pendiente'?'🔴 No revisado':p.status),p.contact+' · '+p.question);if(p.quote?.items?.length){const q=make('details');q.append(make('summary','Ver cotización recibida'),make('p','Proyecto: '+p.quote.project));for(const item of p.quote.items)q.append(make('p',item.name+' · '+item.quantity+' '+item.unit+' · '+item.details));a.append(q)}if(p.transcript?.length){const log=make('details'),summary=make('summary','Ver conversación con el chatbot');log.append(summary);for(const x of p.transcript)log.append(make('p',(x.role==='user'?'Cliente: ':'Asistente: ')+x.text));a.append(log)}
+   for(const p of rows){const a=card('inquiries',(p.kind==='cotizacion'?'📋 Cotización · ':'💬 Chat · ')+p.name+' · '+(p.status==='pendiente'?'🔴 No revisado':p.status),p.contact+' · '+p.question);
+   a.dataset.inquiryStatus=p.status;
+   a.dataset.inquiryKind=p.kind||'consulta';
+   const fallback=current?.chatbot?.fallback||'Puedes dejar tu consulta para que el equipo te ayude.';
+   a.dataset.primeReferred=String(!!p.transcript?.some?.(x=>x.role==='assistant'&&x.text===fallback));
+   if(p.quote?.items?.length){const q=make('details');q.append(make('summary','Ver cotización recibida'),make('p','Proyecto: '+p.quote.project));for(const item of p.quote.items)q.append(make('p',item.name+' · '+item.quantity+' '+item.unit+' · '+item.details));a.append(q)}if(p.transcript?.length){const log=make('details'),summary=make('summary','Ver conversación con el chatbot');log.append(summary);for(const x of p.transcript)log.append(make('p',(x.role==='user'?'Cliente: ':'Asistente: ')+x.text));a.append(log)}
    for(const s of ['pendiente','en proceso','resuelta'])a.append(button(s==='pendiente'?'Marcar no revisado':s==='en proceso'?'Marcar revisado / en proceso':'Marcar resuelto',async()=>{await MP.update('inquiries',p.id,{status:s});if(s==='resuelta'&&settings.open)await updateNotice('status');await MP_renderInbox()}));
    const messages=p.inquiry_messages||[];for(const m of messages)a.append(make('p',m.created_at+' · '+m.body,'mp-thread'));
    const id=String(p.id),response=notes.get(id)||make('textarea');

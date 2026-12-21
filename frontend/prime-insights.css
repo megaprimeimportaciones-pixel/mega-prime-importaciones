@@ -1,0 +1,67 @@
+/* Resumen compacto para la bandeja de administración. */
+#workspace #inquiriesTab #primeInsights {
+  margin:0 0 18px;
+  padding:12px 14px;
+  background:#fff;
+  border:1px solid var(--pa-edge,#dbe2e1);
+  border-radius:15px;
+  color:var(--mp-ink,#152f3c);
+}
+#primeInsights .pi-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px }
+#workspace #inquiriesTab #primeInsights .pi-stats button {
+  display:flex; align-items:center; gap:10px; padding:10px 12px; min-height:52px; width:100%;
+  background:#f6f8f7; color:var(--pa-dim,#526570); border:1px solid transparent;
+  text-align:left; line-height:1.2; font-size:14px; margin:0; flex-wrap:wrap;
+}
+#workspace #inquiriesTab #primeInsights .pi-stats button[aria-pressed=true] {
+  background:#e6f4ee; color:#07543f; border-color:#99cbbb;
+}
+#workspace #inquiriesTab #primeInsights .pi-stats button:hover { border-color:#579182 }
+#primeInsights .pi-stats strong { font:700 23px/1.15 var(--mp-display,sans-serif); letter-spacing:-.03em; color:inherit }
+#primeInsights .pi-stats button:nth-child(2) strong { color:#935608 }
+#primeInsights .pi-foot, #inquiriesTab .pi-coach { display:flex; gap:6px 14px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-top:8px }
+#inquiriesTab .pi-coach { border-top:1px solid var(--pa-edge,#dbe2e1); padding-top:12px; margin-top:14px }
+#workspace #inquiriesTab :is(#primeInsights,.pi-coach) small { color:var(--pa-dim,#526570); font-size:14px; line-height:1.4 }
+#workspace #inquiriesTab #primeInsights .pi-foot button,
+#workspace #inquiriesTab #inquiries .pi-coach button {
+  min-height:40px; color:var(--pa-green,#08674f); border:1px solid #b6d4cb;
+  background:#fff; padding:8px 12px; font-weight:700; font-size:14px; margin:0;
+}
+#workspace #inquiriesTab #primeInsights .pi-foot button:hover,
+#workspace #inquiriesTab #inquiries .pi-coach button:hover { background:#edf7f3 }
+#primeFaqReview {
+  color-scheme:light; color:#102d38; background:#fff; border:1px solid #c0d1cf; border-radius:18px;
+  padding:clamp(16px,4vw,26px); width:min(540px,calc(100vw - 24px));
+  max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow:auto; margin:auto;
+  box-sizing:border-box; font:400 16px/1.45 var(--mp-font,sans-serif); box-shadow:0 16px 60px #001a2e35;
+}
+#primeFaqReview::backdrop { background:#061c29a6 }
+#primeFaqReview h2 { margin:0; font:700 23px/1.25 var(--mp-display,sans-serif); letter-spacing:-.03em; color:#102d38 }
+#primeFaqReview p, #primeFaqReview small { color:#485f6c; margin:8px 0 0; font-size:15px; line-height:1.45; display:block }
+#primeFaqReview label { display:block; margin:14px 0 0; font-weight:700; font-size:15px; color:#102d38 }
+#primeFaqReview :is(input[type=text],textarea) {
+  display:block; width:100%; min-width:0; min-height:44px; box-sizing:border-box; margin:6px 0 0;
+  font:400 16px/1.4 var(--mp-font,sans-serif); color:#102d38; padding:10px 12px; background:#fff;
+  border:1px solid #a5babe; border-radius:8px; box-shadow:none; resize:vertical;
+}
+#primeFaqReview :is(input,textarea)::placeholder { opacity:1; color:#61757d }
+#primeFaqReview .pi-confirm { display:flex; gap:10px; align-items:flex-start; font-weight:600; cursor:pointer }
+#primeFaqReview input[type=checkbox] { width:19px; min-height:19px; height:19px; flex:none; margin:2px 0 0; accent-color:#08674f }
+#primeFaqReview p[role=alert] { color:#9f3519; font-weight:700 }
+#primeFaqReview p[role=alert]:empty { display:none }
+#primeFaqReview .pi-actions { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:18px }
+#primeFaqReview button {
+  background:#fff; border:1px solid #bacbcd; font:700 15px/1.35 var(--mp-font,sans-serif);
+  min-height:46px; margin:0; padding:9px 16px; box-shadow:none; color:#102d38; border-radius:9px;
+}
+#primeFaqReview button:last-child { background:#f3cc72; border-color:#e0b451 }
+#primeFaqReview :focus-visible, #primeInsights :focus-visible, .pi-coach :focus-visible { outline:3px solid #327b9f; outline-offset:2px }
+@media (max-width:1100px) {
+  #primeInsights .pi-stats { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:540px) {
+  #workspace #inquiriesTab #primeInsights { padding:10px }
+  #workspace #inquiriesTab #primeInsights .pi-stats button { padding:8px; min-height:46px; gap:4px 8px }
+  #primeInsights .pi-stats strong { font-size:20px }
+  #workspace #inquiriesTab #primeInsights .pi-foot button, #primeFaqReview .pi-actions button { width:100%; min-height:44px }
+}

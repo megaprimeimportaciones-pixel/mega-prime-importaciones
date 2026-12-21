@@ -244,12 +244,33 @@ def check_panel_navigation(browser, web):
         page.evaluate('finishRead();readInFlight')
         assert page.evaluate('revision===7') and page.input_value('#faqName')=='Nombre en curso'
         check_draft('faqTab','Editar chatbot','#faqGreeting')
+        assert page.is_checked('#pc-enabled') and not page.is_checked('#pc-allowPrices')
+        page.select_option('#pc-tone','formal')
+        page.click('.pc-jump')
+        page.fill('#pc-question','Hola')
+        page.click('.pc-test button[type=submit]')
+        page.locator('.pc-log p:not(.pc-visitor)').first.wait_for()
+        assert 'desea' in page.locator('.pc-log').inner_text()
+        assert page.evaluate("MPPrimeControl.pending().tone==='formal' && !current.chatbot.advisor")
+        assert not page.evaluate("JSON.stringify(localStorage).includes('¿Qué material desea cotizar?')")
+        print('PASS vista previa local de Prime y precio desactivado por defecto en',width,'px.')
         assert page.evaluate('revision===7')
         page.evaluate('remoteRevision=7')
         check_draft('postsTab',None,'#postBody')
         check_draft('contactsTab',None,'#listName')
         check_draft('contactsTab',None,'#campaignMessage')
         check_draft('inquiriesTab',None,'#inquiries textarea[data-inquiry]')
+        assert page.locator('#primeInsights .pi-stats strong').all_text_contents()==['1','1','0','0']
+        if width == 390 and not page.locator('#inquiries .pi-coach button:visible').count():
+            page.locator('.pa-thread').first.tap()
+        page.locator('#inquiries .pi-coach button:visible').first.click()
+        assert page.locator('#primeFaqReview input[type=text]').input_value()==''
+        page.locator('#primeFaqReview button').filter(has_text='Cancelar').click()
+        assert page.evaluate("MPPrimeNewFAQ('¿Consulta de prueba?', 'Respuesta pendiente')")
+        assert not page.evaluate("MPPrimeNewFAQ('consulta de prueba', 'Otra respuesta')")
+        assert page.locator('#faqRows article textarea').last.input_value()=='Respuesta pendiente'
+        assert page.evaluate("!current.chatbot.faq.some(f=>f.answer==='Respuesta pendiente')")
+        print('PASS resumen de consultas y nueva pregunta en borrador sin duplicados en',width,'px.')
         check_draft('usersTab',None,'#inviteName')
         page.locator('#users summary').filter(has_text='Modificar permisos').first.click()
         permission=page.locator('#users details[open] input[type=checkbox]').first
@@ -412,6 +433,8 @@ def check_panel_navigation(browser, web):
             assert page.evaluate('draft.branding.name !== current.branding.name')
             nav('Editar chatbot')
             assert page.input_value('#faqGreeting') == 'Hola desde el borrador'
+            assert page.input_value('#pc-tone') == 'brief'
+            assert page.is_checked('#pc-allowPrices')
             click('roofingTab')
             assert page.input_value('#roofInputs [data-roof-field=title]') == 'Tejas para mi casa'
             assert page.is_enabled('#roofPublish')
@@ -450,6 +473,8 @@ def check_panel_navigation(browser, web):
         brand_field().fill('Marca local')
         nav('Editar chatbot')
         page.fill('#faqGreeting','Hola desde el borrador')
+        page.select_option('#pc-tone','brief')
+        page.check('#pc-allowPrices')
         click('roofingTab')
         page.fill('#roofInputs [data-roof-field=title]','Tejas para mi casa')
         nav('Fotos y videos permanentes')
@@ -494,6 +519,16 @@ def check_panel_navigation(browser, web):
         page.click('#publish')
         page.wait_for_function('revision===8')
         assert page.evaluate("sentConfig.expected_revision===7 && sentConfig.payload.branding.name==='Marca local'")
+        assert page.evaluate("!sentConfig.payload.chatbot.advisor")
+        brand_field().fill('Segunda edición local')
+        nav('Editar chatbot')
+        page.locator('#faqTab button').filter(has_text='Guardar respuestas y publicar').click()
+        page.wait_for_function('revision===9')
+        assert page.evaluate("""sentConfig.payload.chatbot.advisor.tone==='brief'
+          && sentConfig.payload.chatbot.advisor.allowPrices && !MPPrimeControl.pending()
+          && sentConfig.payload.branding.name==='Marca local' && draft.branding.name==='Segunda edición local'""")
+        brand_field().fill('Marca local')
+        print('PASS publicación aislada de Prime, preferencias restauradas y otras ediciones intactas en',width,'px.')
         reopen(newer=True)
         assert brand_field().input_value() == 'Marca posterior'
         assert page.input_value('#postTitle') == ''

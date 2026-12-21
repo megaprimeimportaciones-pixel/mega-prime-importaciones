@@ -397,3 +397,38 @@ html.mp-premium.mp-overlay-open body .mp-prime-shade {display:none!important}
   }
   html.mp-premium #mp-assistant-dock.mp-prime-welcome {gap:0}
 }
+
+/* Mantener la respuesta y el producto juntos, incluso con el teclado abierto. */
+html.mp-premium #mp-chat .mp-prime-toolbar {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px
+}
+html.mp-premium #mp-chat .mp-chat-layout .mp-prime-toolbar button.mp-prime-reset {
+  width:auto; min-height:38px; margin:0 0 5px auto; padding:7px 11px; font-size:13px;
+  background:transparent; color:var(--prime-dim); border-radius:18px; gap:0
+}
+html.mp-premium #mp-chat .mp-prime-thread {overflow-wrap:anywhere}
+html.mp-premium #mp-chat .mp-prime-history {
+  margin:0 0 12px; padding:0; border:0; border-bottom:1px solid var(--prime-line); background:transparent
+}
+html.mp-premium #mp-chat .mp-prime-history p {
+  margin:0 0 10px; padding:10px 14px; border-left:3px solid var(--prime-gold); border-radius:5px;
+  color:var(--prime-ink); background:white; white-space:pre-line; font-size:14px; line-height:1.45
+}
+html.mp-premium #mp-chat .mp-prime-history .mp-from-client {background:#e9f0f2;border-color:#618691}
+html.mp-premium #mp-chat .mp-prime-history strong {display:block; font-size:12px; margin-bottom:4px}
+html.mp-premium #mp-chat .mp-prime-product {
+  display:flex; align-items:center; gap:13px; border:1px solid var(--prime-line); background:white;
+  border-radius:14px; padding:9px; text-align:left; font-size:15px; line-height:1.35; min-width:0
+}
+html.mp-premium #mp-chat .mp-prime-product small {
+  display:block; color:var(--prime-dim); letter-spacing:.04em; font-size:12px; margin-bottom:3px
+}
+html.mp-premium #mp-chat .mp-prime-product img {
+  width:72px; height:64px; object-fit:contain; border-radius:9px; background:#f4f4ee; flex:none
+}
+html.mp-premium #mp-chat .mp-chat-layout .mp-prime-next button.mp-review-product {
+  color:white; background:#123544; border-color:#123544
+}
+html.mp-premium #mp-chat .mp-chat-layout .mp-prime-next button.mp-review-product svg {color:var(--prime-gold)}
+html.mp-premium #mp-chat .mp-chat-layout .mp-prime-next button.mp-review-product:hover {background:#1b485a}
+html.mp-premium #mp-chat .mp-prime-next .mp-prime-option span {min-width:0;overflow-wrap:anywhere}

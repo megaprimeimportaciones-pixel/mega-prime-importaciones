@@ -194,15 +194,17 @@
   // Solicitar únicamente la lista pública de fichas cuando alguien pide medidas.
   // El caché se descarta al salir de la página. No se escribe en la base de datos.
   const pending = [{id: 'cresta1080', name: 'Cresta Alta 1080'}, {id: 't1130', name: 'Cresta Alta T1130'}];
-  let profiles = [], lastRead = 0, reading;
+  let profiles = [], lastRead = 0, reading, reserve = null;
   async function roofs() {
     if (!enabled('calculators') || !visible('calculadora')) return pending;
     if (Date.now() - lastRead < 300000) return profiles;
     if (!window.MP?.publicTable) return pending;
-    if (!reading) reading = window.MP.publicTable('mpi_materiales_config', '?id=eq.1&select=profiles:config->profiles')
+    if (!reading) reading = window.MP.publicTable('mpi_materiales_config', '?id=eq.1&select=profiles:config->profiles,reserve:config->params->roofReserve')
       .then(rows => {
         if (!Array.isArray(rows[0]?.profiles)) return pending;
         profiles = rows[0].profiles.filter(x => typeof x?.name === 'string' && x.name.trim());
+        reserve = rows[0].reserve == null || !Number.isFinite(Number(rows[0].reserve)) ||
+          +rows[0].reserve < 0 || +rows[0].reserve > 50 ? null : +rows[0].reserve;
         lastRead = Date.now();
         return profiles;
       }).catch(() => pending).finally(() => { reading = null; });
@@ -269,7 +271,7 @@
     const back = action('Volver', () => show(view === 'team' ? previous : 'home'), 'mp-prime-back', 'back');
     const leave = action('Dejar mi consulta', () => {
       if (!team.value.trim() || team.value === prefilling) {
-        prefilling = ask.value.trim() || latest;
+        prefilling = handoff();
         team.value = prefilling;
       }
       previous = view;
@@ -283,7 +285,152 @@
     contact.append(leave, direct);
     share.append(make('summary', '', 'Compartir el historial por WhatsApp'));
     faq.replaceChildren(home, chat, contact, extra);
-    layout.prepend(back);
+    // La selección y el resumen pertenecen a esta ventana. No se crea un registro por turno.
+    const advisor = window.MPAdvisor?.create();
+    const calculator = window.MPPrimeRoof?.create();
+    const settings = () => config().chatbot?.advisor || {};
+    const assisted = () => !!advisor && settings().enabled !== false;
+    let modelId = '', contextText = '';
+    function catalog() {
+      const cfg = window.MPI_CMS_ACTIVE;
+      if (!cfg || !enabled('catalog') || !visible('catalogo') ||
+          cfg.sections?.some(s => s.key === 'catalogo' && s.visible === false)) return [];
+      const categories = new Set((cfg.categories || []).filter(c => c.visible !== false).map(c => c.name));
+      return (cfg.products || []).filter(p => p && p.name && p.published !== false && !p.mergedInto &&
+        p.visible !== false && categories.has(p.category || 'Materiales'));
+    }
+    const selected = list => list.find(p => p.id === advisor?.snapshot().id);
+    const history = make('details','mp-prime-history');
+    const reset = action('Nueva consulta', () => {
+      if (submit.disabled) return;
+      clearConversation();
+      ask.value = '';
+      ask.setCustomValidity('');
+      show('home');
+    }, 'mp-prime-reset');
+    const toolbar = make('div','mp-prime-toolbar');
+    toolbar.append(back, reset);
+    layout.prepend(toolbar);
+    chat.prepend(history);
+    function clearConversation() {
+      revision++;
+      advisor?.reset();
+      calculator?.reset();
+      if (team.value === prefilling) team.value = '';
+      modelId = contextText = latest = prefilling = user.textContent = answer.textContent = '';
+      window.MP_CHAT_LOG = [];
+      previous = 'home';
+      share.hidden = history.hidden = reset.hidden = true;
+      history.replaceChildren();
+      next.replaceChildren();
+    }
+    function olderMessages() {
+      history.open = false;
+      history.replaceChildren();
+      const list = (window.MP_CHAT_LOG || []).slice(-12);
+      history.hidden = !list.length;
+      if (!list.length) return;
+      history.append(make('summary', '', 'Ver mensajes anteriores'));
+      for (const message of list) {
+        const row = make('p', message.role === 'user' ? 'mp-from-client' : '');
+        row.append(make('strong','',message.role === 'user' ? 'Tú' : assistant.textContent),
+          document.createTextNode(String(message.text || '')));
+        history.append(row);
+      }
+    }
+    function handoff() {
+      const question = ask.value.trim() || latest;
+      return [contextText, question].filter(Boolean).join('\n').slice(0, 1900);
+    }
+    function card(product, data) {
+      const item = make('div', 'mp-prime-product');
+      const preset = product.presets?.[data?.preset];
+      const colorImage = preset?.imageSets?.[data?.color]?.[0] || product.imageSets?.[data?.color]?.[0];
+      const source = colorImage || preset?.image || product.image || product.gallery?.[0];
+      if (source && typeof photo === 'function') {
+        const image = make('img');
+        image.alt = '';
+        image.loading = 'lazy';
+        image.referrerPolicy = 'no-referrer';
+        image.onerror = () => image.remove();
+        image.src = photo(source);
+        item.append(image);
+      }
+      const title = make('div');
+      title.append(make('small','', product.category), make('strong','', product.name));
+      item.append(title);
+      return item;
+    }
+    function sheet(product, data) {
+      const family = config().catalogFamilies?.find(f => f.category === product.category && f.key === product.subcategory);
+      const file = product.presets?.[data?.preset]?.technicalSheet || product.technicalSheet || family?.technicalSheet;
+      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/product-documents\/products\/\d+(?:-model-[a-z0-9_-]+)?\.pdf(?:\?.*)?$/i.test(file?.url || '')) return null;
+      const link = make('a','mp-prime-map','Ver ficha técnica en PDF ↗');
+      link.href = file.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      return link;
+    }
+    function renderOffer(result, controls) {
+      const {product} = result;
+      const data = result.actions?.find(a => a.kind === 'detail') ||
+        (!result.calculation && product && product.id === advisor?.snapshot().id ? advisor.snapshot() : {});
+      const prefs = settings();
+      const videos = product && prefs.videos !== false && window.MPPrimeVideos?.matches(product).length;
+      const pdf = product && prefs.specs !== false && sheet(product, data);
+      const wantsVideo = /\b(video|videos|tutorial|instalar|instalacion)\b/.test(clean(latest));
+      const wantsSheet = /\b(ficha|fichas|pdf|documentacion)\b/.test(clean(latest));
+      if (product) {
+        controls.push(card(product, data));
+        contextText = [product.name, data.qty && 'Cantidad ' + data.qty,
+          data.length && 'Largo ' + String(data.length).replace('.', ',') + ' m', data.color].filter(Boolean).join(' · ');
+      } else if (!selected(catalog())) contextText = '';
+      let hasCalc = false;
+      for (const entry of result.actions || []) {
+        const {kind,label} = entry;
+        if (kind === 'ask') controls.push(action(label, () => respond(entry.question),undefined,'chat'));
+        if (kind === 'choose') controls.push(action(label, () => respond(label,'choose',entry.id),undefined,'bag'));
+        if (kind === 'calc' && canCalculate() && !hasCalc) {
+          hasCalc = true;
+          if (product?.category === 'Cubiertas' && !result.calculation) {
+            controls.push(action('Calcular mi techo aquí', () => respond('Calcular mi techo'),undefined,'roof'));
+          }
+          controls.push(action('Abrir calculadora', () => go('calculate'),undefined,'calculator'));
+        }
+        if (kind === 'quote' && canQuote()) controls.push(action(label, () => go('quote'),undefined,'bag'));
+        if (kind === 'detail' && product) {
+          const review = action(canQuote() ? label : 'Ver producto', () => {
+            if (!catalog().some(p => p.id === product.id)) {
+              answer.textContent = 'Esta ficha ya no está publicada. El equipo puede revisar las alternativas.';
+              next.replaceChildren();
+              return;
+            }
+            if (window.MPPrimeProduct?.open(product,canQuote() ? entry : {})) { close.click(); return; }
+            answer.textContent = 'Revisa las opciones vigentes de la ficha antes de cotizar. No se agregó nada a tu lista.';
+            next.replaceChildren(action('Ver presentaciones', () => {
+              if (!catalog().some(p => p.id === product.id)) return;
+              close.click();
+              window.openDetail(product.id);
+            },undefined,'bag'));
+          }, undefined,'bag');
+          review.classList.add('mp-review-product');
+          controls.push(review);
+        }
+      }
+      if (pdf) controls.push(pdf);
+      if (videos) controls.push(action('Ver videos de este producto', () => {
+        const current = catalog().find(p => p.id === product.id);
+        if (current && settings().videos !== false && window.MPPrimeVideos.open(current)) close.click();
+        else answer.textContent = 'No hay un video vinculado disponible en este momento.';
+      }, undefined, 'arrow'));
+      let message = result.text;
+      if (wantsVideo && product && !result.calculation && !result.technical) message = videos
+        ? 'Puedes ver los videos de ' + product.name + ' aquí mismo, sin salir de la tienda.'
+        : 'No encuentro un video publicado para ' + product.name + '. Puedes revisar las fotos de la ficha o consultar al equipo.';
+      if (wantsSheet && product && !pdf && !result.technical) message = 'No tengo un PDF disponible para ' + product.name + '. Puedes revisar su ficha en la tienda o pedir los datos al equipo.';
+      return message;
+    }
+
     layout.append(share);
     box.append(search);
     search.querySelector('input').placeholder = 'Escribe tu pregunta…';
@@ -291,14 +438,22 @@
     send.setAttribute('aria-label', 'Enviar pregunta');
     ask.setAttribute('enterkeyhint', 'send');
     form.querySelector('h4').textContent = 'Enviar una consulta al equipo';
+    direct.addEventListener('click', () => {
+      // Se prepara un resumen comercial únicamente cuando se pulsa WhatsApp.
+      const base = direct.getAttribute('href')?.split('?')[0];
+      if (base) direct.href = base + (contextText ? '?text=' + encodeURIComponent('Hola, quisiera consultar sobre ' + contextText) : '');
+    });
     const refresh = () => {
       const c = config(), bot = c.chatbot || {};
       for (const n of [brand, mascot, iconSmall]) avatar(n, bot);
       h3.textContent = assistant.textContent = bot.name || 'Prime';
       box.setAttribute('aria-label', h3.textContent + ' · Asistente de la tienda');
       close.setAttribute('aria-label', 'Cerrar asistente ' + h3.textContent);
-      intro.textContent = greeting(bot.greeting);
+      intro.textContent = assisted() && (!bot.greeting || bot.greeting.trim() === defaultGreeting)
+        ? 'Cuéntame qué producto buscas o dime las medidas de tu techo.' : greeting(bot.greeting);
+      if (!assisted()) { advisor?.reset(); calculator?.reset(); modelId = contextText = ''; }
       topics.replaceChildren(action('Medidas de una cubierta', () => respond('Medidas de una cubierta', 'roof'), undefined, 'roof'));
+      if (assisted() && canCalculate()) topics.append(action('Calcular mi techo aquí', () => respond('Calcular mi techo'), undefined,'roof'));
       if (canCalculate()) topics.append(action('Calcular materiales', () => go('calculate'), undefined, 'calculator'));
       if (canQuote()) topics.append(action('Cómo cotizar', () => respond('¿Cómo puedo cotizar?', 'quote'), undefined, 'bag'));
       if (hasLocation()) topics.append(action('Ubicación y horarios', () => respond('Ubicación y horarios', 'map'), undefined, 'pin'));
@@ -322,6 +477,8 @@
       form.hidden = key !== 'team';
       faq.hidden = search.hidden = key === 'team';
       back.hidden = key === 'home';
+      reset.hidden = key === 'team' || (!latest && !window.MP_CHAT_LOG?.length);
+      toolbar.hidden = back.hidden && reset.hidden;
       share.hidden = key === 'home' || direct.hidden || !share.querySelector('.mp-chat-wa') || !window.MP_CHAT_LOG?.length;
       share.open = extra.open = false;
       subtitle.textContent = key === 'team' ? 'Contacto con el equipo' : 'Asistente de la tienda';
@@ -344,6 +501,7 @@
       const code = normalized.match(/\b(?:t\s*)?(1080|1130)\b/)?.[1];
       const faqMatch = window.MP_matchFaq?.(bot.faq || [], question);
       const manual = faqMatch?.question && clean(faqMatch.question) === normalized;
+      olderMessages();
       latest = question;
       user.textContent = question;
       next.replaceChildren();
@@ -357,21 +515,73 @@
         || (roofQuery && /\b(precios?|costos?|cuestan?|valen?|valor)\b/.test(normalized));
       const sizes = /\b(medidas?|ancho|largos?|traslape|espesor|espesores|ficha|dimensiones|mide|miden)\b/.test(normalized);
       const modelOnly = /^(?:cresta alta )?(?:t ?)?(?:1080|1130)$|^(?:teja )?(?:espanola|roma(?: 1050)?)$/.test(normalized);
-      if (manual && !kind) {
+      let result;
+      const active = () => current === revision && box.isConnected && available() && view === 'answer';
+      const isMap = hasLocation() && /\b(ubicacion|horarios?|direccion|como llegar|donde estan|donde quedan|donde queda|abren|atienden|cierran)\b/.test(normalized);
+      const clear = /^(?:reiniciar(?: chat| conversacion)?|empezar de nuevo|nueva consulta|borrar seleccion|cancelar)$/.test(normalized);
+      if (assisted() && !manual && !isMap && (!kind || kind === 'choose') && !clear) {
+        const products = catalog();
+        const ctx = {products,settings:settings(),selected:selected(products),model:modelId,profiles:roofs,reserve:()=>reserve};
+        try {
+          if (canCalculate() && !kind && calculator) {
+            const pendingText = setTimeout(() => { if (active() && !answer.textContent) answer.textContent = 'Revisando las medidas…'; },350);
+            try { result = await calculator.reply(question,ctx); } finally { clearTimeout(pendingText); }
+            if (!active()) return;
+            if (result) {
+              result.calculation = true;
+              if (result.product) {
+                advisor.reset();
+                advisor.reply(result.product.name,{products,settings:ctx.settings,chooseId:result.product.id});
+                const detail = result.actions?.find(a => a.kind === 'detail');
+                if (detail) advisor.reply('Quiero ' + detail.qty + ' planchas de ' + detail.length + ' m',{products,settings:ctx.settings});
+                modelId = '';
+              }
+            }
+          }
+          if (!result && enabled('catalog') && visible('catalogo')) {
+            const suggestion = advisor.reply(question, {...ctx, profiles, chooseId:kind === 'choose' ? chosen : undefined});
+            if (advisor.snapshot().id !== (ctx.selected?.id ?? null)) { modelId = ''; calculator?.reset(); }
+            if (!(code && (sizes || modelOnly) && !prices) && !(code && prices && !suggestion?.product)) result = suggestion;
+          }
+        } catch {
+          result = {text:'No pude comprobar esa opción. Puedes revisar el catálogo o dejar tu consulta al equipo.',actions:[]};
+        }
+      }
+      if (!active()) return;
+      if (clear && !kind && !manual) {
+        clearConversation();
+        show('home');
+        return;
+      } else if (result?.text) {
+        text = renderOffer(result,actions);
+        if (result.calculation && /m²/.test(text)) contextText = text.slice(0,500);
+      } else if (manual && !kind) {
         text = faqMatch.answer;
-      } else if (kind === 'roof' || chosen || (roofQuery && !prices && (sizes || modelOnly))) {
+      } else if (kind === 'roof' || (roofQuery && !prices && (sizes || modelOnly))) {
         answer.textContent = 'Consultando las fichas técnicas…';
-        const list = chosen ? [chosen] : await roofs();
+        const list = chosen && kind === 'roof' ? [chosen] : await roofs();
         if (current !== revision || !box.isConnected || !available() || view !== 'answer') return;
         // Una variante puede compartir nombre con la ficha base y tener otros largos.
         const matches = list.filter(item => code
           ? item.id === (code === '1080' ? 'cresta1080' : 't1130') ||
             clean(item.name).split(' ').some(word => word === code || word === 't' + code)
           : model && clean(item.name).includes(model));
-        const candidate = chosen || (matches.length === 1 && matches[0]);
+        const candidate = (kind === 'roof' && chosen) || (matches.length === 1 && matches[0]);
         if (candidate) {
+          modelId = candidate.id;
+          const match = catalog().filter(p => {
+            const name = clean(p.name);
+            return candidate.id === 'espanola' ? /\bespanola\b/.test(name)
+              : candidate.id === 'roma1050' ? /\broma\b/.test(name) : name.includes(clean(candidate.name));
+          });
+          if (assisted()) {
+            advisor.reset();
+            if (match.length === 1) advisor.reply(match[0].name, {products:match,chooseId:match[0].id,settings:settings()});
+          }
+          contextText = roofName(candidate);
           text = measurements(candidate);
           if (canCalculate() && candidate.verified === true && text.includes('Ancho total')) {
+            if (assisted()) actions.push(action('Calcular mi techo aquí',() => respond('Calcular mi techo'),undefined,'roof'));
             actions.push(action('Calcular materiales', () => go('calculate'), undefined, 'calculator'));
           }
         } else {
@@ -381,7 +591,7 @@
             actions.push(action(label, () => respond('¿Qué medidas tiene ' + label + '?', 'roof', item), undefined, 'roof'));
           }
         }
-      } else if (hasLocation() && !manual && (kind === 'map' || /\b(ubicacion|horarios?|direccion|como llegar|donde estan)\b/.test(normalized))) {
+      } else if (hasLocation() && !manual && (kind === 'map' || isMap)) {
         const location = window.MP_LOCATION?.resolve(config().location) || config().location;
         text = [location.address, location.hours].filter(Boolean).join('\n\n');
         if (location.openUrl && /^https:\/\//.test(location.openUrl)) {
@@ -401,6 +611,7 @@
       } else text = faqMatch?.answer;
       answer.textContent = text || bot.fallback || 'Puedes dejar tu consulta para que el equipo te ayude.';
       next.replaceChildren(...actions);
+      layout.scrollTop = 0;
       if (!Array.isArray(window.MP_CHAT_LOG)) window.MP_CHAT_LOG = [];
       for (const [role, value] of [['user', question], ['assistant', answer.textContent]]) {
         window.MP_CHAT_LOG.push({role, text: value.slice(0, 2000), at: new Date().toISOString()});
@@ -423,11 +634,7 @@
     ask.addEventListener('input', () => ask.setCustomValidity(''));
     team.addEventListener('input', () => { prefilling = null; });
     form.addEventListener('reset', () => {
-      revision++;
-      latest = prefilling = user.textContent = '';
-      share.hidden = true;
-      next.replaceChildren();
-      previous = 'home';
+      clearConversation();
     });
     box.addEventListener('keydown', e => {
       if (e.key !== 'Tab') return;
