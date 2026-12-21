@@ -399,21 +399,30 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f0c4
 </style>
 
 <link rel="stylesheet" href="premium-base.css?v=20261221-visual-1">
-<link rel="stylesheet" href="premium-catalog.css?v=20261221-visual-1">
+<link rel="stylesheet" href="premium-catalog.css?v=20261221-volver-1">
 </head>
 <body>
 <header class="topbar">
   <div class="wrap">
+    <a class="catalog-back no-print" href="./"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Volver a la tienda</a>
     <a class="brand" href="index.html" target="_top" aria-label="Mega Prime Importaciones · Ir a la tienda">
       <img src="assets/mpi-emblem.webp" alt="" width="56" height="56">
       <span>Mega Prime <b>Importaciones</b></span>
     </a>
     <div class="top-actions no-print">
       
-      <button type="button" class="mini-btn gold" onclick="scrollToCatalog()" aria-label="Explorar las fichas de productos del catálogo">Productos ↓</button>
+      <button type="button" class="mini-btn" onclick="scrollToCatalog()" aria-label="Explorar las fichas de productos del catálogo">Productos ↓</button>
     </div>
   </div>
 </header>
+<script>
+// El visor de la tienda ya tiene sus propios controles persistentes.
+if(window.parent!==window && new URLSearchParams(location.search).get('visor')==='tienda'){
+  document.querySelector('.topbar').hidden=true;
+  document.documentElement.classList.add('mp-in-store');
+}
+if(location.protocol==='file:')document.querySelector('.catalog-back').href='index.html';
+</script>
 
 <section id="proyectos" class="wrap no-print" aria-labelledby="projectTitle" hidden>
   <div class="look-head">
@@ -712,6 +721,11 @@ window.addEventListener('message',function(event){
   const data=event.data;
   if(window.parent!==window && (event.source!==window.parent||event.origin!==location.origin))return;
   if(window.parent===window && event.isTrusted && event.origin!==location.origin)return;
+  if(window.parent!==window && data?.type==='MPI_CATALOG_VIEW'){
+    if(data.section==='catalogo')scrollToCatalog();
+    if(data.section==='proyectos')window.scrollTo({top:0,behavior:'instant'});
+    return;
+  }
  if(!data || data.type!=='MPI_CATALOG_SYNC' || !Array.isArray(data.products))return;
   for(const [name,hex]of Object.entries(data.colorPalette||{}))if(/^#[0-9a-f]{6}$/i.test(hex)&&!['__proto__','constructor','prototype'].includes(name))COLOR_MAP[name]=hex;
   const clean=data.products.slice(0,500).filter(p=>p&&Number.isInteger(p.id)&&p.id>0)
@@ -914,7 +928,7 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementBy
 // El catálogo descargado con file:// permanece disponible como demostración local.
 if(window.parent===window && location.protocol.startsWith('http')){
  const gate=document.createElement('section');gate.id='mpi90CatalogGate';gate.setAttribute('role','status');
- gate.innerHTML='<div><h1>Preparando catálogo digital</h1><p id="mpi90CatalogStatus">Consultando las categorías y productos publicados...</p><button type="button" onclick="location.reload()" hidden>Reintentar</button></div>';
+ gate.innerHTML='<div><h1>Preparando catálogo digital</h1><p id="mpi90CatalogStatus">Consultando las categorías y productos publicados...</p><button type="button" onclick="location.reload()" hidden>Reintentar</button><a class="catalog-back no-print" href="./">← Volver a la tienda</a></div>';
  document.body.append(gate);
  const unavailable=()=>{document.getElementById('mpi90CatalogStatus').textContent='No es posible confirmar el catálogo publicado. Intenta nuevamente más tarde.';gate.querySelector('button').hidden=false;};
  let revision,busy=false,publicationQueued=false;

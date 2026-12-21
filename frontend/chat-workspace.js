@@ -4,7 +4,7 @@ window.MP_CHAT_LOG=[];
  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
  function site(){
   const c=window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS;
-  const company=document.getElementById('empresa');document.getElementById('mision-vision')?.remove();
+  const company=c.company && document.getElementById('empresa');document.getElementById('mision-vision')?.remove();
   if(company&&c.company?.visible!==false){const section=make('section',undefined,'mp-section');section.id='mision-vision';section.append(make('span','NUESTRA EMPRESA','mp-eyebrow'),make('h2',c.company.purposeTitle??'Misión y visión'));const grid=make('div',undefined,'mp-mission-vision');for(const [key,title]of [['mission',c.company.missionTitle??'Misión'],['vision',c.company.visionTitle??'Visión']]){const a=make('article');a.id=key==='mission'?'mision':'vision';a.append(make('h3',title),make('p',c.company[key]));grid.append(a)}section.append(grid);company.after(section)}
   document.querySelectorAll('.mp-purpose-nav').forEach(n=>n.remove());const navigation=document.querySelector('.nav .wrap');if(navigation&&company&&c.company?.visible!==false&&c.company?.showPurposeNav!==false){for(const [id,label]of [['mision',c.company?.missionTitle??'Misión'],['vision',c.company?.visionTitle??'Visión']]){if(navigation.querySelector('a[href="#'+id+'"]'))continue;const a=make('a',label,'mp-purpose-nav');a.href='#'+id;navigation.append(a)}}
   const box=document.getElementById('mp-chat');
