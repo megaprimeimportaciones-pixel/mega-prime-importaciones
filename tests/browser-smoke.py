@@ -189,6 +189,7 @@ with sync_playwright() as pw:
         <section id="inquiriesTab" class="tab"><div id="inquiries"></div></section>
         </main><script>
         const $ = id => document.getElementById(id);
+        window.MPI_CMS_DEFAULTS = {};
         const member = {role:'owner'}, MP_CONFIG = {turnstileSiteKey:'test'}, calls = [];
         const button = (text, action) => {
           const b = document.createElement('button'); b.textContent = text; b.onclick = action; return b;
@@ -204,6 +205,7 @@ with sync_playwright() as pw:
         for css in ['panel.css', 'admin-panel-polish.css', 'workspace-features.css']:
             page.add_style_tag(path=str(web / css))
         page.add_script_tag(path=str(web / 'chat-workspace.js'))
+        assert not errors, errors
         notices = page.locator('#inquiriesTab > details').first
         notices.locator('summary').first.click()
         page.locator('.mp-notice-checks').wait_for(state='visible')
