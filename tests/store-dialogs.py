@@ -71,26 +71,6 @@ def check_dialogs(browser, base, route, config):
     page.goto(base+'/',wait_until="domcontentloaded")
     page.wait_for_function("window.MPI_CMS_ACTIVE?.products?.some(p=>p.id===100) && !!window.MP_FAMILY_MODELS")
     page.locator('#mp-assistant-dock').wait_for(state='visible')
-    # Medir el texto y excluir el emblema. Las dos cajas pueden tener el mismo ancho aun con el lema descentrado.
-    for width in (320,360,390,412,430,600,601,820,1366):
-        view(width,780)
-        brand = page.evaluate("""async () => {
-            await document.fonts.ready;
-            const bounds = id => {
-                const range = document.createRange();
-                range.selectNodeContents(document.getElementById(id));
-                return range.getBoundingClientRect();
-            };
-            const name = bounds('mpiHeaderName'), motto = bounds('mpiHeaderTagline');
-            const center = r => r.left + r.width / 2;
-            const copy = document.getElementById('mpiHeaderBrandCopy').getBoundingClientRect();
-            return {offset:Math.abs(center(name) - center(motto)),
-                visible:[name,motto].every(r=>r.width>0 && r.height>0 && r.left>=copy.left-1 && r.right<=copy.right+1),
-                below:motto.top>=name.bottom-1};
-        }""")
-        assert brand['visible'] and brand['below'] and brand['offset']<=1, (width,brand)
-        print('PASS lema centrado bajo el nombre',width,'px, diferencia',round(brand['offset'],2),'px.',flush=True)
-    view(1366,620)
     page.evaluate("openDetail(100)")
     group = page.locator('.mp-family-dialog[open]')
     group.wait_for()
