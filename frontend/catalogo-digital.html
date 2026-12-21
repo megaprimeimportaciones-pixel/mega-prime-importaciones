@@ -399,7 +399,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f0c4
 </style>
 
 <link rel="stylesheet" href="premium-base.css?v=20261221-visual-1">
-<link rel="stylesheet" href="premium-catalog.css?v=20261221-volver-1">
+<link rel="stylesheet" href="premium-catalog.css?v=20261221-fotos-2">
 </head>
 <body>
 <header class="topbar">
@@ -567,10 +567,13 @@ function mpiCatalogPhoto(value){
  return '';
 }
 const catalogPlaceholder='mpi_emblema_leon_cubierta.webp';
+const catalogCover='premium-portada.webp';
 const photo=value=>mpiCatalogPhoto(value)||catalogPlaceholder;
 document.addEventListener('error',event=>{
  const image=event.target;
- if(image instanceof HTMLImageElement&&image.getAttribute('src')!==catalogPlaceholder)image.src=catalogPlaceholder;
+ if(!(image instanceof HTMLImageElement)||image.getAttribute('src')===catalogPlaceholder)return;
+ image.src=image.classList.contains('mpi-book-cover-photo')&&image.getAttribute('src')!==catalogCover
+   ?catalogCover:catalogPlaceholder;
 },true);
 const escapeCatalog=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLOR_MAP={'Terracota':'#c85d35','Negro':'#181818','Verde':'#2b9d65','Azul':'#2c6fcb','Rojo':'#b73025','Café':'#7a594d','Blanco':'#f0f0ea','Gris':'#7d868d','Madera':'#ae8458','Transparente':'#dcedf3','Opal':'#f7f2e6','Bronce':'#8f6747','Gris humo':'#5f666e'};
@@ -586,7 +589,8 @@ const MPI_CATALOG_DEMO_CATEGORIES=[
   {key:'Accesorios',label:'Accesorios',icon:'◈'},
   {key:'Materiales',label:'Materiales',icon:'▦'}
 ];
-let categories=MPI_CATALOG_DEMO_CATEGORIES.slice();
+const demoLocal=location.protocol==='file:';
+let categories=demoLocal?MPI_CATALOG_DEMO_CATEGORIES.slice():[];
 const MPI_CATALOG_ICONS={Cubiertas:'⌂',Acabados:'✦',Herramientas:'⚙',Maquinarias:'▣',Accesorios:'◈',Materiales:'▦'};
 function applyPublishedCategories(input){
   if(!Array.isArray(input))return;
@@ -604,7 +608,7 @@ function applyPublishedCategories(input){
     currentCategory='Todos';currentSub='Todos';
   }
 }
-let products=[
+let products=!demoLocal?[]:[
   {id:1,name:'Teja española PVC / ASA',category:'Cubiertas',subcategory:'Tejas PVC',img:'photo-1600566753190-17f0baa2a6c3',desc:'Cubierta tipo española para proyectos residenciales y comerciales. Presentación premium con acabado visual elegante y buena resistencia al clima.',line1:'Espesor 2,5 mm',line2:'Ancho útil 0,960 m',colors:['Terracota','Negro','Verde','Azul','Rojo','Café']},
   {id:2,name:'Teja Roma 1050 colonial',category:'Cubiertas',subcategory:'Tejas PVC',img:'photo-1600566752355-35792bedcfea',desc:'Modelo Roma de apariencia colonial para cubiertas arquitectónicas con acabado decorativo y sistema de instalación eficiente.',line1:'Ancho útil 0,950 m',line2:'Modelo comercial Roma 1050',colors:['Terracota','Negro','Verde','Rojo']},
   {id:3,name:'Teja cresta alta 1080',category:'Cubiertas',subcategory:'Techo trapezoidal',img:'photo-1635424710928-0544e8512eae',desc:'Perfil de cresta alta ideal para cubiertas de mayor desagüe y comportamiento estructural. Recomendable para aplicaciones industriales y mixtas.',line1:'Ancho útil 1,005 m',line2:'Presentación 2,0 mm',colors:['Terracota','Azul','Verde','Gris']},
@@ -690,7 +694,7 @@ function renderProducts(){
   const grid=document.getElementById('productGrid');
   const arr=filteredProducts();
   if(!arr.length){grid.innerHTML='<div class="empty">No se encontraron productos con ese filtro.</div>';return}
-  grid.innerHTML=arr.map((p,i)=>`<article class="card"><div class="card-media"><img src="${escapeCatalog(photo(p.img))}" alt="${escapeCatalog(p.name)}" loading="lazy" decoding="async"><span class="chip">${escapeCatalog(p.category)}</span></div><div class="card-body"><small>${escapeCatalog(p.subcategory)}</small><h3>${escapeCatalog(p.name)}</h3><p>${escapeCatalog(p.desc)}</p><div class="meta"><div><b>Dato técnico</b><span>${escapeCatalog(p.line1)}</span></div><div><b>Presentación</b><span>${escapeCatalog(p.line2)}</span></div></div><div class="colors">${(p.colors||[]).slice(0,6).map(c=>`<span class="sw"><span class="dot" style="background:${COLOR_MAP[c]||'#74818a'}"></span>${escapeCatalog(c)}</span>`).join('')}</div><div class="card-actions"><button class="primary" onclick="openProduct(${Number(p.id)})">Ver ficha</button><a href="${whatsMessage(p)}" target="_blank" rel="noopener">Cotizar</a></div></div></article>`).join('');
+  grid.innerHTML=arr.map((p,i)=>`<article class="card"><div class="card-media"><img src="${escapeCatalog(photo(p.img))}" alt="${escapeCatalog(p.name)}" loading="lazy" decoding="async"></div><div class="card-body"><span class="chip">${escapeCatalog(p.category)}</span><small>${escapeCatalog(p.subcategory)}</small><h3>${escapeCatalog(p.name)}</h3><p>${escapeCatalog(p.desc)}</p><div class="meta"><div><b>Dato técnico</b><span>${escapeCatalog(p.line1)}</span></div><div><b>Presentación</b><span>${escapeCatalog(p.line2)}</span></div></div><div class="colors">${(p.colors||[]).slice(0,6).map(c=>`<span class="sw"><span class="dot" style="background:${COLOR_MAP[c]||'#74818a'}"></span>${escapeCatalog(c)}</span>`).join('')}</div><div class="card-actions"><button class="primary" onclick="openProduct(${Number(p.id)})">Ver ficha</button><a href="${whatsMessage(p)}" target="_blank" rel="noopener">Cotizar</a></div></div></article>`).join('');
 }
 function setCategory(cat){currentCategory=cat;currentSub='Todos';renderProducts()}
 function setSub(sub){currentSub=sub;renderProducts()}
@@ -710,7 +714,8 @@ function closeModal(){document.getElementById('modal').classList.remove('open')}
 document.getElementById('searchInput').addEventListener('input',e=>{search=e.target.value.trim().toLowerCase();renderProducts()});
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.getElementById('ctaWhatsapp').href='#solicitar-cotizacion-catalogo';
-renderHero();renderProducts();
+if(demoLocal){renderHero();renderProducts()}
+else document.querySelector('.hero-panel').hidden=true;
 setInterval(()=>{
  if(!heroProducts.length || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.hero-grid:hover, .hero-grid:focus-within'))return;
  stepHero(1);
@@ -794,10 +799,13 @@ function mpiBookCategoryIndex(){
  return '<div class="mpi63-cover-index"><strong>Contenido del catálogo</strong>'+Array.from(map.entries()).slice(0,7).map(([cat,n])=>'<div><span>'+String(cat).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))+'</span><b>'+n+' producto(s)</b></div>').join('')+'</div>';
 }
 
-function mpiBookCover(main,count){
- const coverImage=mpiCatalogPhoto(mpiSetting('coverImage',''))||mpiCatalogPhoto(main?.img)||'';
+function mpiBookCover(count){
+ // Algunas publicaciones anteriores conservan la ruta de la portada de prueba.
+ const configured=mpiCatalogPhoto(mpiSetting('coverImage',''));
+ const legacy=/(?:^|\/)uploads\/products\/949545785a0538573e753db1e832de95\.webp(?:[?#]|$)/i.test(configured);
+ const coverImage=configured&&!legacy?configured:catalogCover;
  return `<section class="mpi-book-page mpi-book-cover"><div class="mpi-book-head"><div class="mpi-book-wordmark">${mpiSafe(mpiSetting('company','Mega Prime Importaciones'))}</div><div class="mpi-book-num">Página 1 de ${Math.ceil(count/(mpiBookPaper()==='A5'?1:2))+1}</div></div>
- <div class="mpi-book-cover-main"><div class="mpi-book-cover-kicker">${mpiSafe(mpiSetting('coverKicker','CATÁLOGO COMERCIAL · 2026'))}</div><h1 class="mpi-book-cover-title">${mpiSafe(mpiSetting('coverTitle','Nuestro catálogo'))}<br><em>${mpiSafe(mpiSetting('coverAccent','de productos'))}</em> ${mpiSafe(mpiSetting('coverEnd',''))}</h1><div class="mpi-book-cover-subtitle">${mpiSafe(mpiSetting('coverSubtitle','Explora nuestras líneas de cubiertas, acabados, herramientas, maquinarias y accesorios. Encuentra información visual y técnica para conocer nuestros productos y preparar tu cotización.'))}</div><span class="mpi-book-cover-pill">${count} productos publicados</span>${MPI_BOOK_SETTINGS.showCoverIndex===false?'':mpiBookCategoryIndex()}${coverImage?`<img class="mpi-book-cover-photo" src="${mpiSafe(coverImage)}" alt="Producto del catálogo">`:''}</div>
+ <div class="mpi-book-cover-main"><div class="mpi-book-cover-kicker">${mpiSafe(mpiSetting('coverKicker','CATÁLOGO COMERCIAL · 2026'))}</div><h1 class="mpi-book-cover-title">${mpiSafe(mpiSetting('coverTitle','Nuestro catálogo'))}<br><em>${mpiSafe(mpiSetting('coverAccent','de productos'))}</em> ${mpiSafe(mpiSetting('coverEnd',''))}</h1><div class="mpi-book-cover-subtitle">${mpiSafe(mpiSetting('coverSubtitle','Explora nuestras líneas de cubiertas, acabados, herramientas, maquinarias y accesorios. Encuentra información visual y técnica para conocer nuestros productos y preparar tu cotización.'))}</div><span class="mpi-book-cover-pill">${count} productos publicados</span>${MPI_BOOK_SETTINGS.showCoverIndex===false?'':mpiBookCategoryIndex()}<img class="mpi-book-cover-photo" src="${mpiSafe(coverImage)}" alt="Portada de Mega Prime Importaciones"></div>
  <div class="mpi-book-cover-footer"><strong>${mpiSafe(mpiSetting('coverFooter','CUBIERTAS · ACABADOS · HERRAMIENTAS · MAQUINARIAS · ECUADOR'))}</strong><span>${mpiSafe(mpiSetting('coverDisclaimer','Productos y especificaciones sujetos a disponibilidad y confirmación comercial.'))}</span></div></section>`;
 }
 function mpiPrintSummary(value,maxLength){
@@ -900,7 +908,7 @@ function buildBooklet(){
    if(perPage===1)spreads.push(mpiBookOneProduct(items[i],2+i,totalPages,i,items.length));
    else spreads.push(mpiBookTwoProducts(items[i],items[i+1]||null,2+Math.floor(i/2),totalPages,i,items.length));
  }
- pages.innerHTML=mpiBookCover(items[0],items.length)+spreads.join('');
+ pages.innerHTML=mpiBookCover(items.length)+spreads.join('');
  const cover=pages.querySelector('.mpi-book-cover-pill');if(cover)cover.textContent=caption+' · '+items.length+' productos';
  document.getElementById('mpiBookStatus').textContent=caption+' · '+items.length+' productos · '+totalPages+' páginas '+paper+' ('+perPage+' '+(perPage===1?'producto':'productos')+' por hoja)';mpiBookVersion++;
 }
