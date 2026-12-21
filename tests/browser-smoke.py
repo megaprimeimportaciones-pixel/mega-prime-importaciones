@@ -390,6 +390,7 @@ with sync_playwright() as pw:
     assert not errors,errors
     check_public_sections(browser)
     check_contact_publishing(browser)
+    runpy.run_path(str(root / "tests/store-dialogs.py"))["check_dialogs"](browser, base, route, config)
     runpy.run_path(str(root / "tests/section-order-admin.py"))["check_section_order"](browser, web)
     runpy.run_path(str(root / "tests/panel-navigation.py"))["check_panel_navigation"](browser, web)
     runpy.run_path(str(root / "tests/material-drafts.py"))["check_material_drafts"](browser, web)
