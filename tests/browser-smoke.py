@@ -350,13 +350,37 @@ def check_first_paint(browser):
         if shown:
             flashes.append((width, shown))
         feature = page.locator('#mp-home-feature #heroFeature')
-        guide = page.locator('.mp-feature-guide')
+        guide = page.locator('#mp-feature-info .mp-feature-guide')
+        more = page.locator('#inicio .mp-feature-more')
+        split = page.locator('#inicio .hero-split')
         assert toggle.get_attribute('aria-expanded') == 'true' and feature.is_visible()
-        assert guide.is_visible() and 'ancho útil' in guide.inner_text()
         assert page.locator('#mp-home-feature').evaluate("e => e.scrollWidth <= e.clientWidth + 1")
         assert page.evaluate("scrollY") == 0, "Destacados no debe desplazar la portada al iniciar."
+        page.evaluate("document.fonts.ready.then(() => true)")
+        background = split.evaluate("e => getComputedStyle(e).backgroundImage")
+        assert 'premium-portada.webp' in background and 'linear-gradient' in background
+        hero, card = split.bounding_box(), feature.bounding_box()
+        if width <= 820:
+            assert round(card['height']) == 112 and abs(card['y'] - hero['y'] - hero['height']) <= 1, card
+        else:
+            copy = split.locator('.hero-copy').bounding_box()
+            assert (round(card['width']), round(card['height'])) == (440, 270), card
+            assert copy['x'] + copy['width'] <= card['x'] and hero['y'] <= card['y'], card
+            assert card['y'] + card['height'] <= hero['y'] + hero['height'] + 1, card
+        for selector in ('.mp-feature-button', '.mp-feature-more', '#heroOpen', '#heroPrev', '#heroNext', '#heroPause'):
+            assert page.locator('#inicio ' + selector).evaluate("""e => {
+                const r = e.getBoundingClientRect();
+                return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+            }"""), f"El control {selector} está cubierto a {width} px."
+        assert not guide.is_visible()
+        more.click()
+        assert guide.is_visible() and 'ancho útil' in guide.inner_text()
+        more.click()
+        assert not guide.is_visible() and feature.is_visible()
         toggle.click()
         assert toggle.get_attribute('aria-expanded') == 'false' and not feature.is_visible()
+        assert split.evaluate("e => getComputedStyle(e).backgroundImage") == background
+        assert abs(split.bounding_box()['height'] - hero['height']) <= 1
         assert page.locator('#heroPause').get_attribute('aria-label') == 'Reanudar carrusel'
         # Una publicación anterior puede no contener todavía el texto complementario.
         assert page.evaluate("""() => {
@@ -367,10 +391,16 @@ def check_first_paint(browser):
         assert not feature.is_visible() and toggle.is_visible()
         toggle.click()
         feature.wait_for()
-        assert toggle.get_attribute('aria-expanded') == 'true' and 'ancho útil' in guide.inner_text()
+        assert toggle.get_attribute('aria-expanded') == 'true' and 'ancho útil' in guide.text_content()
         assert page.locator('#heroPause').get_attribute('aria-label') == 'Pausar carrusel'
         page.locator('#heroPause').click()
-        page.locator('#inicio .mp-feature-close').click()
+        product = page.locator('#heroProductName')
+        first = product.inner_text()
+        page.locator('#heroNext').click()
+        assert product.inner_text() != first
+        page.locator('#heroPrev').click()
+        assert product.inner_text() == first
+        toggle.click()
         assert toggle.get_attribute('aria-expanded') == 'false' and not feature.is_visible()
         toggle.click()
         assert page.locator('#heroPause').get_attribute('aria-label') == 'Reanudar carrusel'
@@ -382,7 +412,10 @@ def check_first_paint(browser):
         }""")
         assert not toggle.is_visible() and not feature.is_visible()
         assert page.evaluate('MPI_APPLY_CMS(window.testPublication)')
-        assert feature.is_visible() and guide.inner_text() == 'Compara los largos disponibles para tu cubierta.'
+        more.click()
+        assert feature.is_visible() and guide.is_visible()
+        assert guide.inner_text() == 'Compara los largos disponibles para tu cubierta.'
+        more.click()
         page.locator('#heroNext').press('Escape')
         assert not feature.is_visible() and toggle.evaluate("e => document.activeElement === e")
         if width <= 820:
