@@ -87,7 +87,8 @@
     };
     const byText = text => all('button', nav).find(b => b.textContent.includes(text));
     const homeButton = button('Inicio', () => showHome());
-    homeButton.dataset.tab = home.id;
+    // Reservar data-tab a los apartados originales. Al retirar permisos, el registro elige el primer editor autorizado.
+    homeButton.id = 'paHomeButton';
     const target = {
       home: homeButton, products: byText('Productos y categorías'), calc: byText('Administrar calculadora de materiales'),
       prime: byText('Editar chatbot'), videos: one('[data-video-view="all"]', nav),
