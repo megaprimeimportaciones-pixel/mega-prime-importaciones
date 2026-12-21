@@ -18,7 +18,7 @@ grant usage on schema public,auth,storage to anon,authenticated,service_role;
 grant select,insert,update,delete on storage.objects to anon,authenticated;`);
 for(const f of readdirSync(new URL('../migraciones/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort()){try{await db.exec(readFileSync(new URL('../migraciones/'+f,import.meta.url),'utf8'))}catch(error){console.error('Migration failed:',f);throw error}}
 const migrations=new URL('../supabase/migrations/',import.meta.url);
-for (const suffix of ['_owner_chat_alert_delivery.sql','_guard_owner_chat_alerts.sql']) {
+for (const suffix of ['_owner_chat_alert_delivery.sql','_guard_owner_chat_alerts.sql','_owner_mobile_alerts.sql']) {
   const files=readdirSync(migrations).filter(f=>f.endsWith(suffix));
   assert.equal(files.length,1,'Se requiere una sola migración '+suffix);
   await db.exec(readFileSync(new URL(files[0],migrations),'utf8'));
@@ -174,5 +174,94 @@ assert.equal((await db.query('select count(*)::int n from public.mpi_material_pr
 assert.equal((await db.query('select count(*)::int n from public.mpi_material_price_settings')).rows[0].n,0,'Al ocultar precios, la configuración tampoco debe ser pública.');
 await as(owner,os);
 assert.equal((await db.query('select count(*)::int n from public.mpi_material_prices')).rows[0].n,2,'Ocultar precios no debe borrar los datos privados del propietario.');
+
+// Web Push. Vault, las credenciales y las direcciones solo existen en PostgreSQL local.
+await db.exec(`reset role;
+  create schema vault;
+  create table vault.decrypted_secrets(name text primary key,decrypted_secret text not null);
+  create function vault.create_secret(text,text,text) returns void language sql as $$
+    insert into vault.decrypted_secrets(name,decrypted_secret) values($2,$1)
+  $$;`);
+const otherOwner='10000000-0000-4000-8000-000000000003';
+await db.query('insert into auth.users(id) values($1)',[otherOwner]);
+await db.query("insert into public.members(id,email,role) values($1,'second@example.invalid','owner')",[otherOwner]);
+const deviceSQL='select public.mp_mobile_devices($1,$2,$3,$4::jsonb,$5) as result';
+const keySQL='select public.mp_mobile_keys($1::jsonb) as result';
+const endpoint=i=>'https://push.example.invalid/local/device-'+i;
+const deviceKeys={auth:'auth-de-prueba',p256dh:'publica-de-prueba'};
+const deviceArgs=(action,id=null,url=null,keys=null,stale=null)=>
+  [action,id,url,keys===null?null:JSON.stringify(keys),stale];
+const mobile=async(...args)=>(await db.query(deviceSQL,deviceArgs(...args))).rows[0].result;
+const mobileKeys=async(candidate=null)=>(await db.query(keySQL,[candidate===null?null:JSON.stringify(candidate)])).rows[0].result;
+const service=()=>db.exec('reset role; set role service_role');
+for(const [id,session] of [[null,null],[editor,es],[owner,os]]){
+  await as(id,session);
+  await denied('select * from private.owner_push_devices');
+  await denied(keySQL,[null]);
+  await denied(deviceSQL,deviceArgs('recipients'));
+  await denied(deviceSQL,deviceArgs('subscribe',owner,endpoint(1),deviceKeys));
+}
+await service();
+assert.equal(await mobileKeys(),null);
+await assert.rejects(mobileKeys({}),/Credenciales de avisos no válidas/);
+const candidate={publicKey:'A'.repeat(87),privateJWK:{d:'B'.repeat(43)}};
+assert.deepEqual(await mobileKeys(candidate),candidate);
+assert.deepEqual(await mobileKeys({...candidate,publicKey:'C'.repeat(87)}),candidate,'La segunda solicitud conserva la identidad existente.');
+assert.deepEqual(await mobileKeys(),candidate);
+await assert.rejects(mobile('subscribe',editor,endpoint(1),deviceKeys),/propietario activa/);
+await assert.rejects(mobile('invalid',owner),/Acción de avisos no válida/);
+const initial={enabled:false,count:0,last4:alertPhone.slice(-4)};
+assert.deepEqual(await mobile('status',owner,endpoint(1)),initial);
+assert.deepEqual(await mobile('recipients'),[]);
+const subscribe=(number,id=owner,keys=deviceKeys)=>mobile('subscribe',id,endpoint(number),keys);
+assert.deepEqual(await subscribe(1),{ok:true});
+assert.deepEqual(await subscribe(2),{ok:true});
+assert.deepEqual(await subscribe(3,otherOwner),{ok:true});
+assert.deepEqual(await subscribe(1,otherOwner),{ok:false,reason:'conflict'});
+assert.deepEqual(await mobile('status',owner,endpoint(1)),{...initial,enabled:true,count:2});
+assert.deepEqual(await mobile('status',otherOwner,endpoint(1)),{enabled:false,count:1,last4:null});
+assert.deepEqual(await mobile('test',otherOwner,endpoint(1)),{ok:false,reason:'retry'});
+// now() es constante dentro de la transacción para comprobar el límite sin temporizadores.
+await db.exec('begin');
+const tested=await mobile('test',owner,endpoint(1));
+assert.ok(tested.id);
+assert.deepEqual(tested,{ok:true,id:tested.id,endpoint:endpoint(1),keys:deviceKeys});
+assert.deepEqual(await mobile('test',owner,endpoint(1)),{ok:false,reason:'retry'});
+await db.exec('commit');
+const recipients=()=>mobile('recipients');
+const addresses=async()=>(await recipients()).map(row=>row.endpoint).sort();
+assert.deepEqual(await addresses(),[endpoint(1),endpoint(2),endpoint(3)]);
+assert.deepEqual(await mobile('unsubscribe',otherOwner,endpoint(1)),{ok:true});
+assert.deepEqual(await mobile('unsubscribe',owner,endpoint(2)),{ok:true});
+assert.deepEqual(await addresses(),[endpoint(1),endpoint(3)]);
+const renewedKeys={...deviceKeys,auth:'renovada-de-prueba'};
+assert.deepEqual(await subscribe(1,owner,renewedKeys),{ok:true});
+const renewed=(await recipients()).find(row=>row.endpoint===endpoint(1));
+assert.notEqual(renewed.id,tested.id);
+assert.deepEqual(renewed,{id:renewed.id,endpoint:endpoint(1),keys:renewedKeys});
+const expire=id=>mobile('expired',null,null,null,id);
+await expire(tested.id);
+assert.deepEqual(await addresses(),[endpoint(1),endpoint(3)],'Un error tardío no debe eliminar una suscripción renovada.');
+await expire(renewed.id);
+assert.deepEqual(await addresses(),[endpoint(3)]);
+assert.deepEqual(await mobile('status',owner,endpoint(1)),initial);
+for(let n=10;n<18;n++)assert.deepEqual(await subscribe(n),{ok:true});
+assert.deepEqual(await subscribe(18),{ok:false,reason:'limit'});
+assert.deepEqual(await subscribe(10),{ok:true},'La renovación no consume otra plaza.');
+assert.deepEqual(await mobile('disableAll',owner),{ok:true});
+assert.deepEqual(await addresses(),[endpoint(3)],'Desactivar todo solo afecta al propietario solicitante.');
+await db.exec('reset role');
+await db.query('update public.members set active=false where id=$1',[otherOwner]);
+await service();
+assert.deepEqual(await recipients(),[]);
+await assert.rejects(mobile('test',otherOwner,endpoint(3)),/propietario activa/);
+await db.exec('reset role');
+await db.query('update public.members set active=true,revoked_before=now() where id=$1',[otherOwner]);
+await service();
+assert.deepEqual(await recipients(),[],'El servidor excluye altas anteriores a la revocación.');
+assert.deepEqual(await mobile('status',otherOwner,endpoint(3)),{enabled:false,count:0,last4:null});
+await db.exec('reset role');
+assert.deepEqual((await db.query('select id from private.owner_push_devices')).rows,[]);
+console.log('PASS PostgreSQL local para avisos móviles, credenciales simuladas, permisos, suscripciones, entrega y bajas.');
 
 await db.close();console.log('PASS PostgreSQL: migraciones base y RLS; roles, sesiones, conflictos, copias, estados, contactos, colas, videoteca pública/privada, conversaciones, respuestas con actor validado y cola de avisos WhatsApp.');

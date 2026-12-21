@@ -16,3 +16,7 @@ verify_jwt = false
 # Eventos de Meta firmados. El panel además exige una sesión válida y permisos.
 [functions.chat-whatsapp]
 verify_jwt = false
+
+# Valida la sesión, el rol de propietario y el permiso de bandeja en cada petición.
+[functions.mobile-alerts]
+verify_jwt = false

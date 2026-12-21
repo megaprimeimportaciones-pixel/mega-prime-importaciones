@@ -58,14 +58,31 @@ async function checkAlerts() {
   console.log('PASS conexión del panel de avisos. No se comprueba la entrega en WhatsApp.');
 }
 
+async function checkMobile() {
+  const url = backend + '/functions/v1/mobile-alerts';
+  const pre = await request(url,'OPTIONS',{
+    Origin:site, 'Access-Control-Request-Method':'POST',
+    'Access-Control-Request-Headers':'authorization,apikey,content-type'
+  });
+  assert.equal(pre.status,204);
+  assert.equal(pre.headers.get('access-control-allow-origin'),site);
+  assert.match(pre.headers.get('access-control-allow-headers')||'', /authorization/i);
+  const worker = await request(site + '/mp-alert-worker.js','GET');
+  assert.equal(worker.status,200);
+  assert.match(worker.headers.get('content-type') || '', /javascript/);
+  assert.equal((await worker.text()).trim(),read('mp-alert-worker.js').trim());
+  console.log('PASS servicio de avisos móviles y worker publicados, sin suscribir ni enviar.');
+}
+
 const results = await Promise.allSettled([
-  checkPage('index.html', ['public-integrations.js','animated-chatbot.js','chat-workspace.js']),
-  checkPage('panel.html', ['chat-workspace.js']),
+  checkPage('index.html', ['public-integrations.js','animated-chatbot.js','chat-workspace.js','quote-messages.js']),
+  checkPage('panel.html', ['chat-workspace.js','mobile-alerts.js']),
   checkConnection(),
-  checkAlerts()
+  checkAlerts(),
+  checkMobile()
 ]);
 for (const [i, r] of results.entries()) {
   if (r.status === 'fulfilled') continue;
   process.exitCode = 1;
-  console.error('Revisar', ['tienda','panel','conexión','avisos'][i], r.reason?.message, r.reason?.cause?.code || '');
+  console.error('Revisar', ['tienda','panel','conexión','avisos','celular'][i], r.reason?.message, r.reason?.cause?.code || '');
 }

@@ -1,4 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.49.8';
+import {sendMobile} from '../_shared/mobile-push.ts';
 import {dispatchAlert} from '../_shared/chat-alert.ts';
 
 declare const EdgeRuntime: {waitUntil: (task: Promise<unknown>) => void};
@@ -104,16 +105,20 @@ Deno.serve(async req => {
     if (verification.hostname !== new URL(origin).hostname) return fail(403, 'Verificación antispam inválida.');
 
     const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-    const inquiryId = Deno.env.get('WHATSAPP_NOTIFY_MODE')?.trim() === 'automatic' ? crypto.randomUUID() : null;
+    const inquiryId = crypto.randomUUID();
     const {error} = await service.from('inquiries').insert({
-      ...(inquiryId ? {id:inquiryId} : {}),
+      id:inquiryId,
       name: b.name.trim(), contact: b.contact.trim(), question: b.question.trim(),
       consent: true, transcript, kind, quote
     });
     if (error) return fail(503, 'No se pudo registrar la consulta.');
     // El cliente ya tiene su consulta registrada. Un problema con el aviso
     // interno nunca debe inducirle a enviar el formulario dos veces.
-    if (inquiryId) {
+    const mobile = sendMobile(service,kind,inquiryId).catch(() => {
+      console.warn('No se pudo confirmar uno o más avisos web.');
+    });
+    try { EdgeRuntime.waitUntil(mobile); } catch { await mobile; }
+    if (Deno.env.get('WHATSAPP_NOTIFY_MODE')?.trim() === 'automatic') {
       const task = dispatchAlert(service, {inquiryId}).catch(() => {
         console.warn('Revisar el estado de los avisos de consultas en el panel.');
       });

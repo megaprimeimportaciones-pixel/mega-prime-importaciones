@@ -206,7 +206,23 @@ with sync_playwright() as pw:
         consent.dispatchEvent(new Event('change',{bubbles:true}));
     }""")
     assert page.locator('#quoteWhatsAppLink').get_attribute('href').startswith('https://wa.me/12025550103?')
-    page.evaluate("cart.pop()")
+    # Comprobar el formulario real sin enviar datos a la tienda o al proveedor.
+    page.evaluate("""() => {
+        window.turnstile={render:()=>0,remove(){},getResponse:()=>'test-token'};
+        window.quoteRequests=[];
+        window.openCart();
+        document.querySelector('#quoteIdentification').value='';
+        const original=MP.request;
+        MP.request=async (path,options)=>{
+            if(path!='/functions/v1/inquiry')return original(path,options);
+            quoteRequests.push(options.body);return {ok:true};
+        };
+    }""")
+    page.locator('#quoteInboxSend').click()
+    page.wait_for_function("document.querySelector('#quoteInboxStatus').innerText.includes('Cotización recibida')")
+    assert page.evaluate("quoteRequests.length===1 && quoteRequests[0].kind==='cotizacion' && quoteRequests[0].quote.items[0].quantity===1")
+    page.evaluate("closeModal('cartModal');cart.pop()")
+    print('PASS carrito de la tienda y registro de cotización sin cédula con servidor simulado.')
     page.evaluate("window.openCalculator()")
     calc=page.frame_locator("#mp-client-calculator iframe")
     card=calc.locator('[data-tipo="wpc_interior"]')
@@ -359,7 +375,37 @@ with sync_playwright() as pw:
         assert notices.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
         notices.get_by_text('Actualizar', exact=True).click()
         assert page.evaluate('calls') == ['status','status']
+        page.add_script_tag(path=str(web / 'mobile-alerts.js'))
+        page.evaluate("""() => {
+          window.mobileActions=[];
+          let active=false;
+          const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/'+'x'.repeat(100),
+            toJSON(){return {endpoint:this.endpoint}},async unsubscribe(){active=false}};
+          const registration={active:{scriptURL:location.origin+'/mp-alert-worker.js'},
+            pushManager:{getSubscription:async()=>active?subscription:null,
+              subscribe:async()=>{active=true;return subscription}}};
+          Object.defineProperty(window,'Notification',{value:{permission:'granted',requestPermission:async()=>'granted'}});
+          Object.defineProperty(window,'PushManager',{value:class {}});
+          Object.defineProperty(navigator,'serviceWorker',{value:{getRegistration:async()=>registration}});
+          const previous=MP.request;
+          MP.request=async(path,opts)=>{
+            if(path!=='/functions/v1/mobile-alerts')return previous(path,opts);
+            mobileActions.push(opts.body.action);
+            return {ok:true,publicKey:btoa(String.fromCharCode(4)+'x'.repeat(64)).slice(0,87),
+              last4:'1234',count:active?1:0,enabled:active};
+          };
+        }""")
+        page.click('#mpMobileAlerts summary')
+        page.click('#mpMobileEnable')
+        page.click('#mpMobileTest')
+        assert 'Prueba solicitada' in page.inner_text('#mpMobileAlertsResult')
+        page.click('#mpMobileDisable')
+        page.locator('#mpMobileEnable').wait_for(state='visible')
+        assert page.evaluate('mobileActions') == ['status','subscribe','status','test','status','unsubscribe','status']
+        assert page.locator('#mpMobileAlerts').evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
+        print('PASS', width, 'px, activar, probar y desactivar avisos en el panel con navegador simulado.')
         page.evaluate("member.role='editor';dispatchEvent(new Event('mp:permissions'))")
+        assert page.locator('#mpMobileAlerts').is_hidden()
         assert notices.is_hidden() and page.locator('.mp-notice-checks').text_content() == ''
         assert not errors, errors
         print('PASS', width, 'px, borrador de WhatsApp, acceso único, pausa y cambio de permisos.')
