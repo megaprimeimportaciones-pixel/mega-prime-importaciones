@@ -239,11 +239,36 @@
   const details = create('div', 'mp-home-feature');
   details.id = 'mp-home-feature';
   details.dataset.mpiModule = 'catalog';
+  details.append(feature);
+  const summary = create('div', 'mp-hero-summary');
+  const lead = create('span', 'mp-hero-lead');
+  const more = create('button', 'mp-feature-more');
+  summary.append(lead, more);
+  actions.before(summary);
   const detailsCopy = create('div', 'mp-home-intro');
-  const closeFeature = create('button','mp-feature-close','Minimizar destacados');
-  closeFeature.append(icon('down'));
-  details.append(detailsCopy, feature, closeFeature);
-  split.after(details);
+  detailsCopy.id = 'mp-feature-info';
+  split.after(details, detailsCopy);
+  function showInfo(open) {
+    detailsCopy.hidden = !open;
+    hero.classList.toggle('mp-info-closed', !open && !more.hidden && enabled('inicio'));
+    more.textContent = open ? 'Ver menos' : 'Ver más';
+    describeExpansion(more, detailsCopy, open);
+  }
+  showInfo(false);
+  more.addEventListener('click', () => showInfo(detailsCopy.hidden));
+  more.addEventListener('keydown', event => {
+    if (event.key === 'Escape') showInfo(false);
+  });
+  const viewProduct = $('#heroOpen');
+  viewProduct.replaceChildren('Ver producto', icon('forward'));
+  for (const id of ['#heroPrev', '#heroNext']) $(id).replaceChildren(icon('down'));
+  const name = $('#heroProductName');
+  function labelProduct() {
+    name.title = name.textContent;
+    viewProduct.setAttribute('aria-label', 'Ver producto ' + name.textContent);
+  }
+  new MutationObserver(labelProduct).observe(name, {childList:true});
+  labelProduct();
   const pause = $('#heroPause');
   // La preferencia se conserva durante las actualizaciones, solo en esta visita.
   let minimized = false;
@@ -267,13 +292,11 @@
   function minimizeFeatured() {
     minimized = true;
     syncFeatured();
-    featureButton.focus();
+    featureButton.focus({preventScroll:true});
   }
-  closeFeature.addEventListener('click', minimizeFeatured);
   featureButton.addEventListener('click', () => {
     minimized = !minimized;
     syncFeatured();
-    if (!details.hidden) details.scrollIntoView({block:'nearest'});
   });
   details.addEventListener('keydown', event => {
     if (event.key === 'Escape') minimizeFeatured();
@@ -396,14 +419,19 @@
     if (heading && settings.first === 'IDEAS PARA' && settings.accent === 'CONSTRUIR.' && settings.last === 'CUBIERTAS Y ACABADOS.') {
       heading.replaceChildren('Ideas para construir.', create('br'), 'Cubiertas y acabados.');
     }
+    // Solo se resume la descripción inicial. Los textos propios del panel se conservan.
+    const description = settings.description?.trim() || '';
+    const initial = description && description === window.MPI_CMS_DEFAULTS?.hero?.description;
+    lead.textContent = initial ? 'Descubre tejas, cubiertas y acabados para tu proyecto.\nCompara medidas y prepara tu cotización.' : description;
     const paragraphs = [
-      ['mp-feature-lead', settings.description],
+      ['mp-feature-lead', description],
       ['mp-feature-guide', settings.featuredText ?? window.MPI_CMS_DEFAULTS?.hero?.featuredText],
       ['mp-feature-note', settings.note]
     ].filter(([, text]) => text?.trim());
-    detailsCopy.hidden = !paragraphs.length;
-    detailsCopy.replaceChildren(create('h2', 'mp-feature-heading', 'Productos destacados'),
-      ...paragraphs.map(([cls, text]) => create('p', cls, text)));
+    more.hidden = !paragraphs.length;
+    detailsCopy.classList.toggle('mp-has-guide', paragraphs.some(([cls]) => cls !== 'mp-feature-lead'));
+    detailsCopy.replaceChildren(...paragraphs.map(([cls, text]) => create('p', cls, text)));
+    showInfo(!more.hidden && !detailsCopy.hidden);
     syncFeatured();
     if (cfg.categorySection) categoryTitle.textContent = toSentence([cfg.categorySection.title,cfg.categorySection.accent].filter(Boolean).join(' '));
     if (cfg.catalog) $('#catalogo h2').textContent = toSentence([cfg.catalog.title,cfg.catalog.accent].filter(Boolean).join(' '));
