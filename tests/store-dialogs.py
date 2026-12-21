@@ -229,6 +229,12 @@ def check_dialogs(browser, base, route, config):
         assert prime.locator('.mp-prime-history').is_visible()
         assert prime.evaluate('n=>n.scrollWidth<=n.clientWidth+1')
         assert page.evaluate('MP_CHAT_LOG.length') == 6
+        prepared = prime.locator('.mp-prime-direct').evaluate("""a=>{
+            a.addEventListener('click',event=>event.preventDefault(),{once:true});
+            a.click();
+            return new URL(a.href).searchParams.get('text');
+        }""")
+        assert all(t in prepared for t in ['Teja española','Cantidad 12','4,16','Terracota'])
         ask('¿Y qué ancho útil tiene?')
         page.wait_for_function("document.querySelector('#mp-chat-answer').textContent.includes('ancho útil de 0,96 m')")
         old_cart = page.evaluate('JSON.stringify(cart)')

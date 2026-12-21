@@ -35,6 +35,7 @@ config["whatsapp"] = {
                 for n, label in enumerate(["main","general","quote"], 1)],
     "routes": {"generalId": "general", "quoteId": "quote"}
 }
+config["chatbot"] = {"visible": True, "name": "Prime", "greeting": "Hola", "faq": []}
 modules = "brand_content catalog quotes_sales calculators communication custom_sections team_access history_backups"
 
 class Handler(SimpleHTTPRequestHandler):
@@ -403,6 +404,42 @@ with sync_playwright() as pw:
         consent.dispatchEvent(new Event('change',{bubbles:true}));
     }""")
     assert page.locator('#quoteWhatsAppLink').get_attribute('href').startswith('https://wa.me/12025550103?')
+    # Solo inspeccionar el texto preparado. Datos ficticios, sin salir del navegador.
+    page.wait_for_function("!!document.querySelector('#mp-chat .mp-prime-direct[href]')")
+    summary = page.evaluate("""() => {
+        const previous = cart;
+        const config = MPI_CMS_ACTIVE;
+        const old = config.whatsapp.welcome;
+        const direct = document.querySelector('#mp-chat .mp-prime-direct');
+        const read = a => new URL(a.href).searchParams.get('text');
+        const block = event=>event.preventDefault();
+        direct.addEventListener('click',block);
+        direct.click();
+        const custom = read(direct);
+        config.whatsapp.welcome = '';
+        direct.click();
+        const greeting = read(direct);
+        direct.removeEventListener('click',block);
+        config.whatsapp.welcome=old;
+        const base={id:100,name:'Teja española PVC / ASA',price:0,unit:'plancha'};
+        const specs={format:'Teja española PVC/ASA',thickness:'2.5',width:'1.05',usefulWidth:'0.96',color:'Terracota'};
+        cart=[['3.73',2],['5.48',2],['7.23',5]].map(([length,qty])=>({...base,qty,configuration:{...specs,length}}));
+        const before=JSON.stringify(cart);
+        const update=()=>document.querySelector('#quoteSender').dispatchEvent(new Event('input',{bubbles:true}));
+        update();
+        const text=read(document.querySelector('#quoteWhatsAppLink'));
+        const intact=before===JSON.stringify(cart);
+        cart=previous;
+        update();
+        return {text,custom,greeting,intact,phone:direct.pathname};
+    }""")
+    assert summary['custom']=='Prueba' and 'Mega Prime Importaciones' in summary['greeting']
+    assert summary['phone']=='/12025550102' and summary['intact']
+    text=summary['text']
+    assert text.count('Teja española')==1 and text.count('Terracota')==1 and text.count('Prueba')==1
+    assert all(x in text for x in ['2,5 mm','1,05 m','3,73 m — 2 planchas','5,48 m — 2 planchas','7,23 m — 5 planchas','Total · 9 planchas'])
+    assert 'No indicado' not in text and 'Precio: A cotizar' not in text
+    print('PASS WhatsApp con saludo editable y cotización agrupada de 9 planchas sin alterar el carrito.',flush=True)
     # Comprobar el formulario real sin enviar datos a la tienda o al proveedor.
     page.evaluate("""() => {
         window.turnstile={render:()=>0,remove(){},getResponse:()=>'test-token'};

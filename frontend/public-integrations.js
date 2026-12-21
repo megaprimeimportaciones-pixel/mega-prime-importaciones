@@ -53,7 +53,7 @@
  }
  whatsapp(c);chat(c.chatbot);
  }
- function whatsapp(c){const w=c.whatsapp||{},rows=Array.isArray(w.numbers)?w.numbers:[],main=String(w.number||'').replace(/\D/g,'');for(const a of document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],[data-mp-whatsapp]')){if(a.dataset.mpContactId||a.id==='quoteWhatsAppLink')continue;const purpose=a.dataset.mpWhatsappPurpose||'general',route=window.MP_CONTACTS?.route(c,purpose),raw=route?.number||main,n=String(raw).replace(/\D/g,'');if(/^[1-9]\d{7,14}$/.test(n)){a.href='https://wa.me/'+n+'?text='+encodeURIComponent(w.welcome||'Hola, quisiera información.');a.target='_blank';a.rel='noopener noreferrer';a.hidden=false}else{a.removeAttribute('href');a.hidden=true}}}
+ function whatsapp(c){const w=c.whatsapp||{},rows=Array.isArray(w.numbers)?w.numbers:[],main=String(w.number||'').replace(/\D/g,'');for(const a of document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],[data-mp-whatsapp]')){if(a.dataset.mpContactId||a.id==='quoteWhatsAppLink'||a.closest?.('.mp-family-actions'))continue;const purpose=a.dataset.mpWhatsappPurpose||'general',route=window.MP_CONTACTS?.route(c,purpose),raw=route?.number||main,n=String(raw).replace(/\D/g,'');if(/^[1-9]\d{7,14}$/.test(n)){a.href='https://wa.me/'+n+'?text='+encodeURIComponent(window.MP_CONTACTS?.greeting?.(c)||w.welcome||'Hola, Mega Prime Importaciones. Quisiera información.');a.target='_blank';a.rel='noopener noreferrer';a.hidden=false}else{a.removeAttribute('href');a.hidden=true}}}
  let turnstileReady,releaseCaptcha,keepActiveChat;
  function loadTurnstile(){
   if(window.turnstile?.render)return Promise.resolve(window.turnstile);

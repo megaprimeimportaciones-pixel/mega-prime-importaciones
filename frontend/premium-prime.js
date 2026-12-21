@@ -302,6 +302,9 @@
       calculator?.reset();
       if (team.value === prefilling) team.value = '';
       modelId = contextText = latest = prefilling = user.textContent = answer.textContent = '';
+      updateContact();
+      const historyLink = share.querySelector('.mp-chat-wa');
+      if (historyLink && direct.hasAttribute('href')) historyLink.href = direct.href;
       window.MP_CHAT_LOG = [];
       previous = 'home';
       share.hidden = history.hidden = reset.hidden = true;
@@ -422,12 +425,17 @@
     send.setAttribute('aria-label', 'Enviar pregunta');
     ask.setAttribute('enterkeyhint', 'send');
     form.querySelector('h4').textContent = 'Enviar una consulta al equipo';
-    direct.addEventListener('click', () => {
-      // Se prepara un resumen comercial únicamente cuando se pulsa WhatsApp.
-      const base = direct.getAttribute('href')?.split('?')[0];
-      const summary = contextText ? [contextText, latest].filter(Boolean).join('\n').slice(0,1900) : '';
-      if (base) direct.href = base + (summary ? '?text=' + encodeURIComponent('Hola, quisiera consultar sobre ' + summary) : '');
-    });
+    function updateContact(includeSelection = false) {
+      const c = config();
+      const phone = c.whatsapp?.visible === false ? '' : window.MP_getDepartmentPhone?.(c, 'general') || '';
+      direct.hidden = !/^[1-9]\d{7,14}$/.test(phone);
+      if (direct.hidden) { direct.removeAttribute('href'); return; }
+      // La consulta solo se adjunta al elegir WhatsApp. El historial tiene su propia opción.
+      const intro = window.MP_CONTACTS?.greeting?.(c) || '¡Hola, Mega Prime Importaciones! Quisiera información sobre sus productos.';
+      const summary = includeSelection && contextText ? [contextText,latest].filter(Boolean).join('\n').slice(0,1900) : '';
+      direct.href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(summary ? intro + '\n' + summary : intro);
+    }
+    direct.addEventListener('click', () => updateContact(true));
     const refresh = () => {
       const c = config(), bot = c.chatbot || {};
       for (const n of [brand, mascot, iconSmall]) avatar(n, bot);
@@ -443,12 +451,9 @@
       if (canQuote()) topics.append(action('Cómo cotizar', () => respond('¿Cómo puedo cotizar?', 'quote'), undefined, 'bag'));
       if (hasLocation()) topics.append(action('Ubicación y horarios', () => respond('Ubicación y horarios', 'map'), undefined, 'pin'));
       extra.hidden = !questions.childElementCount;
-      const phone = c.whatsapp?.visible === false ? '' : window.MP_getDepartmentPhone?.(c, 'general') || '';
       directLabel.textContent = bot.whatsappLabel && bot.whatsappLabel !== 'WhatsApp ↗'
         ? bot.whatsappLabel : 'Hablar por WhatsApp';
-      direct.hidden = !/^[1-9]\d{7,14}$/.test(phone);
-      if (direct.hidden) direct.removeAttribute('href');
-      else direct.href = 'https://wa.me/' + phone;
+      updateContact();
       const wa = box.querySelector('.mp-chat-wa'), note = box.querySelector('.mp-chat-wa-note');
       if (wa && !share.contains(wa)) share.append(wa);
       if (note && !share.contains(note)) share.append(note);

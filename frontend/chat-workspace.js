@@ -21,7 +21,7 @@ window.MP_CHAT_LOG=[];
    a.target='_blank';a.rel='noopener noreferrer';
    box.append(a,make('small','WhatsApp abrirá el mensaje para que lo revises y lo envíes. Para guardarlo en la plataforma, completa el formulario y autoriza el contacto.','mp-chat-wa-note'));
   }
-  a.href='https://wa.me/'+number;
+  a.href='https://wa.me/'+number+'?text='+encodeURIComponent(window.MP_CONTACTS?.greeting?.(c)||'Hola, Mega Prime Importaciones. Quisiera información.');
   a.onclick=()=>{
    const log=MP_CHAT_LOG.slice(-20).map(x=>(x.role==='user'?'Cliente: ':'Asistente: ')+x.text).join('\n');
    a.href='https://wa.me/'+number+'?text='+encodeURIComponent(('Consulta desde Mega Prime Importaciones\n'+log).slice(0,5000));
