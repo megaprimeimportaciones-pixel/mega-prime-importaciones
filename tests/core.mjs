@@ -99,7 +99,7 @@ for(const file of ['index.html','catalogo-digital.html']){
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
 assert(panel.includes('cms_shared.js?v=118'),'El administrador debe cargar el CMS compartido actualizado.');
-assert(panel.includes('content-forms.js?v=20261220-rutas-1'),'El administrador debe cargar el editor de marca actualizado.');
+assert(panel.includes('content-forms.js?v=139.2'),'El administrador debe cargar el editor de marca actualizado.');
 assert(panel.includes('video-management.js?v=9'),'El administrador debe cargar el módulo central de administración de videos.');
 const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
 const typographyFormsSource=readFileSync(new URL('content-forms.js',base),'utf8');

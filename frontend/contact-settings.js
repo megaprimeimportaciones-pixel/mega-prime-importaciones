@@ -68,10 +68,7 @@ if(document.getElementById('contentTab')){
  const save=details.querySelector(':scope > button'),status=details.querySelector('.mp-contact-status');
  const routeFields={quoteId:quoteSelect,advisoryId:advisorySelect,salesId:salesSelect,distributorsId:distributorsSelect,generalId:generalSelect};
  const controls=[save,host,email,welcome,...Object.values(routeFields),$('publish')].filter(Boolean);
- // PostgreSQL puede devolver las propiedades de un objeto en otro orden.
- const signature=config=>JSON.stringify({whatsapp:config?.whatsapp,email:config?.footer?.email},(_,value)=>
-  value&&typeof value==='object'&&!Array.isArray(value)
-   ? Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])) : value);
+ const signature=config=>configSignature({whatsapp:config?.whatsapp,email:config?.footer?.email});
  let rows=[],primary='',routes={},source='',dirty=false,busy=false;
 
  function tell(message,error=false){

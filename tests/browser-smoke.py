@@ -154,6 +154,14 @@ def check_contact_publishing(browser):
     page.reload()
     mount()
     check_revision(3)
+    page.evaluate("""() => {
+        const old = structuredClone(current);
+        old.whatsapp.primaryId='uno';
+        old.whatsapp.number='12025550101';
+        old.footer.phone='anterior';
+        restorePanelDraft({draft:old,revision:2});
+    }""")
+    assert page.evaluate("revision===3 && draft.whatsapp.primaryId==='dos'")
     assert page.input_value("#whatsappWelcome") == "Buenos días"
     page.select_option("#quoteContactRoute", "")
     page.check('#contactRows [data-id="uno"] input[type="radio"]')
