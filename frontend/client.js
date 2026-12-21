@@ -186,6 +186,10 @@ window.MP = (()=>{
  function store(s){if(closing&&s)return;session=s; s?sessionStorage.setItem(key,JSON.stringify(s)):sessionStorage.removeItem(key)}
  function endSession(){const previous=session;closing=true;store(null);if(!previous)return Promise.resolve();return fetch(cfg.url+'/auth/v1/logout?scope=local',{method:'POST',keepalive:true,headers:{apikey:cfg.anonKey,Authorization:'Bearer '+previous.access_token}}).then(()=>undefined).catch(()=>undefined)}
  return {request,endSession,inspectVideoUpload,acceptRecovery(s){closing=false;store(s)},get session(){return session},store,
+  // El borrador privado y la publicación comparten la preparación del archivo.
+  optimizeDraftFile(file){
+   return file.type==='application/pdf'?optimizePdf(file):optimizeImageUpload(file);
+  },
   // La calculadora conserva una cuenta de Auth propia con entrega al mismo buzón.
   preliquidationAuthEmail(value){const email=value.trim().toLowerCase();return email===storeEmail?calculatorEmail:email},
   preliquidationDisplayEmail(email){return email===calculatorEmail?storeEmail:email},
@@ -231,7 +235,7 @@ window.MP = (()=>{
     throw Error('Ya hay una carga en curso para esta ficha. Espera a que finalice.');
    }
    const task=(async()=>{
-    const body=await optimizePdf(file);
+    const body=window.MPDraftFiles?.copy?.(file)??await optimizePdf(file);
     if(session?.user?.id!==owner)throw Error('La sesión ha cambiado. Vuelve a seleccionar la ficha.');
     await request('/storage/v1/object/product-documents/'+path,{method:'POST',body,headers:{'Content-Type':'application/pdf','x-upsert':'true','cache-control':'max-age=60'}});
     reportSize(file,body);
@@ -257,7 +261,7 @@ window.MP = (()=>{
     }
    }
    if(file.size>50*1024*1024)throw Error('El archivo supera el límite de 50 MB.');
-   const uploadFile=await optimizeImageUpload(file);
+   const uploadFile=window.MPDraftFiles?.copy?.(file)??await optimizeImageUpload(file);
    if(uploadFile.size>20*1024*1024)throw Error('El archivo supera el límite de 20 MB después de la optimización automática. Reduce sus dimensiones o comprímelo en tu computadora y vuelve a intentarlo.');
    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav'}[uploadFile.type];
    if(session?.user?.id!==owner)throw Error('La sesión ha cambiado. Vuelve a seleccionar el archivo.');
