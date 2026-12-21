@@ -19,6 +19,45 @@
     if (/\bespanola\b/.test(name)) return 'espanola';
     return '';
   };
+  function roofName(roof) {
+    const thickness = roof.verified === true && Number(roof.thickness) > 0
+      ? String(roof.thickness).replace('.', ',') + ' mm' : '';
+    return [roof.name, thickness, roof.code, roof.verified === true ? '' : 'Ficha pendiente']
+      .filter(Boolean).join(' · ');
+  }
+  function measurements(roof) {
+    const lengths = String(roof.lengths || '').split(/[;,\n]/).map(s => s.trim()).filter(Boolean).map(Number);
+    const lap = Number(roof.lap);
+    const total = Number(roof.totalWidth), usable = Number(roof.usefulWidth);
+    if (roof.verified !== true || !lengths.length || !String(roof.lap ?? '').trim() || !Number.isFinite(lap)
+        || lap < 0 || lengths.some(n => !Number.isFinite(n) || n <= lap) || !Number.isFinite(total) || !(usable > 0 && usable <= total)) {
+      return roofName(roof) + '\n\nAún no tengo confirmados los largos y el traslape de este modelo. Puedes dejar tu consulta para que el equipo revise la ficha técnica con el proveedor.';
+    }
+    const number = n => String(n).replace('.', ',');
+    return roofName(roof) + '\n\nAncho total de ' + number(total) + ' m y ancho útil de ' + number(usable) +
+      ' m.\nLargos de la ficha técnica en metros\n' + lengths.map(number).join(' · ') + '\nTraslape de ' + number(lap) + ' m.';
+  }
+
+  // Una pregunta breve sobre el modelo elegido no debe borrar el pedido.
+  async function details(question, ctx, selection) {
+    const q = clean(question);
+    if (!/\b(?:medidas?|anchos?|ancho util|espesores?|espesor|traslape|dimensiones|miden?|ficha|pdf)\b/.test(q)
+        || /\b(?:precios?|cotizar|cotizacion|costos?|cuestan?|valen?|valor|presupuesto)\b/.test(q)) return null;
+    const product = ctx.products.find(p => p.id === selection?.id);
+    const model = ctx.model;
+    const target = family(product?.name);
+    if (!target && !model || family(q) && family(q) !== target) return null;
+    if (/\b(?:piso|pared|cielo|tumbado|gypsum|habitacion|muro)s?\b/.test(q)) return null;
+    const list = await ctx.profiles();
+    const matches = list.filter(p => model ? p.id === model : p.id === target || family(p.name) === target);
+    if (matches.length !== 1) return null;
+    const profile = matches[0];
+    const text = measurements(profile);
+    const actions = [];
+    if (product && !profile.code) actions.push({kind:'detail',label:selection.qty ? 'Revisar y cotizar' : 'Ver producto y fotos',...selection});
+    if (text.includes('Ancho total')) actions.push(calc);
+    return {text,product,actions,technical:true};
+  }
   let loading;
   function geometry() {
     if (window.MPPrimeGeometry?.calculate) return Promise.resolve(window.MPPrimeGeometry);
@@ -211,5 +250,5 @@
     }
     return {reset,reply};
   }
-  window.MPPrimeRoof = Object.freeze({create});
+  window.MPPrimeRoof = Object.freeze({create,roofName,measurements,details});
 })();

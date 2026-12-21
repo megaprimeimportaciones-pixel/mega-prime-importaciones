@@ -144,6 +144,10 @@
       const videos = /\b(videos?|instalacion|instalar|tutorial(?:es)?|montaje)\b/.test(q);
       const specs = /\b(fichas?|pdf|documentacion|especificaciones)\b/.test(q);
       const delivery = /\b(envios?|envian|mandan|llevan|despach[oa]s?|despachan|entregas?|entregan|flete|transporte)\b/.test(q);
+      const destination = delivery && /\b(?:a|hacia|hasta|en) (?!domicilio\b|casa\b|mi\b|la obra\b)[a-z]{3,}/.test(q);
+      const shipping = destination
+        ? 'El equipo puede verificar la cobertura y el costo del envío a ese destino.'
+        : 'Para confirmar el envío y su costo, indica la ciudad de destino al equipo.';
       const contact = delivery || /\b(garantias?|descuentos?|mayoristas?|promocion(?:es)?|pagos?|stock|disponibilidad|asesor|persona|whatsapp)\b/.test(q);
       if (location || /^(como (puedo )?cotizar|ver mi cotizacion|mi carrito)$/.test(q)) return null;
       if (/\d\s*(?:m\s*)?(?:x|por|×)\s*\d|\bm(?:2|²)|metros cuadrados/.test(raw)) return null;
@@ -188,8 +192,7 @@
       }
       const product = found.length === 1 ? found[0] : current;
       if (!product) {
-        if (contact) return {text:'El equipo puede confirmar ese detalle. '+need+
-          (delivery ? ' Para verificar el envío también necesitamos la ciudad de destino.' : ''),actions:[team],unresolved:true};
+        if (contact) return {text:(delivery ? shipping : 'El equipo puede confirmar ese detalle.')+' '+need,actions:[team],unresolved:true};
         if (prices || qty != null || variants || videos || lengthsWanted || specs) {
           reset();
           pendingLength = length;
@@ -248,8 +251,7 @@
       const unit = rows[0].v.unit || product.unit || 'unidad';
       const units = ({plancha:'planchas',unidad:'unidades',pieza:'piezas',caja:'cajas',lama:'lamas',panel:'paneles'})[unit] || unit;
       const summary = [name, state.qty && (state.qty + ' ' + (state.qty === 1 ? unit : units)), state.length && fmt(state.length)+' m',state.color].filter(Boolean).join(' · ');
-      if (contact) return answer(summary+'.\nEl equipo debe confirmar ese detalle.' +
-        (delivery ? ' Para la entrega, necesitamos la ciudad de destino.' : ''),[team,detail],true);
+      if (contact) return answer(summary+'.\n'+(delivery ? shipping : 'El equipo debe confirmar ese detalle.'),[team,detail],true);
       if (videos) return answer(name+'. El equipo puede orientar sobre la instalación y confirmar si hay una guía en video.',[video,detail,team]);
       if (specs || technical) {
         if (isRoof(product) && found.length && technical) return null;

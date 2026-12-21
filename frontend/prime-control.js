@@ -277,6 +277,10 @@
         if (!reply) {
           reply = advisor?.reply(question,{...ctx,profiles:profiles || []});
           if (advisor?.snapshot().id !== (ctx.selected?.id ?? null)) roof?.reset();
+          if (chooseId == null && !reply?.unresolved && window.MP_enabledModules?.has('calculators') !== false &&
+              live().visibility?.sections?.calculadora !== false) {
+            reply = await window.MPPrimeRoof?.details(question,ctx,advisor?.snapshot()) || reply;
+          }
         } else if (reply.product) {
           advisor?.reset();
           advisor?.reply(reply.product.name, {...ctx,chooseId:reply.product.id});

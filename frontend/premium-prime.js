@@ -210,24 +210,8 @@
       }).catch(() => pending).finally(() => { reading = null; });
     return reading;
   }
-  function roofName(roof) {
-    const thickness = roof.verified === true && Number(roof.thickness) > 0
-      ? String(roof.thickness).replace('.', ',') + ' mm' : '';
-    return [roof.name, thickness, roof.code, roof.verified === true ? '' : 'Ficha pendiente']
-      .filter(Boolean).join(' · ');
-  }
-  function measurements(roof) {
-    const lengths = String(roof.lengths || '').split(/[;,\n]/).map(s => s.trim()).filter(Boolean).map(Number);
-    const lap = Number(roof.lap);
-    const total = Number(roof.totalWidth), usable = Number(roof.usefulWidth);
-    if (roof.verified !== true || !lengths.length || !String(roof.lap ?? '').trim() || !Number.isFinite(lap)
-        || lap < 0 || lengths.some(n => !Number.isFinite(n) || n <= lap) || !Number.isFinite(total) || !(usable > 0 && usable <= total)) {
-      return roofName(roof) + '\n\nAún no tengo confirmados los largos y el traslape de este modelo. Puedes dejar tu consulta para que el equipo revise la ficha técnica con el proveedor.';
-    }
-    const number = n => String(n).replace('.', ',');
-    return roofName(roof) + '\n\nAncho total de ' + number(total) + ' m y ancho útil de ' + number(usable) +
-      ' m.\nLargos en metros\n' + lengths.map(number).join(' · ') + '\nTraslape de ' + number(lap) + ' m.';
-  }
+  const roofName = window.MPPrimeRoof?.roofName || (roof => roof.name);
+  const measurements = window.MPPrimeRoof?.measurements || (() => 'El equipo puede confirmar las medidas de tu cubierta.');
 
   function styleChat(box) {
     const bar = box.querySelector('.mp-chat-header');
@@ -441,7 +425,8 @@
     direct.addEventListener('click', () => {
       // Se prepara un resumen comercial únicamente cuando se pulsa WhatsApp.
       const base = direct.getAttribute('href')?.split('?')[0];
-      if (base) direct.href = base + (contextText ? '?text=' + encodeURIComponent('Hola, quisiera consultar sobre ' + contextText) : '');
+      const summary = contextText ? [contextText, latest].filter(Boolean).join('\n').slice(0,1900) : '';
+      if (base) direct.href = base + (summary ? '?text=' + encodeURIComponent('Hola, quisiera consultar sobre ' + summary) : '');
     });
     const refresh = () => {
       const c = config(), bot = c.chatbot || {};
@@ -542,6 +527,11 @@
             const suggestion = advisor.reply(question, {...ctx, profiles, chooseId:kind === 'choose' ? chosen : undefined});
             if (advisor.snapshot().id !== (ctx.selected?.id ?? null)) { modelId = ''; calculator?.reset(); }
             if (!(code && (sizes || modelOnly) && !prices) && !(code && prices && !suggestion?.product)) result = suggestion;
+            if (!kind && !code && !prices && !result?.unresolved && (sizes || /\bpdf\b/.test(normalized))) {
+              const technical = await window.MPPrimeRoof?.details(question,{...ctx,model:modelId},advisor.snapshot());
+              if (!active()) return;
+              if (technical) result = technical;
+            }
           }
         } catch {
           result = {text:'No pude comprobar esa opción. Puedes revisar el catálogo o dejar tu consulta al equipo.',actions:[]};
@@ -575,8 +565,10 @@
               : candidate.id === 'roma1050' ? /\broma\b/.test(name) : name.includes(clean(candidate.name));
           });
           if (assisted()) {
-            advisor.reset();
-            if (match.length === 1) advisor.reply(match[0].name, {products:match,chooseId:match[0].id,settings:settings()});
+            if (match.length !== 1 || match[0].id !== advisor.snapshot().id) {
+              advisor.reset();
+              if (match.length === 1) advisor.reply(match[0].name, {products:match,chooseId:match[0].id,settings:settings()});
+            }
           }
           contextText = roofName(candidate);
           text = measurements(candidate);

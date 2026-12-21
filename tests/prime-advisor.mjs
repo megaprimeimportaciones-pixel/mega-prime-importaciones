@@ -55,6 +55,8 @@ assert.equal(ask('¿Videos?').actions[0].kind,'video');
 assert.equal(ask('¿Dónde están ubicados?'),null);
 assert.equal(ask('¿Me llevan este material a Loja?').unresolved,true);
 assert.equal(ask('¿Hacen envíos a Loja?').unresolved,true);
+assert.match(ask('¿Hacen envíos a Loja?').text,/ese destino/);
+assert.match(ask('¿Hacen envíos?').text,/ciudad de destino/);
 assert.equal(ask('Mi techo es de 10 x 6'),null);
 assert.equal(ask('Medidas de la Cresta Alta 1080'),null);
 assert.equal(chat.snapshot().id,106);

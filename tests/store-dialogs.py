@@ -228,6 +228,8 @@ def check_dialogs(browser, base, route, config):
         assert prime.locator('.mp-prime-history').is_visible()
         assert prime.evaluate('n=>n.scrollWidth<=n.clientWidth+1')
         assert page.evaluate('MP_CHAT_LOG.length') == 6
+        ask('¿Y qué ancho útil tiene?')
+        page.wait_for_function("document.querySelector('#mp-chat-answer').textContent.includes('ancho útil de 0,96 m')")
         old_cart = page.evaluate('JSON.stringify(cart)')
         prime.locator('.mp-review-product').click()
         page.locator('#detailModal.open').wait_for()

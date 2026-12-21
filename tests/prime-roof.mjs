@@ -23,6 +23,14 @@ const verified = {id:'espanola',name:'Teja española PVC',verified:true,totalWid
 const pending = {id:'t1130',name:'Cresta Alta T1130',verified:false};
 const ctx = {products:[product],profiles:async()=>[verified,pending],reserve:()=>0};
 const ask = (q,options={})=>roof.reply(q,{...ctx,...options});
+const selectedTile = {id:100,qty:12,length:'4.16',color:'Terracota'};
+const info = await browser.MPPrimeRoof.details('¿Y qué ancho útil tiene?', ctx,selectedTile);
+assert.match(info.text,/ancho útil de 0,96 m/);
+assert.equal(info.actions[0].qty,12);
+assert.equal(info.actions[0].color,'Terracota');
+assert.equal(await browser.MPPrimeRoof.details('¿Qué medidas tiene la Roma?',ctx,selectedTile),null);
+assert.equal(await browser.MPPrimeRoof.details('¿Qué precio tiene?',ctx,selectedTile),null);
+assert.equal(await browser.MPPrimeRoof.details('¿Qué ancho tiene?', {...ctx,profiles:async()=>[verified,{...verified,id:'otra'}]},selectedTile),null);
 assert.equal(await ask('¿Cuál es el precio de 10 planchas?'),null);
 assert.equal(await ask('¿Cuánto mide una Cresta Alta T1130?'),null);
 assert.equal(await ask('Piso SPC de 10 por 6'),null);
