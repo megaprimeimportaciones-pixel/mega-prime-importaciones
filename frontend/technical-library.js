@@ -25,19 +25,19 @@
  }
  function documents(config){
   const byPath=new Map();
-  function add(sheet,name,category,variant='',section=false){
+  function add(sheet,name,category,variant='',section=false,thickness=null){
    const url=allowedUrl(sheet?.url,section);
    if(!url)return;
    const key=url.origin+url.pathname;
    if(!byPath.has(key)){
     // En el panel, reemplazar una ficha conserva su ruta.
     if(sheet.updatedAt&&url.origin===new URL(window.MP_CONFIG.url).origin)url.searchParams.set('v',sheet.updatedAt);
-    byPath.set(key,{name,category,url:url.href,filename:sheet.name,variants:new Set(),products:new Set()});
+    byPath.set(key,{name,category,url:url.href,filename:sheet.name,thickness,variants:new Set(),products:new Set()});
    }
    const entry=byPath.get(key);
    if(section&&entry.products.size)return;
    entry.products.add(name);
-   if(variant)entry.variants.add(variant);
+   if(variant&&normalize(String(variant))!=='presentacion por confirmar')entry.variants.add(variant);
   }
   const catalogVisible=config.visibility?.sections?.catalogo!==false&&
    !config.sections?.some(s=>s.key==='catalogo'&&s.visible===false)&&window.MPI_MODULES_ACTIVE?.catalog!==false;
@@ -47,8 +47,8 @@
    const family=config.catalogFamilies?.find(f=>f.category===p.category&&f.key===p.subcategory&&f.visible!==false);
    const common=allowedUrl(p.technicalSheet?.url)?p.technicalSheet:family?.technicalSheet;
    const models=(p.presets||[]).filter(v=>v&&v.published!==false&&v.visible!==false);
-   const label=models.length===1?models[0].label:'';
-   add(common,p.name,p.category,label);
+   const soleModel=models.length===1?models[0]:null;
+   add(common,p.name,p.category,soleModel?.label,false,soleModel?.thickness);
    for(const model of models){
     add(model.technicalSheet,p.name,p.category,model.label||model.model||model.format);
    }
@@ -198,73 +198,138 @@
  }
 
  function mount(host,initial){
-  let query='',selected='',cleanup,closed=false;
-  function list(config,returnTo=''){
+  let config=initial,query='',selected='',cleanup,closed=false,pages=1;
+  let redraw,columns;
+  const columnCount=()=>parseInt(getComputedStyle(host).getPropertyValue('--mp-tech-columns'),10)||1;
+  const standalone=host.id==='mp-tech-directory';
+  function show(item){
+   const offset=host.scrollTop,scrollY=window.scrollY;
+   selected=item.url;
+   host.classList.add('mp-tech-reading');
+   cleanup=reader(host,item,()=>{
+    list(item.url);
+    host.scrollTop=offset;
+    if(standalone)window.scrollTo(0,scrollY);
+    const active=host.querySelector('[data-return-to]');
+    if(active){
+     active.focus({preventScroll:true});
+     active.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+   });
+   host.scrollTop=0;
+   if(standalone)host.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  function cardDetail({variant,name,thickness}){
+   if(!variant||variant===name)return '';
+   // Evitar repetir el nombre cuando la única diferencia es el espesor.
+   const measure=variant.match(/^(.*)\s+(\d+(?:[,.]\d+)?)\s*mm$/i);
+   const words=value=>normalize(value).split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ');
+   if(measure&&Number(measure[2].replace(',','.'))===Number(thickness)&&words(measure[1])===words(name))return 'Espesor de '+measure[2]+' mm';
+   return variant;
+  }
+  function card(item){
+   const row=button('mp-tech-item','',()=>show(item));
+   const top=create('span','mp-tech-meta');
+   const tag=create('span','mp-tech-badge','PDF');
+   tag.setAttribute('aria-hidden','true');
+   top.append(create('small','mp-tech-group',item.category),tag);
+   const text=create('span','mp-tech-copy');
+   text.append(create('strong','',item.name));
+   const detail=cardDetail(item);
+   if(detail)text.append(create('span','mp-tech-model',detail));
+   const action=create('span','mp-tech-open','Ver ficha');
+   row.append(top,text,action);
+   return row;
+  }
+  function list(returnTo=''){
    cleanup?.();
    cleanup=null;
    selected='';
    const entries=documents(config);
-   const intro=create('p','mp-tech-intro',entries.length?
-    'Elige una ficha para consultar sus especificaciones y medidas.':
-    'Por el momento no hay fichas técnicas publicadas.');
-   const content=create('div','mp-tech-list');
-   const search=create('input','mp-tech-search');
-   search.type='search';
-   search.placeholder='Buscar por producto, categoría o modelo';
-   search.setAttribute('aria-label',search.placeholder);
-   if(entries.length<5)query='';
-   search.value=query;
-   function filter(){
-    const keyword=normalize(query);
-    const rows=[];
-    for(const item of entries){
-     if(!item.search.includes(keyword))continue;
-     const row=button('mp-tech-item','',()=>{
-      selected=item.url;
-      host.classList.add('mp-tech-reading');
-      cleanup=reader(host,item,()=>list(config,item.url));
-      host.scrollTop=0;
-     });
-     const text=create('span','mp-tech-copy');
-     text.append(create('small','mp-tech-group',item.category),create('strong','',item.name));
-     if(item.variant&&item.variant!==item.name)text.append(create('span','mp-tech-model',item.variant));
-     const tag=create('span','mp-tech-badge','PDF');
-     tag.setAttribute('aria-hidden','true');
-     row.append(tag,text,create('span','mp-tech-open','Ver ficha →'));
-     if(item.url===returnTo)row.dataset.returnTo='true';
-     rows.push(row);
-    }
-    content.replaceChildren(...rows);
-    if(!rows.length&&entries.length)content.append(create('p','mp-tech-message','No hay fichas que coincidan con tu búsqueda.'));
-   }
-   search.oninput=()=>{query=search.value;filter()};
    host.classList.remove('mp-tech-reading');
-   host.replaceChildren(intro);
-   if(entries.length>=5)host.append(search);
-   host.append(content);
-   filter();
-   if(returnTo)content.querySelector('[data-return-to]')?.focus();
+   host.parentElement.classList.toggle('mp-tech-many',entries.length>2);
+   const content=create('div','mp-tech-list');
+   const count=create('span','mp-tech-count');
+   count.setAttribute('role','status');
+   const more=button('mp-tech-more','Ver más fichas',()=>{
+    const first=content.childElementCount;
+    pages++;
+    redraw();
+    content.children[first]?.focus();
+   });
+   let search;
+   if(entries.length>=5){
+    const bar=create('div','mp-tech-tools');
+    const field=create('div','mp-tech-field');
+    search=create('input','mp-tech-search');
+    search.type='search';
+    search.setAttribute('aria-label','Buscar por producto, categoría o modelo');
+    search.value=query;
+    search.oninput=()=>{
+     query=search.value;
+     pages=1;
+     redraw();
+     host.scrollTop=0;
+    };
+    field.append(search);
+    bar.append(field,count);
+    host.replaceChildren(bar,content,more);
+   }else{
+    query='';
+    const intro=create('p','mp-tech-intro',entries.length?
+     'Elige una ficha para consultar sus especificaciones y medidas.':
+     'Por el momento no hay fichas técnicas publicadas.');
+    host.replaceChildren(intro,content,more);
+   }
+   // Usar las mismas columnas que marca el diseño para mostrar tres filas por bloque.
+   redraw=(restore='')=>{
+    columns=columnCount();
+    if(search)search.placeholder=columns===1?'Producto, categoría o modelo':search.getAttribute('aria-label');
+    const perPage=columns*3;
+    const keyword=normalize(query);
+    const matches=entries.filter(item=>item.search.includes(keyword));
+    const index=restore?matches.findIndex(item=>item.url===restore):-1;
+    if(index>=0)pages=Math.max(pages,Math.floor(index/perPage)+1);
+    const rows=matches.slice(0,pages*perPage).map(card);
+    if(index>=0)rows[index].dataset.returnTo='true';
+    content.style.setProperty('--mp-tech-visible',Math.min(columns,rows.length||1));
+    content.replaceChildren(...rows);
+    more.hidden=rows.length===matches.length;
+    count.textContent=matches.length===1?'1 ficha':('Mostrando '+rows.length+' de '+matches.length+' fichas');
+    if(!rows.length&&entries.length)content.append(create('p','mp-tech-message','No hay fichas que coincidan con tu búsqueda.'));
+   };
+   redraw(returnTo);
+  }
+  function resize(){
+   if(selected||!redraw||columns===columnCount())return;
+   const focused=host.querySelector('.mp-tech-item:focus');
+   const index=focused?[...focused.parentElement.children].indexOf(focused):-1;
+   if(index>=0)pages=Math.max(pages,Math.floor(index/(columnCount()*3))+1);
+   redraw();
+   if(index>=0)host.querySelectorAll('.mp-tech-item')[index]?.focus();
   }
   function sync(){
-   const config=window.MPI_CMS_ACTIVE;
-   if(!config||closed)return;
+   if(!window.MPI_CMS_ACTIVE||closed)return;
+   config=window.MPI_CMS_ACTIVE;
    if(selected&&documents(config).some(item=>item.url===selected))return;
-   list(config);
+   list();
   }
   async function load(){
    host.replaceChildren(create('p','mp-tech-message','Consultando las fichas publicadas…'));
    try{
-    const config=initial||(await MP.publicContent()).config;
-    if(!closed)list(config);
+    config=config||(await MP.publicContent()).config;
+    if(!closed)list();
    }catch{
     if(!closed)host.replaceChildren(create('p','mp-tech-message','No se pudo consultar el catálogo.'),button('mp-tech-back','Volver a intentar',load));
    }
   }
+  window.addEventListener('resize',resize);
   window.addEventListener('mpi:cms-updated',sync);
   load();
   return ()=>{
    closed=true;
    cleanup?.();
+   window.removeEventListener('resize',resize);
    window.removeEventListener('mpi:cms-updated',sync);
   };
  }
