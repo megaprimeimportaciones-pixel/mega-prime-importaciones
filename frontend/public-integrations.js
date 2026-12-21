@@ -75,6 +75,8 @@
   });
   return turnstileReady;
  }
+ // El chat y el carrito comparten el script, cada formulario crea su propia verificación.
+ window.MP_loadTurnstile=loadTurnstile;
  // Conservar solo intercambios recientes dentro de los límites del servidor y de jsonb.
  function recentTranscript(){
   const entries=[], encoder=new TextEncoder();

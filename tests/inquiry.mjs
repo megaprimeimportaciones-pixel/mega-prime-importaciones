@@ -21,7 +21,7 @@ const valid = {
 // Una instancia aislada por caso. Ninguna petición sale del proceso.
 async function send(changes = {}, options = {}) {
   const checks = [], inserts = [];
-  const alerts = [], tasks = [], generated = [];
+  const mobile = [], alerts = [], tasks = [], generated = [];
   let handler, committed = false;
   const settings = { ...env, WHATSAPP_NOTIFY_MODE: options.mode };
   const Deno = { env: { get: key => key === options.omit ? undefined : settings[key] }, serve: fn => { handler = fn } };
@@ -31,6 +31,10 @@ async function send(changes = {}, options = {}) {
     generated.push(id);
     return id;
   } };
+  async function sendMobile(client,kind,id) {
+    mobile.push({sameClient:client===service,committed,kind,id});
+    if (options.mobileError) throw Error('Aviso móvil simulado sin conexión');
+  }
   async function dispatchAlert(client, payload) {
     alerts.push({ sameClient: client === service, committed, payload: structuredClone(payload) });
     if (options.alertError) throw new Error('Aviso simulado sin conexión');
@@ -52,7 +56,7 @@ async function send(changes = {}, options = {}) {
     }
   }) };
   runInNewContext(script, {
-    Deno, fetch, createClient: () => service, EdgeRuntime, dispatchAlert,
+    Deno, fetch, createClient: () => service, EdgeRuntime, dispatchAlert, sendMobile,
     URL, URLSearchParams, Request, Response, FormData, crypto: mockCrypto,
     Headers, TextEncoder, TextDecoder, AbortSignal, AbortController, setTimeout, clearTimeout
   }, { filename: 'inquiry.ts' });
@@ -63,7 +67,7 @@ async function send(changes = {}, options = {}) {
   });
   const response = await handler(request);
   await Promise.allSettled(tasks);
-  return { response, checks, inserts, alerts, tasks, generated };
+  return { response, checks, inserts, mobile, alerts, tasks, generated };
 }
 
 const preflight = await send({}, { method: 'OPTIONS' });
@@ -90,9 +94,14 @@ assert.equal(check.fields.secret, env.TURNSTILE_SECRET_KEY);
 assert.equal(check.fields.response, valid.token);
 const { name, contact, question, consent, transcript } = valid;
 assert.deepEqual(success.inserts, [{
-  table: 'inquiries', data: { name, contact, question, consent, transcript, kind: 'chat', quote: null }
+  table: 'inquiries', data: { id: success.generated[0], name, contact, question, consent, transcript, kind: 'chat', quote: null }
 }]);
-assert.equal(success.alerts.length + success.tasks.length, 0, 'Sin configuración no debe haber avisos.');
+assert.equal(success.alerts.length, 0, 'Sin configuración no deben salir mensajes por WhatsApp.');
+assert.equal(success.tasks.length, 1);
+assert.deepEqual(success.mobile,[{sameClient:true,committed:true,kind:'chat',id:success.generated[0]}]);
+const offline = await send({},{mobileError:true});
+assert.equal(offline.response.status,200);
+assert.equal(offline.inserts.length,1);
 
 // Un aviso solo puede corresponder a la consulta recién confirmada por el servidor.
 const clientId = '11111111-1111-4111-8111-111111111111';
@@ -105,7 +114,8 @@ for (const alertError of [false, true]) {
   assert.notEqual(inquiryId, clientId);
   assert.ok(result.generated.includes(inquiryId));
   assert.deepEqual(result.alerts, [{ sameClient: true, committed: true, payload: { inquiryId } }]);
-  assert.equal(result.tasks.length, 1);
+  assert.equal(result.tasks.length, 2);
+  assert.deepEqual(result.mobile,[{sameClient:true,committed:true,kind:'chat',id:inquiryId}]);
   assert.equal(typeof result.tasks[0]?.then, 'function');
 }
 for (const [options, expectedStatus] of [
@@ -115,7 +125,9 @@ for (const [options, expectedStatus] of [
 ]) {
   const result = await send({}, options);
   assert.equal(result.response.status, expectedStatus);
-  assert.equal(result.alerts.length + result.tasks.length, 0);
+  assert.equal(result.alerts.length, 0);
+  assert.equal(result.tasks.length, expectedStatus===200 ? 1 : 0);
+  assert.equal(result.mobile.length, expectedStatus===200 ? 1 : 0);
 }
 
 const longTranscript = Array.from({ length: 17 }, () => ({ role: 'user', text: 'x'.repeat(1950) }));
@@ -156,6 +168,7 @@ const quotation = await send({
   kind: 'cotizacion', quote: { items: [{ name: 'Teja de prueba', quantity: 2 }] }
 });
 assert.equal(quotation.response.ok, true);
+assert.deepEqual(quotation.mobile,[{sameClient:true,committed:true,kind:'cotizacion',id:quotation.inserts[0].data.id}]);
 assert.equal(quotation.inserts[0].data.quote.items[0].quantity, 2);
 
 const failure = await send({}, { dbError: true });
