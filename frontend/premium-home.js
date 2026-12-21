@@ -230,6 +230,7 @@
   const heroCalc = calcButton('', 'mp-hero-calc');
   const featureButton = create('button','mp-feature-button','Destacados');
   featureButton.prepend(icon('star'));
+  featureButton.append(icon('down'));
   featureButton.dataset.mpiModule = 'catalog';
   actions.append(heroCalc);
   const split = $('#inicio .hero-split');
@@ -239,15 +240,22 @@
   details.id = 'mp-home-feature';
   details.dataset.mpiModule = 'catalog';
   const detailsCopy = create('div', 'mp-home-intro');
-  const closeFeature = create('button','mp-feature-close','Cerrar destacados');
-  closeFeature.addEventListener('click', () => {showFeatured(false); featureButton.focus();});
+  const closeFeature = create('button','mp-feature-close','Minimizar destacados');
+  closeFeature.append(icon('down'));
   details.append(detailsCopy, feature, closeFeature);
   split.after(details);
   const pause = $('#heroPause');
+  // La preferencia se conserva durante las actualizaciones, solo en esta visita.
+  let minimized = false;
   let autoPaused = false;
-  function showFeatured(open) {
+  function syncFeatured() {
+    featureButton.hidden = !enabled('inicio') || !enabled('catalogo') ||
+      window.MPI_MODULES_ACTIVE?.catalog === false || feature.style.display === 'none';
+    const open = !featureButton.hidden && !minimized;
     details.hidden = !open;
     describeExpansion(featureButton, details, open);
+    featureButton.title = open ? 'Minimizar destacados' : 'Mostrar destacados';
+    featureButton.setAttribute('aria-label', featureButton.title);
     if (!open && pause?.onclick && pause.textContent.trim() !== '▶') {
       pause.click();
       autoPaused = true;
@@ -256,13 +264,19 @@
       autoPaused = false;
     }
   }
-  showFeatured(false);
+  function minimizeFeatured() {
+    minimized = true;
+    syncFeatured();
+    featureButton.focus();
+  }
+  closeFeature.addEventListener('click', minimizeFeatured);
   featureButton.addEventListener('click', () => {
-    showFeatured(details.hidden);
+    minimized = !minimized;
+    syncFeatured();
     if (!details.hidden) details.scrollIntoView({block:'nearest'});
   });
   details.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {showFeatured(false); featureButton.focus();}
+    if (event.key === 'Escape') minimizeFeatured();
   });
 
   const benefits = $('.benefits');
@@ -382,9 +396,15 @@
     if (heading && settings.first === 'IDEAS PARA' && settings.accent === 'CONSTRUIR.' && settings.last === 'CUBIERTAS Y ACABADOS.') {
       heading.replaceChildren('Ideas para construir.', create('br'), 'Cubiertas y acabados.');
     }
-    detailsCopy.replaceChildren(...[settings.description, settings.note].filter(Boolean).map(text => create('p', '', text)));
-    featureButton.hidden = !hasCatalog || feature.style.display === 'none';
-    if (featureButton.hidden) showFeatured(false);
+    const paragraphs = [
+      ['mp-feature-lead', settings.description],
+      ['mp-feature-guide', settings.featuredText ?? window.MPI_CMS_DEFAULTS?.hero?.featuredText],
+      ['mp-feature-note', settings.note]
+    ].filter(([, text]) => text?.trim());
+    detailsCopy.hidden = !paragraphs.length;
+    detailsCopy.replaceChildren(create('h2', 'mp-feature-heading', 'Productos destacados'),
+      ...paragraphs.map(([cls, text]) => create('p', cls, text)));
+    syncFeatured();
     if (cfg.categorySection) categoryTitle.textContent = toSentence([cfg.categorySection.title,cfg.categorySection.accent].filter(Boolean).join(' '));
     if (cfg.catalog) $('#catalogo h2').textContent = toSentence([cfg.catalog.title,cfg.catalog.accent].filter(Boolean).join(' '));
     updateCategories(cfg);
@@ -420,6 +440,7 @@
   }
   window.addEventListener('mpi:cms-updated', refresh);
   window.addEventListener('mpi:modules-updated', close);
+  window.addEventListener('mpi:modules-updated', syncFeatured);
   window.addEventListener('load', updateGroups, {once:true});
   refresh();
 })();

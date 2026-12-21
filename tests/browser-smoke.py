@@ -318,7 +318,7 @@ def check_first_paint(browser):
             const state = window.startupFrames;
             if (state.done) return;
             if (document.getElementById('heroFeature')) state.count++;
-            const hidden = ['#heroFeature', '#mp-home-feature', '.modal', 'dialog', '[role=dialog]',
+            const hidden = ['.hero-split > #heroFeature', '.modal', 'dialog', '[role=dialog]',
               '#mpi81-publication-gate', '#notice', '#mp-chat', '.mp-prime-shade', '#mp-home-menu',
               '.mpi-more-panel','#whatsappFloat','#mpi62QuoteQuick','#mpi65BackTop'];
             if (innerWidth <= 820) hidden.push('.benefits','.mpi77-cat-arrow','.mpi77-cat-status');
@@ -350,12 +350,41 @@ def check_first_paint(browser):
         if shown:
             flashes.append((width, shown))
         feature = page.locator('#mp-home-feature #heroFeature')
+        guide = page.locator('.mp-feature-guide')
+        assert toggle.get_attribute('aria-expanded') == 'true' and feature.is_visible()
+        assert guide.is_visible() and 'ancho útil' in guide.inner_text()
+        assert page.locator('#mp-home-feature').evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+        assert page.evaluate("scrollY") == 0, "Destacados no debe desplazar la portada al iniciar."
+        toggle.click()
         assert toggle.get_attribute('aria-expanded') == 'false' and not feature.is_visible()
+        assert page.locator('#heroPause').get_attribute('aria-label') == 'Reanudar carrusel'
+        # Una publicación anterior puede no contener todavía el texto complementario.
+        assert page.evaluate("""() => {
+            const cfg = structuredClone(MPI_CMS_ACTIVE);
+            delete cfg.hero.featuredText;
+            return MPI_APPLY_CMS(cfg);
+        }""")
+        assert not feature.is_visible() and toggle.is_visible()
         toggle.click()
         feature.wait_for()
-        assert toggle.get_attribute('aria-expanded') == 'true'
+        assert toggle.get_attribute('aria-expanded') == 'true' and 'ancho útil' in guide.inner_text()
+        assert page.locator('#heroPause').get_attribute('aria-label') == 'Pausar carrusel'
+        page.locator('#heroPause').click()
         page.locator('#inicio .mp-feature-close').click()
         assert toggle.get_attribute('aria-expanded') == 'false' and not feature.is_visible()
+        toggle.click()
+        assert page.locator('#heroPause').get_attribute('aria-label') == 'Reanudar carrusel'
+        assert page.evaluate("""() => {
+            const cfg = structuredClone(MPI_CMS_ACTIVE);
+            cfg.hero.featuredText = 'Compara los largos disponibles para tu cubierta.';
+            window.testPublication = cfg;
+            return MPI_APPLY_CMS({...cfg, products: []});
+        }""")
+        assert not toggle.is_visible() and not feature.is_visible()
+        assert page.evaluate('MPI_APPLY_CMS(window.testPublication)')
+        assert feature.is_visible() and guide.inner_text() == 'Compara los largos disponibles para tu cubierta.'
+        page.locator('#heroNext').press('Escape')
+        assert not feature.is_visible() and toggle.evaluate("e => document.activeElement === e")
         if width <= 820:
             button = page.locator('.mp-home-benefits')
             button.click()
@@ -371,10 +400,10 @@ def check_first_paint(browser):
         print('Recarga', width, 'px, elementos transitorios', shown, flush=True)
         if shown:
             flashes.append((width, 'recarga', shown))
-        assert not feature.is_visible() and toggle.is_visible()
+        assert feature.is_visible() and toggle.get_attribute('aria-expanded') == 'true'
         page.close()
     assert not flashes, flashes
-    print('PASS portada sin destellos y apertura manual de destacados en celular y computadora.',flush=True)
+    print('PASS portada sin destellos, destacados abiertos al entrar, minimizar y restaurar en celular y computadora.',flush=True)
 
 
 with sync_playwright() as pw:
