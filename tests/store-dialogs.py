@@ -9,6 +9,8 @@ def check_dialogs(browser, base, route, config):
     page.on('pageerror', lambda e: errors.append(str(e)))
     sample = deepcopy(config)
     sample['chatbot'] = {'visible':True, 'name':'PRIME', 'greeting':'Hola', 'faq':[]}
+    sample['chatbot']['faq'] = [{'question':'¿Cuánto cuesta Cresta Alta 1080?',
+                                 'answer':'Solicita el precio por plancha al equipo.'}]
     sample['videoLibrary'] = {'visible': True,'title':'Galería de prueba','guideEnabled': False}
     media=[{'id':'1','source':'upload','title':'Acabado terracota','description':'Teja',
             'url':'https://example.test/material.webp','media_kind':'image','published':True},
@@ -179,6 +181,35 @@ def check_dialogs(browser, base, route, config):
     prime.locator('.mp-prime-topics button').filter(has_text='Cómo cotizar').click()
     prime.locator('.mp-prime-thread').wait_for(state='visible')
     assert prime.locator('#mp-chat-answer').inner_text().strip()
+    # Una pregunta publicada tiene prioridad aunque incluya el número de modelo.
+    profiles = [{'id':'cresta1080','name':'Cresta Alta 1080','verified':False,'thickness':9},
+                {'id':'var_test','name':'Cresta Alta 1080','code':'MPI00123','verified':True,
+                 'thickness':2.5,'totalWidth':1.08,'usefulWidth':1,'lengths':'3.2; 4.1','lap':.15},
+                {'id':'t1130','name':'Cresta Alta T1130','verified':False}]
+    reads = []
+    def serve_profiles(r):
+        reads.append(r.request.url)
+        r.fulfill(json=[{'profiles':profiles}])
+    page.route('**/rest/v1/mpi_materiales_config*', serve_profiles)
+    question = prime.locator('.mp-chat-search input')
+    answer = prime.locator('#mp-chat-answer')
+    def ask(value):
+        question.fill(value)
+        question.press('Enter')
+    ask('Cuanto cuesta Cresta Alta 1080')
+    assert answer.inner_text() == 'Solicita el precio por plancha al equipo.'
+    ask('Precio de Cresta Alta T1130')
+    assert 'cotización' in answer.inner_text() and not reads
+    ask('¿Qué medidas tiene la Cresta Alta 1080?')
+    options = prime.locator('.mp-prime-next button')
+    options.filter(has_text='MPI00123').wait_for()
+    assert options.count() == 2 and '9 mm' not in options.first.inner_text()
+    options.filter(has_text='MPI00123').click()
+    assert all(s in answer.inner_text() for s in ['MPI00123','2,5 mm','3,2 · 4,1'])
+    ask('Medidas de la T1130')
+    prime.get_by_text('Aún no tengo confirmados',exact=False).wait_for()
+    assert 'Ancho total' not in answer.inner_text() and len(reads)==1
+    print('PASS Prime respeta preguntas del panel y separa precios, variantes y medidas pendientes.')
     prime.locator('.mp-chat-close').click()
     # El visor de una sola foto se abre encima de la biblioteca. Cerrar la foto
     # conserva el filtro y mantiene el fondo inmóvil hasta salir del grupo.

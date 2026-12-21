@@ -65,3 +65,35 @@ assert.equal(opened.at(-1),105);
 publish();
 assert.equal(get('proyectos').hidden,true);
 console.log('PASS diseño en 11 páginas, recursos locales y enlaces a materiales vigentes.');
+
+// Solo los archivos sin referencias pueden retirarse de la carpeta de videos.
+{
+ const url='https://store.example.test', account='owner-test';
+ const media=key=>url+'/storage/v1/object/public/media/'+account+'/'+key+'.mp4';
+ const member={id:account,role:'owner'};
+ const db={
+  content:[{config:{videoLibrary:{guideUrl:media('active')}}}],
+  versions:[{config:{videoLibrary:{guideUrl:media('previous')}}}],
+  videos:[{url:media('library')}], posts:[{media:media('story')}]
+ };
+ const MP={session:{user:{id:account}},async table(name){
+  if(!db[name])throw Error('Error de lectura');
+  return db[name];
+ }};
+ const fields={workspace:{},postMedia:{value:media('draft'),closest:()=>null}};
+ const panel={MP,MP_CONFIG:{url},MP_can:()=>true,addEventListener(){}};
+ vm.runInNewContext(read('premium-media.js'),{
+  window:panel,MP,member,URL,document:{getElementById:key=>fields[key]}
+ });
+ const candidates=['active','previous','library','story','draft','unused'].map(key=>account+'/'+key+'.mp4');
+ const available=async()=>[...await panel.MP_unusedMedia([...candidates,'other/unused.mp4'])];
+ assert.deepEqual(await available(),[account+'/unused.mp4']);
+ member.role='editor';
+ assert.deepEqual(await available(),[]);
+ member.role='owner';
+ db.versions=[];
+ assert.deepEqual(await available(),[]);
+ delete db.versions;
+ assert.deepEqual(await available(),[]);
+ console.log('PASS protección de la guía, respaldo, videoteca, estado y borrador oculto al retirar videos.');
+}

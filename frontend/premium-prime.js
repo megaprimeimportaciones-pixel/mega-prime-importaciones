@@ -208,16 +208,22 @@
       }).catch(() => pending).finally(() => { reading = null; });
     return reading;
   }
+  function roofName(roof) {
+    const thickness = roof.verified === true && Number(roof.thickness) > 0
+      ? String(roof.thickness).replace('.', ',') + ' mm' : '';
+    return [roof.name, thickness, roof.code, roof.verified === true ? '' : 'Ficha pendiente']
+      .filter(Boolean).join(' · ');
+  }
   function measurements(roof) {
     const lengths = String(roof.lengths || '').split(/[;,\n]/).map(s => s.trim()).filter(Boolean).map(Number);
     const lap = Number(roof.lap);
     const total = Number(roof.totalWidth), usable = Number(roof.usefulWidth);
     if (roof.verified !== true || !lengths.length || !String(roof.lap ?? '').trim() || !Number.isFinite(lap)
         || lap < 0 || lengths.some(n => !Number.isFinite(n) || n <= lap) || !Number.isFinite(total) || !(usable > 0 && usable <= total)) {
-      return roof.name + '\n\nAún no tengo confirmados los largos y el traslape de este modelo. Puedes dejar tu consulta para que el equipo revise la ficha técnica con el proveedor.';
+      return roofName(roof) + '\n\nAún no tengo confirmados los largos y el traslape de este modelo. Puedes dejar tu consulta para que el equipo revise la ficha técnica con el proveedor.';
     }
     const number = n => String(n).replace('.', ',');
-    return roof.name + '\n\nAncho total de ' + number(total) + ' m y ancho útil de ' + number(usable) +
+    return roofName(roof) + '\n\nAncho total de ' + number(total) + ' m y ancho útil de ' + number(usable) +
       ' m.\nLargos en metros\n' + lengths.map(number).join(' · ') + '\nTraslape de ' + number(lap) + ' m.';
   }
 
@@ -336,7 +342,7 @@
       const bot = config().chatbot || {};
       const normalized = clean(question);
       const code = normalized.match(/\b(?:t\s*)?(1080|1130)\b/)?.[1];
-      const faqMatch = window.MP_matchFaq?.(bot.faq, question);
+      const faqMatch = window.MP_matchFaq?.(bot.faq || [], question);
       const manual = faqMatch?.question && clean(faqMatch.question) === normalized;
       latest = question;
       user.textContent = question;
@@ -346,13 +352,23 @@
       let text = '';
       const actions = [];
       const model = normalized.match(/\b(roma(?: 1050)?|espanola)\b/)?.[1];
-      if (kind === 'roof' || code || chosen || (model && /medida|ancho|largo|traslape|ficha/.test(normalized))
-          || (!faqMatch && /\b(teja|cubierta)s?\b/.test(normalized))) {
+      const roofQuery = code || model || /\b(teja|cubierta)s?\b/.test(normalized);
+      const prices = /\b(cotizar|cotizacion|presupuesto)\b/.test(normalized)
+        || (roofQuery && /\b(precios?|costos?|cuestan?|valen?|valor)\b/.test(normalized));
+      const sizes = /\b(medidas?|ancho|largos?|traslape|espesor|espesores|ficha|dimensiones|mide|miden)\b/.test(normalized);
+      const modelOnly = /^(?:cresta alta )?(?:t ?)?(?:1080|1130)$|^(?:teja )?(?:espanola|roma(?: 1050)?)$/.test(normalized);
+      if (manual && !kind) {
+        text = faqMatch.answer;
+      } else if (kind === 'roof' || chosen || (roofQuery && !prices && (sizes || modelOnly))) {
         answer.textContent = 'Consultando las fichas técnicas…';
         const list = chosen ? [chosen] : await roofs();
         if (current !== revision || !box.isConnected || !available() || view !== 'answer') return;
-        const candidate = chosen || list.find(item => code ? item.id === (code === '1080' ? 'cresta1080' : 't1130') :
-          model && clean(item.name).includes(model));
+        // Una variante puede compartir nombre con la ficha base y tener otros largos.
+        const matches = list.filter(item => code
+          ? item.id === (code === '1080' ? 'cresta1080' : 't1130') ||
+            clean(item.name).split(' ').some(word => word === code || word === 't' + code)
+          : model && clean(item.name).includes(model));
+        const candidate = chosen || (matches.length === 1 && matches[0]);
         if (candidate) {
           text = measurements(candidate);
           if (canCalculate() && candidate.verified === true && text.includes('Ancho total')) {
@@ -360,8 +376,9 @@
           }
         } else {
           text = list.length ? '¿De qué modelo necesitas las medidas?' : 'El equipo puede confirmar las medidas de tu cubierta.';
-          for (const item of list) {
-            actions.push(action(item.name, () => respond('¿Qué medidas tiene ' + item.name + '?', 'roof', item), undefined, 'roof'));
+          for (const item of matches.length ? matches : list) {
+            const label = roofName(item);
+            actions.push(action(label, () => respond('¿Qué medidas tiene ' + label + '?', 'roof', item), undefined, 'roof'));
           }
         }
       } else if (hasLocation() && !manual && (kind === 'map' || /\b(ubicacion|horarios?|direccion|como llegar|donde estan)\b/.test(normalized))) {
@@ -374,8 +391,8 @@
           link.rel = 'noopener noreferrer';
           actions.push(link);
         }
-      } else if (canQuote() && (kind === 'quote' || /\b(cotizar|cotizacion|presupuesto)\b/.test(normalized))) {
-        text = faqMatch?.answer || 'Elige un producto, indica la cantidad y agrégalo a tu cotización. Revisa la lista y envíala al equipo para confirmar precios y disponibilidad.';
+      } else if (canQuote() && (kind === 'quote' || prices)) {
+        text = (roofQuery && prices ? '' : faqMatch?.answer) || 'Elige un producto, indica la cantidad y agrégalo a tu cotización. Revisa la lista y envíala al equipo para confirmar precios y disponibilidad.';
         if (enabled('catalog') && visible('catalogo') && id('catalogo')) actions.push(action('Ver productos', () => go('catalog'), undefined, 'bag'));
         actions.push(action('Revisar mi cotización', () => go('quote'), undefined, 'bag'));
       } else if (canCalculate() && /\b(calcular|calculadora)\b/.test(normalized)) {

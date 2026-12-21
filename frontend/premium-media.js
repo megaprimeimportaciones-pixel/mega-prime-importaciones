@@ -209,8 +209,11 @@
   // las referencias vigentes, incluso borradores, estados vencidos y guía oculta.
   async function unusedMedia(candidates) {
     const owner = account();
-    if (!owner || !allowed('manage_posts') || !allowed('manage_videos') || !allowed('upload_media')
-      || !allowed('edit_content')) return new Set();
+    // Solo la cuenta propietaria puede verificar la copia de emergencia.
+    const canCheck = () => owner && owner === account() && typeof member !== 'undefined'
+      && member?.role === 'owner' && member.id === owner
+      && allowed('manage_posts') && allowed('manage_videos') && allowed('upload_media') && allowed('edit_content');
+    if (!canCheck()) return new Set();
     const paths = new Set([...candidates].filter(path => path.startsWith(owner + '/')));
     if (!paths.size) return paths;
     function check(value) {
@@ -220,8 +223,15 @@
       } else if (value && typeof value === 'object') Object.values(value).forEach(check);
     }
     const [content] = await MP.table('content','?id=eq.1&select=config');
-    if (!content?.config || owner !== account()) return new Set();
+    if (!content?.config || !canCheck()) return new Set();
     check(content.config);
+    if (!paths.size) return paths;
+    // Al retirar la guía, publish_content conserva su URL en la versión anterior.
+    // Si falta la copia o no se puede leer, no hay certeza de que el archivo esté libre.
+    const backups = await MP.table('versions','?select=config&order=id.desc&limit=1').catch(() => null);
+    const previous = backups?.[0]?.config;
+    if (!canCheck() || !previous || typeof previous !== 'object' || Array.isArray(previous)) return new Set();
+    check(previous);
     if (typeof draft !== 'undefined' && typeof current !== 'undefined' && draft !== current) {
       for (const key of Object.keys(draft)) {
         if (JSON.stringify(draft[key]) !== JSON.stringify(current[key])) check(draft[key]);
@@ -229,12 +239,13 @@
     }
     for (const field of ['videoURL','videoPoster','postMedia','postExternal','statePreviewAudioURL']) {
       const input = byId(field);
-      if (input && input.closest('.tab:not([hidden])')) check(input.value);
+      // Los editores de video y de estados siguen abiertos al cambiar de apartado.
+      if (input) check(input.value);
     }
     for (const [table,fields] of [['videos','url,poster,sheet_url'],['posts','media,external_url,audio_url,sheet_url']]) {
       for (let offset = 0; paths.size; offset += 100) {
         const rows = await MP.table(table,'?select=' + fields + '&order=id.asc&limit=100&offset=' + offset);
-        if (owner !== account()) return new Set();
+        if (!canCheck()) return new Set();
         check(rows);
         if (rows.length < 100) break;
       }
