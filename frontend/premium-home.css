@@ -736,9 +736,9 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
 }
 
 @media screen and (max-width:600px) {
-  html.mp-store #mpi85StickyHeader #mpiHeaderBrandCopy {justify-items:start!important;text-align:left!important}
+  html.mp-store #mpi85StickyHeader #mpiHeaderBrandCopy {justify-items:center!important;text-align:center!important}
   html.mp-store #mpi85StickyHeader #mpiHeaderName,html.mp-store #mpi85StickyHeader #mpiHeaderTagline:not([hidden]) {
-    width:100%!important;text-align:left!important;
+    width:100%!important;text-align:center!important;
   }
 }
 @media screen {
