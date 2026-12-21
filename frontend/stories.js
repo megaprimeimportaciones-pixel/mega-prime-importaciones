@@ -301,7 +301,7 @@
   if (document.getElementById('postsTab')) {
     let opened = false;
     window.addEventListener('mp:draft-changed', () => {
-      if (!opened && new URLSearchParams(location.search).get('section') === 'posts' && !$('workspace').hidden) {
+      if (!opened && !window.MP_adminNavigated && new URLSearchParams(location.search).get('section') === 'posts' && !$('workspace').hidden) {
         opened = true;
         document.querySelector('[data-tab="postsTab"]').click();
       }

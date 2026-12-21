@@ -1,9 +1,9 @@
 (()=> {
  const nav=document.querySelector('#workspace nav');
  if(!nav)return;
- let authorizedAccount=null,authorizedRole=null,pending=null,dismissModal=null;
+ let authorizedAccount=null,authorizedRole=null,pending=null,dismissModal=null,paintModal=null;
  const candidate=()=>window.MP_can?.('manage_visibility')?MP.session?.user?.id:null;
- const isAdmin=()=>!!authorizedAccount&&authorizedAccount===candidate();
+ const isAdmin=()=>authorizedRole==='owner'&&authorizedAccount===candidate();
  const enabled=()=>window.MP_enabledModules?.has('calculators')!==false;
  // Puente autenticado para el administrador de la calculadora de materiales de la tienda.
  window.mpiCalculadoraSesion=async()=>{
@@ -26,15 +26,26 @@
    const frame=document.createElement('iframe');frame.title='Administrar calculadora de materiales';frame.src='/calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261218-layoutfix-2&materials=1';frame.style.cssText='width:100%;height:100%;flex:1;border:0;background:#faf8f2';
    const previousOverflow=document.body.style.overflow;
    const onEscape=event=>{if(event.key==='Escape')dismiss()};
-   const dismiss=()=>{document.removeEventListener('keydown',onEscape);modal.remove();document.body.style.overflow=previousOverflow;dismissModal=null};
+   const dismiss=()=>{document.removeEventListener('keydown',onEscape);modal.remove();document.body.style.overflow=previousOverflow;dismissModal=paintModal=null};
    dismissModal=dismiss;
-   close.onclick=dismiss;bar.append(title,close);shell.append(bar,frame);modal.append(shell);
+   const retry=document.createElement('button');retry.type='button';retry.textContent='Reintentar';retry.hidden=true;
+   retry.onclick=()=>sync({type:'mp:permissions'});
+   // Mantener el iframe montado ante un fallo de red, sin permitir acceso
+   // hasta que el servidor vuelva a confirmar el permiso de la misma cuenta.
+   paintModal=allowed=>{
+    frame.inert=!allowed;
+    frame.style.visibility=allowed?'visible':'hidden';
+    retry.hidden=allowed;
+    title.textContent=allowed?'Administración · Calculadora de materiales':'No se pudo verificar el acceso. Conservamos tu edición en esta ventana.';
+   };
+   close.onclick=dismiss;bar.append(title,retry,close);shell.append(bar,frame);modal.append(shell);
    modal.addEventListener('click',event=>{if(event.target===modal)dismiss()});
    document.addEventListener('keydown',onEscape);
    document.body.append(modal);document.body.style.overflow='hidden';
   }
  });
  materialControl.hidden=true;
+ materialControl.dataset.panelAction='true';
  materialControl.dataset.permission='manage_visibility';
  materialControl.dataset.moduleKey='calculators';
  nav.append(materialControl);
@@ -44,6 +55,7 @@
   if(!tab)say('Permite las ventanas emergentes para abrir la Calculadora Premium.');
  });
  control.hidden=true;
+ control.dataset.panelAction='true';
  control.dataset.moduleKey='calculators';
  control.dataset.permission='manage_visibility';
  nav.append(control);
@@ -51,24 +63,30 @@
   const role=isAdmin()?authorizedRole:null;
   control.hidden=!role||!enabled();
   materialControl.hidden=role!=='owner'||!enabled();
+  paintModal?.(role==='owner'&&enabled());
  }
  function stop(){authorizedAccount=authorizedRole=pending=null;paint();dismissModal?.()}
  async function sync(event){
   const account=candidate();
-  if(!account){stop();return}
+  if(!account||!enabled()){stop();return}
   if((authorizedAccount&&authorizedAccount!==account)||(pending&&pending.account!==account))stop();
   // Redibujar el borrador no cambia el rol. El panel vuelve a verificarlo en mp:permissions.
   paint();
-  if(pending?.account===account||(isAdmin()&&event?.type!=='mp:permissions'))return;
+  if(pending?.account===account||(authorizedAccount===account&&event?.type!=='mp:permissions'))return;
   const request=pending={account};
   try{
    const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});
    if(pending!==request)return;
-   if(account!==candidate()||role!=='owner'){stop();return}
+   if(account!==candidate()||!enabled()||role!=='owner'){stop();return}
    authorizedAccount=account;
    authorizedRole=role;
    paint();
-  }catch{if(pending===request)stop()}
+  }catch{
+   if(pending!==request)return;
+   if(account!==candidate()||!enabled()){stop();return}
+   authorizedRole=null;
+   paint();
+  }
   finally{if(pending===request)pending=null}
  }
  window.addEventListener('mp:permissions',sync);

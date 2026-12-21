@@ -101,7 +101,9 @@
  };
  let openOrder=new URLSearchParams(location.search).get('seccion')==='orden';
  window.addEventListener('mp:permissions',()=>{
-  if(openOrder&&canOrder()){openOrder=false;requestAnimationFrame(()=>orderButton.click())}
+  if(!openOrder||!canOrder())return;
+  openOrder=false;
+  requestAnimationFrame(()=>{if(!window.MP_adminNavigated&&canOrder())orderButton.click()});
  });
  const orderStyle=el('style',`
  #workspace #mp-open-section-order[hidden]{display:none!important}
@@ -203,8 +205,8 @@
  function draw(value,path,host){
   if(Array.isArray(value)){
    const list=el('div');host.append(list);value.forEach((v,i)=>{const item=el('details'),summary=el('summary',(v&&typeof v==='object'?(v.name||v.title||v.label||v.question):v)||'Elemento '+(i+1));item.append(summary);let built=false;item.ontoggle=()=>{if(item.open&&!built){built=true;draw(v,[...path,i],item)}};
-    for(const [text,fn] of [['Subir',()=>{if(i){[value[i-1],value[i]]=[value[i],value[i-1]]}}],['Bajar',()=>{if(i<value.length-1){[value[i+1],value[i]]=[value[i],value[i+1]]}}],['Eliminar',()=>{if(confirm('¿Eliminar este elemento del borrador?'))value.splice(i,1)}]]){const b=el('button',text);b.type='button';b.onclick=()=>{fn();assign(path,value);render()};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))item.append(b)}list.append(item)});
-   const add=el('button','Añadir elemento');add.type='button';add.onclick=()=>{const template=value[0]??at(MPI_CMS_DEFAULTS,path)?.[0]??'';const next=structuredClone(template);if(next&&typeof next==='object'&&!Array.isArray(next)){if('id'in next)next.id=Number.isFinite(Number(next.id))?Math.max(0,...value.map(x=>Number(x.id)||0))+1:crypto.randomUUID();if('name'in next)next.name='Nuevo elemento';if('title'in next)next.title='Nuevo elemento';}value.push(next);assign(path,value);render();form.querySelectorAll('details').forEach((d,i,a)=>{if(i===a.length-1)d.open=true})};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))host.append(add);return;
+    for(const [text,fn] of [['Subir',()=>{if(i){[value[i-1],value[i]]=[value[i],value[i-1]]}}],['Bajar',()=>{if(i<value.length-1){[value[i+1],value[i]]=[value[i],value[i+1]]}}],['Eliminar',()=>{if(confirm('¿Eliminar este elemento del borrador?'))value.splice(i,1)}]]){const b=el('button',text);b.type='button';b.onclick=()=>{value=at(draft,path);fn();assign(path,value);render()};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))item.append(b)}list.append(item)});
+   const add=el('button','Añadir elemento');add.type='button';add.onclick=()=>{value=at(draft,path);const template=value[0]??at(MPI_CMS_DEFAULTS,path)?.[0]??'';const next=structuredClone(template);if(next&&typeof next==='object'&&!Array.isArray(next)){if('id'in next)next.id=Number.isFinite(Number(next.id))?Math.max(0,...value.map(x=>Number(x.id)||0))+1:crypto.randomUUID();if('name'in next)next.name='Nuevo elemento';if('title'in next)next.title='Nuevo elemento';}value.push(next);assign(path,value);render();form.querySelectorAll('details').forEach((d,i,a)=>{if(i===a.length-1)d.open=true})};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))host.append(add);return;
   }
   if(value&&typeof value==='object'){for(const [k,v]of Object.entries(value)){if(internal.has(k)||(!window.MP_can?.('manage_visibility')&&path?.[0]==='categories'&&k==='name')||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(v!==null&&typeof v==='object'){const details=el('details'),summary=el('summary',title(k));if(['color','colors','colores'].includes(normalizeContentKey(k)))details.classList.add('mp-content-color-group');details.append(summary);let built=false;details.ontoggle=()=>{if(details.open&&!built){built=true;draw(v,[...path,k],details)}};host.append(details)}else draw(v,[...path,k],host)}return}
   const key=path.at(-1),fieldBox=el('div'),label=el('label',title(key));fieldBox.className='mp-content-field';if(path.join('.')==='branding.name'||path.join('.')==='branding.tagline')fieldBox.classList.add('mp-content-compact-text');let input;
@@ -259,7 +261,7 @@
    #workspace small,#workspace .mp-content-hint{font-size:${small}px!important}
   `;
  }
- function render(){orderButton.hidden=orderButton.disabled=!canOrder();draft=fill(MPI_CMS_DEFAULTS,draft);applyAdminTypography(draft.typography);const chosen=select.value;select.replaceChildren();if(!window.MP_can||MP_can('edit_content')){const photos=el('option','Fotos que cambian en la portada');photos.value='__heroPhotos';select.append(photos)}for(const k of Object.keys(draft)){if((k==='sections'&&!canOrder())||internal.has(k)||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(window.MP_can&&((k==='visibility'&&!MP_can('manage_visibility'))||(k==='chatbot'&&!MP_can('manage_chatbot'))||(!MP_can('edit_content')&&k!=='visibility')))continue;const option=el('option',groups[k]||title(k));option.value=k;select.append(option)}if(chosen&&[...select.children].some(o=>o.value===chosen))select.value=chosen;else if(!chosen&&draft.branding&&(!window.MP_can||MP_can('edit_content')))select.value='branding';form.replaceChildren();form.classList.toggle('mp-content-branding-grid',select.value==='branding');if(select.value==='branding'){const branding=draft.branding||{},preview=el('div'),img=el('img'),copy=el('div');preview.className='mpi-brand-preview';img.alt='Emblema Mega Prime';copy.className='mpi-brand-preview-copy';copy.append(el('p','VISTA PREVIA DE MARCA'),el('strong',branding.name||'Mega Prime Importaciones'),el('p',branding.tagline||'CALIDAD · CONFIANZA · DURABILIDAD'));copy.children[0].className='mpi-brand-preview-kicker';copy.children[1].className='mpi-brand-preview-name';copy.children[2].className='mpi-brand-preview-tagline';preview.append(img,copy);form.append(preview);updateBrandPreview();}if(select.value==='whatsapp'&&window.MP_openContacts){
+ function buildForm(){orderButton.hidden=orderButton.disabled=!canOrder();draft=fill(MPI_CMS_DEFAULTS,draft);applyAdminTypography(draft.typography);const chosen=select.value;select.replaceChildren();if(!window.MP_can||MP_can('edit_content')){const photos=el('option','Fotos que cambian en la portada');photos.value='__heroPhotos';select.append(photos)}for(const k of Object.keys(draft)){if((k==='sections'&&!canOrder())||internal.has(k)||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(window.MP_can&&((k==='visibility'&&!MP_can('manage_visibility'))||(k==='chatbot'&&!MP_can('manage_chatbot'))||(!MP_can('edit_content')&&k!=='visibility')))continue;const option=el('option',groups[k]||title(k));option.value=k;select.append(option)}if(chosen&&[...select.children].some(o=>o.value===chosen))select.value=chosen;else if(!chosen&&draft.branding&&(!window.MP_can||MP_can('edit_content')))select.value='branding';form.replaceChildren();form.classList.toggle('mp-content-branding-grid',select.value==='branding');if(select.value==='branding'){const branding=draft.branding||{},preview=el('div'),img=el('img'),copy=el('div');preview.className='mpi-brand-preview';img.alt='Emblema Mega Prime';copy.className='mpi-brand-preview-copy';copy.append(el('p','VISTA PREVIA DE MARCA'),el('strong',branding.name||'Mega Prime Importaciones'),el('p',branding.tagline||'CALIDAD · CONFIANZA · DURABILIDAD'));copy.children[0].className='mpi-brand-preview-kicker';copy.children[1].className='mpi-brand-preview-name';copy.children[2].className='mpi-brand-preview-tagline';preview.append(img,copy);form.append(preview);updateBrandPreview();}if(select.value==='whatsapp'&&window.MP_openContacts){
    const open=el('button','Editar números y destinos de WhatsApp');
    open.type='button';open.onclick=()=>MP_openContacts();form.append(open);
    return;
@@ -276,15 +278,31 @@
   }
   const apply=el('button','Aplicar y ver el borrador');apply.type='button';apply.onclick=()=>{updating=true;try{fields();preview();say('Borrador actualizado. Pulsa Guardar y publicar para mostrarlo en la página.')}finally{updating=false}};form.append(apply)}
  select.onchange=()=>{render();if(select.value==='whatsapp')window.MP_openContacts?.()};
- // Mantener el campo y su cursor cuando los permisos siguen iguales.
- let lastAccess;
- window.addEventListener('mp:permissions',()=>{
-  const access=['edit_content','manage_visibility','manage_chatbot'].map(key=>!!window.MP_can?.(key)).join(',');
-  if(access===lastAccess)return;
-  lastAccess=access;
-  render();
+ // No sustituir los controles ni los archivos seleccionados al refrescar otro apartado.
+ const accessKey=()=>['edit_content','manage_visibility','manage_chatbot'].map(key=>!!window.MP_can?.(key)).join(',');
+ function formKey(){
+  const key=select.value;
+  const related=key==='__heroPhotos'?[draft.hero?.featuredIds,draft.products]
+   :key==='sections'?[draft.customBlocks,draft.visibility?.sections]:null;
+  return JSON.stringify([key,Object.keys(draft).sort(),draft[key],related]);
+ }
+ let lastAccess,lastForm;
+ function render(){
+  buildForm();
+  lastAccess=accessKey();
+  lastForm=formKey();
+ }
+ window.addEventListener('mp:permissions',()=>{if(lastAccess!==accessKey())render()});
+ window.addEventListener('mp:draft-changed',()=>{
+  const next=formKey();
+  if(updating)lastForm=next;
+  else if(lastAccess!==accessKey()||lastForm!==next)render();
  });
- window.addEventListener('mp:draft-changed',()=>{if(!updating)render()});
+ window.addEventListener('mp:session-locked',()=>{
+  lastAccess=lastForm=undefined;
+  select.replaceChildren();
+  form.replaceChildren();
+ });
  // La vista previa sigue siendo seleccionable, pero ya no expone rutas ni JSON.
  render();
 })();

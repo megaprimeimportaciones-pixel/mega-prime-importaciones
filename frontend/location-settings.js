@@ -66,7 +66,8 @@
  tab.insertBefore(editor,tab.querySelector('.editor'));
  const currentAddress=$('mpLocationCurrent'),field=$('mpLocationAddress'),status=$('mpLocationStatus'),save=$('mpLocationSave');
  const hours=$('mpLocationHours'),arrival=$('mpLocationArrival'),latField=$('mpLocationLat'),lngField=$('mpLocationLng'),mapPreview=$('mpLocationMapPreview'),openMap=$('mpLocationOpenMap');
- let source='',busy=false;
+ let source='',busy=false,dirty=false;
+ $('mpLocationFields').addEventListener('input',()=>{dirty=true});
  function refresh(){currentAddress.textContent='Dirección actual: '+(resolve(current.location).address||'Pendiente de confirmar')}
  function previewMap(){
   const coords=point(latField.value,lngField.value);
@@ -84,7 +85,9 @@
  editor.addEventListener('toggle',()=>{if(editor.open)refresh()});
  window.addEventListener('mp:draft-changed',()=>{if(editor.open)refresh()});
  $('mpLocationEdit').onclick=()=>{
-  if(!MP_can('edit_content'))return;
+  if(busy||!MP_can('edit_content'))return;
+  if(dirty&&!confirm('Hay cambios sin publicar en la dirección. ¿Quieres descartarlos y volver a cargar los datos publicados?'))return;
+  dirty=false;
   source=JSON.stringify(current.location||{});
   const location=resolve(current.location);
   field.value=location.mapsUrl||location.address||'';
@@ -119,10 +122,11 @@
    const rebased=mergePublishedDraft(previous,draft,payload);
    draft={...rebased,location,footer:{...rebased.footer,location:footer.location,address:footer.address},visibility:{...rebased.visibility,sections:{...rebased.visibility?.sections,ubicacion:true}}};
    fields();preview();refresh();
+   dirty=false;
    $('mpLocationFields').hidden=true;
    status.textContent='Dirección publicada en la página principal.';
   }catch(error){status.textContent=error.message||'No se pudo publicar la dirección.'}
   finally{busy=save.disabled=field.disabled=hours.disabled=arrival.disabled=latField.disabled=lngField.disabled=false}
  };
- window.addEventListener('mp:session-locked',()=>{editor.open=false;$('mpLocationFields').hidden=true;field.value=hours.value=arrival.value=latField.value=lngField.value=currentAddress.textContent=status.textContent='';mapPreview.removeAttribute('src');mapPreview.hidden=openMap.hidden=true;source=''});
+ window.addEventListener('mp:session-locked',()=>{dirty=false;editor.open=false;$('mpLocationFields').hidden=true;field.value=hours.value=arrival.value=latField.value=lngField.value=currentAddress.textContent=status.textContent='';mapPreview.removeAttribute('src');mapPreview.hidden=openMap.hidden=true;source=''});
 })();

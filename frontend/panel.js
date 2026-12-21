@@ -28,7 +28,17 @@ function download(name,data,type='application/json'){const url=URL.createObjectU
 function leaves(obj,prefix='',out=[]){for(const [k,v]of Object.entries(obj)){const path=prefix?prefix+'.'+k:k;if(v!==null&&typeof v==='object')leaves(v,path,out);else out.push(path)}return out}
 function value(obj,path){return path.split('.').reduce((a,k)=>a?.[k],obj)}
 function set(obj,path,v){const a=path.split('.'),last=a.pop();a.reduce((o,k)=>o[k],obj)[last]=v}
-function remember(){sessionStorage.setItem('mp_draft',JSON.stringify({draft,revision}));$('json').value=JSON.stringify(draft,null,2);window.dispatchEvent(new Event('mp:draft-changed'))}
+function remember(){
+ const account=MP.session?.user?.id;
+ if(account){
+  try{
+   if(JSON.stringify(current)===JSON.stringify(draft))sessionStorage.removeItem('mp_draft');
+   else sessionStorage.setItem('mp_draft',JSON.stringify({account,draft,revision}));
+  }catch{say('El navegador no pudo almacenar el borrador. Guarda tus cambios antes de salir.')}
+ }
+ $('json').value=JSON.stringify(draft,null,2);
+ window.dispatchEvent(new Event('mp:draft-changed'));
+}
 function fields(){const previous=$('field').value;$('field').replaceChildren();for(const p of leaves(draft)){const o=document.createElement('option');o.value=p;o.textContent=p;$('field').append(o)}if(value(draft,previous)!==undefined)$('field').value=previous;showField();remember()}
 function showField(){const path=$('field').value;$('before').value=JSON.stringify(value(current,path))??'(nuevo)';const v=value(draft,path);$('replacement').value=typeof v==='string'?v:JSON.stringify(v)}
 function preview(){
@@ -40,7 +50,34 @@ function preview(){
  frame.contentWindow.postMessage({type:'MPI_CMS_PREVIEW',config:draft},location.origin);
 }
 window.addEventListener('mp:session-locked',()=>$('previewFrame').removeAttribute('src'));
-async function load(keep=false){const rows=await MP.table('content','?id=eq.1');current=rows[0]?.config||MPI_CMS_DEFAULTS;revision=rows[0]?.revision||0;if(!keep)draft=structuredClone(current);$('revision').textContent='Tienda publicada y actualizada';fields();preview()}
+// Algunos formularios mantienen su propia edición hasta pulsar Guardar.
+// Vigilar los controles, sin copiar archivos, contraseñas ni datos de clientes.
+let editing=new WeakSet();
+function watchEditor(event){
+ const field=event.target;
+ window.MP_adminNavigated=true;
+ if(field.closest('#contentTab,#catalogManagerTab,#roofingTab,#faqTab,#publicVisibilityTab') &&
+    field.matches('textarea,input:not([type=search]),select:not(#contentForms > select)'))editing.add(field);
+}
+for(const type of ['input','change'])$('workspace').addEventListener(type,watchEditor,true);
+window.addEventListener('mp:session-locked',()=>{editing=new WeakSet()});
+function canRefreshContent(){
+ const changed=Array.from($('workspace').querySelectorAll('input,textarea,select')).some(field=>editing.has(field));
+ return !changed&&!document.activeElement?.closest('#workspace input,#workspace textarea,#workspace select,[contenteditable=true]')
+  &&configSignature(draft)===configSignature(current);
+}
+async function load(keep=false,background=false){
+ const account=MP.session?.user?.id,base=revision;
+ const rows=await MP.table('content','?id=eq.1');
+ if(!account||MP.session?.user?.id!==account)return;
+ // También se puede empezar a escribir o publicar mientras se espera la red.
+ if(background&&(revision!==base||!canRefreshContent()))return;
+ current=rows[0]?.config||MPI_CMS_DEFAULTS;
+ revision=rows[0]?.revision||0;
+ if(!keep){draft=structuredClone(current);editing=new WeakSet()}
+ $('revision').textContent='Tienda publicada y actualizada';
+ fields();preview();
+}
 $('field').onchange=showField;
 $('applyField').onclick=run(()=>{const p=$('field').value,v=value(draft,p);let next=$('replacement').value;if(typeof v!=='string')next=JSON.parse(next);set(draft,p,next);fields();preview();say('Borrador actualizado. Revisa antes de publicar.')});
 $('applyJson').onclick=run(()=>{const next=JSON.parse($('json').value);MPI_cleanConfig(next);draft=next;fields();preview();say('Estructura cargada al borrador.')});
@@ -82,13 +119,17 @@ async function publishConfig(payload,description,expectedRevision=revision){
 $('publish').onclick=run(async()=>{
  const contacts=window.MP_publishPendingContacts?.();
  if(contacts){await contacts;return}
- draft=MPI_cleanConfig(draft);
- await publishConfig(draft);
+ const submitted=structuredClone(draft);
+ const published=MPI_cleanConfig(structuredClone(submitted));
+ await publishConfig(published);
+ draft=mergePublishedDraft(submitted,draft,published);
  remember();
- say('Publicado. La tienda se actualiza cada dos minutos mientras está visible.');
+ say(configSignature(draft)===configSignature(current)
+  ?'Publicado. La tienda se actualiza cada dos minutos mientras está visible.'
+  :'Publicado. Los cambios que hiciste durante el envío siguen en el borrador.');
 });
 $('previewFrame').onload=()=>{if(!$('previewFrame').hasAttribute('src')||!MP.session)return;preview();const doc=$('previewFrame').contentDocument;doc.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const text=e.target.textContent.trim();const p=leaves(draft).find(p=>typeof value(draft,p)==='string'&&value(draft,p).trim()===text);if(p){$('field').value=p;showField()}},true)};
-$('upload').onclick=run(async()=>{const f=$('file').files[0];if(!f)throw Error('Selecciona un archivo');const url=await MP.upload(f);$('mediaUrl').textContent=url;const el=document.createElement(f.type.startsWith('video/')?'video':'img');el.src=url;if(el.tagName==='VIDEO')el.controls=true;$('media').replaceChildren(el,button('Eliminar archivo',async()=>{const path=url.split('/object/public/media/')[1];await MP.request('/storage/v1/object/media',{method:'DELETE',body:{prefixes:[path]}});$('media').replaceChildren();$('mediaUrl').textContent='Archivo eliminado';}));$('postMedia').value=url;say('Archivo guardado. Puedes usar esta URL en el elemento seleccionado o en una publicación.')});
+$('upload').onclick=run(async()=>{const f=$('file').files[0];if(!f)throw Error('Selecciona un archivo');const url=await MP.upload(f);$('mediaUrl').textContent=url;const el=document.createElement(f.type.startsWith('video/')?'video':'img');el.src=url;if(el.tagName==='VIDEO')el.controls=true;$('media').replaceChildren(el,button('Eliminar archivo',async()=>{const path=url.split('/object/public/media/')[1];await MP.request('/storage/v1/object/media',{method:'DELETE',body:{prefixes:[path]}});$('media').replaceChildren();$('mediaUrl').textContent='Archivo eliminado';}));say('Archivo guardado. Puedes usar esta URL en el elemento seleccionado o en una publicación.')});
 async function posts(){if(window.MP_renderStates)return MP_renderStates();
  const rows=await MP.table('posts','?order=pinned.desc,created_at.desc');$('posts').replaceChildren();
  for(const p of rows){
@@ -153,7 +194,14 @@ window.addEventListener('mp:permissions',updateBackupAccess);
 window.addEventListener('mpi:admin-modules-updated',updateBackupAccess);
 function normalize(){const parts=$('phones').value.split(/[\n;,]+/),valid=[],invalid=[];for(const raw of parts){const n=raw.trim().replace(/[\s().-]/g,'').replace(/^00/,'+');if(!n)continue;if(/^\+[1-9]\d{7,14}$/.test(n))valid.push(n);else invalid.push(raw)}$('phones').value=[...new Set(valid)].join('\n');say(invalid.length?'Revisa estos números rechazados: '+invalid.join(', '):'Números normalizados sin duplicados.');return {valid:[...new Set(valid)],invalid}}
 $('normalize').onclick=normalize;
-async function lists(){const rows=await MP.table('contact_lists','?order=created_at.desc');$('lists').replaceChildren();for(const l of rows){const a=card('lists',l.name,l.contacts.length+' contactos');a.append(button('Cargar',()=>{$('phones').value=l.contacts.join('\n');$('listName').value=l.name}),button('Eliminar',async()=>{if(confirm('¿Eliminar lista?')){await MP.remove('contact_lists',l.id);await lists()}}))}}
+let listRequest=0;
+async function lists(){
+ const request=++listRequest,account=MP.session?.user?.id;
+ const rows=await MP.table('contact_lists','?order=created_at.desc');
+ if(request!==listRequest||!account||account!==MP.session?.user?.id||member?.role!=='owner')return;
+ $('lists').replaceChildren();for(const l of rows){const a=card('lists',l.name,l.contacts.length+' contactos');a.append(button('Cargar',()=>{
+ if(($('phones').value.trim()||$('listName').value.trim())&&!confirm('¿Reemplazar los datos del formulario por esta lista?'))return;
+ $('phones').value=l.contacts.join('\n');$('listName').value=l.name}),button('Eliminar',async()=>{if(confirm('¿Eliminar lista?')){await MP.remove('contact_lists',l.id);await lists()}}))}}
 $('saveContacts').onclick=run(async()=>{const {valid,invalid}=normalize();if(invalid.length||!valid.length||!$('consent').checked||!$('listName').value)throw Error('Revisa lista, nombre y autorización');await MP.insert('contact_lists',{name:$('listName').value,contacts:valid,consent_at:new Date().toISOString()});await lists()});
 $('exportContacts').onclick=()=>{const {valid}=normalize();download('contactos.csv','telefono\r\n'+valid.join('\r\n'),'text/csv')};
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=run(async()=>{for(const t of document.querySelectorAll('.tab'))t.hidden=t.id!==b.dataset.tab;const fn={postsTab:posts,inquiriesTab:inquiries,usersTab:users,historyTab:loadHistory,contactsTab:lists}[b.dataset.tab];if(fn)await fn()});
@@ -162,7 +210,7 @@ $('recover').onclick=run(async()=>{if($('entry').value!=='owner')throw Error('So
 $('changePassword').onclick=()=>{if(member?.role!=='owner'){say('Solo el administrador principal puede cambiar esta contraseña.');return}$('workspace').hidden=true;$('recovery').hidden=false;$('recovery').querySelector('h2').textContent='Cambiar contraseña';$('setPassword').textContent='Guardar nueva contraseña';$('newPassword').value='';$('newPassword').focus();};
 $('setPassword').onclick=run(async()=>{const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(role!=='owner')throw Error('Solo el administrador puede cambiar contraseñas desde el panel');const password=$('newPassword').value;if(password.length<16)throw Error('Usa al menos 16 caracteres');await MP.request('/auth/v1/user',{method:'PUT',body:{password}});await MP.logout()});
 $('logout').onclick=run(()=>MP.logout());
-async function enter(){const rows=await MP.table('members','?id=eq.'+MP.session.user.id);member=rows[0];const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(!member||!role)throw Error('Tu cuenta está suspendida o tu acceso fue revocado');$('login').hidden=true;$('workspace').hidden=false;$('headerLogout').hidden=false;for(const el of document.querySelectorAll('.owner'))el.hidden=role!=='owner';await load();window.dispatchEvent(new Event('mp:permissions'));const saved=JSON.parse(sessionStorage.getItem('mp_draft_restore')||'null');restorePanelDraft(saved);sessionStorage.removeItem('mp_draft_restore');say('');
+async function enter(){const rows=await MP.table('members','?id=eq.'+MP.session.user.id);member=rows[0];const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(!member||!role)throw Error('Tu cuenta está suspendida o tu acceso fue revocado');$('login').hidden=true;$('workspace').hidden=false;$('headerLogout').hidden=false;for(const el of document.querySelectorAll('.owner'))el.hidden=role!=='owner';await load();window.dispatchEvent(new Event('mp:permissions'));const saved=JSON.parse(sessionStorage.getItem('mp_draft_restore')||'null');if(saved?.account===MP.session?.user?.id)restorePanelDraft(saved);sessionStorage.removeItem('mp_draft_restore');say('');
 }
 (async()=>{try{const saved=sessionStorage.getItem('mp_draft');if(saved)sessionStorage.setItem('mp_draft_restore',saved);const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('access_token')){const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');MP.acceptRecovery({access_token,refresh_token});const user=await MP.request('/auth/v1/user');MP.store({access_token,refresh_token,user});window.history.replaceState(null,'',location.pathname);const recoveryRole=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});$('recovery').hidden=recoveryRole!=='owner';if(recoveryRole!=='owner')say('Solicita al administrador que cambie tu contraseña')}
 if(MP.session){try{await MP.refresh();await enter()}catch(sessionError){MP.store(null);$('workspace').hidden=true;$('login').hidden=false;$('headerLogout').hidden=true;say('Tu sesión anterior venció. Ingresa nuevamente para continuar.')}}
@@ -186,7 +234,10 @@ if(MP.session){try{await MP.refresh();await enter()}catch(sessionError){MP.store
    window.dispatchEvent(new Event('mp:permissions'));
    const rows=await MP.table('content','?id=eq.1&select=revision');
    if(MP.session?.user?.id!==account)return;
-   if(rows[0]&&rows[0].revision!==revision&&JSON.stringify(draft)===JSON.stringify(current))await load();
+   if(rows[0]&&rows[0].revision!==revision){
+    if(canRefreshContent())await load(false,true);
+    if(rows[0].revision>revision)$('revision').textContent='Hay una publicación más reciente. Se mantiene tu edición local. Revisa los cambios antes de recargar.';
+   }
    lastCheck=Date.now();
   }catch(e){say(e.message)}finally{checking=false}
  }

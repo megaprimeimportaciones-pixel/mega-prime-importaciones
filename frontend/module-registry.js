@@ -20,9 +20,10 @@
   history_backups:['historyTab']
  };
  const navigation=document.querySelector('#workspace > nav');
- let hasNavigated=false,loadNumber=0;
+ let loadNumber=0,lastRegistry='';
+ window.MP_adminNavigated=false;
  navigation?.addEventListener('click',event=>{
-  if(event.target.closest('button'))hasNavigated=true;
+  if(event.target.closest('button'))window.MP_adminNavigated=true;
  },true);
  const permissions={postsTab:'manage_posts',inquiriesTab:'manage_inbox',tradeAgreementsTab:'manage_visibility'};
  function applyAdminTabs(rows){
@@ -56,16 +57,19 @@
   if(!document.querySelector('#workspace .tab:not([hidden])')){
    navigation?.querySelector('button[data-tab]:not([hidden]):not(:disabled)')?.click();
   }
-  window.dispatchEvent(new CustomEvent('mpi:admin-modules-updated',{detail:{enabled:[...enabled],hasNavigated}}));
+  window.dispatchEvent(new CustomEvent('mpi:admin-modules-updated',{detail:{enabled:[...enabled],hasNavigated:window.MP_adminNavigated}}));
  }
  async function load(){
   if(!MP.session)throw Error('Inicia sesión como propietario para administrar los módulos.');
   const request=++loadNumber,account=MP.session.user.id;
   const rows=await MP.table('module_registry','?select=module_key,title,description,category,enabled,sort_order,config,is_core&order=sort_order.asc,module_key.asc');
   if(request!==loadNumber||MP.session?.user?.id!==account)return;
-  host.replaceChildren();
   if(!rows.length){say('El registro está vacío. No se modificó ningún módulo.',true);return}
   applyAdminTabs(rows);
+  const signature=JSON.stringify(rows);
+  if(lastRegistry===signature)return;
+  lastRegistry=signature;
+  host.replaceChildren();
   rows.forEach((item,index)=>{
    const card=el('article','module-registry-card'),head=el('div','module-registry-head');
    head.append(el('h3','',item.title),el('span',item.enabled?'module-state is-on':'module-state is-off',item.enabled?'Habilitado':'Deshabilitado'));
