@@ -153,7 +153,7 @@
       if(!fallback && !(await previewReady))throw Error('No se pudo abrir la plantilla. Vuelve a cargar la sección.');
       if(token!==ticket||!allowed())return;
       draw(row.config);
-      message('Versión publicada '+row.revision);
+      message('Tienda publicada y actualizada');
     }catch(e){message(e.message,true)}
     finally{busy=false;controls()}
   }
@@ -195,11 +195,9 @@
       const record=await fetchLatest();
       if(!allowed())return;
       const payload=prepare(record.config), previous=current;
-      let saved=record.revision;
       if(!equal(payload,record.config)){
         if(record.revision===revision){
           await publishConfig(payload,'Tejas españolas y SEO',record.revision);
-          saved=revision;
           const copy=mergePublishedDraft(previous,draft,payload);
           copy.seo.roofingPage=structuredClone(payload.seo.roofingPage);
           if(model.productText!==initial.productText && product(copy))
@@ -209,14 +207,14 @@
         }else{
           // El panel podría tener un borrador general antiguo. No se le otorga
           // la revisión nueva, para que no sobrescriba datos de otra sesión.
-          saved=await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{
+          const saved=await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{
             payload,expected_revision:record.revision,description:'Tejas españolas y SEO'
           }});
           if(!Number.isInteger(saved))throw Error('Falta la confirmación del servidor. Revisa la versión publicada.');
           try{localStorage.setItem('mp_catalog_published',JSON.stringify({revision:saved,time:Date.now()}))}catch{}
         }
       }
-      draw(payload);message('Publicado · versión '+saved);
+      draw(payload);message('Tienda publicada y actualizada');
     }catch(e){
       message(/CONFLICT/i.test(e.message)?'Se publicó otra versión. Tu texto sigue aquí. Revisa los cambios y vuelve a guardar.':e.message,true);
     }finally{busy=false;controls()}

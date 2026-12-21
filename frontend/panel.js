@@ -40,7 +40,7 @@ function preview(){
  frame.contentWindow.postMessage({type:'MPI_CMS_PREVIEW',config:draft},location.origin);
 }
 window.addEventListener('mp:session-locked',()=>$('previewFrame').removeAttribute('src'));
-async function load(keep=false){const rows=await MP.table('content','?id=eq.1');current=rows[0]?.config||MPI_CMS_DEFAULTS;revision=rows[0]?.revision||0;if(!keep)draft=structuredClone(current);$('revision').textContent='Versión publicada: '+revision;fields();preview()}
+async function load(keep=false){const rows=await MP.table('content','?id=eq.1');current=rows[0]?.config||MPI_CMS_DEFAULTS;revision=rows[0]?.revision||0;if(!keep)draft=structuredClone(current);$('revision').textContent='Tienda publicada y actualizada';fields();preview()}
 $('field').onchange=showField;
 $('applyField').onclick=run(()=>{const p=$('field').value,v=value(draft,p);let next=$('replacement').value;if(typeof v!=='string')next=JSON.parse(next);set(draft,p,next);fields();preview();say('Borrador actualizado. Revisa antes de publicar.')});
 $('applyJson').onclick=run(()=>{const next=JSON.parse($('json').value);MPI_cleanConfig(next);draft=next;fields();preview();say('Estructura cargada al borrador.')});
@@ -76,7 +76,7 @@ async function publishConfig(payload,description,expectedRevision=revision){
  if(!Number.isInteger(nextRevision))throw Error('El servidor no confirmó la publicación.');
  revision=nextRevision;
  current=structuredClone(payload);
- $('revision').textContent='Versión publicada: '+revision;
+ $('revision').textContent='Tienda publicada y actualizada';
  try{localStorage.setItem('mp_catalog_published',JSON.stringify({revision,time:Date.now()}))}catch{}
 }
 $('publish').onclick=run(async()=>{
@@ -108,8 +108,49 @@ async function inquiries(){if(window.MP_renderInbox)return MP_renderInbox();cons
 async function users(){if(window.MP_renderUsers)return MP_renderUsers();const rows=await MP.table('members','?order=created_at');$('users').replaceChildren();for(const u of rows){const a=card('users',(u.display_name?u.display_name+' · ':'')+u.email,u.role+' · '+(u.active?'Activo':'Suspendido'));if(u.role==='owner')continue;const act=async(action,extra={})=>{await MP.manage({action,id:u.id,...extra});await users();say('Cuenta actualizada')};a.append(button('Cambiar nombre',async()=>{const name=prompt('Nombre del integrante (conserva mayúsculas y minúsculas)',u.display_name||'');if(name!==null)await act('update',{display_name:name})}),button(u.active?'Suspender':'Activar',()=>act('update',{active:!u.active})),button('Modificar correo',async()=>{const email=prompt('Correo nuevo',u.email);if(email)await act('update',{email})}),button('Revocar accesos',()=>act('revoke')),button('Enviar recuperación',()=>act('reset')),button('Eliminar usuario',async()=>{if(confirm('¿Eliminar definitivamente '+u.email+'?'))await act('delete')}))}}
 $('invite').onclick=run(async()=>{await MP.manage({action:'invite',email:$('inviteEmail').value,display_name:$('inviteName').value});await users();say('Invitación enviada. El editor establece su propia contraseña.')});
 $('getSessions').onclick=run(async()=>{const rows=await MP.manage({action:'sessions'});$('sessions').replaceChildren();for(const s of rows){const a=card('sessions',s.user_id,s.created_at);a.append(button('Cerrar esta sesión',async()=>{await MP.manage({action:'revoke-session',id:s.id});a.remove()}))}});
-async function loadHistory(){const rows=await MP.table('versions','?select=id,revision,description,created_at&order=id.desc&limit=100');$('history').replaceChildren();for(const v of rows){const a=card('history','Versión '+v.revision,v.created_at+' · '+v.description);a.append(button('Restaurar',async()=>{if(!confirm('¿Restaurar esta versión? Se conserva la actual.'))return;await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{payload:{},expected_revision:revision,description:'Antes de restaurar '+v.id,restore_id:v.id}});await load();await loadHistory()}))}}
-$('backup').onclick=run(async()=>{await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{payload:current,expected_revision:revision,description:'Copia manual'}});await load(true);await loadHistory();say('Copia conservada en historial')});
+async function loadHistory(){
+ const host=$('history');
+ host.replaceChildren();
+ if(member?.role!=='owner')return;
+ const [backup]=await MP.table('versions','?select=id,created_at&order=id.desc&limit=1');
+ if(member?.role!=='owner'||!MP.session)return;
+ host.replaceChildren();
+ if(!backup){
+  host.textContent='El respaldo se creará automáticamente cuando publiques el próximo cambio.';
+  return;
+ }
+ const date=new Date(backup.created_at).toLocaleString('es-EC',{dateStyle:'long',timeStyle:'short',timeZone:'America/Guayaquil'});
+ const row=card('history','Configuración anterior','Respaldo guardado el '+date+' (hora de Ecuador continental).');
+ const restore=button('Restaurar respaldo',async()=>{
+  if(restore.disabled||member?.role!=='owner'||!MP.session)return;
+  if(!confirm('¿Restaurar la configuración anterior? La configuración publicada ahora será el nuevo respaldo. Se descartarán los cambios sin publicar de este panel.'))return;
+  restore.disabled=true;
+  let restored=false;
+  try{
+   const next=await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{
+    payload:{},expected_revision:revision,description:'Restauración del respaldo de emergencia',restore_id:backup.id
+   }});
+   if(!Number.isInteger(next))throw Error('El servidor no confirmó la restauración.');
+   restored=true;
+   try{localStorage.setItem('mp_catalog_published',JSON.stringify({revision:next,time:Date.now()}))}catch{}
+   await load();
+   await loadHistory();
+   say('Respaldo restaurado. Se guardó la configuración que estaba publicada.');
+  }catch(error){
+   if(restored)say('El respaldo se restauró. Recarga el panel para ver la configuración actual.');
+   else if(/CONFLICT/i.test(error.message))say('Otra sesión publicó cambios. Revisa la tienda y vuelve a abrir el respaldo antes de restaurarlo.');
+   else say(error.message);
+  }finally{restore.disabled=restored}
+ });
+ row.append(restore);
+}
+function updateBackupAccess(){
+ const allowed=member?.role==='owner'&&MP.session&&$('historyTab').dataset.moduleDisabled!=='true';
+ document.querySelector('[data-tab="historyTab"]').hidden=!allowed;
+ if(!allowed){$('historyTab').hidden=true;$('history').replaceChildren()}
+}
+window.addEventListener('mp:permissions',updateBackupAccess);
+window.addEventListener('mpi:admin-modules-updated',updateBackupAccess);
 function normalize(){const parts=$('phones').value.split(/[\n;,]+/),valid=[],invalid=[];for(const raw of parts){const n=raw.trim().replace(/[\s().-]/g,'').replace(/^00/,'+');if(!n)continue;if(/^\+[1-9]\d{7,14}$/.test(n))valid.push(n);else invalid.push(raw)}$('phones').value=[...new Set(valid)].join('\n');say(invalid.length?'Revisa estos números rechazados: '+invalid.join(', '):'Números normalizados sin duplicados.');return {valid:[...new Set(valid)],invalid}}
 $('normalize').onclick=normalize;
 async function lists(){const rows=await MP.table('contact_lists','?order=created_at.desc');$('lists').replaceChildren();for(const l of rows){const a=card('lists',l.name,l.contacts.length+' contactos');a.append(button('Cargar',()=>{$('phones').value=l.contacts.join('\n');$('listName').value=l.name}),button('Eliminar',async()=>{if(confirm('¿Eliminar lista?')){await MP.remove('contact_lists',l.id);await lists()}}))}}

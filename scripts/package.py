@@ -32,6 +32,7 @@ def eligible(rel):
         'supabase/migrations/20261210201431_add_missing_foreign_key_supporting_indexes.sql',
         'supabase/migrations/20261212173112_mpi_private_material_prices.sql',
         'supabase/migrations/20261217214714_mpi_price_helper_private_schema.sql',
+        'supabase/migrations/20261221045840_single_publication_backup.sql',
     }:
         return True
     if rel.name == 'MANIFEST.json' or '\\' in rel.as_posix():

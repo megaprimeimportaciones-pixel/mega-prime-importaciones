@@ -140,13 +140,19 @@ assert(preliquidation.includes("db.rpc('public_content')")&&preliquidation.inclu
 assert(materialsCalc.includes('mpiGlobalTypographyMaterials'),'La calculadora de materiales debe consumir la tipografía central.');
 
 assert(panel.includes('admin-panel-polish.css?v=9'),'El administrador debe cargar los estilos premium actualizados.');
-assert(panel.includes('chat-workspace.js?v=20261220-rutas-1'),'El panel debe cargar la revisión de avisos de WhatsApp.');
-assert(panel.includes('panel.js?v=20261220-rutas-1'),'El administrador debe cargar el acceso predeterminado actualizado.');
+assert(panel.includes('chat-workspace.js?v=20261220-respaldo-1'),'El panel debe cargar la revisión de avisos de WhatsApp.');
+assert(panel.includes('tejas-editor.js?v=20261220-respaldo-1'));
+assert(panel.includes('Respaldo de emergencia') && !panel.includes('id="backup"'));
+const publicationPanel=readFileSync(new URL('panel.js',base),'utf8');
+assert(publicationPanel.includes('Tienda publicada y actualizada'));
+assert(!publicationPanel.includes('Versión publicada: '));
+assert(publicationPanel.includes('select=id,created_at&order=id.desc&limit=1'));
+assert(panel.includes('panel.js?v=20261220-respaldo-1'),'El administrador debe cargar el acceso predeterminado actualizado.');
 assert(panel.includes('<option value="owner" selected>Ingreso de administrador</option>'));
 const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
 assert(contentForms.includes('Eslogan debajo del nombre comercial (los puntos separadores se muestran en blanco)'));
 assert(contentForms.includes('Imagen alternativa del nombre (no se usa en el encabezado principal)'));
-assert(panel.includes('catalog-manager.js?v=126'));
+assert(panel.includes('catalog-manager.js?v=20261220-respaldo-1'));
 const catalogManager=readFileSync(new URL('catalog-manager.js',base),'utf8');
 assert(catalogManager.includes('Auditoría de fotografías y fichas'));
 assert(catalogManager.includes('Modelos con texto DEMO / ficticio'));
@@ -244,7 +250,7 @@ assert(publicHome.includes('CATÁLOGO DIGITAL'),'El catálogo digital debe perma
 assert(publicHome.includes('MutationObserver(organize)'),'El menú debe reconstruirse cuando el CMS actualice los enlaces.');
 assert(publicHome.includes("menu?.querySelector('a')"),'El menú desplegable debe conservar los enlaces secundarios después de reorganizar la barra.');
 const visibilityControls=readFileSync(new URL('visibility-controls.js',base),'utf8');
-assert(panel.includes('visibility-controls.js?v=123'),'El panel debe cargar la cuadrícula nueva de visibilidad.');
+assert(panel.includes('visibility-controls.js?v=20261220-respaldo-1'),'El panel debe cargar la cuadrícula nueva de visibilidad.');
 assert(visibilityControls.includes('.nav .wrap a,#mpiNavMoreMenu a'),'Los enlaces secundarios deben respetar la visibilidad configurada desde el administrador.');
 assert(visibilityControls.includes('mp-visibility-grid'),'La visibilidad debe agruparse en una cuadrícula compacta.');
 assert(visibilityControls.includes('grid.append(l)'),'Cada opción debe insertarse como tarjeta dentro de la cuadrícula.');

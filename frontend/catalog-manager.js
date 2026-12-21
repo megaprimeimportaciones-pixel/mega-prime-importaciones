@@ -179,8 +179,8 @@
   let cleanupFailures=0,mediaCleanupFailures=0;
   for(const path of oldDocuments){if(newDocuments.has(path))continue;try{await MP.removeTechnicalDocument(path)}catch(e){cleanupFailures++;console.warn('No se pudo retirar el PDF reemplazado',path,e)}}
   for(const path of oldMedia){if(newMedia.has(path))continue;try{await MP.removeMediaObject(path)}catch(e){mediaCleanupFailures++;console.warn('No se pudo retirar el archivo multimedia sin referencias o no pertenece al usuario actual',path,e)}}
-  tell('Publicado correctamente · versión '+next+'. '+(cleanupFailures?'PDF pendientes de limpieza: '+cleanupFailures+'.':'PDF sin referencias retirados.')+' '+(mediaCleanupFailures?'Archivos multimedia pendientes de limpieza: '+mediaCleanupFailures+'.':'Fotos y archivos multimedia reemplazados sin referencias retirados.')+' La tienda y el catálogo digital ya pueden cargar los cambios.');
-  try{fields();preview()}catch(e){tell('Publicado correctamente · versión '+next+'. Recarga el panel para actualizar su previsualización.')}
+  tell('Tienda publicada y actualizada. '+(cleanupFailures?'PDF pendientes de limpieza: '+cleanupFailures+'.':'PDF sin referencias retirados.')+' '+(mediaCleanupFailures?'Archivos multimedia pendientes de limpieza: '+mediaCleanupFailures+'.':'Fotos y archivos multimedia reemplazados sin referencias retirados.')+' La tienda y el catálogo digital ya pueden cargar los cambios.');
+  try{fields();preview()}catch(e){tell('Tienda publicada y actualizada. Recarga el panel para actualizar su previsualización.')}
   try{localStorage.setItem('mp_catalog_published',JSON.stringify({revision,time:Date.now()}))}catch{}
  }
  function open(row,kind){if(dirty&&!confirm('¿Cambiar de selección sin guardar estos campos?'))return;clearPendingImages();selected=structuredClone(row);type=kind;dirty=false;if(kind==='category')selected._originalName=row.name;if(kind==='family'){selected.name=row.label;selected._originalKey=row.key;selected._originalCategory=row.category;}drawEditor();editor.scrollIntoView({behavior:'smooth',block:'start'})}
