@@ -392,7 +392,7 @@ assert.doesNotMatch(adminCalculator,/preliquidacion-access/,'El panel no debe cr
 assert.match(adminCalculator,/Administrar calculadora de materiales/,'El propietario debe tener acceso a administrar la calculadora de materiales.');
 assert.ok(adminCalculator.includes('Calculadora_Mega_Prime_Unificada.html?web&admin'),'El panel debe abrir el administrador de materiales recuperado.');
 const panelHTML=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
-assert.match(panelHTML,/admin-calculator\.js\?v=20261221-materiales-1/);
+assert.match(panelHTML,/admin-calculator\.js\?v=20261221-fichas-1/);
 assert.ok(html.toLowerCase().includes('exceljs@4.4.0'),'La plantilla debe usar un generador XLSX compatible con estilos.');
 for (const marker of ['createProfessionalProductTemplate','Mega_Prime_Plantilla_Profesional_Productos.xlsx',"addWorksheet('Instrucciones')","addWorksheet('Ejemplo')","ws.autoFilter='A1:R1048576'","peso_bruto_total_kg","peso_neto_total_kg","numero_paquetes","fob_por_paquete_usd","Ir a la tienda Mega Prime","Ingresar a la calculadora",'historyPanel','exportGuard','addExcelReportBranding']) assert.ok(html.includes(marker),'Falta la mejora: '+marker);
 const productImporter=await readFile(new URL('../frontend/preliquidacion-site/product-importer.mjs',import.meta.url),'utf8');

@@ -263,14 +263,10 @@
 
 
 /* V48 · Ficha técnica de los modelos de cresta alta */
-#mpi46RoofPanel .mpi48-technical[hidden],#mpi46RoofPanel #r48Lap1080Box[hidden],#mpi46RoofPanel #r48Lap1130Box[hidden]{display:none!important}
+#mpi46RoofPanel .mpi48-technical[hidden]{display:none!important}
 #mpi46RoofPanel .mpi48-technical{border:1px solid #d8d2c5;background:#f8f6f0;border-radius:10px;padding:12px 14px;margin:10px 0 14px;display:grid;gap:9px}
 #mpi46RoofPanel .mpi48-technical-title{font-size:13px;font-weight:850;color:#795a1d}
 #mpi46RoofPanel .mpi48-technical p{font-size:12px;margin:0;color:#243c50;line-height:1.5}
-#mpi46RoofPanel .mpi48-technical small{color:#243c50;font-size:11px;line-height:1.5;display:block}
-#mpi46RoofPanel .mpi48-technical .mpi45-field{margin:0}
-#mpi46RoofPanel .mpi48-technical input,#mpi46RoofPanel .mpi48-technical select{width:100%;background:#ffffff;border:1px solid #d8d2c5;color:#243c50;border-radius:7px;padding:9px 10px;font-size:13px}
-#mpi46RoofPanel .mpi48-caution{border-left:3px solid #d8d2c5;padding:7px 10px;background:#f8f6f0;color:#243c50;font-size:11.5px;line-height:1.55}
 
 [hidden]{display:none!important}
 .workspace.roof-selected{grid-template-columns:1fr}
@@ -571,19 +567,8 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 <div class="mpi45-grid"><label class="mpi45-field">Ancho total (m)<input id="r45Total" readonly></label><label class="mpi45-field">Ancho útil (m)<input id="r45Width" readonly></label><label class="mpi45-field">Traslape longitudinal (m)<input id="r45Lap" readonly></label></div>
 <div class="mpi45-spec" id="r45Sizes"></div>
 <div class="mpi48-technical" id="r48Technical" hidden>
- <div class="mpi48-technical-title">Datos comerciales pendientes de ficha técnica</div>
- <p id="r48TechnicalHint">Ingresa solo las longitudes comerciales verificadas para el modelo. Sin estos datos no se calculará el despiece.</p>
- <label class="mpi45-field">Largos disponibles (m), separados por punto y coma
-  <input type="text" id="r48Lengths" autocomplete="off" inputmode="decimal" aria-describedby="r48LengthsHelp">
- </label>
- <small id="r48LengthsHelp">No se reutilizan los largos de la teja española/Roma. Verifica cada largo con el fabricante.</small>
- <div id="r48Lap1080Box" hidden><label class="mpi45-field">Traslape longitudinal confirmado — Cresta Alta 1080 (m)
-  <input type="number" id="r48Lap1080" min="0" max="2" step="0.001" placeholder="Pendiente de ficha técnica" inputmode="decimal">
- </label><small>El ancho total 1,080 m y útil 1,005 m están registrados; el traslape longitudinal todavía no está confirmado.</small></div>
- <div id="r48Lap1130Box" hidden><label class="mpi45-field">Confirmar unidad del traslape T1130
-  <select id="r48LapUnit"><option value="">Elegir unidad antes de calcular</option><option value="m">0,27 metros = 27 centímetros</option><option value="cm">0,27 centímetros = 0,0027 metros</option></select>
- </label><small>Se indicó «0,27 cm». Como los otros modelos usan traslapes en metros, esta diferencia debe verificarse. La calculadora no interpreta la unidad por su cuenta.</small></div>
- <div class="mpi48-caution" id="r48Caution">No hay largos comerciales confirmados. El cálculo se habilita cuando completes los datos técnicos.</div>
+ <div class="mpi48-technical-title">Ficha técnica pendiente</div>
+ <p id="r48TechnicalHint" role="status"></p>
 </div>
 <div class="mpi45-grid two" style="margin-top:10px"><label class="mpi45-field">Reserva adicional (%)<input id="r45Reserve" max="50" min="0" step="0.5" type="number" placeholder="Sin reserva adicional"></label><label class="mpi45-field">Fijaciones por m² (opcional)<input id="r45Density" max="100" min="0" placeholder="Según fabricante" step="0.1" type="number"></label></div>
 <label class="mpi45-check"><input id="r45Joints" type="checkbox"><span>Permitir empalmes longitudinales (hasta 4 piezas por franja). <b>Solo activar si el sistema del fabricante permite estos empalmes y apoyos.</b></span></label>
@@ -1903,9 +1888,6 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=(id)=>Number(el(id).value);
 const KEYS=['name','shape','base','top','run','slope','unit'];
 let result=null,computedState=null,prepared=null,latestHip=null,objectURL=null,revision=0;
-const TECH_MODELS=['cresta1080','t1130'];
-const technicalCache={cresta1080:{lengths:'',lap1080:''},t1130:{lengths:'',lapUnit:''}};
-let activeTechnicalModel='espanola';
 // V47: nombres tomados del esquema aportado. No se asignan rendimientos no confirmados.
 const ROOF_MODEL_CODES={espanola:'MPI00057',roma1050:'MPI00058',cresta1080:'MPI00059',t1130:'MPI00060'};
 let CAT_ACCESSORIES=[
@@ -2018,8 +2000,7 @@ function invalidate(){el('roofOutput').hidden=true;el('r45Print').disabled=true;
  });
  result=computedState=prepared=null;el('r45Result').innerHTML='<div class="mpi45-empty">Los datos cambiaron. Revisa y vuelve a calcular para obtener un despiece actualizado.</div>';msg('');}
 const originalModels=Object.fromEntries(Object.entries(engine.MODELS).map(([k,v])=>[k,{...v,lengths:v.lengths.slice()}]));
-function cmsProfileVerified(id){return (window.MPI_CMS_ACTIVE?.technicalProfiles||[]).find(p=>p.id===id&&p.verified===true);}
-function needsSetup(id){return TECH_MODELS.includes(id)&&!cmsProfileVerified(id);}
+function needsSetup(id){return engine.MODELS[id]?.requiresSetup===true;}
 function syncModels(){
  for(const k of Object.keys(engine.MODELS))delete engine.MODELS[k];
  for(const [k,v] of Object.entries(originalModels))engine.MODELS[k]={...v,lengths:v.lengths.slice()};
@@ -2029,7 +2010,8 @@ function syncModels(){
  for(const p of entries){if(p.verified!==true||['__proto__','prototype','constructor'].includes(p.id))continue;
   const lengths=String(p.lengths||'').split(/[;,\n]+/).map(Number).filter(x=>Number.isFinite(x)&&x>.1&&x<=30).sort((a,b)=>b-a);
   const lap=Number(p.lap),w=Number(p.usefulWidth),tw=Number(p.totalWidth);
-  if(!lengths.length||!Number.isFinite(lap)||lap<0||lap>2||!Number.isFinite(w)||w<=.05||w>tw||lengths.some(x=>x<=lap))continue;
+  if(originalModels[p.id]?.requiresSetup&&!(lap>0))continue;
+  if(!lengths.length||!Number.isFinite(lap)||lap<0||lap>2||!Number.isFinite(w)||!Number.isFinite(tw)||w<=.05||w>tw||lengths.some(x=>x<=lap))continue;
   engine.MODELS[p.id]={name:String(p.name).slice(0,80),totalWidth:tw,width:w,lap,lengths,requiresSetup:false};
   let option=[...anchor.options].find(o=>o.value===p.id);
   if(!option){option=document.createElement('option');option.value=p.id;option.dataset.mpi93='1';anchor.append(option)}
@@ -2038,45 +2020,6 @@ function syncModels(){
  anchor.value=engine.MODELS[chosen]?chosen:'espanola';
 }
 function model(){syncModels();return engine.MODELS[el('r45Model').value]||engine.MODELS.espanola;}
-function rememberTechnical(){
- if(!needsSetup(activeTechnicalModel))return;
- technicalCache[activeTechnicalModel]={lengths:el('r48Lengths').value,lap1080:el('r48Lap1080').value,lapUnit:el('r48LapUnit').value};
-}
-function parseCommercialLengths(raw){
- const src=String(raw||'').trim();if(!src)return [];
- const pieces=src.split(/[;\n]+/).map(x=>x.trim()).filter(Boolean);
- if(pieces.length>30)throw Error('Se permiten como máximo 30 largos comerciales.');
- const lengths=pieces.map(value=>{
-  if(!/^\d+(?:[.,]\d+)?$/.test(value))throw Error('Ingresa los largos en metros y sepáralos con punto y coma.');
-  const v=Number(value.replace(',','.'));
-  if(Math.abs(v-Number(v.toFixed(3)))>1e-10)throw Error('Los largos se indican en metros con hasta tres decimales.');
-  if(!Number.isFinite(v)||v<.1||v>30)throw Error('Cada largo debe estar entre 0,10 y 30 m.');
-  return v;
- });
- return [...new Set(lengths)].sort((a,b)=>b-a);
-}
-function technicalLap(id){
- if(id==='cresta1080'){
-  const raw=el('r48Lap1080').value.trim();return raw===''?null:Number(raw);
- }
- if(id==='t1130'){
-  const u=el('r48LapUnit').value;return u==='m'?.27:u==='cm'?.0027:null;
- }
- return model().lap;
-}
-function technicalStatus(){
- const id=el('r45Model').value;
- const box=el('r48Technical');box.hidden=!needsSetup(id);
- el('r48Lap1080Box').hidden=id!=='cresta1080';el('r48Lap1130Box').hidden=id!=='t1130';
- if(!needsSetup(id))return;
- const lap=technicalLap(id),msgBox=el('r48Caution');let lengths=[];
- try{lengths=parseCommercialLengths(el('r48Lengths').value);}catch(err){msgBox.textContent=err.message;el('r45Lap').value='Pendiente';return;}
- el('r45Lap').value=lap===null||!Number.isFinite(lap)?'Pendiente':fmt(lap,lap<.01?4:3);
- if(!lengths.length){msgBox.textContent='Faltan largos comerciales confirmados: no es posible generar cantidades por plancha.';return;}
- if(lap===null||!Number.isFinite(lap)||lap<0||lap>2){msgBox.textContent=id==='t1130'?'Confirma la unidad de 0,27 antes de calcular.':'Falta el traslape longitudinal confirmado de Cresta Alta 1080.';return;}
- if(lengths.some(l=>l<=lap)){msgBox.textContent='Los largos comerciales deben superar el traslape longitudinal.';return;}
- msgBox.textContent=id==='t1130'?'Datos listos para un cálculo orientativo. Traslape seleccionado: '+(el('r48LapUnit').value==='m'?'0,27 m (27 cm)':'0,27 cm (0,0027 m)')+'. Comprueba la ficha técnica antes de utilizar el resultado.':'Datos listos para cálculo orientativo. Verifica largos y traslape con la ficha del fabricante.';
-}
 function renderRoofVariants(){
  const group = el('roofVariants');
  const select = el('r45Model');
@@ -2098,17 +2041,16 @@ function renderRoofVariants(){
  group.replaceChildren(...buttons);
 }
 function refreshModel(){
- rememberTechnical();const m=model(),id=el('r45Model').value;activeTechnicalModel=id;renderRoofVariants();updateCompatibility();
+ const m=model(),id=el('r45Model').value;renderRoofVariants();updateCompatibility();
  el('r45Total').value=fmt(m.totalWidth);el('r45Width').value=fmt(m.width);
+ el('r48Technical').hidden=!needsSetup(id);
  if(needsSetup(id)){
-  const cached=technicalCache[id]||{};
-  el('r48Lengths').value=cached.lengths||'';el('r48Lap1080').value=cached.lap1080||'';el('r48LapUnit').value=cached.lapUnit||'';
-  el('r45Sizes').innerHTML='<b>'+esc(m.name)+'</b> · ancho total '+fmt(m.totalWidth)+' m · ancho útil '+fmt(m.width)+' m.<br><small>Los largos comerciales y el traslape deben verificarse para este modelo. No se han copiado las medidas de española o Roma.</small>';
-  technicalStatus();
+  el('r45Lap').value='Pendiente';
+  el('r45Sizes').textContent='';
+  el('r48TechnicalHint').textContent='El cálculo de '+m.name+' estará disponible cuando se confirmen los largos comerciales y el traslape longitudinal.';
  }else{
-  el('r45Lap').value=fmt(m.lap);
+  el('r45Lap').value=m.lap.toLocaleString('es-EC',{minimumFractionDigits:3,maximumFractionDigits:8});
   el('r45Sizes').innerHTML='<b>'+esc(m.name)+'</b> · '+m.lengths.length+' largos comerciales de referencia:<br>'+m.lengths.map(v=>fmt(v)).join(' · ')+' m<br><small>El proveedor debe confirmar el largo y traslape aplicable al modelo real antes de instalar.</small>';
-  technicalStatus();
  }
  invalidate();
 }
@@ -2198,7 +2140,7 @@ function buildHip(){
 }
 function planeState(){return [...el('r45Planes').children].map(r=>currentPlaneData(r));}
 function accessories(){return [...el('r45AccRows').children].map(r=>Object.fromEntries(['name','length','useful'].map(k=>[k,r.querySelector('[data-a="'+k+'"]').value])));}
-function state(){const m=model(),id=el('r45Model').value;const lengths=needsSetup(id)?parseCommercialLengths(el('r48Lengths').value):m.lengths.slice();const lap=needsSetup(id)?technicalLap(id):m.lap;return {version:48,tech:needsSetup(id)?{lengths:el('r48Lengths').value,lap1080:el('r48Lap1080').value,lapUnit:el('r48LapUnit').value}:{},catalogAccessories:catalogRowData(),project:el('r45Project').value.trim(),model:id,totalWidth:m.totalWidth,width:m.width,lap:lap===null?'':lap,lengths,joints:el('r45Joints').checked,density:el('r45Density').value==='0'?'':el('r45Density').value, reserve:el('r45Reserve').value,planes:planeState(),accessories:accessories(),hipDraft:Object.fromEntries(['Length','Width','Ridge','Rise','Measured'].map(k=>[k.toLowerCase(),el('r45Hip'+k).value])),hipConfirmed:el('r45HipConfirm').checked};}
+function state(){const m=model(),id=el('r45Model').value;const lengths=m.lengths.slice(),lap=m.lap;return {version:48,catalogAccessories:catalogRowData(),project:el('r45Project').value.trim(),model:id,totalWidth:m.totalWidth,width:m.width,lap:lap===null?'':lap,lengths,joints:el('r45Joints').checked,density:el('r45Density').value==='0'?'':el('r45Density').value, reserve:el('r45Reserve').value,planes:planeState(),accessories:accessories(),hipDraft:Object.fromEntries(['Length','Width','Ridge','Rise','Measured'].map(k=>[k.toLowerCase(),el('r45Hip'+k).value])),hipConfirmed:el('r45HipConfirm').checked};}
 function render(r,s,totals){
  const modelCode=ROOF_MODEL_CODES[s.model]||null;
  const materials=Object.keys(totals).sort((a,b)=>Number(b)-Number(a)).map(length=>({
@@ -2240,9 +2182,9 @@ function calculate(){
     throw Error('Revisa las medidas, confirma la geometría y pulsa «Construir 4 aguas» antes de calcular.');
   }
   if(el('r45Reserve').validity?.badInput||el('r45Density').validity?.badInput||el('r45HipMeasured').validity?.badInput&&!el('r45HipBox').hidden)throw Error('Revisa las medidas y los porcentajes introducidos.');
+  if(needsSetup(el('r45Model').value))throw Error(el('r48TechnicalHint').textContent);
   if(!el('r45Reviewed').checked)throw Error('Confirma la revisión de las dimensiones y de las fichas técnicas antes de calcular.');
   const s=state();if(!s.project)throw Error('Indica el nombre del proyecto.');
-  if(needsSetup(s.model)){if(!s.lengths.length)throw Error('Registra los largos comerciales confirmados para este modelo.');if(s.lap==='')throw Error(s.model==='t1130'?'Confirma si el traslape T1130 es 0,27 cm o 0,27 m.':'Registra el traslape longitudinal confirmado de la Cresta Alta 1080.');if(!Number.isFinite(Number(s.lap))||Number(s.lap)<0||Number(s.lap)>2)throw Error('Traslape inválido.');}
   if(s.planes.length===0)throw Error('Agrega al menos un faldón o construye las cuatro aguas.');
   const reserve=Number(s.reserve);if(!Number.isFinite(reserve)||reserve<0||reserve>50)throw Error('La reserva debe estar entre 0 y 50 %.');
   if(s.accessories.some(a=>(a.length!==''||a.useful!=='')&&(!a.name.trim()||!(Number(a.length)>0)||!(Number(a.useful)>0)))){
@@ -2293,7 +2235,6 @@ function init(){
  buildAccessoryCatalog();
  el('r45Model').addEventListener('change',refreshModel);// Keep the calculator engine catalog synchronized with the admin global catalog.
 window.addEventListener('mpi:cms-updated',()=>{CAT_ACCESSORIES=structuredClone(window.MPI_CAT_ACCESSORIES||CAT_ACCESSORIES).filter(a=>a.active!==false);buildAccessoryCatalog();syncModels();refreshModel();});
- ['r48Lengths','r48Lap1080','r48LapUnit'].forEach(id=>el(id).addEventListener('input',()=>{rememberTechnical();technicalStatus();invalidate();}));
  el('r45Templates').addEventListener('click',e=>{const b=e.target.closest('button[data-template]');if(b)requestTemplate(b.dataset.template)});
  el('r45Keep').onclick=()=>{el('r45Replace').hidden=true;};
  el('r45ReplaceOK').onclick=()=>setTemplate(el('r45Replace').dataset.template);
@@ -2609,6 +2550,7 @@ const admin=url.searchParams.has('admin')&&(!hosted||typeof adminBridge==='funct
 const web=url.searchParams.has('web')||(hosted&&(admin||document.documentElement.dataset.mpiDeploy==='supabase'));
 const localKey='mpi.materiales.config.v1';
 const builtins={...tipoLabels}, models=Object.entries(MPIRoof.MODELS).map(([id,m])=>({id,name:m.name,totalWidth:m.totalWidth,usefulWidth:m.width,lap:m.lap??'',lengths:m.lengths.join('; '),verified:!!m.lengths.length}));
+const pendingRoofIDs=new Set(models.filter(m=>MPIRoof.MODELS[m.id].requiresSetup).map(m=>m.id));
 const defaultProductNames=()=>Object.fromEntries([...codigosMPI].map(([sku,code])=>[code,descripcionProductosMPI.get(sku)||sku]));
 const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],accessories:structuredClone(window.MPI_CAT_ACCESSORIES||[]).map(a=>({...a,active:true})),familyAccessories:[],outputNames:{},productNames:defaultProductNames(),pricing:{enabled:false,vatRate:15,items:{}}});
 let draft, section='Medidas y formatos', version=0, connection, busy=false;
@@ -2635,6 +2577,7 @@ function restoreMaterials(){
    conflict=pending.version!==version;
    version=pending.version;
    draft=pending.draft;
+   ensureRoofProfiles(draft);
    if(sections.includes(pending.section))section=pending.section;
    edits=1;
    $('mpiPublish').disabled=conflict;
@@ -2657,6 +2600,14 @@ function checkFormula(row,variables,test){
  const words=row.formula.match(/[a-zA-Z_][a-zA-Z0-9_]*/g)||[];
  check(words.every(k=>variables.includes(k)||['ceil','floor','round','sqrt','abs','min','max'].includes(k)),'Variable no disponible en la fórmula de '+row.code+'.');
  MPI_CalcRules.evaluate(row.formula,test);
+}
+// Los borradores anteriores pueden no incluir las dos fichas pendientes.
+function ensureRoofProfiles(config){
+ config.profiles??=structuredClone(models);
+ check(Array.isArray(config.profiles),'Revisa la sección Cubiertas.');
+ for(const m of models){
+   if(pendingRoofIDs.has(m.id)&&!config.profiles.some(p=>p.id===m.id))config.profiles.push(structuredClone(m));
+ }
 }
 function validate(raw){
  const c=structuredClone(raw);
@@ -2685,14 +2636,30 @@ function validate(raw){
  check(positive(c.params.adicionalGeneral,0,100),'El adicional general debe estar entre 0 y 100 %.');
  check(positive(c.params.roofReserve,0,50),'La reserva de cubiertas debe estar entre 0 y 50 %.');
  check(Number.isSafeInteger(c.params.tornillos),'La cantidad de tornillos por caja debe ser entera.');
- for(const [k,fallback] of [['formats',[]],['recipes',[]],['rules',[]],['profiles',models]]){
-   c[k]??=structuredClone(fallback);check(Array.isArray(c[k])&&c[k].length<=250,'Revisa la sección '+k+'.');
+ ensureRoofProfiles(c);
+ for(const k of ['formats','recipes','rules','profiles']){
+   c[k]??=[];check(Array.isArray(c[k])&&c[k].length<=250,'Revisa la sección '+k+'.');
  }
  const unique=new Set();
  function once(k){check(!unique.has(k),'Registro duplicado: '+k);unique.add(k)}
  for(const p of c.profiles){
    check(safeID(p.id)&&labelOk(p.name),'Revisa el nombre e identificador de la cubierta.');once('perfil '+p.id);
    check(typeof p.verified==='boolean','Revisa la ficha de cubierta.');
+   if(pendingRoofIDs.has(p.id)){
+     const lap=String(p.lap??'').trim();
+     p.lengths=String(p.lengths??'').trim();
+     if(!p.verified){
+       // Una ficha parcial se conserva sin activar el cálculo.
+       p.lap=lap;
+       continue;
+     }
+     check(lap&&p.lengths,p.name+'. Completa los largos comerciales y el traslape longitudinal en metros antes de confirmar la ficha.');
+     const decimal=/^(?:\d+|\d*[.,]\d+)$/;
+     check(decimal.test(lap),'Ingresa el traslape longitudinal de '+p.name+' en metros.');
+     p.lap=Number(lap.replace(',','.'));
+     check(positive(p.lap,0,2)&&p.lap>0,'El traslape de '+p.name+' debe ser mayor que cero y de hasta 2 m.');
+     check(p.lengths.split(';').every(v=>decimal.test(v.trim())),'En '+p.name+' separa los largos con punto y coma.');
+   }
    if(!p.verified)continue;
    const ls=String(p.lengths).split(';').map(t=>Number(t.trim().replace(',','.')));
    check(ls.every(n=>Math.abs(n-Number(n.toFixed(3)))<=1e-10),'En '+p.name+' usa largos en metros con hasta tres decimales.');
@@ -2782,7 +2749,7 @@ function render(changed=true){
    }
    button(fields,'Añadir presentación',()=>{draft.formats.push({id:'fmt_'+crypto.randomUUID().slice(0,8),code:nextCode(),system:'cielo_pvc',name:'Nueva presentación',width:.25,length:5.95,thickness:8});render()});
  }else if(section==='Precios'){
-   fields.append(node('p','Los precios comienzan en $0,00 y permanecen ocultos al público. Ingresa los valores comerciales cuando tengas tu lista definitiva.'));
+   fields.append(node('p','Un precio en blanco o en cero queda pendiente. Ingresa los valores comerciales cuando tengas tu lista definitiva.'));
    input(fields,'Mostrar precios al público',draft.pricing,'enabled','checkbox');
    input(fields,'IVA (%)',draft.pricing,'vatRate','number');
    const stripCodes=new Set(['MPI00044','MPI00061','MPI00063','MPI00066','MPI00067','MPI00068','MPI00069']);
@@ -2791,7 +2758,13 @@ function render(changed=true){
    function priceFields(box,code){
      const item=draft.pricing.items[code];
      if(item.unit==='pieza')item.unit='unidad';
-     input(box,'Precio de venta ($)',item,'price','number');
+     const price=input(box,'Precio de venta ($)',item,'price','number');
+     if(code==='MPI00059'||code==='MPI00060'){
+       // El catálogo representa un precio pendiente con cero.
+       price.placeholder='Pendiente';
+       if(item.price===0)price.value='';
+       price.oninput=()=>{item.price=price.value===''?0:price.valueAsNumber};
+     }
      input(box,'Unidad comercial',item,'unit','text',units);
    }
    for(const [clave,code] of codigosMPI){
@@ -2813,12 +2786,29 @@ function render(changed=true){
      priceFields(box,a.code);
    }
  }else if(section==='Cubiertas'){
-   fields.append(node('p','Separa los largos comerciales con punto y coma. Activa la ficha cuando las medidas estén confirmadas.'));
+   fields.append(node('p','Ingresa las medidas de cada modelo en metros. Separa los largos con punto y coma. En los modelos Cresta Alta puedes usar coma o punto decimal.'));
    for(const p of draft.profiles){
      const box=group(fields,p.name||'Nueva cubierta');
+     box.setAttribute('data-roof-profile',p.id);
      input(box,'Nombre del modelo',p,'name');const grid=node('div');grid.className='fields';box.append(grid);
-     for(const [key,label] of [['totalWidth','Ancho total (m)'],['usefulWidth','Ancho útil (m)'],['lap','Traslape (m)']])input(grid,label,p,key,'number');
-     input(box,'Largos comerciales (m)',p,'lengths');input(box,'Usar ficha confirmada',p,'verified','checkbox');
+     input(grid,'Ancho total (m)',p,'totalWidth','number');
+     input(grid,'Ancho útil (m)',p,'usefulWidth','number');
+     const pendingModel=pendingRoofIDs.has(p.id);
+     const lap=input(grid,'Traslape longitudinal (m)',p,'lap',pendingModel?'text':'number');
+     const lengths=input(box,'Largos comerciales (m)',p,'lengths');
+     const verified=input(box,'Usar ficha confirmada',p,'verified','checkbox');
+     for(const [key,field] of Object.entries({lengths,lap,verified}))field.setAttribute('data-field',key);
+     if(pendingModel){
+       lap.inputMode='decimal';
+       lap.placeholder=lengths.placeholder='Pendiente de ficha técnica';
+       const hint=node('p');
+       hint.setAttribute('role','status');
+       box.append(hint);
+       const updateHint=()=>{hint.textContent=verified.checked
+         ?'Al publicar, la calculadora usará los largos y el traslape de este modelo.'
+         :'Ficha pendiente. Puedes guardar los datos por separado. Activa la ficha cuando el proveedor confirme ambas medidas.'};
+       verified.onchange=updateHint;updateHint();
+     }
      if(!models.some(m=>m.id===p.id))remove(box,draft.profiles,p);
    }
    button(fields,'Añadir modelo',()=>{draft.profiles.push({id:'teja_'+crypto.randomUUID().slice(0,8),name:'Nueva cubierta',totalWidth:1,usefulWidth:.95,lap:.2,lengths:'',verified:false});render()});

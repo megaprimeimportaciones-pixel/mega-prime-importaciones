@@ -998,14 +998,10 @@ strong,b { font-weight: 750; }
 </style>
 <style>
 /* V48 · Ficha técnica de los modelos de cresta alta */
-#mpi46RoofPanel .mpi48-technical[hidden],#mpi46RoofPanel #r48Lap1080Box[hidden],#mpi46RoofPanel #r48Lap1130Box[hidden]{display:none!important}
+#mpi46RoofPanel .mpi48-technical[hidden]{display:none!important}
 #mpi46RoofPanel .mpi48-technical{border:1px solid #806b39;background:#16252b;border-radius:10px;padding:12px 14px;margin:10px 0 14px;display:grid;gap:9px}
 #mpi46RoofPanel .mpi48-technical-title{font-size:13px;font-weight:850;color:#ebc266}
 #mpi46RoofPanel .mpi48-technical p{font-size:12px;margin:0;color:#dce5e7;line-height:1.5}
-#mpi46RoofPanel .mpi48-technical small{color:#b9cbd1;font-size:11px;line-height:1.5;display:block}
-#mpi46RoofPanel .mpi48-technical .mpi45-field{margin:0}
-#mpi46RoofPanel .mpi48-technical input,#mpi46RoofPanel .mpi48-technical select{width:100%;background:#091920;border:1px solid #68767a;color:#fff;border-radius:7px;padding:9px 10px;font-size:13px}
-#mpi46RoofPanel .mpi48-caution{border-left:3px solid #eac46b;padding:7px 10px;background:#3b2b1b;color:#ffe2a6;font-size:11.5px;line-height:1.55}
 </style><style id="mpi49Css">
 /* V49: solo se amplía la calculadora; todo el diseño preexistente permanece */
 #calcModal .mpi49-panel{background:#101e25;color:#eef4f6;padding:15px clamp(12px,1.8vw,24px) 24px;max-width:100%;min-width:0;overflow-x:hidden}
@@ -1564,19 +1560,8 @@ html,body{max-width:100%;overflow-x:clip}
 <div class="mpi45-grid"><label class="mpi45-field">Ancho total (m)<input id="r45Total" readonly=""/></label><label class="mpi45-field">Ancho útil (m)<input id="r45Width" readonly=""/></label><label class="mpi45-field">Traslape longitudinal (m)<input id="r45Lap" readonly=""/></label></div>
 <div class="mpi45-spec" id="r45Sizes"></div>
 <div class="mpi48-technical" id="r48Technical" hidden>
- <div class="mpi48-technical-title">Datos comerciales pendientes de ficha técnica</div>
- <p id="r48TechnicalHint">Ingresa solo las longitudes comerciales verificadas para el modelo. Sin estos datos no se calculará el despiece.</p>
- <label class="mpi45-field">Largos disponibles (m), separados por punto y coma
-  <input type="text" id="r48Lengths" placeholder="Ejemplo ilustrativo: 3.000; 4.000; 5.000" autocomplete="off" inputmode="decimal" aria-describedby="r48LengthsHelp" />
- </label>
- <small id="r48LengthsHelp">No se reutilizan los largos de la teja española/Roma. Verifica cada largo con el fabricante.</small>
- <div id="r48Lap1080Box" hidden><label class="mpi45-field">Traslape longitudinal confirmado — Cresta Alta 1080 (m)
-  <input type="number" id="r48Lap1080" min="0" max="2" step="0.001" placeholder="Pendiente de ficha técnica" inputmode="decimal" />
- </label><small>El ancho total 1,080 m y útil 1,005 m están registrados; el traslape longitudinal todavía no está confirmado.</small></div>
- <div id="r48Lap1130Box" hidden><label class="mpi45-field">Confirmar unidad del traslape T1130
-  <select id="r48LapUnit"><option value="">Elegir unidad antes de calcular</option><option value="m">0,27 metros = 27 centímetros</option><option value="cm">0,27 centímetros = 0,0027 metros</option></select>
- </label><small>Se indicó «0,27 cm». Como los otros modelos usan traslapes en metros, esta diferencia debe verificarse. La calculadora no interpreta la unidad por su cuenta.</small></div>
- <div class="mpi48-caution" id="r48Caution">No hay largos comerciales confirmados. El cálculo se habilita cuando completes los datos técnicos.</div>
+ <div class="mpi48-technical-title">Ficha técnica pendiente</div>
+ <p id="r48TechnicalHint" role="status"></p>
 </div>
 <div class="mpi45-grid two" style="margin-top:10px"><label class="mpi45-field">Reserva adicional (%)<input id="r45Reserve" max="50" min="0" step="0.5" type="number" value="5"/></label><label class="mpi45-field">Fijaciones por m² (opcional)<input id="r45Density" max="100" min="0" placeholder="Según fabricante" step="0.1" type="number"/></label></div>
 <label class="mpi45-check"><input id="r45Joints" type="checkbox"/><span>Permitir empalmes longitudinales (hasta 4 piezas por franja). <b>Solo activar si el sistema del fabricante permite estos empalmes y apoyos.</b></span></label>
@@ -2090,7 +2075,7 @@ const materialConfigs={
  cornisa:{name:'Cornisas',mode:'linear',variants:[['Cornisa — largo útil editable',2.4]],accessory:'Fijaciones (estimación)',help:'Se usa el perímetro rectangular estimado. Ingresa perímetro manual para espacios irregulares.'}
  };
 materialConfigs.cresta={...materialConfigs.teja,name:'Teja cresta alta y cubiertas especiales',variants:[
- ['Gongli cresta alta 1080 · 2,0 mm · ancho útil 1,005 m',1.005,3,'Ficha Gongli cresta alta 1080; largo comercial pendiente de confirmar'],
+ ['Gongli cresta alta 1080 · 2,0 mm · ancho útil 1,005 m',1.005,'','Ficha Gongli cresta alta 1080; largo comercial pendiente de confirmar'],
  ['Yansen · ancho útil por verificar',0,3,'Catálogo Yansen; dimensiones pendientes de verificar']
 ]};
 const accessoryCatalog={
@@ -3367,9 +3352,6 @@ const num=(id)=>Number(el(id).value);
 const KEYS=['name','shape','base','top','run','slope','unit'];
 let result=null,computedState=null,prepared=null,latestHip=null,objectURL=null,revision=0;
 const ID='mpi45_roof_saved_v1';
-const TECH_MODELS=['cresta1080','t1130'];
-const technicalCache={cresta1080:{lengths:'',lap1080:''},t1130:{lengths:'',lapUnit:''}};
-let activeTechnicalModel='espanola';
 // V47: nombres tomados del esquema aportado. No se asignan rendimientos no confirmados.
 const CAT_ACCESSORIES=[
  {id:'ridge',name:'Cumbrera superior',hint:'Caballete sobre la línea de cumbrera',method:'linear',unit:'pieza'},
@@ -3471,8 +3453,7 @@ function download(name,text,mime){const a=document.createElement('a'),url=URL.cr
 function safeFilename(){return (el('r45Project').value||'cubierta').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,55);}
 function invalidate(){revision++;if(el('r45Reviewed'))el('r45Reviewed').checked=false;result=computedState=prepared=null;el('r45Result').innerHTML='<div class="mpi45-empty">Los datos cambiaron. Revisa y vuelve a calcular para obtener un despiece actualizado.</div>';msg('');}
 const originalModels=Object.fromEntries(Object.entries(engine.MODELS).map(([k,v])=>[k,{...v,lengths:v.lengths.slice()}]));
-function cmsProfileVerified(id){return (window.MPI_CMS_ACTIVE?.technicalProfiles||[]).find(p=>p.id===id&&p.verified===true);}
-function needsSetup(id){return TECH_MODELS.includes(id)&&!cmsProfileVerified(id);}
+function needsSetup(id){return engine.MODELS[id]?.requiresSetup===true;}
 function syncModels(){
  for(const k of Object.keys(engine.MODELS))delete engine.MODELS[k];
  for(const [k,v] of Object.entries(originalModels))engine.MODELS[k]={...v,lengths:v.lengths.slice()};
@@ -3482,7 +3463,8 @@ function syncModels(){
  for(const p of entries){if(p.verified!==true||['__proto__','prototype','constructor'].includes(p.id))continue;
   const lengths=String(p.lengths||'').split(/[;,\n]+/).map(Number).filter(x=>Number.isFinite(x)&&x>.1&&x<=30).sort((a,b)=>b-a);
   const lap=Number(p.lap),w=Number(p.usefulWidth),tw=Number(p.totalWidth);
-  if(!lengths.length||!Number.isFinite(lap)||lap<0||lap>2||!Number.isFinite(w)||w<=.05||w>tw||lengths.some(x=>x<=lap))continue;
+  if(originalModels[p.id]?.requiresSetup&&!(lap>0))continue;
+  if(!lengths.length||!Number.isFinite(lap)||lap<0||lap>2||!Number.isFinite(w)||!Number.isFinite(tw)||w<=.05||w>tw||lengths.some(x=>x<=lap))continue;
   engine.MODELS[p.id]={name:String(p.name).slice(0,80),totalWidth:tw,width:w,lap,lengths,requiresSetup:false};
   let option=[...anchor.options].find(o=>o.value===p.id);
   if(!option){option=document.createElement('option');option.value=p.id;option.dataset.mpi93='1';anchor.append(option)}
@@ -3491,56 +3473,17 @@ function syncModels(){
  anchor.value=engine.MODELS[chosen]?chosen:'espanola';
 }
 function model(){syncModels();return engine.MODELS[el('r45Model').value]||engine.MODELS.espanola;}
-function rememberTechnical(){
- if(!needsSetup(activeTechnicalModel))return;
- technicalCache[activeTechnicalModel]={lengths:el('r48Lengths').value,lap1080:el('r48Lap1080').value,lapUnit:el('r48LapUnit').value};
-}
-function parseCommercialLengths(raw){
- const src=String(raw||'').trim();if(!src)return [];
- const pieces=src.split(/[;\n]+/).map(x=>x.trim()).filter(Boolean);
- if(pieces.length>30)throw Error('Se permiten como máximo 30 largos comerciales.');
- const lengths=pieces.map(value=>{
-  if(!/^\d+(?:[.,]\d+)?$/.test(value))throw Error('Usa largos en metros separados por punto y coma, por ejemplo 3.000; 4.000.');
-  const v=Number(value.replace(',','.'));
-  if(!Number.isFinite(v)||v<.1||v>30)throw Error('Cada largo debe estar entre 0,10 y 30 m.');
-  return v;
- });
- return [...new Set(lengths)].sort((a,b)=>b-a);
-}
-function technicalLap(id){
- if(id==='cresta1080'){
-  const raw=el('r48Lap1080').value.trim();return raw===''?null:Number(raw);
- }
- if(id==='t1130'){
-  const u=el('r48LapUnit').value;return u==='m'?.27:u==='cm'?.0027:null;
- }
- return model().lap;
-}
-function technicalStatus(){
- const id=el('r45Model').value;
- const box=el('r48Technical');box.hidden=!needsSetup(id);
- el('r48Lap1080Box').hidden=id!=='cresta1080';el('r48Lap1130Box').hidden=id!=='t1130';
- if(!needsSetup(id))return;
- const lap=technicalLap(id),msgBox=el('r48Caution');let lengths=[];
- try{lengths=parseCommercialLengths(el('r48Lengths').value);}catch(err){msgBox.textContent=err.message;el('r45Lap').value='Pendiente';return;}
- el('r45Lap').value=lap===null||!Number.isFinite(lap)?'Pendiente':fmt(lap,lap<.01?4:3);
- if(!lengths.length){msgBox.textContent='Faltan largos comerciales confirmados: no es posible generar cantidades por plancha.';return;}
- if(lap===null||!Number.isFinite(lap)||lap<0||lap>2){msgBox.textContent=id==='t1130'?'Confirma la unidad de 0,27 antes de calcular.':'Falta el traslape longitudinal confirmado de Cresta Alta 1080.';return;}
- if(lengths.some(l=>l<=lap)){msgBox.textContent='Los largos comerciales deben superar el traslape longitudinal.';return;}
- msgBox.textContent=id==='t1130'?'Datos listos para un cálculo orientativo. Traslape seleccionado: '+(el('r48LapUnit').value==='m'?'0,27 m (27 cm)':'0,27 cm (0,0027 m)')+'. Comprueba la ficha técnica antes de utilizar el resultado.':'Datos listos para cálculo orientativo. Verifica largos y traslape con la ficha del fabricante.';
-}
 function refreshModel(){
- rememberTechnical();const m=model(),id=el('r45Model').value;activeTechnicalModel=id;updateCompatibility();
+ const m=model(),id=el('r45Model').value;updateCompatibility();
  el('r45Total').value=fmt(m.totalWidth);el('r45Width').value=fmt(m.width);
+ el('r48Technical').hidden=!needsSetup(id);
  if(needsSetup(id)){
-  const cached=technicalCache[id]||{};
-  el('r48Lengths').value=cached.lengths||'';el('r48Lap1080').value=cached.lap1080||'';el('r48LapUnit').value=cached.lapUnit||'';
-  el('r45Sizes').innerHTML='<b>'+esc(m.name)+'</b> · ancho total '+fmt(m.totalWidth)+' m · ancho útil '+fmt(m.width)+' m.<br><small>Los largos comerciales y el traslape deben verificarse para este modelo. No se han copiado las medidas de española o Roma.</small>';
-  technicalStatus();
+  el('r45Lap').value='Pendiente';
+  el('r45Sizes').textContent='';
+  el('r48TechnicalHint').textContent='El cálculo de '+m.name+' estará disponible cuando se confirmen los largos comerciales y el traslape longitudinal.';
  }else{
-  el('r45Lap').value=fmt(m.lap);
+  el('r45Lap').value=m.lap.toLocaleString('es-EC',{minimumFractionDigits:3,maximumFractionDigits:8});
   el('r45Sizes').innerHTML='<b>'+esc(m.name)+'</b> · '+m.lengths.length+' largos comerciales de referencia:<br>'+m.lengths.map(v=>fmt(v)).join(' · ')+' m<br><small>El proveedor debe confirmar el largo y traslape aplicable al modelo real antes de instalar.</small>';
-  technicalStatus();
  }
  invalidate();
 }
@@ -3586,7 +3529,7 @@ function buildHip(){
 }
 function planeState(){return [...el('r45Planes').children].map(r=>currentPlaneData(r));}
 function accessories(){return [...el('r45AccRows').children].map(r=>Object.fromEntries(['name','length','useful'].map(k=>[k,r.querySelector('[data-a="'+k+'"]').value])));}
-function state(){const m=model(),id=el('r45Model').value;const lengths=needsSetup(id)?parseCommercialLengths(el('r48Lengths').value):m.lengths.slice();const lap=needsSetup(id)?technicalLap(id):m.lap;return {version:48,tech:needsSetup(id)?{lengths:el('r48Lengths').value,lap1080:el('r48Lap1080').value,lapUnit:el('r48LapUnit').value}:{},catalogAccessories:catalogRowData(),project:el('r45Project').value.trim(),model:id,totalWidth:m.totalWidth,width:m.width,lap:lap===null?'':lap,lengths,joints:el('r45Joints').checked,density:el('r45Density').value==='0'?'':el('r45Density').value, reserve:el('r45Reserve').value,planes:planeState(),accessories:accessories(),hipDraft:Object.fromEntries(['Length','Width','Ridge','Rise','Measured'].map(k=>[k.toLowerCase(),el('r45Hip'+k).value])),hipConfirmed:el('r45HipConfirm').checked};}
+function state(){const m=model(),id=el('r45Model').value;const lengths=m.lengths.slice(),lap=m.lap;return {version:48,catalogAccessories:catalogRowData(),project:el('r45Project').value.trim(),model:id,totalWidth:m.totalWidth,width:m.width,lap:lap===null?'':lap,lengths,joints:el('r45Joints').checked,density:el('r45Density').value==='0'?'':el('r45Density').value, reserve:el('r45Reserve').value,planes:planeState(),accessories:accessories(),hipDraft:Object.fromEntries(['Length','Width','Ridge','Rise','Measured'].map(k=>[k.toLowerCase(),el('r45Hip'+k).value])),hipConfirmed:el('r45HipConfirm').checked};}
 function sketch(plane){
  try{const poly=plane.poly,mx=Math.max(...poly.map(p=>p[0])),my=Math.max(...poly.map(p=>p[1]));if(!mx||!my)return '';
  const sx=240/mx,sy=84/my,coords=poly.map(([x,y])=>(12+x*sx).toFixed(1)+','+(94-y*sy).toFixed(1)).join(' ');
@@ -3616,9 +3559,9 @@ function render(r,s,totals,missing){
 }
 function calculate(){
  try{
+  if(needsSetup(el('r45Model').value))throw Error(el('r48TechnicalHint').textContent);
   if(!el('r45Reviewed').checked)throw Error('Confirma la revisión de las dimensiones y de las fichas técnicas antes de calcular.');
   const s=state();if(!s.project)throw Error('Indica el nombre del proyecto.');
-  if(needsSetup(s.model)){if(!s.lengths.length)throw Error('Registra los largos comerciales confirmados para este modelo.');if(s.lap==='')throw Error(s.model==='t1130'?'Confirma si el traslape T1130 es 0,27 cm o 0,27 m.':'Registra el traslape longitudinal confirmado de la Cresta Alta 1080.');if(!Number.isFinite(Number(s.lap))||Number(s.lap)<0||Number(s.lap)>2)throw Error('Traslape inválido.');}
   if(s.planes.length===0)throw Error('Agrega al menos un faldón o construye las cuatro aguas.');
   const reserve=Number(s.reserve);if(!Number.isFinite(reserve)||reserve<0||reserve>50)throw Error('La reserva debe estar entre 0 y 50 %.');
   const ready=s.accessories.filter(a=>a.length!==''&&a.useful!==''&&Number(a.length)>0&&Number(a.useful)>0);
@@ -3642,10 +3585,7 @@ function save(){try{
  }catch(e){msg('No se pudo guardar la copia: '+e.message,true);}}
 function restore(s){
  if(!s||![45,47,48].includes(s.version)||!Array.isArray(s.planes)||s.planes.length>50||!Array.isArray(s.accessories)||s.accessories.length>100||!engine.MODELS[s.model])throw Error('La copia no es compatible o está incompleta.');
- rememberTechnical();activeTechnicalModel='espanola';el('r45Model').value=s.model;
- if(needsSetup(s.model)){
-  technicalCache[s.model]={lengths:String(s.tech?.lengths??(s.lengths||[]).join('; ')),lap1080:String(s.tech?.lap1080??(s.model==='cresta1080'&&s.lap!==''?s.lap:'')),lapUnit:String(s.tech?.lapUnit??(s.model==='t1130'?(Number(s.lap)===.27?'m':Number(s.lap)===.0027?'cm':''):'') )};
- }
+ el('r45Model').value=s.model;
  refreshModel();el('r45Project').value=String(s.project||'Proyecto').slice(0,100);el('r45Reserve').value=s.reserve??'5';el('r45Density').value=s.density??'';el('r45Joints').checked=!!s.joints;
  el('r45Planes').replaceChildren();s.planes.forEach(p=>{if(!p||!['rectangle','triangle','trapezoid'].includes(p.shape)||!['pct','deg'].includes(p.unit))throw Error('Forma inválida');addPlane(p)});
  el('r45AccRows').replaceChildren();s.accessories.forEach(accRow);buildAccessoryCatalog(s.catalogAccessories||[]);el('r45HipBox').hidden=true;el('r45HipConfirm').checked=false;latestHip=null;
@@ -3696,7 +3636,6 @@ window.MPI45={open,close,calculate,model,engine,
 function init(){
  buildAccessoryCatalog();
  el('r45Model').addEventListener('change',refreshModel);window.addEventListener('mpi:cms-updated',()=>{syncModels();refreshModel();});
- ['r48Lengths','r48Lap1080','r48LapUnit'].forEach(id=>el(id).addEventListener('input',()=>{rememberTechnical();technicalStatus();invalidate();}));
  el('r45Templates').addEventListener('click',e=>{const b=e.target.closest('button[data-template]');if(b)setTemplate(b.dataset.template)});
  el('r45AddPlane').onclick=()=>addPlane();el('r45AddAcc').onclick=()=>accRow({name:'Cumbrera'});
  el('r45BuildHip').onclick=buildHip;
@@ -4603,7 +4542,7 @@ if('ResizeObserver' in window)new ResizeObserver(schedule).observe(shell);
 measure();
 })();
 </script>
-<script src="integrations-defaults.js?v=20261220-rutas-1"></script><link rel="stylesheet" href="public-integrations.css?v=131"><link rel="stylesheet" href="interaction-refinements.css?v=94.1"><script src="section-order.js?v=20261220-orden-2"></script><script src="public-integrations.js?v=20261220-orden-2"></script><link rel="stylesheet" href="effects.css?v=94.2-stable-home"><script src="effects.js?v=94.1"></script><link rel="stylesheet" href="animated-chatbot.css?v=131"><script src="animated-chatbot.js?v=20261220-rutas-1"></script><script src="prime-chat-enhancements.js?v=5"></script><link rel="stylesheet" href="stories.css?v=135"><script src="story-playback.js?v=99"></script><script src="stories.js?v=137"></script><link rel="stylesheet" href="workspace-features.css?v=129"><link rel="stylesheet" href="modal-visual-polish.css?v=3"><link rel="stylesheet" href="assistant-chat-layout.css?v=2"><script src="video-library.js?v=139"></script><script src="chat-workspace.js?v=20261220-rutas-1"></script><script src="story-reactions.js?v=99"></script><script src="story-comments.js?v=99"></script><script src="calculator-access.js?v=120"></script><script src="vendor/qrcodegen.js"></script><script src="share-qr.js?v=101"></script><script src="visibility-controls.js?v=123&sync=2"></script><script src="quote-messages.js?v=20261220-avisos-1"></script><script src="product-family-browser.js?v=20261221-1"></script><script src="public-home-layout.js?v=20261220-orden-1"></script><script src="assistant-drag.js?v=125"></script><script src="client-calculator.js?v=20261221-materiales-1&materials=1"></script><script src="customer-reviews.js?v=3"></script>
+<script src="integrations-defaults.js?v=20261220-rutas-1"></script><link rel="stylesheet" href="public-integrations.css?v=131"><link rel="stylesheet" href="interaction-refinements.css?v=94.1"><script src="section-order.js?v=20261220-orden-2"></script><script src="public-integrations.js?v=20261220-orden-2"></script><link rel="stylesheet" href="effects.css?v=94.2-stable-home"><script src="effects.js?v=94.1"></script><link rel="stylesheet" href="animated-chatbot.css?v=131"><script src="animated-chatbot.js?v=20261220-rutas-1"></script><script src="prime-chat-enhancements.js?v=5"></script><link rel="stylesheet" href="stories.css?v=135"><script src="story-playback.js?v=99"></script><script src="stories.js?v=137"></script><link rel="stylesheet" href="workspace-features.css?v=129"><link rel="stylesheet" href="modal-visual-polish.css?v=3"><link rel="stylesheet" href="assistant-chat-layout.css?v=2"><script src="video-library.js?v=139"></script><script src="chat-workspace.js?v=20261220-rutas-1"></script><script src="story-reactions.js?v=99"></script><script src="story-comments.js?v=99"></script><script src="calculator-access.js?v=120"></script><script src="vendor/qrcodegen.js"></script><script src="share-qr.js?v=101"></script><script src="visibility-controls.js?v=123&sync=2"></script><script src="quote-messages.js?v=20261220-avisos-1"></script><script src="product-family-browser.js?v=20261221-1"></script><script src="public-home-layout.js?v=20261220-orden-1"></script><script src="assistant-drag.js?v=125"></script><script src="client-calculator.js?v=20261221-fichas-1&materials=1"></script><script src="customer-reviews.js?v=3"></script>
 <style id="mpi-global-floating-and-cart-close-fix">
 #mpi62QuoteQuick,#mpi65BackTop{display:none!important;visibility:hidden!important;pointer-events:none!important}
 #cartModal .mpi78-cart-close-icon{position:sticky;top:0;z-index:30;pointer-events:auto;touch-action:manipulation;cursor:pointer}
