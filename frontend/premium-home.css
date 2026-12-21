@@ -110,6 +110,9 @@ html.mp-store #mpi85StickyHeader .mpi93-cart-button #count {
 }
 
 /* Portada panorámica y productos destacados desplegables. */
+/* Antes del primer pintado, el carrusel aún ocupa la portada original.
+   Al pasar al desplegable, su botón controla la apertura. */
+html.mp-store #inicio .hero-split > #heroFeature {display:none!important}
 html.mp-store main #inicio.hero-carousel {
   display:block!important;position:relative; width:100%!important; background:var(--mp-paper)!important;min-height:0!important;
   padding:0!important; border:0!important; margin:0!important; height:auto!important;
@@ -363,6 +366,8 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
     display:flex;align-items:center; justify-content:space-between; border:0; border-bottom:1px solid var(--mp-line);
     width:100%; background:none; color:var(--mp-muted);font:700 14px/1.25 var(--mp-font); padding:16px 0 10px;
   }
+  /* En móvil la guía empieza cerrada, incluso antes de recibir su botón. */
+  html.mp-store main .benefits:not(#mp-home-benefits),
   html.mp-store .mp-home-benefits[aria-expanded=false] + .benefits {display:none!important}
   html.mp-store .mp-home-benefits[aria-expanded=true] .mp-home-icon {transform:rotate(180deg)}
   html.mp-store .benefits {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}

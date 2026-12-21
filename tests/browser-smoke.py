@@ -301,8 +301,84 @@ def check_public_sections(browser):
     print("PASS orden público, recarga, estados abiertos y visibilidad de videos.")
 
 
+def check_first_paint(browser):
+    """Retener la portada para observar los cuadros previos a la inicialización."""
+    flashes = []
+    for width, height in [(390, 820), (1366, 860)]:
+        page = browser.new_page(viewport={"width":width, "height":height}, service_workers="block",
+                                is_mobile=width < 821, has_touch=width < 821)
+        page.set_default_timeout(6000)
+        page.route("**/*", route)
+        held = []
+        page.route("**/premium-home.js*", lambda req: held.append(req))
+        page.add_init_script(r"""(() => {
+          window.startupFrames = {seen:{}, count:0};
+          function checkFrame() {
+            const state = window.startupFrames;
+            if (state.done) return;
+            if (document.getElementById('heroFeature')) state.count++;
+            const hidden = ['#heroFeature', '#mp-home-feature', '.modal', 'dialog', '[role=dialog]',
+              '#mpi81-publication-gate', '#notice', '#mp-chat', '.mp-prime-shade', '#mp-home-menu',
+              '.mpi-more-panel','#whatsappFloat','#mpi62QuoteQuick','#mpi65BackTop'];
+            if (innerWidth <= 820) hidden.push('.benefits','.mpi77-cat-arrow','.mpi77-cat-status');
+            for (const el of document.querySelectorAll(hidden.join(','))) {
+              const box = el.getBoundingClientRect();
+              if (!box.height || !box.width || box.bottom <= 0 || box.top >= innerHeight ||
+                  box.right <= 0 || box.left >= innerWidth || getComputedStyle(el).visibility !== 'visible') continue;
+              const key = el.id || el.className || el.localName;
+              state.seen[key] ??= [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)];
+            }
+            requestAnimationFrame(checkFrame);
+          }
+          requestAnimationFrame(checkFrame);
+        })()""")
+        page.goto(base + '/', wait_until='commit')
+        page.wait_for_function("document.readyState === 'interactive' && startupFrames.count >= 4")
+        assert len(held) == 1
+        assert page.locator('#inicio .hero-split > #heroFeature').count() == 1
+        assert page.locator('#inicio h1').is_visible()
+        assert page.locator('#inicio .hero-actions a').is_visible()
+        held.pop().continue_()
+        page.wait_for_load_state('domcontentloaded')
+        toggle = page.locator('#inicio .mp-feature-button')
+        toggle.wait_for()
+        page.wait_for_function('!!window.MPI_CMS_ACTIVE && !!document.querySelector("#mp-premium-mobile")')
+        page.evaluate("() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
+        shown = page.evaluate("() => {startupFrames.done=true;return startupFrames.seen}")
+        print('Portada inicial', width, 'px, elementos transitorios', shown, flush=True)
+        if shown:
+            flashes.append((width, shown))
+        feature = page.locator('#mp-home-feature #heroFeature')
+        assert toggle.get_attribute('aria-expanded') == 'false' and not feature.is_visible()
+        toggle.click()
+        feature.wait_for()
+        assert toggle.get_attribute('aria-expanded') == 'true'
+        page.locator('#inicio .mp-feature-close').click()
+        assert toggle.get_attribute('aria-expanded') == 'false' and not feature.is_visible()
+        if width <= 820:
+            button = page.locator('.mp-home-benefits')
+            button.click()
+            assert page.locator('#mp-home-benefits').is_visible()
+            button.click()
+            assert not page.locator('#mp-home-benefits').is_visible()
+        # Regresar con el catálogo en caché y los scripts sin retención.
+        page.unroute("**/premium-home.js*")
+        page.evaluate("scrollTo({top:0,behavior:'instant'})")
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_function("!!window.MPI_CMS_ACTIVE && startupFrames.count >= 4")
+        shown = page.evaluate("() => {startupFrames.done=true;return startupFrames.seen}")
+        print('Recarga', width, 'px, elementos transitorios', shown, flush=True)
+        if shown:
+            flashes.append((width, 'recarga', shown))
+        assert not feature.is_visible() and toggle.is_visible()
+        page.close()
+    assert not flashes, flashes
+    print('PASS portada sin destellos y apertura manual de destacados en celular y computadora.',flush=True)
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True, executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE"))
+    check_first_paint(browser)
     context = browser.new_context(viewport={"width":1280,"height":900}, service_workers="block")
     context.route("**/*",route)
     page = context.new_page()
