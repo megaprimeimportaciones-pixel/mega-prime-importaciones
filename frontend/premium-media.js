@@ -104,6 +104,13 @@
     const home = byId('inicio'), c = config(), first = items[0];
     if (!home) return;
     let bar = byId('mp-home-stories');
+    // Al volver con la portada en caché, los estados pueden llegar antes del
+    // montaje final. El título de la portada debe sobrevivir al cambio de fila.
+    const originalTitle = bar?.querySelector('h1.mp-home-stories-heading');
+    if (originalTitle) {
+      originalTitle.classList.remove('mp-home-stories-heading');
+      bar.before(originalTitle);
+    }
     if (!first || c.updates?.showStories === false) {
       bar?.remove();
       return;

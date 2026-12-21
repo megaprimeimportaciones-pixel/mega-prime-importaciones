@@ -352,7 +352,21 @@ def check_dialogs(browser, base, route, config):
         link.click()
         page.wait_for_url(base+'/')
         page.locator('#inicio').wait_for()
+        page.wait_for_function('!!window.MPI_CMS_ACTIVE && !!window.MPPremiumMedia')
+        assert page.locator('#inicio h1').count()==1
         print('PASS volver desde el enlace directo del catálogo en',w,'px.',flush=True)
+    # Simular la llegada de estados entre la lectura de la caché y el montaje.
+    assert page.evaluate("""()=>{
+        const h=document.querySelector('#inicio h1');
+        document.getElementById('mp-home-stories')?.remove();
+        const legacy=document.createElement('div');
+        legacy.id='mp-home-stories';
+        h.before(legacy);
+        h.classList.add('mp-home-stories-heading');
+        legacy.append(h);
+        window.MPPremiumMedia.storyBar([],()=>{});
+        return h.isConnected && document.querySelectorAll('#inicio h1').length===1;
+    }""")
     assert not errors,errors
     page.close()
     print('PASS ventanas de productos, cotización, asistente y catálogo digital.',flush=True)
