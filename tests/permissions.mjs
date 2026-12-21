@@ -68,7 +68,7 @@ await db.exec(retentionSQL);
     alter table storage.objects add column if not exists metadata jsonb;
     alter table storage.objects add column if not exists created_at timestamptz default now();
     alter table storage.objects add column if not exists updated_at timestamptz default now();`);
-  await db.exec(migrationSQL('_panel_draft_sync.sql'));
+  await db.exec(readFileSync(new URL('../backend/panel_draft_sync.sql',import.meta.url),'utf8'));
   const published=await snapshot();
   const query=async(action,payload)=>(await db.query(
     'select public.panel_drafts($1,$2::jsonb) as result',[action,JSON.stringify(payload)]

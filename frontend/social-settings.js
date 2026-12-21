@@ -42,23 +42,41 @@ if(document.getElementById('contentTab')){
  let rows=[], pending=new Map(), cacheKey='', busy=false, signature='';
  window.MP_pendingContent?.add(()=>busy||rows.some(row=>row.dirty));
 
- // Los enlaces validados ya se guardan por cuenta. Conservar también las filas
- // que aún se están escribiendo, sin convertirlas en enlaces publicables.
+ // Las filas a medio escribir quedan separadas de los enlaces validados
+ // y los retiros pendientes, aunque viajen juntos en un único borrador.
  function rememberEdits(){
-  if(!cacheKey||cacheKey!==savedKey())return;
+  if(!cacheKey||cacheKey!==savedKey()||!window.MPDrafts)return;
   const edits=rows.filter(row=>row.dirty).map(({key,name,url,original})=>({key,name,url,original:snapshot(original)}));
-  if(edits.length||pending.size)window.MPDrafts?.save('social',{edits,staged:!!pending.size});
-  else window.MPDrafts?.clear('social');
+  const saved=edits.length||pending.size
+   ?window.MPDrafts.save('social',{edits,staged:[...pending]})
+   :window.MPDrafts.clear('social');
+  // Retirar el formato anterior solo con el guardado local confirmado.
+  if(saved)try{localStorage.removeItem(cacheKey)}catch{}
+ }
+ function readStaged(entries){
+  const changes=new Map();
+  for(const [key,{base,item}] of entries){
+   if(typeof key!=='string'||(!base&&!item))throw Error('Enlace guardado incompleto.');
+   if(item&&(!item.name?.trim()||!MP_SOCIAL.profileUrl(item.url)))throw Error('Revisa los enlaces recuperados.');
+   changes.set(key,{base:snapshot(base),item:snapshot(item)});
+  }
+  return changes;
  }
  window.MPDrafts?.register('social',{
   allowed:()=>MP_can('edit_content'),
   discard(){
    const key=savedKey();
    if(key)localStorage.removeItem(key);
+   if(key===cacheKey){
+    pending.clear();
+    setRows();render();tell('');
+   }
   },
   restore(data){
    if(!Array.isArray(data?.edits)||busy||rows.some(row=>row.dirty))return;
-   loadPending();
+   cacheKey=savedKey();
+   if(Array.isArray(data.staged))pending=readStaged(data.staged);
+   else loadPending();
    setRows();
    for(const {key,name,url,original} of data.edits){
     const row=rows.find(item=>item.key===key);
@@ -69,7 +87,7 @@ if(document.getElementById('contentTab')){
    render();
    if(!data.edits.length&&!pending.size){window.MPDrafts?.clear('social');return}
    details.open=true;
-   tell('Borrador de redes recuperado en este dispositivo.');
+   tell('Borrador de redes recuperado. Revisa los enlaces antes de publicar.');
   }
  });
  function tell(message,error=false){
@@ -87,7 +105,9 @@ if(document.getElementById('contentTab')){
   return button;
  }
  function store(next){
-  if(!cacheKey)throw Error('Inicia sesión para guardar los enlaces.');
+  if(!cacheKey||cacheKey!==savedKey())throw Error('Inicia sesión para guardar los enlaces.');
+  // El gestor común comprueba cambios de otras pestañas y dispositivos.
+  if(window.MPDrafts){pending=next;return}
   if((localStorage.getItem(cacheKey)||'[]')!==JSON.stringify([...pending]))
    throw Error('Otra pestaña modificó los enlaces. Copia tus cambios antes de recargar.');
   try{
@@ -100,7 +120,13 @@ if(document.getElementById('contentTab')){
   cacheKey=savedKey();
   pending=new Map();
   if(!cacheKey)return;
-  try{pending=new Map(JSON.parse(localStorage.getItem(cacheKey)||'[]'))}
+  try{
+   pending=readStaged(JSON.parse(localStorage.getItem(cacheKey)||'[]'));
+   if(pending.size&&window.MPDrafts){
+    const previous=pending;
+    queueMicrotask(()=>{if(previous===pending&&MPDrafts.ready)rememberEdits()});
+   }
+  }
   catch{tell('No se pudo recuperar el borrador de redes de este navegador.',true)}
  }
  function setRows(){
@@ -145,7 +171,7 @@ if(document.getElementById('contentTab')){
   row.editing=false;
   row.dirty=false;
   rememberEdits();
-  tell(change?'Enlace de '+name+' guardado en este navegador. Pulsa Publicar cambios para mostrarlo en la página principal.':'El enlace de '+name+' ya está publicado.');
+  tell(change?'Enlace de '+name+' guardado en el borrador. Pulsa Publicar cambios para mostrarlo en la página principal.':'El enlace de '+name+' ya está publicado.');
   return change;
  }
  function applyChanges(items,changes,check=false){
@@ -326,6 +352,16 @@ if(document.getElementById('contentTab')){
  };
  details.addEventListener('toggle',sync);
  window.addEventListener('mp:draft-changed',sync);
+ window.addEventListener('mp:permissions',()=>{
+  // Algunas versiones solo guardaban los enlaces validados en mp_social_draft.
+  const account=savedKey();
+  if(!account||!window.MPDrafts||!MP_can('edit_content'))return;
+  queueMicrotask(()=>{
+   if(account!==savedKey()||cacheKey===account||!MPDrafts.ready||!MP_can('edit_content'))return;
+   try{if(!localStorage.getItem(account))return}catch{return}
+   loadPending();setRows();render();
+  });
+ });
  window.addEventListener('mp:session-locked',()=>{
   cacheKey='';
   signature='';
