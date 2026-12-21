@@ -1,6 +1,7 @@
 """Pruebas de navegador en una copia aislada. No usa sesiones ni peticiones de producción."""
 import json
 import os
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -180,6 +181,123 @@ def check_contact_publishing(browser):
     page.close()
     print("PASS contactos de WhatsApp, publicación general y local, borrador y recarga.")
 
+
+def check_public_sections(browser):
+    """Prueba la portada real con publicaciones simuladas, sin conectar con la tienda."""
+    page = browser.new_page(service_workers="block")
+    page.set_default_timeout(7000)
+    failures = []
+    page.on("pageerror", lambda exc: failures.append(str(exc)))
+    legacy = "inicio beneficios categorias calculadora catalogo experiencia distribuidores resenas".split()
+    keys = "inicio beneficios categorias catalogo videos experiencia distribuidores materiales-y-respaldo mpi-overview mision-vision resenas".split()
+    original = {s["key"]: s for s in config["sections"]}
+    original.setdefault("calculadora", {"key": "calculadora", "label": "Calculadora", "visible": True})
+    old = {**config, "sections": [original[k] for k in legacy],
+           "company": {"visible": True, "title": "Empresa", "purposeTitle": "Misión y visión",
+                       "mission": "Misión de prueba", "vision": "Visión de prueba"},
+           "supplier": {"visible": True, "title": "Respaldo técnico"},
+           "indicators": {"visible": True, "title": "Indicadores", "items": []},
+           "updates": {"visible": True, "showStories": True, "title": "Estados de prueba"},
+           "videoLibrary": {"visible": True, "title": "Biblioteca de prueba"}}
+    published = {"config": old, "revision": 45}
+    posts = [{"id": f"00000000-0000-4000-8000-00000000000{i}", "title": f"Estado {i}",
+              "body": "Prueba local", "published": True} for i in (1, 2)]
+    videos = [{"id": "local", "title": "Video de prueba", "source": "upload", "featured": True,
+               "url": "uploads/videos/local.mp4", "media_kind": "video", "published": True}]
+    page.route("**/*", route)
+    page.route("**/rpc/public_content*", lambda r: r.fulfill(json=published))
+    page.route("**/rest/v1/posts*", lambda r: r.fulfill(json=posts))
+    page.route("**/rest/v1/videos*", lambda r: r.fulfill(json=videos))
+    page.route("**/uploads/videos/local.mp4", lambda r: r.fulfill(status=204))
+
+    def ready():
+        page.wait_for_function("""() => window.MPSections && window.MPI_CMS_ACTIVE?.videoLibrary?.title ===
+            'Biblioteca de prueba' && document.querySelector('#inicio .mp-story-count')?.textContent === '2'""")
+        page.locator("#videos .mp-video-card").wait_for(state="visible")
+
+    def check(order, videos_on=True):
+        # Esperar también a los módulos que reaccionan al CMS en el siguiente cuadro.
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        snapshot = page.evaluate("""keys => {
+            const main = document.querySelector('main');
+            const sections = [...document.querySelectorAll('[data-mp-section]')];
+            return {
+                order: sections.filter(n=>n.parentNode===main).map(n=>n.dataset.mpSection),
+                outside: sections.filter(n=>n.parentNode!==main).map(n=>n.dataset.mpSection),
+                first: [...main.children].find(n=>n.getClientRects().length)?.dataset.mpSection,
+                duplicates: [...keys, 'mp-home-stories','novedades','empresa','proveedor'].filter(
+                    id=>document.querySelectorAll('#'+id).length>1),
+                headings: document.querySelectorAll('#inicio h1').length,
+                counters: [...document.querySelectorAll('#inicio .mp-story-count')].map(n=>n.textContent),
+                stories: [...document.querySelectorAll('#novedades .mp-story-card strong')].map(n=>n.textContent)
+            };
+        }""", keys)
+        assert not failures, failures
+        assert not snapshot["outside"] and not snapshot["duplicates"], snapshot
+        assert snapshot["headings"] == 1 and snapshot["counters"] == ["2"], snapshot
+        assert snapshot["stories"] == ["Estado 1", "Estado 2"], snapshot
+        assert not page.locator("main > #calculadora").count()
+        assert page.locator("#videos").is_visible() == videos_on, snapshot
+        if not videos_on:
+            order = [key for key in order if key != "videos"]
+            snapshot["order"] = [key for key in snapshot["order"] if key != "videos"]
+        assert snapshot["order"] == order and snapshot["first"] == order[0], snapshot
+        if order[0] == "inicio":
+            assert page.locator("main > #inicio:first-child").count() == 1
+
+    def apply(data):
+        assert page.evaluate("data => window.MPI_APPLY_CMS(structuredClone(data))", data), failures
+
+    page.goto(base + "/", wait_until="domcontentloaded")
+    ready()
+    normalized = page.evaluate("data => MPSections.normalize(data)", old)
+    default = [s["key"] for s in normalized if s["key"] != "calculadora"]
+    assert sorted(default) == sorted(keys), default
+    assert default[0] == "inicio" and default.index("videos") == default.index("catalogo") + 1
+    for _ in range(3):
+        check(default)
+        assert page.locator("main > #catalogo + #videos").count() == 1
+        apply(old)
+    check(default)
+    page.reload(wait_until="domcontentloaded")
+    ready()
+    check(default)
+    assert page.locator("main > #catalogo + #videos").count() == 1
+
+    # El visor abierto debe conservar la publicación y la pausa durante el cambio.
+    page.locator("#inicio .mp-story-circle").click()
+    dialog = page.locator(".mp-stories-dialog[open]")
+    dialog.locator(".mp-story-next").click()
+    dialog.get_by_role("button", name="Pausar").click()
+    fields = {**original, **{s["key"]: s for s in normalized}}
+    custom = "videos resenas mision-vision inicio mpi-overview beneficios materiales-y-respaldo categorias catalogo experiencia distribuidores".split()
+    ordered = {**old, "sections": [fields[k] for k in custom + ["calculadora"]]}
+    for visible in (True, False, True):
+        changed = {**ordered, "videoLibrary": {**old["videoLibrary"], "visible": visible}}
+        apply(changed)
+        check(custom, visible)
+        assert dialog.locator(".mp-stories-position").inner_text() == "2 / 2"
+        assert dialog.locator(".mp-stories-details h2").inner_text() == "Estado 2"
+        assert dialog.get_by_role("button", name="Continuar").is_visible()
+    dialog.get_by_role("button", name="Cerrar estados").click()
+
+    # Cambiar la publicación simulada para distinguirla de la copia en caché.
+    published.update(config=ordered, revision=46)
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("document.querySelector('main > #videos:first-child')")
+    ready()
+    check(custom)
+    page.locator("#videos .mp-video-deferred").click()
+    player = page.locator("#videos video").element_handle()
+    for _ in range(2):
+        apply(ordered)
+        check(custom)
+        assert player.evaluate("v => v.isConnected && v === document.querySelector('#videos video')"), \
+            "Al actualizar la misma publicación se reemplazó el reproductor."
+    page.close()
+    print("PASS orden público, recarga, estados abiertos y visibilidad de videos.")
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True, executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE"))
     context = browser.new_context(viewport={"width":1280,"height":900}, service_workers="block")
@@ -267,7 +385,9 @@ with sync_playwright() as pw:
         assert any(url.startswith(canonical + "calculator.mjs") for url in seen)
         assert not any(any(lib in url for lib in ("xlsx.full","exceljs","jspdf")) for url in seen)
     assert not errors,errors
+    check_public_sections(browser)
     check_contact_publishing(browser)
+    runpy.run_path(str(root / "tests/section-order-admin.py"))["check_section_order"](browser, web)
     # Prueba aislada del chat. Ninguna solicitud llega a Turnstile ni a la tienda.
     for width in (390,1366):
         page=browser.new_page(viewport={'width':width,'height':820})

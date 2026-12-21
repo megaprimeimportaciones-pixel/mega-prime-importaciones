@@ -1,4 +1,4 @@
-// Disposición pública: contacto con QR en Experiencia, calculadora para clientes y opiniones al final.
+// Disposición pública: contacto con QR en Experiencia, calculadora para clientes y orden de los apartados del CMS.
 (()=>{
  if(new URLSearchParams(location.search).get('tool')==='calculator')return;
  const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -295,7 +295,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
 
  function render(){const c=config(),experience=document.getElementById('experiencia'),footer=document.querySelector('footer.corp-footer'),reviews=document.getElementById('resenas');
   const reviewForm=document.getElementById('reviewForm');if(reviewForm&&!reviewForm.querySelector('[data-mp-review-back]')){const back=make('button','\u2190 Volver','btn');back.type='button';back.setAttribute('data-mp-review-back','1');back.onclick=()=>{reviewForm.classList.remove('open');const trigger=reviews?.querySelector('.reviews-actions button');trigger?.setAttribute('aria-expanded','false');trigger?.focus({preventScroll:true});reviews?.scrollIntoView({behavior:'smooth',block:'start'})};reviewForm.prepend(back);const bottom=make('button','Cerrar y volver','outline');bottom.type='button';bottom.onclick=back.onclick;reviewForm.append(bottom)}
-  if(footer&&reviews)footer.before(reviews);const purpose=document.getElementById('mision-vision');if(purpose&&reviews)reviews.before(purpose);else if(footer&&purpose)footer.before(purpose);
+  window.MPSections.apply(c);
   if(footer){const cols=footer.querySelector('.corp-columns');const locationCol=cols?.children?.[2];if(locationCol&&!locationCol.querySelector('.mpi-footer-map-icon')){const map=make('div',undefined,'mpi-footer-map-icon');map.setAttribute('aria-label','Icono ilustrativo de ubicación');map.innerHTML='<svg viewBox="0 0 96 72" role="img" aria-hidden="true"><rect x="1" y="1" width="94" height="70" rx="7" fill="#f4f0e5"/><path d="M4 18 28 4l18 16 22-15 24 13M4 52l22-14 19 17 22-17 25 13M19 4l-3 64M51 4l-4 64M79 4l-4 64" stroke="#d7d1c3" stroke-width="3" fill="none"/><path d="M48 14c-10 0-17 7-17 16 0 12 17 29 17 29s17-17 17-29c0-9-7-16-17-16Z" fill="#e5ad25"/><circle cx="48" cy="30" r="6" fill="#fff"/></svg><span>Ubicación<br>Ambato · Ecuador</span>';const heading=locationCol.querySelector('.corp-heading');locationCol.insertBefore(map,heading?.parentNode===locationCol?heading:locationCol.firstChild)}}
   applyExactFooterReference();
   // Reutilizar el mismo renderizador del CMS: nunca crear un segundo nombre ni un eslogan fijo.

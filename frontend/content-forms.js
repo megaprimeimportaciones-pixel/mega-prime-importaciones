@@ -84,6 +84,117 @@
  quickGroups.splice(quickGroups.findIndex(([key])=>key==='company')+1,0,['supplier','Materiales y respaldo técnico: foto y ficha']);
  for(const [key,text]of quickGroups){const b=el('button',text);b.type='button';b.onclick=()=>{if(key==='roofingPage'){document.getElementById('roofingButton').click();return}if(key==='location'&&window.MP_openLocationEditor){MP_openLocationEditor();return}if(key==='whatsapp'&&window.MP_openContacts){MP_openContacts();return}if(key==='social'&&window.MP_openSocialEditor){MP_openSocialEditor();return}if(['products','categories'].includes(key)&&window.MP_openCatalog){MP_openCatalog(key);return}select.value=key;render();for(const details of form.querySelectorAll(':scope > details')){details.open=true;details.ontoggle?.()}form.scrollIntoView?.({behavior:'smooth',block:'start'})};shortcuts.append(b)}
  let updating=false;
+ const canOrder=()=>window.MP_can?.('manage_visibility')&&window.MP_can?.('edit_content');
+ const orderButton=el('button','Orden de los apartados');
+ orderButton.id='mp-open-section-order';
+ orderButton.type='button';
+ orderButton.hidden=true;
+ orderButton.dataset.permission='manage_visibility';
+ const contentButton=document.querySelector('[data-tab="contentTab"]');
+ if(contentButton)contentButton.after(orderButton);else shortcuts.append(orderButton);
+ orderButton.onclick=()=>{
+  if(!canOrder())return;
+  contentButton?.click();
+  select.value='sections';
+  render();
+  form.scrollIntoView({block:'start'});
+ };
+ let openOrder=new URLSearchParams(location.search).get('seccion')==='orden';
+ window.addEventListener('mp:permissions',()=>{
+  if(openOrder&&canOrder()){openOrder=false;requestAnimationFrame(()=>orderButton.click())}
+ });
+ const orderStyle=el('style',`
+ #mp-section-order{grid-column:1/-1;min-width:0;scroll-margin-top:90px}
+ #mp-section-order ol{list-style:none;margin:12px 0;padding:0}
+ #mp-section-order li{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #355161}
+ #mp-section-order li>span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}
+ #mp-section-order li>small{color:#f2c567;font-weight:700}
+ #mp-section-order button{min-height:44px;margin:0;padding:9px 13px}
+ #mp-section-order button:disabled{opacity:.4;cursor:default}
+ #mp-section-order [role=status]{margin:12px 0;overflow-wrap:anywhere;color:#f3d694}
+ #mp-section-order button:focus-visible{outline:2px solid #f3d694;outline-offset:2px}
+ #mp-save-order{color:#14202c;background:#f2bc48;font-weight:800}
+ @media(max-width:560px){
+  #mp-section-order li{display:grid;grid-template-columns:auto 1fr 1fr}
+  #mp-section-order li>span{grid-column:2/4}
+  #mp-section-order li>button:first-of-type{grid-column:2}
+  #mp-save-order{width:100%}
+ }
+ `);
+ document.head.append(orderStyle);
+ let savingOrder=false;
+ // Comparar el contenido sin su posición para evitar publicar otras ediciones del borrador.
+ const blockSignature=blocks=>configSignature((blocks||[]).map(({after,...body})=>configSignature(body)).sort());
+ function drawOrder(){
+  if(!canOrder())return;
+  const box=el('section'),list=el('ol'),notice=el('p'),save=el('button','Guardar orden y publicar');
+  box.id='mp-section-order';
+  notice.setAttribute('role','status');
+  save.id='mp-save-order';save.type='button';save.disabled=savingOrder;
+  box.append(el('h2','Orden de los apartados'),
+   el('p','Los apartados aparecerán de arriba hacia abajo. El encabezado y el pie permanecen fijos. Los apartados ocultos conservan su posición.'),
+   list,save,notice);
+  form.append(box);
+  function refresh(){
+   const rows=MPSections.rows(draft);
+   list.replaceChildren();
+   rows.forEach((row,i)=>{
+    const li=el('li');
+    li.dataset.mpOrderKey=row.key;
+    const hidden=!row.visible||draft.visibility?.sections?.[row.key]===false;
+    li.append(el('small',String(i+1).padStart(2,'0')),el('span',row.label+(hidden?' (oculto)':'')));
+    for(const [dir,offset,label] of [['up',-1,'Subir'],['down',1,'Bajar']]){
+     const button=el('button',label);
+     button.type='button';button.dataset.mpMove=dir;
+     button.setAttribute('aria-label',label+' '+row.label);
+     button.disabled=savingOrder||i+offset<0||i+offset>=rows.length;
+     button.onclick=()=>{
+      if(savingOrder||!canOrder())return;
+      const change=MPSections.move(draft,row.key,offset);
+      if(!change)return;
+      updating=true;
+      try{Object.assign(draft,change);preview()}finally{updating=false}
+      refresh();
+      const moved=list.children[i+offset],same=moved.querySelector('[data-mp-move="'+dir+'"]');
+      (same.disabled?moved.querySelector('button:enabled'):same)?.focus({preventScroll:true});
+      moved.scrollIntoView({block:'nearest'});
+      notice.textContent=row.label+' en la posición '+(i+offset+1)+'. Guarda el orden para publicarlo.';
+     };
+     li.append(button);
+    }
+    list.append(li);
+   });
+  }
+  save.onclick=async()=>{
+   if(savingOrder||!canOrder())return;
+   if(blockSignature(current.customBlocks)!==blockSignature(draft.customBlocks)){
+    notice.textContent='También editaste apartados personalizados. Usa «Guardar y publicar» para publicar el contenido y su orden juntos.';
+    return;
+   }
+   savingOrder=true;save.disabled=true;refresh();
+   notice.textContent='Guardando el orden…';
+   try{
+    const order=MPSections.reorder(draft,MPSections.rows(draft));
+    const published=new Map(MPSections.normalize(current).map(row=>[row.key,row]));
+    const payload=structuredClone(current);
+    const keys=order.sections.filter(row=>published.has(row.key)).map(row=>row.key);
+    for(const key of published.keys())if(!keys.includes(key))keys.push(key);
+    payload.sections=keys.map(key=>published.get(key));
+    if(order.customBlocks)payload.customBlocks=order.customBlocks;
+    await publishConfig(payload,'Orden de los apartados de la tienda');
+    updating=true;
+    try{preview()}finally{updating=false}
+    notice.textContent='Orden guardado y publicado. Los demás cambios siguen en el borrador.';
+    say('Orden guardado y publicado.');
+   }catch(error){
+    notice.textContent=/conflict|otra versión|otro integrante/i.test(error.message)
+     ?'La tienda cambió en otra sesión. El orden sigue en tu borrador. Revisa la última versión antes de volver a guardar.'
+     :'No se guardó el orden. '+error.message;
+   }finally{savingOrder=false;save.disabled=false;refresh()}
+  };
+  refresh();
+ }
+
  const at=(o,path)=>path.reduce((v,k)=>v?.[k],o);
  function assign(path,v){let o=draft;for(const k of path.slice(0,-1))o=o[k];o[path.at(-1)]=v;updating=true;try{remember()}finally{updating=false}}
  function title(k){return labels[k]||groups[k]||String(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ')}
@@ -94,7 +205,7 @@
     for(const [text,fn] of [['Subir',()=>{if(i){[value[i-1],value[i]]=[value[i],value[i-1]]}}],['Bajar',()=>{if(i<value.length-1){[value[i+1],value[i]]=[value[i],value[i+1]]}}],['Eliminar',()=>{if(confirm('¿Eliminar este elemento del borrador?'))value.splice(i,1)}]]){const b=el('button',text);b.type='button';b.onclick=()=>{fn();assign(path,value);render()};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))item.append(b)}list.append(item)});
    const add=el('button','Añadir elemento');add.type='button';add.onclick=()=>{const template=value[0]??at(MPI_CMS_DEFAULTS,path)?.[0]??'';const next=structuredClone(template);if(next&&typeof next==='object'&&!Array.isArray(next)){if('id'in next)next.id=Number.isFinite(Number(next.id))?Math.max(0,...value.map(x=>Number(x.id)||0))+1:crypto.randomUUID();if('name'in next)next.name='Nuevo elemento';if('title'in next)next.title='Nuevo elemento';}value.push(next);assign(path,value);render();form.querySelectorAll('details').forEach((d,i,a)=>{if(i===a.length-1)d.open=true})};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))host.append(add);return;
   }
-  if(value&&typeof value==='object'){for(const [k,v]of Object.entries(value)){if(internal.has(k)||(!window.MP_can?.('manage_visibility')&&path?.[0]==='categories'&&k==='name')||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(v!==null&&typeof v==='object'){const details=el('details'),summary=el('summary',title(k));if(['color','colors','colores'].includes(normalizeContentKey(k)))details.classList.add('mp-content-color-group');details.append(summary);let built=false;details.ontoggle=()=>{if(details.open&&!built){built=true;draw(v,[...path,k],details)}};host.append(details)}else draw(v,[...path,k],host)}return}
+  if(value&&typeof value==='object'){for(const [k,v]of Object.entries(value)){if((k==='sections'&&!canOrder())||internal.has(k)||(!window.MP_can?.('manage_visibility')&&path?.[0]==='categories'&&k==='name')||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(v!==null&&typeof v==='object'){const details=el('details'),summary=el('summary',title(k));if(['color','colors','colores'].includes(normalizeContentKey(k)))details.classList.add('mp-content-color-group');details.append(summary);let built=false;details.ontoggle=()=>{if(details.open&&!built){built=true;draw(v,[...path,k],details)}};host.append(details)}else draw(v,[...path,k],host)}return}
   const key=path.at(-1),fieldBox=el('div'),label=el('label',title(key));fieldBox.className='mp-content-field';if(path.join('.')==='branding.name'||path.join('.')==='branding.tagline')fieldBox.classList.add('mp-content-compact-text');let input;
   if(['headerNameColor','headerTaglineColor','footerNameColor','footerTaglineColor'].includes(key)){input=el('select');for(const [v,t]of [['auto','Colores actuales de la marca'],['#FFFFFF','Blanco'],['#E8B94E','Dorado Mega Prime'],['#D7E0E5','Gris claro'],['#173B56','Azul profundo'],['#0B2233','Azul marino']]){const o=el('option',t);o.value=v;input.append(o)}input.value=value||'auto';input.onchange=()=>assign(path,input.value)}
   else if(typeof value==='boolean'){input=el('input');input.type='checkbox';input.checked=value;input.onchange=()=>assign(path,input.checked)}
@@ -147,11 +258,12 @@
    #workspace small,#workspace .mp-content-hint{font-size:${small}px!important}
   `;
  }
- function render(){draft=fill(MPI_CMS_DEFAULTS,draft);applyAdminTypography(draft.typography);const chosen=select.value;select.replaceChildren();if(!window.MP_can||MP_can('edit_content')){const photos=el('option','Fotos que cambian en la portada');photos.value='__heroPhotos';select.append(photos)}for(const k of Object.keys(draft)){if(internal.has(k)||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(window.MP_can&&((k==='visibility'&&!MP_can('manage_visibility'))||(k==='chatbot'&&!MP_can('manage_chatbot'))||(!MP_can('edit_content')&&k!=='visibility')))continue;const option=el('option',groups[k]||title(k));option.value=k;select.append(option)}if(chosen&&[...select.children].some(o=>o.value===chosen))select.value=chosen;else if(!chosen&&draft.branding&&(!window.MP_can||MP_can('edit_content')))select.value='branding';form.replaceChildren();form.classList.toggle('mp-content-branding-grid',select.value==='branding');if(select.value==='branding'){const branding=draft.branding||{},preview=el('div'),img=el('img'),copy=el('div');preview.className='mpi-brand-preview';img.alt='Emblema Mega Prime';copy.className='mpi-brand-preview-copy';copy.append(el('p','VISTA PREVIA DE MARCA'),el('strong',branding.name||'Mega Prime Importaciones'),el('p',branding.tagline||'CALIDAD · CONFIANZA · DURABILIDAD'));copy.children[0].className='mpi-brand-preview-kicker';copy.children[1].className='mpi-brand-preview-name';copy.children[2].className='mpi-brand-preview-tagline';preview.append(img,copy);form.append(preview);updateBrandPreview();}if(select.value==='whatsapp'&&window.MP_openContacts){
+ function render(){orderButton.hidden=!canOrder();draft=fill(MPI_CMS_DEFAULTS,draft);applyAdminTypography(draft.typography);const chosen=select.value;select.replaceChildren();if(!window.MP_can||MP_can('edit_content')){const photos=el('option','Fotos que cambian en la portada');photos.value='__heroPhotos';select.append(photos)}for(const k of Object.keys(draft)){if((k==='sections'&&!canOrder())||internal.has(k)||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(window.MP_can&&((k==='visibility'&&!MP_can('manage_visibility'))||(k==='chatbot'&&!MP_can('manage_chatbot'))||(!MP_can('edit_content')&&k!=='visibility')))continue;const option=el('option',groups[k]||title(k));option.value=k;select.append(option)}if(chosen&&[...select.children].some(o=>o.value===chosen))select.value=chosen;else if(!chosen&&draft.branding&&(!window.MP_can||MP_can('edit_content')))select.value='branding';form.replaceChildren();form.classList.toggle('mp-content-branding-grid',select.value==='branding');if(select.value==='branding'){const branding=draft.branding||{},preview=el('div'),img=el('img'),copy=el('div');preview.className='mpi-brand-preview';img.alt='Emblema Mega Prime';copy.className='mpi-brand-preview-copy';copy.append(el('p','VISTA PREVIA DE MARCA'),el('strong',branding.name||'Mega Prime Importaciones'),el('p',branding.tagline||'CALIDAD · CONFIANZA · DURABILIDAD'));copy.children[0].className='mpi-brand-preview-kicker';copy.children[1].className='mpi-brand-preview-name';copy.children[2].className='mpi-brand-preview-tagline';preview.append(img,copy);form.append(preview);updateBrandPreview();}if(select.value==='whatsapp'&&window.MP_openContacts){
    const open=el('button','Editar números y destinos de WhatsApp');
    open.type='button';open.onclick=()=>MP_openContacts();form.append(open);
    return;
   }
+  if(select.value==='sections'){drawOrder();return}
   if(select.value==='__heroPhotos')drawHeroPhotos();else if(select.value)draw(draft[select.value],[select.value],form);
   if(select.value==='branding'){
    const preview=form.querySelector(':scope > .mpi-brand-preview');

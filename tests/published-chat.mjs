@@ -75,8 +75,8 @@ async function checkMobile() {
 }
 
 const results = await Promise.allSettled([
-  checkPage('index.html', ['public-integrations.js','animated-chatbot.js','chat-workspace.js','quote-messages.js']),
-  checkPage('panel.html', ['chat-workspace.js','mobile-alerts.js']),
+  checkPage('index.html', ['section-order.js','public-home-layout.js','public-integrations.js','animated-chatbot.js','chat-workspace.js','quote-messages.js']),
+  checkPage('panel.html', ['section-order.js','cms_shared.js','content-forms.js','chat-workspace.js','mobile-alerts.js']),
   checkConnection(),
   checkAlerts(),
   checkMobile()
