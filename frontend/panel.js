@@ -33,6 +33,8 @@ function set(obj,path,v){const a=path.split('.'),last=a.pop();a.reduce((o,k)=>o[
 const editableConfig=()=>!!window.MP_can?.('edit_content');
 const withDefaults=data=>window.MP_contentDefaults?.(data)??data;
 let contentBase,baseSignatures;
+// Una recarga repetida no implica que el editor haya revisado una publicación ajena.
+const conflictingBases=new Map();
 function storeContent(){
  if(!window.MPDrafts?.ready||!editableConfig())return;
  if(contentBase!==current){
@@ -42,7 +44,8 @@ function storeContent(){
  const changes=[];
  for(const [key,v] of Object.entries(draft)){
   const base=baseSignatures.get(key);
-  if(configSignature(v)!==base)changes.push({key,base,value:v});
+  if(configSignature(v)===base){conflictingBases.delete(key);continue}
+  changes.push({key,base:conflictingBases.has(key)?conflictingBases.get(key):base,value:v});
  }
  if(changes.length)window.MPDrafts.save('content',{revision,changes});
  else window.MPDrafts.clear('content');
@@ -52,12 +55,15 @@ window.MPDrafts?.register('content',{allowed:editableConfig,restore(saved){
  const next=withDefaults(structuredClone(current));
  let conflict=false,changed=false;
  for(const {key,base,value} of saved.changes){
-  if(!Object.hasOwn(next,key)||key==='__proto__')continue;
+  if(!Object.hasOwn(next,key)&&!['catalogFamilies','catalogColors'].includes(key))continue;
+  if(['__proto__','constructor','prototype'].includes(key))continue;
   if((key==='visibility'||key==='sections')&&!MP_can('manage_visibility'))continue;
   if(key==='chatbot'&&!MP_can('manage_chatbot'))continue;
   const live=configSignature(next[key]);
   if(live===configSignature(value))continue;
-  if(revision!==saved.revision&&live!==base)conflict=true;
+  if(revision!==saved.revision&&live!==base){
+   conflict=true;conflictingBases.set(key,base);
+  }
   next[key]=value;changed=true;
  }
  if(!changed){window.MPDrafts.clear('content');return}
@@ -102,7 +108,7 @@ async function load(keep=false,background=false){
  if(background&&(revision!==base||!canRefreshContent()))return;
  current=rows[0]?.config||MPI_CMS_DEFAULTS;
  revision=rows[0]?.revision||0;
- if(!keep)draft=structuredClone(current);
+ if(!keep){conflictingBases.clear();draft=structuredClone(current)}
  $('revision').textContent='Tienda publicada y actualizada';
  fields();preview();
 }
@@ -269,7 +275,8 @@ async function enter(){
   if(MP.session?.user?.id!==account)return;
   say('');
   window.dispatchEvent(new Event('mp:permissions'));
-  window.MPDrafts?.start();
+  if(window.MPDrafts)window.MPDrafts.start();
+  else say('No se cargó el autoguardado. Recarga el panel antes de editar.');
   // Migrar una sola vez el borrador de la versión anterior de esta pestaña.
   let saved;
   try{

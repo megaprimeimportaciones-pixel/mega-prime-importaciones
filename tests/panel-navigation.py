@@ -371,6 +371,11 @@ def check_panel_navigation(browser, web):
 
         # Los formularios con su propio botón de guardado siguen siendo independientes.
         reopen('demo')
+        click('contactsTab')
+        assert page.input_value('#listName') == 'En edición'
+        assert page.input_value('#campaignMessage') == 'En edición'
+        click('inquiriesTab')
+        assert page.locator('#inquiries textarea[data-inquiry]').first.input_value() == 'En edición'
         click('contentTab')
         assert page.input_value('#whatsappWelcome') == 'En edición'
         assert page.input_value('#mpLocationHours') == 'En edición'
@@ -438,6 +443,42 @@ def check_panel_navigation(browser, web):
         nav('Fotos y videos permanentes')
         page.wait_for_function("document.getElementById('videoFile').files.length===1")
         assert page.input_value('#videoTitle') == 'Foto pendiente'
+        # Una publicación en otra sesión deja el conflicto visible incluso tras
+        # otra recarga. Las claves opcionales del catálogo también se recuperan.
+        reopen('conflicto')
+        brand_field().fill('Marca en conflicto')
+        page.evaluate("draft.catalogColors={Negro:'#223344'};remember()")
+        for _ in range(2):
+            reopen('conflicto', newer=True)
+            assert brand_field().input_value() == 'Marca en conflicto'
+            assert page.evaluate("revision===7 && current.branding.name==='Marca posterior'")
+            assert page.evaluate("draft.catalogColors.Negro==='#223344'")
+            page.evaluate('remember()')
+        # Descartar incluye los adjuntos del usuario y respeta las demás cuentas.
+        reopen()
+        page.wait_for_function("MPDrafts.safe('videos')")
+        page.once('dialog',lambda dialog:dialog.accept())
+        with page.expect_navigation():
+            page.click('#mpDiscardDrafts')
+        mount(user='autoguardado')
+        page.evaluate("MP.session={user:{id:account.id},expires_at:Date.now()/1000+3600};enter()")
+        release()
+        assert not page.evaluate("MPDrafts.safe('videos')")
+        assert page.input_value('#videoTitle') == ''
+        assert page.eval_on_selector('#videoFile','n=>n.files.length') == 0
+        assert page.evaluate('''async () => {
+            const db=await new Promise(resolve=>{
+                const req=indexedDB.open('mpi-panel-files');req.onsuccess=()=>resolve(req.result);
+            });
+            const keys=await new Promise(resolve=>{
+                const req=db.transaction('files').objectStore('files').getAllKeys();
+                req.onsuccess=()=>resolve(req.result);
+            });
+            db.close();
+            return keys.every(([prefix])=>!prefix.includes('autoguardado'));
+        }''')
+        reopen('demo')
+        assert page.input_value('#whatsappWelcome') == 'En edición'
         assert page.evaluate('unexpected') == []
         assert not failures, failures
         context.close()

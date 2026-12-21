@@ -61,7 +61,7 @@
  }
  function write(scope,value){
   const s=session;
-  if(!active(s)||s.discarding||s.restoring&&value!==null)return false;
+  if(!active(s)||s.discarding||(s.restoring&&value!==null))return false;
   try{
    if(!owns(s,scope))return false;
    const text=value===null?null:JSON.stringify(value);
@@ -152,21 +152,22 @@
   const scopes=[...registry.keys()].filter(scope=>!isView(scope)&&allowed(s,scope));
   try{
    if(scopes.some(scope=>!owns(s,scope)))return;
+   const hadFiles=scopes.some(scope=>fileScopes.has(scope)&&s.cache.get(scope));
    s.discarding=true;workspace.inert=true;
    for(const scope of scopes){
     registry.get(scope).discard?.();
     localStorage.removeItem(key(s,scope));
+    s.cache.set(scope,null);
    }
    for(const name of ['mp_draft','mp_draft_restore'])sessionStorage.removeItem(name);
-   const files=scopes.filter(scope=>fileScopes.has(scope)&&s.cache.get(scope));
-   if(files.length||opening){
+   if(opening||hadFiles){
     const db=await database();
     await Promise.all(scopes.filter(scope=>fileScopes.has(scope)).map(scope=>
      transact(db,'readwrite',store=>store.delete(range(s,scope)))));
    }
    if(active(s))location.reload();
   }catch{
-   s.discarding=false;workspace.inert=false;
+   s.discarding=false;workspace.inert=false;s.errors.add('discard');
    status.textContent='No se pudo completar el descarte. Revisa el almacenamiento del navegador.';
   }
  };
