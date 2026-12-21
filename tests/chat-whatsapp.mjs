@@ -40,14 +40,14 @@ function app(changes={},options={}) {
       from(table){
         assert.ok(['chat_notifications','notification_targets'].includes(table));
         const row=table==='chat_notifications'?job:target;
-        let match=true,patch;
+        let match=true,patch,counted=false;
         return {
-          select(){assert.ok(!service);return this},limit(){return this},order(){return this},
+          select(fields,opts){assert.ok(!service);counted=opts?.count==='exact';return this},limit(){return this},order(){return this},
           update(p){assert.ok(service&&row===job);patch=p;return this},
           eq(k,v){match&&=row[k]===v;return this},is(k,v){return this.eq(k,v)},
           in(k,values){match&&=values.includes(row[k]);return this},
           or(expr){match&&=row.provider_id===null||expr.endsWith('eq.'+row.provider_id);return this},
-          maybeSingle:async()=>({data:match?structuredClone(row):null}),
+          maybeSingle:async()=>({data:match?structuredClone(row):null,count:counted?Number(match):null}),
           then(resolve){if(match&&patch)Object.assign(row,patch);resolve({error:null})}
         }
       }
@@ -73,6 +73,42 @@ function app(changes={},options={}) {
   return {call,push,job,requests,claims,handler,auto:()=>dispatch(createClient('',vars.SUPABASE_SERVICE_ROLE_KEY),{inquiryId})};
 }
 const status={action:'status'}, send={action:'send',id};
+// Una revisión local debe funcionar aun sin credenciales de envío, sin reservar ni enviar nada.
+for(const mode of ['off','', 'desconocido']){
+ const paused=app({WHATSAPP_NOTIFY_MODE:mode,WHATSAPP_TOKEN:'',WHATSAPP_NOTIFY_TEMPLATE:'',WHATSAPP_NOTIFY_TO:''});
+ const state=await (await paused.call(status)).json();
+ assert.equal(state.canSend,false);assert.equal(state.pending,null);assert.equal(state.configured,false);
+ assert.deepEqual(state.diagnostics,{mode:'off',pendingCount:1,destination:'missing',sender:true,
+  token:false,template:false,webhook:true,errorCode:null});
+ assert.equal((await paused.call(send)).status,409);assert.equal(await paused.auto(),'disabled');
+ assert.equal(paused.claims.length+paused.requests.length,0);
+ await paused.push({status:'failed',errors:[{code:131031}]});
+ assert.equal(paused.job.status,'pendiente','Una prueba ajena no cambia la cola de la tienda');
+}
+const editor=app({},{role:'editor'});
+assert.equal((await (await editor.call(status)).json()).diagnostics,undefined);
+const mismatch=app({WHATSAPP_NOTIFY_TO:'+15550109999'});
+assert.equal((await (await mismatch.call(status)).json()).diagnostics.destination,'mismatch');
+const off=app({WHATSAPP_NOTIFY_MODE:'off'});
+const pausedStatus=await (await off.call(status)).json();
+assert.equal(pausedStatus.configured,true);assert.equal(pausedStatus.canSend,false);
+assert.equal(pausedStatus.pending,null);assert.equal(pausedStatus.diagnostics.pendingCount,1);
+assert.equal((await off.call(send)).status,409);assert.equal(off.claims.length+off.requests.length,0);
+for(const code of [131031,null,'131031','12345678 datos privados',-5,123456789]){
+ const failed=app({WHATSAPP_NOTIFY_MODE:'off'},{job:{status:'enviado',provider_id:wamid}});
+ const event={status:'failed',errors:[{code,message:'datos privados'}]};
+ assert.equal((await failed.push(event,{modified:true})).status,403);
+ assert.equal(failed.job.status,'enviado');
+ assert.equal((await failed.push(event)).status,200);
+ assert.equal(failed.job.status,'fallido');
+ assert.doesNotMatch(failed.job.error,/datos privados/);
+ const state=await (await failed.call(status)).json();
+ assert.equal(state.diagnostics.errorCode,code===131031?code:null);assert.equal(state.diagnostics.pendingCount,0);
+ assert.doesNotMatch(JSON.stringify(state),/datos privados|wamid|verify-test|test-only|dummy/);
+ await failed.push({status:'delivered'});
+ assert.equal((await (await failed.call(status)).json()).diagnostics.errorCode,null);
+ assert.equal(failed.claims.length+failed.requests.length,0);
+}
 const a=app();
 assert.equal((await a.call(status,'invalid')).status,401);
 assert.equal((await a.call(status,'valid','https://otro.example')).status,403);
@@ -114,6 +150,7 @@ for(const [options,state] of [[{reply:{}},'incierto'],[{code:400,reply:{error:{c
     [{code:503,reply:{error:{}}},'incierto'],[{noReply:true},'incierto'],[{},'enviado']]){
  const x=app({WHATSAPP_NOTIFY_MODE:'automatic'},options);
  assert.equal(await x.auto(),state);assert.equal(x.job.status,state);
+ if(state==='fallido')assert.equal((await (await x.call(status)).json()).diagnostics.errorCode,123);
  assert.equal(x.claims[0].p_inquiry,inquiryId);assert.equal(x.claims[0].p_notice,null);
  assert.equal(await x.auto(),'skipped');assert.equal(x.requests.length,1);
  if(options.noReply){

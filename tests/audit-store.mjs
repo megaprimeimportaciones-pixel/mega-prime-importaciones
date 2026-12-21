@@ -174,9 +174,33 @@ const sample=Array.from({length:100},(_,id)=>({id:String(id),kind:'chat',name:'C
  assert.match(info.textContent,/No se pudo consultar/);assert.doesNotMatch(info.textContent,/privado/);
  assert.equal(send.hidden,true);assert.equal(refresh.disabled,false);
  failStatus=false;
+ const checks=settings.children.find(c=>c.className==='mp-notice-checks');
+ own.diagnostics={mode:'off',pendingCount:2,destination:'match',sender:true,token:false,webhook:true,template:false,errorCode:null};
+ const startChecks=requests.length;
+ await refresh.onclick();
+ assert.equal(send.hidden,true,'El modo apagado siempre debe ocultar el envío');
+ assert.match(info.textContent,/Envíos en pausa.*2 avisos pendientes/);
+ assert.equal(checks.hidden,false);
+ const list=checks.children.find(c=>c.tag==='dl');
+ assert.equal(list.children.length,5);
+ assert.equal(list.children.find(pair=>pair.children[0].textContent==='Token de envío').children[1].textContent,'Pendiente');
+ own.latest.status='fallido';own.diagnostics.errorCode=131031;
+ await refresh.onclick();assert.match(info.textContent,/Código de Meta 131031/);
+ own.diagnostics.errorCode='131031 datos privados';
+ await refresh.onclick();assert.doesNotMatch(info.textContent,/131031|privados/);
+ failStatus=true;
+ await refresh.onclick();assert.equal(checks.hidden,true);assert.equal(checks.children.length,0);
+ failStatus=false;
+ own.latest.status='pendiente';own.diagnostics.mode='manual';own.diagnostics.pendingCount=1;
+ await refresh.onclick();assert.equal(send.hidden,false);assert.match(info.textContent,/Envío manual.*1 aviso pendiente\./);
  e.member.role='editor';
+ e.dispatchEvent({type:'mp:permissions'});
  await refresh.onclick();assert.equal(send.hidden,true);
- e.member.role='owner';
+ assert.equal(settings.hidden,true);assert.equal(checks.children.length,0);assert.equal(info.textContent,'');
+ assert.ok(actions().slice(startChecks).every(action=>action==='status'));
+ e.member.role='owner';e.dispatchEvent({type:'mp:permissions'});
+ assert.equal(settings.hidden,false);
+ delete own.diagnostics;await toggle(true);
  for(const key of ['canSend','configured','enabled']){
   own[key]=false;await refresh.onclick();assert.equal(send.hidden,true);own[key]=true;
  }

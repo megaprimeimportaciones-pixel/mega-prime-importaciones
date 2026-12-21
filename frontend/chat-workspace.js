@@ -24,11 +24,15 @@ window.MP_CHAT_LOG=[];
  function loadFaq(){if(!draft.chatbot)return;faq=structuredClone(draft.chatbot.faq||[]);$('faqName').value=draft.chatbot.name;$('faqGreeting').value=draft.chatbot.greeting;$('faqFallback').value=draft.chatbot.fallback;drawFaq()}
  faqTab.append(button('Añadir pregunta y respuesta',()=>{faq.push({question:'',answer:''});drawFaq()}),button('Guardar respuestas y publicar',async()=>{if(faq.some(f=>!f.question.trim()||!f.answer.trim()))throw Error('Completa todas las preguntas y respuestas');Object.assign(draft.chatbot,{name:$('faqName').value,greeting:$('faqGreeting').value,fallback:$('faqFallback').value,faq});await saveDraft('Respuestas del chatbot')}));
  const nav=document.querySelector('#workspace nav');nav.insertBefore(button('🤖 Editar chatbot',()=>{document.querySelectorAll('#workspace .tab').forEach(t=>t.hidden=t!==faqTab);loadFaq()}),nav.children[3]);const inboxButton=document.querySelector('[data-tab="inquiriesTab"]');inboxButton.textContent='💬 Mensajes y cotizaciones';const badge=make('span',undefined,'mp-unread-badge');inboxButton.append(badge);
- const settings=make('details');
- settings.innerHTML='<summary>Avisos de consultas en mi WhatsApp</summary><label>Mi número con código de país<input id="myNotifyPhone" type="tel" autocomplete="off" placeholder="+593..."></label><label><input id="myNotifyConsent" type="checkbox" autocomplete="off">Este número me pertenece y autorizo recibir avisos de consultas</label>';
+ const settings=make('details',undefined,'owner');
+ settings.hidden=member?.role!=='owner';
+ const diagnostics=make('div',undefined,'mp-notice-checks');
+ diagnostics.hidden=true;
+ const preference=make('div');
+ settings.innerHTML='<summary>Avisos de consultas en mi WhatsApp</summary>';
+ preference.innerHTML='<label>Mi número con código de país<input id="myNotifyPhone" type="tel" autocomplete="off" placeholder="+593..."></label><label><input id="myNotifyConsent" type="checkbox" autocomplete="off">Este número me pertenece y autorizo recibir avisos de consultas</label>';
  const deliveryNotice=make('p',MP_CONFIG.turnstileSiteKey?'Las consultas registradas con autorización aparecen como No revisadas.':'Pendiente: configurar Turnstile y desplegar la función inquiry para recibir consultas del sitio. El enlace WhatsApp sigue disponible.');
  $('inquiriesTab').prepend(deliveryNotice,settings);
- const phoneInput=$('myNotifyPhone'),consentInput=$('myNotifyConsent');
  const noticeInfo=make('p'),noticeResult=make('p');
  noticeInfo.setAttribute('role','status');
  noticeResult.setAttribute('role','status');
@@ -36,9 +40,10 @@ window.MP_CHAT_LOG=[];
  const disableNotice=button('Desactivar mis avisos',()=>updateNotice('disable'));
  const refreshNotice=button('Actualizar',()=>updateNotice('status'));
  const sendNotice=button('Enviar último aviso pendiente',()=>updateNotice('send'));
- const controls=[saveNotice,disableNotice,refreshNotice,sendNotice,phoneInput,consentInput];
  sendNotice.hidden=true;
- settings.append(saveNotice,disableNotice,noticeResult,noticeInfo,refreshNotice,sendNotice);
+ settings.append(noticeResult,noticeInfo,diagnostics,refreshNotice,sendNotice,preference,saveNotice,disableNotice);
+ const phoneInput=$('myNotifyPhone'),consentInput=$('myNotifyConsent');
+ const controls=[saveNotice,disableNotice,refreshNotice,sendNotice,phoneInput,consentInput];
 
  // Guía estática para que el propietario prepare la plantilla desde su celular.
  const templateGuide=make('details');
@@ -65,13 +70,38 @@ window.MP_CHAT_LOG=[];
  settings.append(templateGuide);
 
  const noticeApi=body=>MP.request('/functions/v1/chat-whatsapp',{method:'POST',body});
- const noticeUser=()=>canRead()?MP.session.user?.id:null;
+ const noticeUser=()=>canRead()&&member?.role==='owner'?MP.session.user?.id:null;
  const noticeLabels=new Map([
   ['pendiente','pendiente'],['procesando','en proceso'],['enviado','aceptado por Meta, sin confirmación de entrega'],
   ['fallido','fallido'],['incierto','resultado incierto'],['cancelado','cancelado']
  ]);
  let noticeAccount=null,noticeVersion=0,pendingNotice=null;
+ function clearChecks(){
+  diagnostics.hidden=true;
+  diagnostics.replaceChildren();
+ }
+ function showChecks(checks,configured){
+  if(!checks||member?.role!=='owner')return;
+  const list=make('dl');
+  function row(label,value,ok){
+   const pair=make('div');
+   pair.append(make('dt',label),make('dd',value,ok?'is-ready':'is-pending'));
+   list.append(pair);
+  }
+  row('Destino del aviso',checks.destination==='match'?'Coincide':checks.destination==='mismatch'?'Revisar número':'Falta configurar',checks.destination==='match');
+  row('ID del remitente',checks.sender?'Guardado':'Pendiente',checks.sender);
+  row('Claves del webhook',checks.webhook?'Guardadas':'Revisar',checks.webhook);
+  row('Token de envío',checks.token?'Guardado':'Pendiente',checks.token);
+  row('Nombre de la plantilla',checks.template?'Guardado':'Pendiente',checks.template);
+  diagnostics.append(make('strong','Configuración interna'),list);
+  if(!configured&&checks.destination==='match'&&checks.sender&&checks.webhook&&checks.token&&checks.template){
+   diagnostics.append(make('p','Revisa el formato de los datos, el idioma de la plantilla y la versión de la API en el servidor.'));
+  }
+  diagnostics.append(make('small','Esta comprobación no envía mensajes ni confirma la aprobación de Meta.'));
+  diagnostics.hidden=false;
+ }
  function clearNotice(){
+  clearChecks();
   ++noticeVersion;
   noticeAccount=null;
   templateGuide.hidden=true;
@@ -84,16 +114,26 @@ window.MP_CHAT_LOG=[];
  }
  function showNotice(data){
   if(typeof data?.enabled!=='boolean'||typeof data.configured!=='boolean')throw Error();
-  const {enabled,last4,configured,automatic,latest,canSend}=data;
+  const {enabled,last4,configured,automatic,latest,canSend,diagnostics:checks}=data;
   templateGuide.hidden=member?.role!=='owner'||configured;
   const destination=typeof last4==='string'&&/^\d{4}$/.test(last4)?'•••• '+last4:null;
   const consent=enabled?'Con autorización vigente.':'Sin autorización activa.';
-  const service=!configured?'Falta configurar la conexión con Meta.':automatic?'Envío automático configurado.':'Envío automático desactivado.';
+  const active=enabled&&configured&&destination;
+  const manual=checks?.mode==='manual'&&active;
+  const service=automatic&&active?'Envío automático activo.':manual?'Envío manual con confirmación.':'Envíos en pausa.';
   const state=latest?.delivered_at?'entregado':noticeLabels.get(latest?.status)||'estado sin confirmar';
-  noticeInfo.textContent=(destination?'Destino '+destination+'. ':'Sin destino registrado. ')+consent+' '+service+' '+
+  noticeInfo.textContent=service+' '+(destination?'Destino '+destination+'. ':'Sin destino registrado. ')+consent+' '+
    (latest?'Último aviso '+state+'.':'Todavía no hay avisos.');
+  if(checks&&member?.role==='owner'){
+   const count=checks.pendingCount,code=checks.errorCode;
+   if(Number.isSafeInteger(count)&&count>=0)
+    noticeInfo.textContent+=' '+count+(count===1?' aviso pendiente.':' avisos pendientes.');
+   if(latest?.status==='fallido'&&Number.isInteger(code)&&code>0&&code<=99999999)
+    noticeInfo.textContent+=' Código de Meta '+code+'.';
+   showChecks(checks,configured);
+  }
   const pending=data.pending||(latest?.status==='pendiente'&&!latest.delivered_at?latest:null);
-  if(canSend===true&&member?.role==='owner'&&enabled&&configured&&destination&&pending?.id){
+  if(canSend===true&&member?.role==='owner'&&active&&(!checks||manual||automatic)&&pending?.id){
    const date=new Date(pending.created_at).toLocaleString('es-EC',{timeZone:'America/Guayaquil'});
    if(pending.id!==latest?.id)noticeInfo.textContent+=' Hay un aviso pendiente del '+date+'.';
    pendingNotice={id:pending.id,destination,date};
@@ -121,6 +161,8 @@ window.MP_CHAT_LOG=[];
   for(const control of controls)control.disabled=true;
   pendingNotice=null;
   sendNotice.hidden=true;
+  clearChecks();
+  templateGuide.hidden=true;
   noticeInfo.textContent='Consultando el estado…';
   noticeResult.textContent='';
   try{
@@ -159,7 +201,8 @@ window.MP_CHAT_LOG=[];
  function closeNotice(){settings.open=false;clearNotice()}
  window.addEventListener('mp:session-locked',closeNotice);
  window.addEventListener('mp:permissions',()=>{
-  if(noticeAccount!==noticeUser()||pendingNotice&&member?.role!=='owner')closeNotice();
+  settings.hidden=member?.role!=='owner';
+  if(settings.hidden||noticeAccount!==noticeUser())closeNotice();
  });
  window.addEventListener('pagehide',closeNotice);
  // Solo al pulsar el botón. No se envían consultas ni se comparte la sesión del administrador.
@@ -217,7 +260,7 @@ window.MP_CHAT_LOG=[];
    const notes=new Map([...document.querySelectorAll('#inquiries textarea')].map(t=>[t.dataset.inquiry,t.value]));
    $('inquiries').replaceChildren();
    for(const p of rows){const a=card('inquiries',(p.kind==='cotizacion'?'📋 Cotización · ':'💬 Chat · ')+p.name+' · '+(p.status==='pendiente'?'🔴 No revisado':p.status),p.contact+' · '+p.question);if(p.quote?.items?.length){const q=make('details');q.append(make('summary','Ver cotización recibida'),make('p','Proyecto: '+p.quote.project));for(const item of p.quote.items)q.append(make('p',item.name+' · '+item.quantity+' '+item.unit+' · '+item.details));a.append(q)}if(p.transcript?.length){const log=make('details'),summary=make('summary','Ver conversación con el chatbot');log.append(summary);for(const x of p.transcript)log.append(make('p',(x.role==='user'?'Cliente: ':'Asistente: ')+x.text));a.append(log)}
-   for(const s of ['pendiente','en proceso','resuelta'])a.append(button(s==='pendiente'?'Marcar no revisado':s==='en proceso'?'Marcar revisado / en proceso':'Marcar resuelto',async()=>{await MP.update('inquiries',p.id,{status:s});await MP_renderInbox()}));
+   for(const s of ['pendiente','en proceso','resuelta'])a.append(button(s==='pendiente'?'Marcar no revisado':s==='en proceso'?'Marcar revisado / en proceso':'Marcar resuelto',async()=>{await MP.update('inquiries',p.id,{status:s});if(s==='resuelta'&&settings.open)await updateNotice('status');await MP_renderInbox()}));
    const messages=p.inquiry_messages||[];for(const m of messages)a.append(make('p',m.created_at+' · '+m.body,'mp-thread'));const response=make('textarea');response.dataset.inquiry=p.id;response.value=notes.get(p.id)||'';response.setAttribute('aria-label','Nota del equipo para '+p.name);a.append(response,button('Guardar respuesta interna',async()=>{if(!response.value.trim())throw Error('Escribe una respuesta');const body=response.value;await MP.insert('inquiry_messages',{inquiry_id:p.id,actor:MP.session.user.id,body});if(response.value===body)response.value='';await MP_renderInbox()}));
    try{const n=MP_CONTACTS.normalize(p.contact),wa=make('a','Responder al cliente por WhatsApp ↗','mp-chat-wa');wa.href='https://wa.me/'+n.replace('+','')+'?text='+encodeURIComponent('Hola '+p.name+', te contactamos de Mega Prime Importaciones por tu consulta: '+p.question);wa.onclick=()=>{const text=response.value.trim()||('Hola '+p.name+', te contactamos de Mega Prime Importaciones por tu consulta: '+p.question);wa.href='https://wa.me/'+n.replace('+','')+'?text='+encodeURIComponent(text)};wa.target='_blank';wa.rel='noopener noreferrer';a.append(wa)}catch{}
    }
