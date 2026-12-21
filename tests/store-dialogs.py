@@ -6,9 +6,9 @@ def check_dialogs(browser, base, route, config):
     page = browser.new_page(service_workers="block", reduced_motion="reduce")
     page.set_default_timeout(5000)
     errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('pageerror', lambda e: (print('Error de página',e), errors.append(str(e))))
     sample = deepcopy(config)
-    sample['chatbot'].update(visible=True, name="PRIME")
+    sample['chatbot'] = {'visible':True, 'name':'PRIME', 'greeting':'Hola', 'faq':[]}
     tile = next(p for p in sample['products'] if p['id'] == 100)
     tile['description'] = 'Teja de PVC / ASA de 2,5 mm. Consulta los largos disponibles en cada presentación.'
     tile['presets'][0]['length'] = '7.21, 6.13, 5.41, 4.60, 4.16, 3.79, 3.68, 3.27, 2.41'
@@ -45,9 +45,9 @@ def check_dialogs(browser, base, route, config):
           }
         }""",[root,content,footer])
         print(label, stats, flush=True)
-        assert stats['visible'] and stats['separate'] and stats['clickable'], stats
-        assert stats['height']>100 and max(stats['overflow'])<=1, stats
-        assert not stats['floats'] and not stats['nested'], stats
+        if (not all(stats[key] for key in ['visible', 'separate', 'clickable'])
+                or stats['height']<=100 or max(stats['overflow'])>1 or stats['floats'] or stats['nested']):
+            errors.append((label, stats))
         return stats
 
     def view(width,height):
@@ -93,7 +93,8 @@ def check_dialogs(browser, base, route, config):
         if w in [1366,390]: snapshot('detail'+str(w))
         fit('#detailModal .detail-dialog','#detailContent','.detail-action','Ficha')
         assert page.locator('#detailModal .detail-action').count()==1
-        assert page.locator('#detailModal .detail-action button').count()==3
+        if page.locator('#detailModal .detail-action button').count()!=3:
+            errors.append('Botones de la teja en '+str(w))
         page.locator('#dNotes').fill('Observaciones de prueba')
         page.locator('#dQty').fill('2')
         page.evaluate("renderDetail()")

@@ -11,7 +11,7 @@
   }
 
   /* Encabezado y cierre de PRIME siempre accesibles, incluso con preguntas largas. */
-  #mp-chat:not([hidden]) {
+  #mp-chat:not([hidden],[data-mp-module-hidden=true],[data-mp-hidden=true]) {
     display:flex!important;
     flex-direction:column;
     overflow:hidden!important;
