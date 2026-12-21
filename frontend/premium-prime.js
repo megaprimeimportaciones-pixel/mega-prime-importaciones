@@ -669,7 +669,8 @@
     const welcome = rect && rect.height > 160 && rect.bottom > 265 && rect.top < innerHeight - 180 && !dock.style.left;
     dock.classList.toggle('mp-prime-welcome', !!welcome);
     if (welcome) {
-      dock.style.setProperty('--prime-y', Math.round(Math.min(innerHeight - 115, rect.bottom - 125)) + 'px');
+      const height = dock.offsetHeight;
+      dock.style.setProperty('--prime-y', Math.round(Math.max(8, Math.min(innerHeight - 20, rect.bottom - 24) - height)) + 'px');
       dock.style.setProperty('--prime-x', Math.max(24, Math.round(innerWidth - rect.right + 30)) + 'px');
     }
   }
@@ -712,6 +713,8 @@
     const dock = id('mp-assistant-dock'), toggle = id('mp-chat-toggle'), box = id('mp-chat');
     const slot = id('mp-mobile-prime');
     if (slot) slot.hidden = !available();
+    document.documentElement.classList.toggle('mp-prime-wa', available() &&
+      !!dock?.querySelector('.mp-assistant-whatsapp[href]:not([hidden])'));
     if (currentBox !== box) {
       watcher.disconnect();
       currentBox = box;

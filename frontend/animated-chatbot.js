@@ -30,7 +30,21 @@
   if(oldImage){oldImage.alt='Asistente '+a.name;b.append(oldImage)}else b.innerHTML=robot;
   dock.append(greeting,b);
   const number=window.MP_getDepartmentPhone?.(c,'general')||'';
-  if(/^[1-9]\d{7,14}$/.test(number)){const wa=document.createElement('a');wa.className='mp-assistant-whatsapp';wa.href='https://wa.me/'+number+'?text='+encodeURIComponent(window.MP_CONTACTS?.greeting?.(c)||c.whatsapp?.welcome||'Hola, Mega Prime Importaciones. Quisiera información.');wa.target='_blank';wa.rel='noopener noreferrer';wa.textContent=a.whatsappLabel||'WhatsApp ↗';wa.setAttribute('aria-label','Contactar a Mega Prime Importaciones por WhatsApp');dock.append(wa)}
+  if(c.whatsapp?.visible!==false && /^[1-9]\d{7,14}$/.test(number)){
+   const wa=document.createElement('a');
+   wa.className='mp-assistant-whatsapp';
+   wa.href='https://wa.me/'+number+'?text='+encodeURIComponent(window.MP_CONTACTS?.greeting?.(c)||c.whatsapp?.welcome||'Hola, Mega Prime Importaciones. Quisiera información.');
+   wa.target='_blank';
+   wa.rel='noopener noreferrer';
+   wa.title=a.whatsappLabel||'Hablar por WhatsApp';
+   wa.setAttribute('aria-label','Contactar a Mega Prime Importaciones por WhatsApp');
+   const mark=document.querySelector('#whatsappFloat .wa-btn svg')?.cloneNode(true);
+   if(mark && document.documentElement.classList.contains('mp-premium')){
+    mark.setAttribute('viewBox','0 -2 32 32');
+    wa.append(mark);
+   }else wa.textContent=a.whatsappLabel||'WhatsApp ↗';
+   dock.append(wa);
+  }
   // El botón X pertenece al encabezado creado por public-integrations.js; no duplicarlo aquí.
   if(b._mpAssistantToggleHandler)b.removeEventListener('click',b._mpAssistantToggleHandler);
   b._mpAssistantToggleHandler=()=>{dock.classList.toggle('mp-conversation-open',!box.hidden);if(!box.hidden)box.querySelector('input')?.focus()};

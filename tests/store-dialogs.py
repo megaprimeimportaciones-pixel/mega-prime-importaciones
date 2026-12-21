@@ -10,6 +10,9 @@ def check_dialogs(browser, base, route, config):
     page.on('pageerror', lambda e: errors.append(str(e)))
     sample = deepcopy(config)
     sample['chatbot'] = {'visible':True, 'name':'PRIME', 'greeting':'Hola', 'faq':[]}
+    sample['location'] = {'visible':True, 'address':'Calle de prueba y avenida de referencia, Ambato',
+                          'hours':'Lunes a viernes: 8:00 AM – 6:00 PM\nSábados: 8:00 AM – 3:00 PM\nDomingos: Cerrado',
+                          'arrival':'Estacionamiento disponible'}
     sample['chatbot']['faq'] = [{'question':'¿Cuánto cuesta Cresta Alta 1080?',
                                  'answer':'Solicita el precio por plancha al equipo.'}]
     sample['videoLibrary'] = {'visible': True,'title':'Galería de prueba','guideEnabled': False}
@@ -293,6 +296,69 @@ def check_dialogs(browser, base, route, config):
     library.locator('button').first.click()
     page.locator('#mp-assistant-dock').wait_for(state='visible')
     print('PASS galería de fotos y videos, filtros y retorno al grupo.')
+
+    # Verificar la portada y el pie sin abrir WhatsApp ni enviar información.
+    whatsapp = page.locator('#mp-assistant-dock .mp-assistant-whatsapp')
+    for width,height in [(1366,820),(390,780),(320,568)]:
+        view(width,height)
+        for bottom in (False, True):
+            page.evaluate("""bottom => {
+                scrollTo({top:bottom ? document.documentElement.scrollHeight : 0,behavior:'instant'});
+                return new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+            }""", bottom)
+            expect(page.locator('#mp-chat')).to_be_hidden()
+            expect(whatsapp).to_have_attribute('href','https://wa.me/12025550102?text=Prueba')
+            whatsapp.click(trial=True)
+            page.locator('#mp-chat-toggle').click(trial=True)
+            assert whatsapp.evaluate("""a=>{
+                const r=a.getBoundingClientRect();
+                const prime=document.querySelector('#mp-chat-toggle').getBoundingClientRect();
+                return r.top>=prime.bottom-1 && r.left<prime.right && r.right>prime.left &&
+                  r.left>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 &&
+                  a.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+            }"""), (width,bottom)
+            if width<821:
+                for item in page.locator('#mp-premium-mobile > :is(a,button):visible').all():
+                    item.click(trial=True)
+        print('PASS botón directo de WhatsApp debajo de Prime en portada y pie a',width,'px.',flush=True)
+
+    # El mapa y los datos publicados deben caber uno al lado del otro sin tapar el enlace final.
+    for width,height in [(1440,900),(1366,768),(1024,768),(821,670),(768,1024),(390,780),(320,568)]:
+        view(width,height)
+        page.evaluate("""async () => {
+            await document.fonts.ready;
+            scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});
+            await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        }""")
+        footer=page.locator('#pieCorporativo')
+        assert footer.locator('.mpi-location-hours').text_content()==sample['location']['hours']
+        assert footer.locator('.mpi-location-arrival').text_content()==sample['location']['arrival']
+        assert footer.locator('.mpi-location-address').text_content()==sample['location']['address']
+        assert footer.locator('a.mpi-location-subtitle').get_attribute('href').startswith('https://www.google.com/maps')
+        sizes=footer.evaluate("""f=>{
+            const rect=s=>f.querySelector(s).getBoundingClientRect();
+            const map=rect('.mpi-location-mini-map'), hours=rect('.mpi-location-hours');
+            const columns=[...f.querySelector('.corp-columns').children].map(el=>el.getBoundingClientRect());
+            const link=f.querySelector('.corp-footnote a'), box=link.getBoundingClientRect();
+            const free=[...f.querySelectorAll('.corp-columns>div,.mpi-location-right,.corp-footnote')].every(n=>n.scrollWidth<=n.clientWidth+1);
+            return {height:f.offsetHeight,free, map:[Math.round(map.width),Math.round(map.height)],
+               adjacent:['.mpi-location-address','.mpi-location-arrival','.mpi-location-hours'].every(s=>
+                 rect(s).left>map.right&&rect(s).width>0&&rect(s).height>0) && hours.top>=map.top-1,
+               row:columns.every(r=>Math.abs(r.top-columns[0].top)<1),
+               paired:Math.abs(columns[1].top-columns[3].top)<1 && columns[1].right<=columns[3].left,
+               text:Math.max(...[...f.querySelectorAll('.corp-columns>div')].map(n=>
+                   Math.round(n.lastElementChild.getBoundingClientRect().bottom-n.getBoundingClientRect().top))),
+               fit:box.bottom<=innerHeight && link.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))};
+        }""")
+        print('Pie de tienda',width,sizes,flush=True)
+        assert sizes['adjacent'] and sizes['free'] and sizes['fit'] and min(sizes['map'])>=80
+        if width>=1024:
+            assert sizes['row']
+        if width>=1366:
+            assert sizes['height']<325
+        if 320<=width<=600:
+            assert sizes['paired']
+    print('PASS mapa a la izquierda, dirección, llegada y horarios completos a la derecha.',flush=True)
 
     def check_return(bar, button):
         assert 'Volver a la tienda' in button.inner_text()
