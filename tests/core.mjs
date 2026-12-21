@@ -127,8 +127,8 @@ assert(digitalCatalog.includes("document.addEventListener('click',async function
 assert(preliquidation.includes("db.rpc('public_content')")&&preliquidation.includes('applyGlobalTypography()'),'La calculadora Premium debe consumir la tipografía central.');
 assert(materialsCalc.includes('mpiGlobalTypographyMaterials'),'La calculadora de materiales debe consumir la tipografía central.');
 
-assert(panel.includes('admin-panel-polish.css?v=8'),'El administrador debe cargar los estilos premium actualizados.');
-assert(panel.includes('chat-workspace.js?v=107'),'El panel debe cargar la revisión de avisos de WhatsApp.');
+assert(panel.includes('admin-panel-polish.css?v=9'),'El administrador debe cargar los estilos premium actualizados.');
+assert(panel.includes('chat-workspace.js?v=108'),'El panel debe cargar la revisión de avisos de WhatsApp.');
 assert(panel.includes('panel.js?v=126'),'El administrador debe cargar el acceso predeterminado actualizado.');
 assert(panel.includes('<option value="owner" selected>Ingreso de administrador</option>'));
 const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');

@@ -45,28 +45,38 @@ window.MP_CHAT_LOG=[];
  const phoneInput=$('myNotifyPhone'),consentInput=$('myNotifyConsent');
  const controls=[saveNotice,disableNotice,refreshNotice,sendNotice,phoneInput,consentInput];
 
- // Guía estática para que el propietario prepare la plantilla desde su celular.
- const templateGuide=make('details');
+ // El borrador coincide con el envío sin parámetros de chat-alert.ts.
+ const templateGuide=make('details',undefined,'mp-notice-template');
  const templateName='aviso_consulta_mega_prime';
- const templateBody='Recibiste una nueva consulta en la bandeja de Mega Prime Importaciones. Para revisarla, entra en Mensajes y cotizaciones en https://megaprimeimportaciones.com/panel.html';
- const openTemplates=make('a','Abrir plantillas de WhatsApp en Meta ↗');
+ const templateBody=[
+  'Recibiste una nueva consulta o solicitud de cotización en la web de Mega Prime Importaciones.',
+  '',
+  'Revisa los detalles en tu bandeja privada.',
+  'https://megaprimeimportaciones.com/panel.html?seccion=mensajes'
+ ].join('\n');
+ const openTemplates=make('a','Abrir plantillas en WhatsApp Manager ↗');
  openTemplates.href='https://business.facebook.com/latest/whatsapp_manager/message_templates';
  openTemplates.target='_blank';
  openTemplates.rel='noopener noreferrer';
  templateGuide.hidden=true;
- templateGuide.append(make('summary','Preparar la plantilla de WhatsApp'),openTemplates,
-  make('p','Elige la cuenta del remitente. Crea una plantilla de utilidad en español, sin variables, encabezado ni botones. Meta revisará el contenido y la categoría.'));
- function copyField(label,value){
+ templateGuide.append(make('summary','Preparar la plantilla de WhatsApp'),
+  make('strong','Borrador para el propietario'),
+  make('p','Un solo aviso para consultas y cotizaciones. Los datos del cliente quedan en tu bandeja privada.'),
+  make('p','Utilidad (categoría sugerida) · Español (es)','mp-template-meta'));
+ function copyField(title,label,value,style){
   const note=make('span');
   note.setAttribute('aria-live','polite');
-  templateGuide.append(make('p',value),button(label,async()=>{
+  templateGuide.append(make('strong',title),make('p',value,style),button(label,async()=>{
    try{await navigator.clipboard.writeText(value);note.textContent=' Copiado.'}
-   catch{note.textContent=' Mantén pulsado el texto para copiarlo.'}
+   catch{note.textContent=' Selecciona el texto para copiarlo manualmente.'}
   }),note);
  }
- copyField('Copiar nombre',templateName);
- copyField('Copiar mensaje',templateBody);
- templateGuide.append(make('p','Una vez aprobada, completa la conexión privada del servidor antes de probar el envío. Nunca pegues claves de Meta en la plantilla.'));
+ copyField('Nombre de la plantilla','Copiar nombre',templateName,'mp-template-name');
+ copyField('Vista previa del mensaje','Copiar mensaje',templateBody,'mp-template-message');
+ templateGuide.append(
+  make('p','En WhatsApp Manager, elige la cuenta de Mega Prime Importaciones que enviará los avisos. Crea una plantilla en español y pega el mensaje en el cuerpo, sin variables, encabezado, pie ni botones.'),
+  openTemplates,
+  make('p','Copiar el borrador no lo envía a Meta. Cuando Meta la apruebe, registra el nombre y el idioma en el servidor.'));
  settings.append(templateGuide);
 
  const noticeApi=body=>MP.request('/functions/v1/chat-whatsapp',{method:'POST',body});
@@ -75,7 +85,7 @@ window.MP_CHAT_LOG=[];
   ['pendiente','pendiente'],['procesando','en proceso'],['enviado','aceptado por Meta, sin confirmación de entrega'],
   ['fallido','fallido'],['incierto','resultado incierto'],['cancelado','cancelado']
  ]);
- let noticeAccount=null,noticeVersion=0,pendingNotice=null;
+ let noticeAccount=null,noticeVersion=0,pendingNotice=null,focusDraft=false;
  function clearChecks(){
   diagnostics.hidden=true;
   diagnostics.replaceChildren();
@@ -106,6 +116,7 @@ window.MP_CHAT_LOG=[];
   noticeAccount=null;
   templateGuide.hidden=true;
   templateGuide.open=false;
+  focusDraft=false;
   pendingNotice=null;
   sendNotice.hidden=true;
   noticeInfo.textContent=noticeResult.textContent=phoneInput.value='';
@@ -193,10 +204,18 @@ window.MP_CHAT_LOG=[];
    else if(version===noticeVersion)clearNotice();
   }
  }
- settings.ontoggle=()=>{
+ settings.ontoggle=async()=>{
   if(!settings.open){clearNotice();return}
-  noticeAccount=noticeUser();
-  return updateNotice('status');
+  const account=noticeUser();
+  noticeAccount=account;
+  await updateNotice('status');
+  if(focusDraft&&account&&account===noticeUser()&&settings.open){
+   focusDraft=false;
+   // El texto está disponible incluso si la consulta de estado no respondió.
+   templateGuide.hidden=false;
+   templateGuide.open=true;
+   templateGuide.scrollIntoView({block:'start'});
+  }
  };
  function closeNotice(){settings.open=false;clearNotice()}
  window.addEventListener('mp:session-locked',closeNotice);
@@ -240,6 +259,17 @@ window.MP_CHAT_LOG=[];
  $('inquiriesTab').insertBefore(connectionStatus,settings);
  const recent='&order=created_at.desc,id.desc&limit=100';
  const canRead=()=>MP.session&&!$('workspace').hidden&&window.MP_can?.('manage_inbox');
+ // Abrir una sola vez, tras iniciar sesión y comprobar los módulos disponibles.
+ window.addEventListener('mpi:admin-modules-updated',event=>{
+  const section=new URLSearchParams(location.search).get('seccion');
+  if(!['mensajes','plantilla-whatsapp'].includes(section)||!noticeUser()||
+     !event.detail?.enabled?.includes('quotes_sales')||inboxButton.hidden||inboxButton.disabled)return;
+  inboxButton.click();
+  if(section==='plantilla-whatsapp'){
+   focusDraft=true;
+   settings.open=true;
+  }else $('inquiriesTab').scrollIntoView({block:'start'});
+ },{once:true});
  const editing=()=>[...document.querySelectorAll('#inquiries textarea')].some(t=>t===document.activeElement||t.value.trim());
  const canPoll=()=>!document.hidden&&canRead()&&!$('inquiriesTab').hidden&&!editing();
  const summary=rows=>JSON.stringify(rows.map(p=>[p.id,p.status,p.inquiry_messages?.[0]?.count??p.inquiry_messages?.length??0]));

@@ -183,6 +183,8 @@ with sync_playwright() as pw:
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.route('**/*', lambda r: r.abort())
+        page.route('https://panel.example.invalid/**', lambda r: r.fulfill(content_type='text/html',body='<html></html>'))
+        page.goto('https://panel.example.invalid/panel.html?seccion=plantilla-whatsapp')
         page.set_content("""<main id="workspace">
         <nav><button data-tab="inquiriesTab"></button></nav>
         <section id="contentTab" hidden><div class="editor"></div></section>
@@ -207,8 +209,20 @@ with sync_playwright() as pw:
         page.add_script_tag(path=str(web / 'chat-workspace.js'))
         assert not errors, errors
         notices = page.locator('#inquiriesTab > details').first
-        notices.locator('summary').first.click()
+        page.evaluate("""() => {
+          const button = document.querySelector('[data-tab="inquiriesTab"]');
+          button.onclick = () => { window.opens = (window.opens || 0) + 1 };
+          const modules = () => dispatchEvent(new CustomEvent('mpi:admin-modules-updated',{detail:{enabled:['quotes_sales']}}));
+          modules(); modules();
+        }""")
         page.locator('.mp-notice-checks').wait_for(state='visible')
+        draft = notices.locator('.mp-template-message')
+        draft.wait_for(state='visible')
+        assert page.evaluate('window.opens') == 1
+        assert 'consulta o solicitud de cotización' in draft.inner_text()
+        assert draft.inner_text().endswith('panel.html?seccion=mensajes')
+        assert draft.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
+        assert notices.get_by_text('Copiar mensaje', exact=True).is_visible()
         assert 'Envíos en pausa' in notices.inner_text() and '1 aviso pendiente.' in notices.inner_text()
         assert notices.get_by_text('Enviar último aviso pendiente').is_hidden()
         assert notices.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
@@ -217,7 +231,7 @@ with sync_playwright() as pw:
         page.evaluate("member.role='editor';dispatchEvent(new Event('mp:permissions'))")
         assert notices.is_hidden() and page.locator('.mp-notice-checks').text_content() == ''
         assert not errors, errors
-        print('PASS', width, 'px, configuración privada de avisos, pausa y cambio de permisos.')
+        print('PASS', width, 'px, borrador de WhatsApp, acceso único, pausa y cambio de permisos.')
         page.close()
     browser.close()
 server.shutdown()

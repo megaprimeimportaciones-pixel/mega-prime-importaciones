@@ -110,6 +110,25 @@ const sample=Array.from({length:100},(_,id)=>({id:String(id),kind:'chat',name:'C
  assert.ok(box.children[0].children.some(n=>n.href?.startsWith('https://wa.me/')));
 
 }
+// El acceso directo respeta la sesión, el rol y el módulo de cotizaciones.
+for(const [section,role,enabled,session,shouldOpen] of [
+ ['mensajes','owner',true,true,true],['plantilla-whatsapp','owner',true,true,true],
+ ['mensajes','owner',true,false,false],['mensajes','editor',true,true,false],
+ ['plantilla-whatsapp','owner',false,true,false],['tejas','owner',true,true,false]
+]){
+ const e=environment();
+ e.location=new URL('https://panel.example.invalid/panel.html?seccion='+section);
+ e.member.role=role;
+ e.MP={session:session?{user:{id:'demo'}}:null};
+ let clicks=0;
+ e.$('[data-tab="inquiriesTab"]').click=()=>clicks++;
+ e.$('inquiriesTab').scrollIntoView=()=>{};
+ runInContext(read('chat-workspace.js'),e);
+ const settings=e.$('inquiriesTab').children.find(el=>el.tag==='details');
+ e.dispatchEvent(new CustomEvent('mpi:admin-modules-updated',{detail:{enabled:enabled?['quotes_sales']:[]}}));
+ assert.equal(clicks,Number(shouldOpen));
+ assert.equal(!!settings.open,shouldOpen&&section==='plantilla-whatsapp');
+}
 // Avisos personales. Todas las respuestas de Meta y Supabase son simuladas.
 {
  const e=environment(),requests=[],confirmations=[];
@@ -211,10 +230,17 @@ const sample=Array.from({length:100},(_,id)=>({id:String(id),kind:'chat',name:'C
  const copied=[];
  e.navigator={clipboard:{writeText:async val=>copied.push(val)}};
  own.configured=false;await refresh.onclick();assert.equal(guide.hidden,false);
+ const beforeCopy=requests.length;
  await guide.children.find(n=>n.text==='Copiar nombre').onclick();
  await guide.children.find(n=>n.text==='Copiar mensaje').onclick();
  assert.equal(copied[0],'aviso_consulta_mega_prime');
- assert.ok(copied[1].includes('https://megaprimeimportaciones.com/panel.html'));
+ assert.equal(requests.length,beforeCopy,'Copiar el borrador no realiza solicitudes');
+ assert.equal(copied[1],guide.children.find(n=>n.className==='mp-template-message').textContent);
+ assert.match(copied[1],/consulta o solicitud de cotización/);
+ assert.ok(copied[1].endsWith('https://megaprimeimportaciones.com/panel.html?seccion=mensajes'));
+ assert.ok(!copied[1].includes('{{')&&!copied[1].includes('}}'));
+ assert.ok(copied[1].length<=1024);
+ assert.equal(guide.children.find(n=>n.tag==='a').rel,'noopener noreferrer');
  assert.ok(!copied[1].includes('0123'));
  own.configured=true;
  const before=requests.length;
