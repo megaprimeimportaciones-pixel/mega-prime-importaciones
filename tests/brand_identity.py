@@ -17,7 +17,7 @@ config=json.JSONDecoder().raw_decode(source.split('window.MPI_CMS_DEFAULTS =',1)
 config['branding']['tagline']='CALIDAD · CONFIANZA · DURABILIDAD'
 inspect="""() => {
  const box=n=>{const r=n.getBoundingClientRect();return {x:r.x,w:r.width,h:r.height,c:r.x+r.width/2}};
- const glyph=n=>{const range=document.createRange();range.selectNodeContents(n);const r=range.getBoundingClientRect();return {x:r.x,w:r.width,h:r.height,c:r.x+r.width/2}};
+ const glyph=n=>{const range=document.createRange();range.selectNodeContents(n);const r=range.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,c:r.x+r.width/2}};
  const read=(host,title,tagline)=>{
   const h=document.querySelector(host),n=h?.querySelector(title),t=h?.querySelector(tagline);
   return {name:n?.textContent,tagline:t?.textContent,nameBox:n?glyph(n):null,tagBox:t?glyph(t):null,
@@ -30,6 +30,7 @@ inspect="""() => {
   stable:[...document.querySelectorAll('.nav .wrap,.hero,#catalogo,#resenas,.corp-columns')].map(n=>({id:n.id,cls:n.className,box:box(n),text:n.matches('.corp-columns')?'':n.textContent})),
   cmsError:window.MPI_LAST_CMS_ERROR?.message||null};
 }"""
+widths=[1440,1366,1024,820,768,601,600,430,412,390,360,320]
 reports=[];baseline_errors=set();baseline_sizes={}
 with sync_playwright() as driver:
     launch={'headless':True,'args':['--no-sandbox']}
@@ -54,8 +55,9 @@ with sync_playwright() as driver:
         page.goto(f'{base}/{folder}/index.html',wait_until='domcontentloaded')
         page.wait_for_function('Boolean(window.MPI_CMS_ACTIVE)')
         page.wait_for_timeout(500)
-        for width in [1440,1024,768,390,320]:
+        for width in widths:
             page.set_viewport_size({'width':width,'height':1000});page.wait_for_timeout(120)
+            page.evaluate("async () => {await document.fonts.ready}")
             print(f'Comprobando {folder} a {width}px',flush=True)
             data=page.evaluate(inspect);data.update(variant=folder,errors=errors.copy());reports.append(data)
             if not is_new:
@@ -71,10 +73,12 @@ with sync_playwright() as driver:
                 assert item['words']==['rgb(232, 185, 78)']*3,item
                 assert item['white']==['rgb(255, 255, 255)']*2,item
                 assert item['prime']==['rgb(232, 185, 78)'],item
-                # La cabecera compacta alinea por el borde izquierdo para dejar sitio al carrito.
-                # En escritorio y en el pie de página se conserva el eje central.
-                axis='x' if key=='header' and width<=600 else 'c'
-                assert abs(item['nameBox'][axis]-item['tagBox'][axis])<=1,item
+                # Comparar los centros de ambos textos, sin incluir el emblema ni los márgenes.
+                delta=abs(item['nameBox']['c']-item['tagBox']['c'])
+                assert delta<=1,item
+                if key=='header':
+                    assert item['tagBox']['y']>=item['nameBox']['y']+item['nameBox']['h']-1,item
+                    print(f'PASS lema centrado a {width}px, diferencia {delta:.2f}px',flush=True)
                 for line_box in [item['nameBox'],item['tagBox']]:
                     assert line_box['w']>0 and line_box['x']>=-1 and line_box['x']+line_box['w']<=width+1,item
                 if key=='header' and width<=600:
@@ -105,5 +109,5 @@ with sync_playwright() as driver:
     browser.close()
 server.shutdown()
 (OUTPUT/'report.json').write_text(json.dumps(reports,ensure_ascii=False,indent=2))
-print('PASS: 5 tamaños, alineación de marca y separación del carrito, mayúsculas, puntos blancos, CMS y ausencia de duplicados.')
+print(f'PASS: {len(widths)} tamaños, alineación de marca y separación del carrito, mayúsculas, puntos blancos, CMS y ausencia de duplicados.')
 print('Errores previos, no introducidos por esta corrección:',json.dumps(sorted(baseline_errors),ensure_ascii=False))
