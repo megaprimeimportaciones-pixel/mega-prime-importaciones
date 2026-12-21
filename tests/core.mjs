@@ -128,8 +128,8 @@ assert(panel.includes('config.js?v=2026.12.17-integral-2')&&panel.includes('clie
 assert(configSource.includes('megaprimeimportaciones-pixel.github.io'),'Los accesos antiguos de GitHub Pages deben redirigir al dominio canónico.');
 assert(configSource.includes("window.location.replace('https://'+canonicalHost+suffix+window.location.search+window.location.hash)"),'La redirección antigua debe conservar ruta, consulta y fragmento.');
 
-assert(readFileSync(new URL('client-calculator.js',base),'utf8').includes('Calculadora_Mega_Prime_Unificada.html?web&v=20261221-materiales-1'),'La calculadora pública debe cargar la versión actual del motor de materiales.');
-assert(readFileSync(new URL('admin-calculator.js',base),'utf8').includes('Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261221-materiales-1'),'La administración debe cargar la misma versión del motor de materiales.');
+assert(readFileSync(new URL('client-calculator.js',base),'utf8').includes('Calculadora_Mega_Prime_Unificada.html?web&v=20261221-fichas-1'),'La calculadora pública debe cargar la versión actual del motor de materiales.');
+assert(readFileSync(new URL('admin-calculator.js',base),'utf8').includes('Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261221-fichas-1'),'La administración debe cargar la misma versión del motor de materiales.');
 assert(materialsCalc.includes('../config.js?v=2026.12.17-integral-2'),'La calculadora debe cargar la versión actual de configuración de Supabase.');
 assert(digitalCatalog.includes("const published=await window.MP.publicContent();"),'El catálogo independiente debe leer el contacto comercial publicado en Supabase antes de preparar una cotización.');
 assert(digitalCatalog.includes("window.MP_getDepartmentPhone(published?.config,'quote')"),'La cotización independiente debe respetar el número oficial asignado a cotizaciones en el CMS.');
