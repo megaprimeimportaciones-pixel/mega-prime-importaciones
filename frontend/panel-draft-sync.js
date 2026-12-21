@@ -26,7 +26,7 @@
   const syncButton=el('mpSyncDrafts'),useOther=el('mpLoadCloud'),useLocal=el('mpKeepLocal');
   const view=scope=>scope.endsWith('-view');
   const metaKey=scope=>prefix+'sync:'+scope;
-  let timer,running,again=false,error='',received=false,checked=false,loading=true,stopped=false;
+  let timer,running,again=false,checkAgain=false,error='',received=false,checked=false,loading=true,stopped=false;
   const live=()=>!stopped&&active();
   const dirty=()=>scopes.filter(k=>allowed(k)&&meta.get(k)?.dirty);
   const same=scope=>localStorage.getItem(prefix+scope)===(cache.get(scope)??null);
@@ -93,7 +93,9 @@
      remote.delete(scope);continue;
     }
     if(view(scope)&&(!initial||m.dirty)){
-     put(scope,{...m,base:version.token});continue;
+     // Sin cambiar de pestaña mientras se edita, recuperar la vista nueva al reabrir.
+     if(m.dirty)put(scope,{...m,base:version.token});
+     continue;
     }
     if(initial&&!m.dirty){await incoming(scope,version);continue}
     if(m.dirty&&!cache.get(scope)&&version.empty){
@@ -127,7 +129,7 @@
   }
   function describe(hasDraft){
    const pending=dirty(),conflicts=clashes(),near=warn();
-   syncButton.hidden=false;syncButton.disabled=!!running||loading;
+   syncButton.hidden=false;syncButton.disabled=useOther.disabled=useLocal.disabled=!!running||loading||!navigator.onLine;
    useOther.hidden=!remote.size;useLocal.hidden=!conflicts.length;
    useOther.textContent=conflicts.length?'Usar la otra edición':'Recuperar cambios';
    if(!navigator.onLine)return ['Sin conexión. Los cambios quedan en este dispositivo.',true];
@@ -200,13 +202,13 @@
   }
   function sync(force=false){
    if(!live()||loading)return Promise.resolve(false);
-   if(running){again=true;return running.then(()=>running||false)}
+   if(running){again=true;checkAgain||=force;return running.then(()=>running||false)}
    clearTimeout(timer);
    running=flush(force).finally(()=>{
     running=null;
     if(live()){
      paint();
-     if(again){again=false;sync()}
+     if(again){const verify=checkAgain;again=checkAgain=false;sync(verify)}
     }
    });
    paint();return running;
@@ -222,7 +224,7 @@
   }
   syncButton.onclick=()=>sync(true);
   useOther.onclick=()=>{
-   if(!live()||running)return;
+   if(!live()||running||!navigator.onLine)return;
    const clashing=clashes();
    if(clashing.length&&!confirm('¿Reemplazar la edición de este equipo en '+labels(clashing)+' por la del otro dispositivo?'))return;
    for(const scope of clashing){
@@ -233,9 +235,9 @@
    location.reload();
   };
   useLocal.onclick=async()=>{
-   if(!live()||running)return;
+   if(!live()||running||!navigator.onLine)return;
    const clashing=clashes();
-   if(!clashing.length||!confirm('¿Conservar la edición de este equipo y sustituir la otra copia de '+labels(clashing)+'?'))return;
+   if(!clashing.length||!clashing.every(same)||!confirm('¿Conservar la edición de este equipo y sustituir la otra copia de '+labels(clashing)+'?'))return;
    for(const scope of clashing){
     const m=meta.get(scope);
     put(scope,{...m,base:remote.get(scope).token,dirty:crypto.randomUUID()});

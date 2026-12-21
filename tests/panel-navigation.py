@@ -658,7 +658,19 @@ def check_cross_device_sync(make_context, mount):
     assert 'Nueva edición de la computadora' in str(rows['posts'])
     assert phone.input_value('#postBody')=='Edición simultánea en celular'
     assert phone.is_visible('#mpKeepLocal')
+    phone.once('dialog',lambda dialog:dialog.accept())
+    phone.click('#mpKeepLocal')
+    phone.wait_for_function("document.getElementById('mpDraftStatus').textContent.includes('Borrador sincronizado')")
+    assert 'Edición simultánea en celular' in str(rows['posts'])
+    assert len(uploads)==1
     phone.close()
+    pc.evaluate('async()=>{await MPDrafts.sync(true)}')
+    assert pc.is_visible('#mpLoadCloud') and not pc.is_visible('#mpKeepLocal')
+    assert pc.input_value('#postBody')=='Nueva edición de la computadora'
+    pc.close()
+    pc=enter_device(desktop)
+    check_image(pc)
+    assert pc.input_value('#postBody')=='Edición simultánea en celular'
 
     # El descarte de un solo editor se propaga a otro navegador sin copias previas.
     pc.once('dialog',lambda dialog:dialog.accept())

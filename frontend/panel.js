@@ -294,7 +294,7 @@ async function enter(){
 (async()=>{try{const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('access_token')){const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');MP.acceptRecovery({access_token,refresh_token});const user=await MP.request('/auth/v1/user');MP.store({access_token,refresh_token,user});window.history.replaceState(null,'',location.pathname);const recoveryRole=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});$('recovery').hidden=recoveryRole!=='owner';if(recoveryRole!=='owner')say('Solicita al administrador que cambie tu contraseña')}
 if(MP.session){try{await MP.refresh();await enter()}catch(sessionError){MP.store(null);$('workspace').hidden=true;$('login').hidden=false;$('headerLogout').hidden=true;say('Tu sesión anterior venció. Ingresa nuevamente para continuar.')}}
  // El permiso se comprueba en el servidor aunque el token aún sea válido.
- let checking=false,lastCheck=0;
+ let checking=false,lastCheck=0,lastDraftCheck=Date.now();
  async function syncPanel(){
   if(checking||document.hidden||!MP.session||$('workspace').hidden)return;
   const account=MP.session.user.id;
@@ -317,7 +317,10 @@ if(MP.session){try{await MP.refresh();await enter()}catch(sessionError){MP.store
     if(canRefreshContent())await load(false,true);
     if(rows[0].revision>revision)$('revision').textContent='Hay una publicación más reciente. Se mantiene tu edición local. Revisa los cambios antes de recargar.';
    }
-   if(Date.now()-lastCheck>115000)void window.MPDrafts?.sync(true);
+   if(Date.now()-lastDraftCheck>=120000){
+    lastDraftCheck=Date.now();
+    void window.MPDrafts?.sync(true);
+   }
    lastCheck=Date.now();
   }catch(e){say(e.message)}finally{checking=false}
  }
