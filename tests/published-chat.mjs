@@ -43,6 +43,11 @@ async function checkPage(file, scripts) {
   assert.equal(result.status, 200, file);
   const html = await result.text();
   await checkDesign(file,local,html);
+  if (file==='catalogo-digital.html' || file==='index.html') {
+    const control=file==='index.html' ? 'id="mpiDigitalClose"' : 'class="catalog-back no-print"';
+    assert.ok(html.includes(control) && html.includes('Volver a la tienda'), 'Falta el regreso a la tienda en '+file);
+    console.log('PASS regreso a la tienda publicado en', file);
+  }
   for (const name of scripts) {
     const src = local.split('src="').slice(1).map(item => item.split('"')[0])
       .find(path => path.startsWith(name + '?'));

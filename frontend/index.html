@@ -1057,6 +1057,15 @@ strong,b { font-weight: 750; }
 .mpi-digital-viewer-head b{display:block;font-size:14px;letter-spacing:.08em;color:#e8b94e}
 .mpi-digital-viewer-head span{display:block;color:#b9c5cc;font-size:12px;line-height:1.4;margin-top:4px}
 .mpi-digital-viewer-head button{border:1px solid rgba(232,185,78,.5);border-radius:9px;background:#1a252c;color:#fff;padding:10px 16px;font-weight:800;flex-shrink:0}
+#mpiDigitalViewer .mpi-digital-viewer-head{background:var(--mp-navy,#0b1b25);border:0}
+#mpiDigitalViewer .mpi-digital-viewer-head button{cursor:pointer;min-height:44px;border:1px solid #798e9c;border-radius:10px;font:700 15px/1.25 var(--mp-font,system-ui);white-space:nowrap}
+#mpiDigitalViewer .mpi-digital-viewer-head #mpiDigitalClose{display:inline-flex;align-items:center;gap:8px;background:var(--mp-gold,#f3ca70);color:#0b1b25;border-color:transparent}
+#mpiDigitalViewer .mpi-digital-viewer-head #mpiDigitalClose:is(:hover,:focus-visible){background:#ffe19b}
+#mpiDigitalViewer .mpi-digital-viewer-head b{color:white;letter-spacing:0;font-size:17px}
+@media(max-width:640px){
+ #mpiDigitalViewer .mpi-digital-viewer-head b{display:none}
+ #mpiDigitalViewer .mpi-digital-viewer-head button,#mpiDigitalViewer .mpi-digital-viewer-head #mpiDigitalClose{font-size:14px!important;gap:5px;padding:9px 11px}
+}
 .mpi-digital-viewer iframe{display:block;flex:1;min-height:0;width:100%;border:none;background:#0a0d11}
 body.mpi-digital-locked{overflow:hidden!important}
 @media(max-width:720px){.mpi-digital-viewer-head{padding:9px 12px;min-height:58px}.mpi-digital-viewer-head span{font-size:10px}.mpi-digital-viewer-head button{padding:9px 10px;font-size:12px}.nav .wrap a.mpi-digital-nav{border-left:0}}
@@ -4084,8 +4093,9 @@ window.MPI49_ENGINE=(function(){
 
 <div id="mpiDigitalViewer" class="mpi-digital-viewer" role="dialog" aria-modal="true" aria-label="Catálogo digital de Mega Prime Importaciones" aria-hidden="true">
   <div class="mpi-digital-viewer-head">
-    <div><b>Mega Prime Importaciones · CATÁLOGO DIGITAL</b><span>Explora productos, colores, fichas y solicita cotizaciones.</span></div>
-    <button id="mpiDigitalClose" type="button">✕ CERRAR CATÁLOGO</button>
+    <button id="mpiDigitalClose" type="button"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Volver a la tienda</button>
+    <b>Catálogo digital</b>
+    <button id="mpiDigitalProducts" type="button">Productos ↓</button>
   </div>
   <iframe id="mpiDigitalFrame" title="Catálogo digital interactivo" loading="lazy" sandbox="allow-scripts allow-modals allow-downloads" referrerpolicy="no-referrer"></iframe>
 </div>
@@ -4134,13 +4144,25 @@ if(Array.isArray(configured)){
   });
 }
 function sync(){try{const paper=localStorage.getItem('mpi_catalog_paper_v85')==='A5'?'A5':'A4';frame.contentWindow?.postMessage({type:'MPI_CATALOG_SYNC',products:productsForCatalog(),categories:categoriesForCatalog(),printConfig:window.MPI_CMS_ACTIVE?.catalogPrint||window.MPI_CMS_DEFAULTS?.catalogPrint||{},catalogFamilies:window.MPI_CMS_ACTIVE?.catalogFamilies,colorPalette:window.MPI_CMS_ACTIVE?.catalogColors,paper},'*')}catch(e){}}
-frame.addEventListener('load',()=>{loaded=true;loading=false;sync()});
+let pendingView='';
+function showCatalogView(section){
+ pendingView=section;
+ if(loaded && pendingView){
+  frame.contentWindow?.postMessage({type:'MPI_CATALOG_VIEW',section:pendingView},'*');
+  pendingView='';
+ }
+}
+frame.addEventListener('load',()=>{
+ if(!frame.hasAttribute('src')&&!frame.hasAttribute('srcdoc'))return;
+ loaded=true;loading=false;sync();showCatalogView(pendingView);
+});
+document.getElementById('mpiDigitalProducts').addEventListener('click',()=>showCatalogView('catalogo'));
 window.addEventListener('mpi:products-updated',()=>{if(loaded)sync()});
 async function loadCatalog(){
  if(loaded||loading)return;
  loading=true;
  if(location.protocol!=='file:'){
-   frame.src='catalogo-digital.html';
+   frame.src='catalogo-digital.html?visor=tienda';
    return;
  }
  try{
@@ -4155,13 +4177,14 @@ async function loadCatalog(){
    frame.src='catalogo-digital.html';
  }
 }
-window.openDigitalCatalog=function(){
+window.openDigitalCatalog=function(section){
  if(window.MP_isVisible&&!MP_isVisible('digitalCatalog'))return;
  previousFocus=document.activeElement;
  overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');
  document.body.classList.add('mpi-digital-locked');
  closeButton.focus({preventScroll:true});
  loadCatalog();if(loaded)sync();
+ showCatalogView(section==='proyectos'?'proyectos':'');
 };
 window.closeDigitalCatalog=function(){
  overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');
@@ -4634,7 +4657,7 @@ document.addEventListener('keydown',event=>{
 <script src="detail-layout.js?v=20261221-1&premium=20261221-1" defer></script>
 <link rel="stylesheet" href="cart-layout.css?v=20261221-1">
 <script src="cart-layout.js?v=20261221-1" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://megaprimeimportaciones.com/#organization","name":"Mega Prime Importaciones","url":"https://megaprimeimportaciones.com/","logo":"https://megaprimeimportaciones.com/mpi_emblema_leon_cubierta.webp","sameAs":["https://www.facebook.com/MegaPrimeImportaciones","https://www.instagram.com/megaprimeimportaciones/"]}</script><script defer src="premium-home.js?v=20261221-visual-1"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://megaprimeimportaciones.com/#organization","name":"Mega Prime Importaciones","url":"https://megaprimeimportaciones.com/","logo":"https://megaprimeimportaciones.com/mpi_emblema_leon_cubierta.webp","sameAs":["https://www.facebook.com/MegaPrimeImportaciones","https://www.instagram.com/megaprimeimportaciones/"]}</script><script defer src="premium-home.js?v=20261221-volver-1"></script>
 <script defer src="premium-media.js?v=20261221-visual-1"></script>
 <script defer src="premium-quote.js?v=20261221-visual-1"></script>
 <script defer src="prime-advisor.js?v=20261221-prime-2"></script>

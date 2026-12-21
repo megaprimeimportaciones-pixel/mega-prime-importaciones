@@ -170,6 +170,15 @@
     describeExpansion(toggle, menu, true);
   }
   toggle.addEventListener('click', () => menu.hidden ? showMenu() : close());
+  // Mantener la búsqueda y la cotización. El enlace sigue siendo compartible.
+  tools.addEventListener('click', event => {
+    const source = event.target.closest('a.mp-home-projects,a.mp-menu-projects');
+    if (!source || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+        event.altKey || event.shiftKey || typeof window.openDigitalCatalog !== 'function') return;
+    event.preventDefault();
+    (menu.contains(source) ? toggle : source).focus({preventScroll:true});
+    window.openDigitalCatalog('proyectos');
+  });
   menu.addEventListener('click', event => {
     if (event.target.closest('a,button')) close();
   });

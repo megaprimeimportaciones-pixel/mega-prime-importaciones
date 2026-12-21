@@ -1,5 +1,6 @@
 """Ventanas públicas en una tienda aislada con imágenes y formularios simulados."""
 from copy import deepcopy
+from playwright.sync_api import expect
 
 
 def check_dialogs(browser, base, route, config):
@@ -286,10 +287,49 @@ def check_dialogs(browser, base, route, config):
     library.locator('button').first.click()
     page.locator('#mp-assistant-dock').wait_for(state='visible')
     print('PASS galería de fotos y videos, filtros y retorno al grupo.')
-    page.goto(base+'/catalogo-digital.html',wait_until='domcontentloaded')
-    page.wait_for_function("window.MP_PUBLIC_CATALOG?.products?.some(p=>p.id===100)")
-    for width,height in [(360,780),(1366,860)]:
+
+    def check_return(bar, button):
+        assert 'Volver a la tienda' in button.inner_text()
+        assert bar.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+        assert button.evaluate("""el=>{
+          const r=el.getBoundingClientRect();
+          return r.top>=0 && r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
+            r.height>=44 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        }""")
+
+    # Proyectos y Catálogo digital se cierran en la misma tienda, sin vaciar el carrito.
+    viewer = page.locator('#mpiDigitalViewer')
+    back = viewer.locator('#mpiDigitalClose')
+    child = page.frame_locator('#mpiDigitalFrame')
+    state = 'JSON.stringify([cart,category,subcategory,query,document.querySelector("#searchInput").value])'
+    before = page.evaluate(state)
+    assert page.evaluate('cart.length') > 0
+    for width,height in [(1366,860),(390,780),(320,640)]:
         view(width,height)
+        page.evaluate("scrollTo({top:0,behavior:'instant'})")
+        origin = page.locator('.mp-home-projects' if width>940 else '.mp-home-toggle')
+        origin.click()
+        if width<=940:
+            page.locator('.mp-menu-projects').click()
+        viewer.wait_for()
+        child.locator('#proyectos').wait_for()
+        assert not child.locator('.topbar').is_visible()
+        check_return(viewer.locator('.mpi-digital-viewer-head'),back)
+        viewer.locator('#mpiDigitalProducts').click()
+        expect(child.locator('#catalogo')).to_be_in_viewport()
+        back.click()
+        assert not viewer.is_visible() and page.evaluate(state)==before
+        assert origin.evaluate("el=>el===document.activeElement")
+        page.locator('#catalogo .mp-home-digital').click()
+        viewer.wait_for()
+        back.click()
+        assert not viewer.is_visible() and page.evaluate(state)==before
+        print('PASS regresar a la tienda desde proyectos y catálogo sin perder carrito en',width,'px.',flush=True)
+    page.goto(base+'/catalogo-digital.html#proyectos',wait_until='domcontentloaded')
+    page.wait_for_function("window.MP_PUBLIC_CATALOG?.products?.some(p=>p.id===100)")
+    for width,height in [(320,640),(360,780),(768,920),(1366,860)]:
+        view(width,height)
+        check_return(page.locator('.topbar .wrap'),page.locator('.topbar .catalog-back'))
         page.locator('#projectTabs button').filter(has_text='Cubiertas').click()
         assert page.locator('#projectTabs [aria-pressed="true"]').inner_text()=='Cubiertas'
         assert page.locator('#proyectos').evaluate('n=>n.scrollWidth<=n.clientWidth+1')
@@ -301,6 +341,18 @@ def check_dialogs(browser, base, route, config):
         fit('#modal .sheet','.sheet-body','.sheet-actions','Catálogo digital')
     page.keyboard.press('Escape')
     assert not page.locator('#modal').is_visible()
+    for w,h in [(1366,860),(360,780)]:
+        view(w,h)
+        if w==360:
+            page.goto(base+'/catalogo-digital.html',wait_until='domcontentloaded')
+        link = page.locator('.topbar .catalog-back')
+        link.wait_for()
+        page.evaluate("scrollTo({top:document.body.scrollHeight,behavior:'instant'})")
+        check_return(page.locator('.topbar .wrap'),link)
+        link.click()
+        page.wait_for_url(base+'/')
+        page.locator('#inicio').wait_for()
+        print('PASS volver desde el enlace directo del catálogo en',w,'px.',flush=True)
     assert not errors,errors
     page.close()
     print('PASS ventanas de productos, cotización, asistente y catálogo digital.',flush=True)
