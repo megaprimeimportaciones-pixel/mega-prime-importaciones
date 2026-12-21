@@ -359,7 +359,19 @@ def check_first_paint(browser):
         page.evaluate("document.fonts.ready.then(() => true)")
         background = split.evaluate("e => getComputedStyle(e).backgroundImage")
         assert 'premium-portada.webp' in background and 'linear-gradient' in background
+        assert feature.locator('#heroProductImage').evaluate("img => getComputedStyle(img).objectFit") == 'contain'
+        assert page.locator("#categories .category:visible").evaluate_all("""cards => cards.length > 0 && cards.every(card => {
+            const photo = card.querySelector('.photo'), caption = card.querySelector('.info');
+            return getComputedStyle(photo).backgroundSize === 'contain' &&
+                photo.getBoundingClientRect().bottom <= caption.getBoundingClientRect().top + 1;
+        })"""), f"Las categorías deben mostrar toda la foto sin texto encima a {width} px."
         hero, card = split.bounding_box(), feature.bounding_box()
+        assert toggle.evaluate("""button => {
+            const b = button.getBoundingClientRect();
+            const photo = document.querySelector('#heroMediaFrame').getBoundingClientRect();
+            return photo.width > 0 && photo.height > 0 && (b.bottom <= photo.top || b.top >= photo.bottom ||
+                b.right <= photo.left || b.left >= photo.right);
+        }"""), f"La estrella de Destacados tapa la fotografía a {width} px."
         if width <= 820:
             assert round(card['height']) == 112 and abs(card['y'] - hero['y'] - hero['height']) <= 1, card
         else:
@@ -541,8 +553,39 @@ with sync_playwright() as pw:
                 new URL(a.href).searchParams.get('text'));
         }""")
     print("PASS WhatsApp de atención general y de cotizaciones, carrito y seis páginas comerciales.")
+    assert (web / "uploads/products/949545785a0538573e753db1e832de95.webp").read_bytes() == (web / "premium-portada.webp").read_bytes()
+    # El visor interno puede tardar en recibir el catálogo del documento principal.
+    page.route("**/visor-sin-datos", lambda r: r.fulfill(content_type="text/html",
+        body='<iframe src="/catalogo-digital.html?visor=tienda"></iframe>'))
+    visit("/visor-sin-datos")
+    viewer = page.frame_locator("iframe")
+    viewer.locator(".hero-panel").wait_for(state="attached")
+    assert viewer.locator(".hero-panel").is_hidden() and viewer.locator("#productGrid .card").count() == 0
     visit("/catalogo-digital.html")
     page.wait_for_function("document.querySelectorAll('#productGrid .card, .mpi-book-page').length>0")
+    page.locator("#mpi90CatalogGate").wait_for(state="hidden")
+    assert page.locator("#heroImage").evaluate("""img => getComputedStyle(img).objectFit === 'contain' &&
+        img.getBoundingClientRect().bottom <= document.querySelector('.hero-overlay').getBoundingClientRect().top + 1""")
+    first_photo = page.locator("#catalogo .mp-family-directory-grid img:visible, #productGrid .card-media img:visible").first
+    assert first_photo.evaluate("img => getComputedStyle(img).objectFit") == "contain"
+    page.get_by_role("button", name="Vista previa", exact=True).click()
+    page.route("**/uploads/products/mi-portada.webp", lambda r: r.fulfill(path=web / "premium-cubiertas.webp"))
+    for source, expected in [
+        ("", "premium-portada.webp"),
+        ("/uploads/products/949545785a0538573e753db1e832de95.webp", "premium-portada.webp"),
+        ("/uploads/products/mi-portada.webp", "uploads/products/mi-portada.webp"),
+    ]:
+        page.evaluate("""coverImage => window.dispatchEvent(new MessageEvent('message', {data: {
+            type: 'MPI_CATALOG_SYNC', printConfig: {coverImage},
+            products: [{id: 100, name: 'Teja de prueba', category: 'Cubiertas', img: 'assets/mpi-emblem.webp'}]
+        }}))""", source)
+        for paper in ("A4", "A5"):
+            page.locator("#mpiBookPaper").select_option(paper)
+            cover = page.locator(f'#mpiBookPreview[data-mpi-paper="{paper}"] .mpi-book-cover-photo')
+            assert cover.is_visible() and cover.evaluate("img => img.src") == base + "/" + expected, (paper, source)
+            assert cover.evaluate("async img => {await img.decode(); return img.naturalWidth > 0}")
+    page.keyboard.press("Escape")
+    print("PASS fotos completas y vista previa de portada heredada y personalizada en A4 y A5.")
     seen.clear()
     visit("/panel.html")
     assert page.locator("#loginForm").is_visible()
