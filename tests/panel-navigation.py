@@ -12,13 +12,13 @@ def check_panel_navigation(browser, web):
                                 has_touch=width==390, is_mobile=width==390)
         page.set_default_timeout(6000)
         failures = []
-        page.on('pageerror', lambda e: failures.append(str(e)))
+        page.on('pageerror', lambda e: failures.append(e.stack or str(e)))
         url = 'https://panel.example.invalid/panel.html?seccion=mensajes'
         page.route('**/*', lambda r: r.abort())
         page.route(url, lambda r: r.fulfill(content_type='text/html', body=html))
         page.route('https://panel.example.invalid/index.html', lambda r: r.fulfill(
             content_type='text/html', body='<html></html>'))
-        roof = re.sub(r'<script\b[^>]*>.*?</script>', '', (web / 'tejas-y-cubiertas-ecuador.html').read_text(),
+        roof = re.sub(r'<script\b[^>]*\bsrc=[^>]*>.*?</script>', '', (web / 'tejas-y-cubiertas-ecuador.html').read_text(),
                       flags=re.I | re.S)
         page.route('**/tejas-y-cubiertas-ecuador.html*',lambda r:r.fulfill(content_type='text/html',body=roof))
         page.goto(url)
@@ -137,6 +137,7 @@ def check_panel_navigation(browser, web):
                     nav(label)
                 else:
                     click(key)
+            print('Verificando',width,key,selector)
             visit()
             target = page.locator(selector).first
             target.fill(value)
@@ -172,12 +173,12 @@ def check_panel_navigation(browser, web):
         check_draft('recoverySettingsTab','Seguridad y recuperación','#alternateEmail','draft@example.invalid')
         check_draft('roofingTab',None,'#roofInputs [data-roof-field=title]')
         check_draft('videosTab','Fotos y videos permanentes','#videoTitle')
-        page.locator('#videoFile').set_input_files({'name':'local.mp4','mimeType':'video/mp4','buffer':b'local'})
+        page.locator('#videoFile').set_input_files({'name':'local.png','mimeType':'image/png','buffer':b'local'})
         nav('Más videos')
         refresh()
         verify('videosTab','Más videos')
         assert page.input_value('#videoTitle')=='En edición'
-        assert page.eval_on_selector('#videoFile','n=>n.files[0]?.name')=='local.mp4'
+        assert page.eval_on_selector('#videoFile','n=>n.files[0]?.name')=='local.png'
         page.locator('#videoViewMain').click()
         verify('videosTab','Fotos y videos permanentes')
         click('videoManagementTab')
@@ -226,6 +227,8 @@ def check_panel_navigation(browser, web):
         page.evaluate('MP_openContacts()')
         check_draft('contentTab',None,'#whatsappWelcome')
         page.evaluate('MP_openSocialEditor()')
+        if not page.locator('#socialRows input[type=url]:not([readonly])').count():
+            page.locator('#socialRows button').filter(has_text='Modificar enlace').first.click()
         check_draft('contentTab',None,'#socialRows input[type=url]:not([readonly])','https://example.invalid/prueba')
         page.evaluate('MP_openLocationEditor()')
         page.click('#mpLocationEdit')
@@ -239,7 +242,7 @@ def check_panel_navigation(browser, web):
         assert frame.is_visible()
         refresh()
         assert frame.is_visible()
-        page.locator('#mpi-material-admin-modal button').first.click()
+        page.locator('#mpi-material-admin-modal button').filter(has_text='Cerrar').click()
         verify('historyTab')
         assert page.evaluate('history.state.mpSection.key')=='historyTab'
         assert page.evaluate('unexpected')==[]
