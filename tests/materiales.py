@@ -30,17 +30,18 @@ def serve(route, html, store):
     elif path == "/rest/v1/rpc/public_content":
         route.fulfill(json={"config": {"whatsapp": {"number": "12025550101"}}})
     elif path == "/rest/v1/mpi_materiales_config":
-        route.fulfill(json=[store])
+        route.fulfill(json=[{"revision": store["revision"], "config": store["config"]}])
     elif path == "/rest/v1/mpi_material_prices":
-        route.fulfill(json=[])
+        route.fulfill(json=store.get("prices", []))
     elif path == "/rest/v1/rpc/save_mpi_material_calculator":
         sent = route.request.post_data_json
         assert route.request.method == "POST" and route.request.headers.get("authorization") == "Bearer demo-local"
         assert sent["p_expected_revision"] == store["revision"]
-        store.update(config=sent["p_config"], revision=store["revision"] + 1)
+        store.update(config=sent["p_config"], prices=sent["p_prices"],
+                     show=sent["p_show_prices"], revision=store["revision"] + 1)
         route.fulfill(json={"revision": store["revision"]})
     elif path == "/rest/v1/mpi_material_price_settings":
-        route.fulfill(json=[{"show_prices": False, "vat_rate": 15}])
+        route.fulfill(json=[{"show_prices": store.get("show", False), "vat_rate": 15}])
     else:
         route.abort()
 
@@ -230,6 +231,8 @@ def profiles(page, store):
     def save():
         previous = store["revision"]
         publish.click()
+        # Un mensaje de éxito anterior puede seguir visible durante el segundo guardado.
+        frame.locator("#mpiPublish:enabled").wait_for()
         notice.filter(has_text="publicados").wait_for()
         assert store["revision"] == previous + 1
         return {p["id"]: p for p in store["config"]["profiles"]}
@@ -316,6 +319,106 @@ def profiles(page, store):
             pending_model(find)
             assert find("#roofOutput").is_hidden() and find("#r45Print").is_disabled()
     print("PASS fichas de Cresta Alta: validación, publicación simulada, aislamiento y empalmes.")
+
+    # Las cubiertas dadas de alta tras el despliegue no se definen en el código.
+    page.set_viewport_size({"width": 1366, "height": 850})
+    name = "Perfil de ensayo"
+    custom = frame.locator('fieldset[data-roof-profile^="teja_"]')
+
+    def field(box, key):
+        return box.locator(f'[data-field="{key}"]')
+
+    def fill(box, **values):
+        for key, value in values.items():
+            field(box, key).fill(value)
+
+    edit()
+    frame.get_by_role("button", name="Añadir modelo", exact=True).click()
+    model = custom.first
+    first_id = model.get_attribute("data-roof-profile")
+    assert custom.count() == 1 and not field(model, "verified").is_checked()
+    for key in ("totalWidth", "usefulWidth", "lengths", "lap", "thickness"):
+        assert field(model, key).input_value() == "", key
+    fill(model, name=name, totalWidth="1,12", usefulWidth="0,99", lap="0,22", lengths="3,111; 4,222")
+    pending = save()[first_id]
+    assert not pending["verified"] and pending["name"] == name
+    open_store()
+    find("#roofVariants button").filter(has_text=name).click()
+    pending_model(find)
+    find('[data-k="run"]').fill("4")
+    find("#r45Reviewed").check()
+    find("#r45Calculate").click()
+    assert find("#roofOutput").is_hidden() and find("#r45Print").is_disabled()
+
+    # El único dato que falta es el espesor. Una ficha incompleta sigue pendiente.
+    edit()
+    previous = store["revision"]
+    field(model, "verified").click()
+    if field(model, "verified").is_checked():
+        publish.click()
+    notice.filter(has_text=name).wait_for()
+    assert store["revision"] == previous
+    fill(model, thickness="1,6")
+    field(model, "verified").check()
+    active = save()[first_id]
+    assert active["verified"] and active["thickness"] == 1.6
+
+    edit()
+    model.get_by_role("button", name="Añadir variante", exact=True).click()
+    variant = custom.last
+    second_id = variant.get_attribute("data-roof-profile")
+    assert custom.count() == 2 and second_id != first_id
+    assert field(variant, "name").input_value() == name
+    assert not field(variant, "verified").is_checked()
+    for key in ("totalWidth", "usefulWidth", "lengths", "lap", "thickness"):
+        assert field(variant, key).input_value() == "", key
+    fill(variant, totalWidth="1.18", usefulWidth="1.08", lengths="3.333; 4.444",
+         lap="0.31", thickness="2.4")
+    field(variant, "verified").check()
+    both = save()
+    assert both[first_id] == active and both[second_id]["verified"]
+    assert both[second_id]["name"] == name and both[second_id]["thickness"] == 2.4
+    codes = [both[k]["code"] for k in (first_id, second_id)]
+    assert len(set(codes)) == 2 and all(re.fullmatch(r"MPI\d{5,9}", code) for code in codes)
+
+    # Cada variante tiene su propio precio opcional. Hasta aquí ambas se publicaron sin precio.
+    edit()
+    frame.locator("#mpiNav").get_by_role("button", name="Precios", exact=True).click()
+    frame.get_by_label("Mostrar precios al público").check()
+    for code, price in zip(codes, ["12.34", "23.45"]):
+        amount = frame.locator("#mpiFields fieldset").filter(has_text=code).locator('input[type="number"]')
+        assert amount.input_value() in ("", "0")
+        amount.fill(price)
+    save()
+    prices = {row["code"]: row["price"] for row in store["prices"]}
+    assert [prices[c] for c in codes] == [12.34, 23.45]
+
+    open_store()
+    find('[data-k="run"]').fill("4")
+    choices = find("#roofVariants button").filter(has_text=name)
+    assert choices.count() == 2
+    # Mismo nombre y proyecto, anchos útiles distintos. Regresar a la primera ficha
+    # debe recuperar sus propias medidas y dejar sin efecto el despiece anterior.
+    for key, thickness, length, count in [
+        (first_id, r"1[.,]60*\s*mm", "4,222", 3),
+        (second_id, r"2[.,]40*\s*mm", "4,444", 2),
+        (first_id, r"1[.,]60*\s*mm", "4,222", 3),
+    ]:
+        pattern = re.compile(thickness, re.I)
+        choices.filter(has_text=pattern).click()
+        assert find("#r45Model").input_value() == key
+        assert find("#roofOutput").is_hidden() and find("#r45Print").is_disabled()
+        assert float(find("#r45Lap").input_value().replace(",", ".")) == both[key]["lap"]
+        find("#r45Reviewed").check()
+        find("#r45Calculate").click()
+        assert find("#roofOutput").is_visible(), find("#r45Status").inner_text()
+        row = find("#r45Result tbody tr")
+        assert row.count() == 1 and row.locator("td").nth(2).inner_text() == str(count)
+        title = row.locator("td").first.inner_text()
+        assert name in title and pattern.search(title) and length in title, title
+        expected_amount = "$37,02" if key == first_id else "$46,90"
+        assert expected_amount in row.inner_text(), row.inner_text()
+    print("PASS alta y variantes de cubierta: ficha pendiente, espesor, códigos, precios y cantidades.")
 
 
 def check_materials(browser, web):
