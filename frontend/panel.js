@@ -274,9 +274,10 @@ async function enter(){
   await load();
   if(MP.session?.user?.id!==account)return;
   say('');
-  window.dispatchEvent(new Event('mp:permissions'));
-  if(window.MPDrafts)window.MPDrafts.start();
-  else say('No se cargó el autoguardado. Recarga el panel antes de editar.');
+  const notify=()=>window.dispatchEvent(new Event('mp:permissions'));
+  if(window.MPDrafts)await window.MPDrafts.start(notify);
+  else {notify();say('No se cargó el autoguardado. Recarga el panel antes de editar.')}
+  if(MP.session?.user?.id!==account)return;
   // Migrar una sola vez el borrador de la versión anterior de esta pestaña.
   let saved;
   try{
@@ -316,6 +317,7 @@ if(MP.session){try{await MP.refresh();await enter()}catch(sessionError){MP.store
     if(canRefreshContent())await load(false,true);
     if(rows[0].revision>revision)$('revision').textContent='Hay una publicación más reciente. Se mantiene tu edición local. Revisa los cambios antes de recargar.';
    }
+   if(Date.now()-lastCheck>115000)void window.MPDrafts?.sync(true);
    lastCheck=Date.now();
   }catch(e){say(e.message)}finally{checking=false}
  }

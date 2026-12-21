@@ -35,7 +35,14 @@ async function checkPage(file, scripts) {
     const drafts=await request(new URL(draftScript,site),'GET');
     assert.equal(drafts.status,200);
     assert.equal((await drafts.text()).trim(),read('panel-drafts.js').trim());
-    assert(html.includes('id="mpDraftStatus"'));
+    assert(html.includes('id="mpDraftStatus"') && html.includes('id="mpSyncDrafts"'));
+    for(const name of ['panel-draft-sync.js','panel-draft-files.js']){
+      const src=local.split('src="').slice(1).map(item=>item.split('"')[0]).find(path=>path.startsWith(name+'?'));
+      const installed=await request(new URL(src,site),'GET');
+      assert.equal(installed.status,200);
+      assert.equal((await installed.text()).trim(),read(name).trim());
+    }
+    console.log('PASS sincronización de borradores y adjuntos privados instalada en producción.');
     console.log('PASS autoguardado local del panel disponible en producción.');
     assert(html.includes('Respaldo de emergencia') && !html.includes('id="backup"'));
     const modulesSrc=html.match(/src="(module-registry[.]js[?][^"]+)"/)[1];
@@ -121,7 +128,7 @@ async function checkMobile() {
 
 const results = await Promise.allSettled([
   checkPage('index.html', ['section-order.js','public-home-layout.js','public-integrations.js','animated-chatbot.js','chat-workspace.js','quote-messages.js']),
-  checkPage('panel.html', ['panel.js','panel-drafts.js','module-registry.js','member-permissions.js','admin-trade-agreements.js','catalog-manager.js','tejas-editor.js','visibility-controls.js','section-order.js','cms_shared.js','content-forms.js','chat-workspace.js','mobile-alerts.js','admin-calculator.js','admin-panel-polish.js','campaigns.js','contact-settings.js','social-settings.js','location-settings.js','media-gallery.js','state-editor.js','stories.js','video-library.js','video-management.js']),
+  checkPage('panel.html', ['panel.js','panel-drafts.js','panel-draft-sync.js','panel-draft-files.js','module-registry.js','member-permissions.js','admin-trade-agreements.js','catalog-manager.js','tejas-editor.js','visibility-controls.js','section-order.js','cms_shared.js','content-forms.js','chat-workspace.js','mobile-alerts.js','admin-calculator.js','admin-panel-polish.js','campaigns.js','contact-settings.js','social-settings.js','location-settings.js','media-gallery.js','state-editor.js','stories.js','video-library.js','video-management.js']),
   checkConnection(),
   checkAlerts(),
   checkMobile(),
