@@ -70,7 +70,15 @@ assert.equal(publicContentCalls,4,'Publicar contenido debe invalidar la caché c
 const publicClientSource=readFileSync(new URL('../frontend/client.js',import.meta.url),'utf8');
 const storefrontSource=readFileSync(new URL('../frontend/index.html',import.meta.url),'utf8');
 assert(!storefrontSource.includes('wa.me/593000000000'),'La portada no debe conservar un número de WhatsApp de relleno.');
-assert(storefrontSource.includes('wa.me/593963796222'),'La portada debe tener un contacto comercial válido como respaldo mientras carga la configuración dinámica.');
+assert(!/wa\.me\/\d{7,}/.test(storefrontSource),'La portada no debe enviar a otro teléfono mientras llega la publicación.');
+assert(storefrontSource.includes("MP_getDepartmentPhone(c,'general')")&&storefrontSource.includes("MP_getDepartmentPhone(c,'quote')"),'El botón general y el carrito respetan sus destinos.');
+assert(!sandbox.MPI_CMS_DEFAULTS.whatsapp.number,'Los contactos se obtienen de la publicación.');
+phones.whatsapp.routes.quoteId='';
+assert.equal(sandbox.MP_CONTACTS.route(phones,'quote').id,'b');
+sandbox.MP_CONTACTS.apply(phones,phones.whatsapp.numbers,'a');
+assert.equal(sandbox.MP_CONTACTS.route(phones,'quote').id,'a');
+assert.equal(sandbox.MP_getDepartmentPhone(phones,'quote'),phones.whatsapp.number);
+assert.equal(sandbox.MP_CONTACTS.route(phones,'general').id,'c');
 assert.match(publicClientSource,/const PUBLIC_CONTENT_TTL=120000;/,'La caché de publicación debe expirar en dos minutos.');
 assert.ok(storefrontSource.includes('setInterval(()=>{if(!document.hidden)refreshPublished()},120000);'),'La tienda debe consultar cambios publicados cada dos minutos mientras está visible.');
 await assert.rejects(()=>sandbox.MP.upload({type:'text/html',size:50}),/Admite/);
@@ -91,7 +99,7 @@ for(const file of ['index.html','catalogo-digital.html']){
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
 assert(panel.includes('cms_shared.js?v=118'),'El administrador debe cargar el CMS compartido actualizado.');
-assert(panel.includes('content-forms.js?v=139'),'El administrador debe cargar el editor de marca actualizado.');
+assert(panel.includes('content-forms.js?v=20261220-rutas-1'),'El administrador debe cargar el editor de marca actualizado.');
 assert(panel.includes('video-management.js?v=9'),'El administrador debe cargar el módulo central de administración de videos.');
 const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
 const typographyFormsSource=readFileSync(new URL('content-forms.js',base),'utf8');
@@ -128,8 +136,8 @@ assert(preliquidation.includes("db.rpc('public_content')")&&preliquidation.inclu
 assert(materialsCalc.includes('mpiGlobalTypographyMaterials'),'La calculadora de materiales debe consumir la tipografía central.');
 
 assert(panel.includes('admin-panel-polish.css?v=9'),'El administrador debe cargar los estilos premium actualizados.');
-assert(panel.includes('chat-workspace.js?v=108'),'El panel debe cargar la revisión de avisos de WhatsApp.');
-assert(panel.includes('panel.js?v=126'),'El administrador debe cargar el acceso predeterminado actualizado.');
+assert(panel.includes('chat-workspace.js?v=20261220-rutas-1'),'El panel debe cargar la revisión de avisos de WhatsApp.');
+assert(panel.includes('panel.js?v=20261220-rutas-1'),'El administrador debe cargar el acceso predeterminado actualizado.');
 assert(panel.includes('<option value="owner" selected>Ingreso de administrador</option>'));
 const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
 assert(contentForms.includes('Eslogan debajo del nombre comercial (los puntos separadores se muestran en blanco)'));
@@ -355,7 +363,9 @@ for(const file of seoLandingFiles){
  assert(html.includes('name="robots" content="index,follow,max-image-preview:large"'),'Las landing comerciales deben permitir indexación: '+file);
  assert(html.includes('application/ld+json'),'Cada landing debe incluir datos estructurados: '+file);
  assert(html.includes('/catalogo-digital.html'),'Cada landing debe enlazar al catálogo: '+file);
- assert(html.includes('wa.me/593963796222'),'Cada landing debe permitir solicitar cotización: '+file);
+ assert(!/wa\.me\/\d{7,}/.test(html),'No dejar un número fijo de cotizaciones en '+file);
+ assert.equal(html.match(/data-mp-quote /g)?.length,2,'Se necesitan los dos enlaces de cotización en '+file);
+ assert(html.includes(file.startsWith('tejas-')?'tejas-page.js?':'landing-contacts.js?'),'Falta conectar las cotizaciones al administrador en '+file);
 }
 assert(publicHomeHtml.includes('Tejas PVC, cubiertas y acabados en Ecuador'),'La portada debe orientar el título hacia las líneas comerciales principales.');
 assert(publicHomeHtml.includes('function makeMoreOptionsItem')&&publicHomeHtml.includes('/tejas-y-cubiertas-ecuador.html')&&publicHomeHtml.includes('/policarbonato-ecuador.html')&&publicHomeHtml.includes('/cielo-raso-pvc-ecuador.html')&&publicHomeHtml.includes('/paneles-wpc-ecuador.html')&&publicHomeHtml.includes('/pisos-spc-y-acabados.html')&&publicHomeHtml.includes('/herramientas-y-maquinarias-ecuador.html'),'El elemento MÁS OPCIONES existente debe contener los enlaces a todas las páginas de categorías.');

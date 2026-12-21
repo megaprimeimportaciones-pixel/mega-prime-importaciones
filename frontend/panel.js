@@ -60,6 +60,8 @@ async function publishConfig(payload,description,expectedRevision=revision){
  try{localStorage.setItem('mp_catalog_published',JSON.stringify({revision,time:Date.now()}))}catch{}
 }
 $('publish').onclick=run(async()=>{
+ const contacts=window.MP_publishPendingContacts?.();
+ if(contacts){await contacts;return}
  draft=MPI_cleanConfig(draft);
  await publishConfig(draft);
  remember();

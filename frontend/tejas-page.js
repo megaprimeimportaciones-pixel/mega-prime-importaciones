@@ -90,6 +90,7 @@
     for (const id of ['quote','contactButton']) {
       const link=one('[data-roof="'+id+'"]');
       if (/^[1-9]\d{7,14}$/.test(phone)) link.href='https://wa.me/'+phone+'?text='+encodeURIComponent(page[id+'Message']);
+      else link.href='/catalogo-digital.html';
     }
     const items=[];
     for (const card of doc.querySelectorAll('[data-product]')) {

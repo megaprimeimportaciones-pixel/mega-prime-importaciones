@@ -7,7 +7,25 @@ window.MP_CHAT_LOG=[];
   const company=document.getElementById('empresa');document.getElementById('mision-vision')?.remove();
   if(company&&c.company?.visible!==false){const section=make('section',undefined,'mp-section');section.id='mision-vision';section.append(make('span','NUESTRA EMPRESA','mp-eyebrow'),make('h2',c.company.purposeTitle??'Misión y visión'));const grid=make('div',undefined,'mp-mission-vision');for(const [key,title]of [['mission',c.company.missionTitle??'Misión'],['vision',c.company.visionTitle??'Visión']]){const a=make('article');a.id=key==='mission'?'mision':'vision';a.append(make('h3',title),make('p',c.company[key]));grid.append(a)}section.append(grid);company.after(section)}
   document.querySelectorAll('.mp-purpose-nav').forEach(n=>n.remove());const navigation=document.querySelector('.nav .wrap');if(navigation&&company&&c.company?.visible!==false&&c.company?.showPurposeNav!==false){for(const [id,label]of [['mision',c.company?.missionTitle??'Misión'],['vision',c.company?.visionTitle??'Visión']]){if(navigation.querySelector('a[href="#'+id+'"]'))continue;const a=make('a',label,'mp-purpose-nav');a.href='#'+id;navigation.append(a)}}
-  const box=document.getElementById('mp-chat');if(box&&!box.querySelector('.mp-chat-wa')){const number=String(c.whatsapp?.number||'').replace(/\D/g,'');if(/^[1-9]\d{7,14}$/.test(number)){const a=make('a','Enviar esta conversación por WhatsApp ↗','mp-chat-wa');a.href='https://wa.me/'+number;a.target='_blank';a.rel='noopener noreferrer';a.onclick=()=>{const log=MP_CHAT_LOG.slice(-20).map(x=>(x.role==='user'?'Cliente: ':'Asistente: ')+x.text).join('\n');a.href='https://wa.me/'+number+'?text='+encodeURIComponent(('Consulta desde Mega Prime Importaciones\n'+log).slice(0,5000))};box.append(a,make('small','WhatsApp abrirá el mensaje para que lo revises y lo envíes. Para guardarlo en la plataforma, completa el formulario y autoriza el contacto.'))}}
+  const box=document.getElementById('mp-chat');
+  if(!box)return;
+  const number=window.MP_getDepartmentPhone?.(c,'general')||'';
+  let a=box.querySelector('.mp-chat-wa');
+  if(!number){
+   a?.remove();
+   box.querySelector('.mp-chat-wa-note')?.remove();
+   return;
+  }
+  if(!a){
+   a=make('a','Enviar esta conversación por WhatsApp ↗','mp-chat-wa');
+   a.target='_blank';a.rel='noopener noreferrer';
+   box.append(a,make('small','WhatsApp abrirá el mensaje para que lo revises y lo envíes. Para guardarlo en la plataforma, completa el formulario y autoriza el contacto.','mp-chat-wa-note'));
+  }
+  a.href='https://wa.me/'+number;
+  a.onclick=()=>{
+   const log=MP_CHAT_LOG.slice(-20).map(x=>(x.role==='user'?'Cliente: ':'Asistente: ')+x.text).join('\n');
+   a.href='https://wa.me/'+number+'?text='+encodeURIComponent(('Consulta desde Mega Prime Importaciones\n'+log).slice(0,5000));
+  };
  }
  document.addEventListener('click',e=>{const box=e.target.closest?.('#mp-chat');if(!box)return;const b=e.target.closest('button');if(!b)return;const c=window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS,faq=c.chatbot?.faq?.find(f=>f.question===b.textContent);let question=faq?.question;if(b.textContent==='Consultar')question=box.querySelector('[aria-label="Tu pregunta"]')?.value;if(question){const field=box.querySelector('[name=question]');if(field&&!field.value)field.value=question;
   // El asistente mejorado ya registró la pregunta y la respuesta al hacer clic.

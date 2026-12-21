@@ -29,7 +29,7 @@
   const oldImage=b.querySelector('img');b.replaceChildren();b.classList.remove('bounce','pulse');b.classList.add('mp-avatar-button');b.setAttribute('aria-label','Abrir conversación con '+a.name);b.setAttribute('aria-controls','mp-chat');
   if(oldImage){oldImage.alt='Asistente '+a.name;b.append(oldImage)}else b.innerHTML=robot;
   dock.append(greeting,b);
-  const number=String(c.whatsapp?.number||'').replace(/\D/g,'');
+  const number=window.MP_getDepartmentPhone?.(c,'general')||'';
   if(/^[1-9]\d{7,14}$/.test(number)){const wa=document.createElement('a');wa.className='mp-assistant-whatsapp';wa.href='https://wa.me/'+number+'?text='+encodeURIComponent(c.whatsapp?.welcome||'Hola');wa.target='_blank';wa.rel='noopener noreferrer';wa.textContent=a.whatsappLabel||'WhatsApp ↗';wa.setAttribute('aria-label','Contactar a Mega Prime Importaciones por WhatsApp');dock.append(wa)}
   // El botón X pertenece al encabezado creado por public-integrations.js; no duplicarlo aquí.
   if(b._mpAssistantToggleHandler)b.removeEventListener('click',b._mpAssistantToggleHandler);

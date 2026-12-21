@@ -1,11 +1,11 @@
 'use strict';
-// El número marcado como Principal se utiliza automáticamente en los botones de la tienda, las cotizaciones y los enlaces comerciales. Al guardar y publicar, el cambio se aplica en toda la web sin editar archivos HTML. Cada contacto activo conserva su propio enlace.
+// Cada destino puede seguir al principal o tener un contacto propio.
 window.MP_CONTACTS={
  normalize(raw){
   let number=String(raw??'').trim().replace(/[\s().-]/g,'').replace(/^00/,'+');
   if(/^0\d{9}$/.test(number))number='+593'+number.slice(1);
   if(/^593\d{9}$/.test(number))number='+'+number;
-  if(!/^\+[1-9]\d{7,14}$/.test(number))throw Error('Usa código de país, por ejemplo +593963796222.');
+  if(!/^\+[1-9]\d{7,14}$/.test(number))throw Error('Usa código de país, por ejemplo +593 seguido de los 9 dígitos del celular.');
   return number;
  },
  valid(raw){try{return this.normalize(raw)}catch{return ''}},
@@ -62,12 +62,17 @@ if(document.getElementById('contentTab')){
  details.id='mpContactEditor';
  details.className='mp-contact-settings';
  details.dataset.permission='edit_content';
- details.innerHTML='<summary>WhatsApp y correo comercial</summary><p>Registra varios números y asigna cuál atenderá cada tipo de solicitud. Los cambios se aplican en la tienda y en las cotizaciones al guardar y publicar.</p><label>Correo comercial<input id="businessEmail" type="email"></label><label>Mensaje inicial<textarea id="whatsappWelcome"></textarea></label><fieldset id="contactRows" aria-label="Números de WhatsApp"></fieldset><div class="mp-contact-routing"><label>WhatsApp para cotizaciones<select id="quoteContactRoute"></select></label><label>WhatsApp para asesoría técnica<select id="advisoryContactRoute"></select></label><label>WhatsApp para ventas<select id="salesContactRoute"></select></label><label>WhatsApp para distribuidores<select id="distributorsContactRoute"></select></label><label>WhatsApp para atención general<select id="generalContactRoute"></select></label></div><button type="button">Guardar y publicar</button><p class="mp-contact-status" role="status" aria-live="polite"></p>';
+ details.innerHTML='<summary>WhatsApp y correo comercial</summary><p>Marca un número activo como principal. Cada apartado puede usar ese número o uno distinto. Atención general controla el botón flotante y el chat de la tienda.</p><label>Correo comercial<input id="businessEmail" type="email"></label><label>Mensaje inicial<textarea id="whatsappWelcome"></textarea></label><fieldset id="contactRows" aria-label="Números de WhatsApp"></fieldset><div class="mp-contact-routing"><label>WhatsApp para cotizaciones<select id="quoteContactRoute"></select></label><label>WhatsApp para asesoría técnica<select id="advisoryContactRoute"></select></label><label>WhatsApp para ventas<select id="salesContactRoute"></select></label><label>WhatsApp para distribuidores<select id="distributorsContactRoute"></select></label><label>WhatsApp para atención general<select id="generalContactRoute"></select></label></div><button type="button">Guardar y publicar contactos</button><p class="mp-contact-status" role="status" aria-live="polite"></p>';
  panel.insertBefore(details,panel.querySelector('.editor'));
  const host=$('contactRows'), email=$('businessEmail'), welcome=$('whatsappWelcome'),quoteSelect=$('quoteContactRoute'),advisorySelect=$('advisoryContactRoute'),salesSelect=$('salesContactRoute'),distributorsSelect=$('distributorsContactRoute'),generalSelect=$('generalContactRoute');
  const save=details.querySelector(':scope > button'),status=details.querySelector('.mp-contact-status');
- const contactData=config=>({whatsapp:config?.whatsapp,email:config?.footer?.email});
- let rows=[],primary='',quoteRoute='',advisoryRoute='',salesRoute='',distributorsRoute='',generalRoute='',source='',dirty=false,busy=false;
+ const routeFields={quoteId:quoteSelect,advisoryId:advisorySelect,salesId:salesSelect,distributorsId:distributorsSelect,generalId:generalSelect};
+ const controls=[save,host,email,welcome,...Object.values(routeFields),$('publish')].filter(Boolean);
+ // PostgreSQL puede devolver las propiedades de un objeto en otro orden.
+ const signature=config=>JSON.stringify({whatsapp:config?.whatsapp,email:config?.footer?.email},(_,value)=>
+  value&&typeof value==='object'&&!Array.isArray(value)
+   ? Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])) : value);
+ let rows=[],primary='',routes={},source='',dirty=false,busy=false;
 
  function tell(message,error=false){
   status.textContent=message;
@@ -96,8 +101,11 @@ if(document.getElementById('contentTab')){
  }
  function refreshRouteOptions(){
   const enabled=rows.filter(row=>row.number.trim()&&row.enabled);
-  const fillRoute=(select,chosen)=>{const previous=select.value||chosen;select.replaceChildren();const fallback=document.createElement('option');fallback.value='';fallback.textContent='Usar WhatsApp principal';select.append(fallback);enabled.forEach(row=>{const option=document.createElement('option');option.value=row.id;option.textContent=(row.label||'WhatsApp')+' · '+row.number;select.append(option)});select.value=enabled.some(row=>row.id===previous)?previous:''};
-  fillRoute(quoteSelect,quoteRoute);fillRoute(advisorySelect,advisoryRoute);fillRoute(salesSelect,salesRoute);fillRoute(distributorsSelect,distributorsRoute);fillRoute(generalSelect,generalRoute);
+  for(const [key,select] of Object.entries(routeFields)){
+   select.replaceChildren(new Option('Usar WhatsApp principal',''));
+   for(const row of enabled)select.append(new Option((row.label||'WhatsApp')+' · '+row.number,row.id));
+   select.value=enabled.some(row=>row.id===routes[key])?routes[key]:'';
+  }
  }
  function draw(){
   host.replaceChildren();
@@ -107,7 +115,7 @@ if(document.getElementById('contentTab')){
    item.dataset.id=row.id;
    name.textContent='WhatsApp '+n;
    const label=input('Nombre de WhatsApp '+n,row.label,'text',value=>row.label=value);
-   label.placeholder='Nombre del contacto';
+   label.placeholder='Nombre del contacto';label.addEventListener('change',refreshRouteOptions);
    const number=input('Número de WhatsApp '+n,row.number,'tel',value=>row.number=value);
    number.placeholder='+593';number.addEventListener('input',refreshRouteOptions);
    const active=toggle('Activo','checkbox',row.enabled,checked=>{row.enabled=checked;refreshRouteOptions()});
@@ -137,20 +145,16 @@ if(document.getElementById('contentTab')){
  function loadContacts(){
   rows=MP_CONTACTS.list(current);
   primary=MP_CONTACTS.primary(current,rows);
-  quoteRoute=current.whatsapp?.routes?.quoteId||primary;
-  advisoryRoute=current.whatsapp?.routes?.advisoryId||primary;
-  salesRoute=current.whatsapp?.routes?.salesId||primary;
-  distributorsRoute=current.whatsapp?.routes?.distributorsId||primary;
-  generalRoute=current.whatsapp?.routes?.generalId||primary;
+  routes={...current.whatsapp?.routes};
   while(rows.length<5)rows.push({id:crypto.randomUUID(),label:'',number:'',enabled:true});
   email.value=current.footer?.email||'';
   welcome.value=current.whatsapp?.welcome||'';
-  source=JSON.stringify(contactData(current));
+  source=signature(current);
   dirty=false;
   draw();
  }
  function sync(){
-  if(details.open&&!dirty&&!busy&&MP_can('edit_content')&&source!==JSON.stringify(contactData(current)))loadContacts();
+  if(details.open&&!dirty&&!busy&&MP_can('edit_content')&&source!==signature(current))loadContacts();
  }
  window.MP_openContacts=()=>{
   if(!MP_can('edit_content'))return;
@@ -159,46 +163,63 @@ if(document.getElementById('contentTab')){
   details.scrollIntoView({behavior:'smooth',block:'start'});
  };
  email.oninput=welcome.oninput=changed;
- quoteSelect.onchange=()=>{quoteRoute=quoteSelect.value;changed()};
- advisorySelect.onchange=()=>{advisoryRoute=advisorySelect.value;changed()};
- salesSelect.onchange=()=>{salesRoute=salesSelect.value;changed()};
- distributorsSelect.onchange=()=>{distributorsRoute=distributorsSelect.value;changed()};
- generalSelect.onchange=()=>{generalRoute=generalSelect.value;changed()};
- save.onclick=async()=>{
+ for(const [key,select] of Object.entries(routeFields)){
+  select.onchange=()=>{routes[key]=select.value;changed()};
+ }
+ async function publishContacts(includeDraft){
   if(busy||!dirty)return;
-  if(!MP_can('edit_content')){tell('Tu cuenta no tiene permiso para publicar contactos.',true);return}
-  busy=true;
-  save.disabled=host.disabled=email.disabled=welcome.disabled=quoteSelect.disabled=advisorySelect.disabled=salesSelect.disabled=distributorsSelect.disabled=generalSelect.disabled=true;
-  tell('Publicando los números de WhatsApp…');
   const account=MP.session?.user?.id;
+  if(!account||!MP_can('edit_content')){tell('Tu cuenta no tiene permiso para publicar contactos.',true);return}
+  busy=true;
+  const disabled=controls.map(el=>el.disabled);
+  controls.forEach(el=>el.disabled=true);
+  tell('Publicando los números de WhatsApp…');
   try{
    const address=email.value.trim();
    if(address&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))throw Error('Escribe un correo comercial válido.');
    const contacts=rows.filter(row=>row.number.trim()).map((row,index)=>({...row,label:row.label.trim()||'WhatsApp '+(index+1)}));
-   const main=contacts.find(row=>row.enabled&&row.id===primary)||contacts.find(row=>row.enabled);
+   const pending=includeDraft?MPI_cleanConfig(structuredClone(draft)):null;
    const latest=(await MP.table('content','?id=eq.1'))[0];
+   if(account!==MP.session?.user?.id)return;
    if(!latest?.config||!Number.isInteger(latest.revision))throw Error('No se encontró la versión publicada.');
-   if(source!==JSON.stringify(contactData(latest.config)))throw Error('Los contactos cambiaron en otra sesión. Recarga el panel para revisar la versión publicada.');
-   if(account!==MP.session?.user?.id)throw Error('Vuelve a iniciar sesión para publicar.');
-   const payload=MP_CONTACTS.apply({...latest.config},contacts,main?.id||'');
-   const enabledIds=new Set(contacts.filter(row=>row.enabled).map(row=>row.id));
-   const quoteId=quoteRoute&&enabledIds.has(quoteRoute)?quoteRoute:(main?.id||'');
-   const advisoryId=advisoryRoute&&enabledIds.has(advisoryRoute)?advisoryRoute:(main?.id||'');
-   payload.whatsapp.routes={quoteId,advisoryId,salesId:salesRoute&&enabledIds.has(salesRoute)?salesRoute:(main?.id||''),distributorsId:distributorsRoute&&enabledIds.has(distributorsRoute)?distributorsRoute:(main?.id||''),generalId:generalRoute&&enabledIds.has(generalRoute)?generalRoute:(main?.id||'')};
+   if(source!==signature(latest.config))throw Error('Los contactos cambiaron en otra sesión. Recarga el panel para revisar la versión publicada.');
+   if(includeDraft&&latest.revision!==revision)throw Error('Hay una publicación más reciente. Usa «Guardar y publicar contactos» para guardar solo los números sin sobrescribir otros cambios.');
+   const payload=MP_CONTACTS.apply({...latest.config,...pending},contacts,primary);
+   // Un destino vacío sigue al principal, incluso después de cambiarlo.
+   const active=new Set(contacts.filter(row=>row.enabled).map(row=>row.id));
+   const nextRoutes={...latest.config.whatsapp?.routes};
+   for(const key of Object.keys(routeFields))nextRoutes[key]=active.has(routes[key])?routes[key]:'';
+   payload.whatsapp.routes=nextRoutes;
    payload.whatsapp.welcome=welcome.value;
    payload.footer.email=address;
    const previous=current;
-   await publishConfig(payload,'Números de WhatsApp y contacto',latest.revision);
+   await publishConfig(payload,includeDraft?'Publicación con contactos':'Números de WhatsApp y contacto',latest.revision);
    if(account!==MP.session?.user?.id)return;
-   const rebased=mergePublishedDraft(previous,draft,payload);
-   draft={...rebased,whatsapp:payload.whatsapp,footer:{...rebased.footer,phone:payload.footer.phone,email:address}};
+   if(includeDraft)draft=structuredClone(payload);
+   else{
+    const rebased=mergePublishedDraft(previous,draft,payload);
+    draft={...rebased,whatsapp:structuredClone(payload.whatsapp),footer:{...rebased.footer,phone:payload.footer.phone,email:address}};
+   }
    loadContacts();
    fields();
    preview();
-   tell('Contactos guardados y publicados en la página principal.');
-  }catch(error){tell(error.message||'No se pudieron publicar los contactos.',true)}
-  finally{busy=false;save.disabled=host.disabled=email.disabled=welcome.disabled=quoteSelect.disabled=advisorySelect.disabled=salesSelect.disabled=distributorsSelect.disabled=generalSelect.disabled=false}
- };
+   const end=number=>number?'•••• '+number.slice(-4):'sin asignar';
+   const message='Publicado. Principal '+end(payload.whatsapp.number)+' · Atención general '+end(MP_CONTACTS.route(payload,'general')?.number)+' · Cotizaciones '+end(MP_CONTACTS.route(payload,'quote')?.number);
+   tell(message);
+   say(message);
+  }catch(error){
+   if(account===MP.session?.user?.id){
+    const message=error.message||'No se pudieron publicar los contactos.';
+    tell(message,true);
+    say(message);
+   }
+  }finally{
+   busy=false;
+   controls.forEach((el,i)=>el.disabled=disabled[i]);
+  }
+ }
+ save.onclick=()=>publishContacts(false);
+ window.MP_publishPendingContacts=()=>dirty||busy?publishContacts(true):null;
  details.addEventListener('toggle',sync);
  window.addEventListener('mp:draft-changed',sync);
  window.addEventListener('mp:session-locked',()=>{rows=[];source='';dirty=false;details.open=false;host.replaceChildren();email.value=welcome.value='';tell('')});

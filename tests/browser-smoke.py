@@ -28,6 +28,12 @@ assert {p.relative_to(web / "preliquidacion-site").as_posix()
         } == {"index.html", landing + "index.html"}
 data = (web / "cms_shared.js").read_text().split("window.MPI_CMS_DEFAULTS =",1)[1]
 config = json.JSONDecoder().raw_decode(data.lstrip())[0]
+config["whatsapp"] = {
+    "visible": True, "number": "12025550101", "primaryId": "main", "welcome": "Prueba",
+    "numbers": [{"id": label, "number": "+1202555010"+str(n), "enabled": True}
+                for n, label in enumerate(["main","general","quote"], 1)],
+    "routes": {"generalId": "general", "quoteId": "quote"}
+}
 modules = "brand_content catalog quotes_sales calculators communication custom_sections team_access history_backups"
 
 class Handler(SimpleHTTPRequestHandler):
@@ -71,6 +77,101 @@ def route(r):
     else:
         r.abort()
 
+def check_contact_publishing(browser):
+    """El guardado general y el de contactos comparten las rutas de la tienda."""
+    page = browser.new_page(service_workers="block")
+    page.set_default_timeout(4000)
+    failures = []
+    page.on("pageerror", lambda exc: failures.append(str(exc)))
+    url = "https://panel.example.invalid/panel.html"
+    page.route("**/*", lambda r: r.abort())
+    page.route(url, lambda r: r.fulfill(content_type="text/html", body="""
+        <section id="contentTab"><button id="publish">Guardar y publicar</button>
+        <p id="revision"></p><p id="message"></p><div class="editor"></div></section>"""))
+    panel = (web / "panel.js").read_text()
+    publish = panel[panel.index("function mergePublishedDraft"):panel.index("$('previewFrame').onload")]
+
+    def mount():
+        page.add_script_tag(path=str(web / "calc-rules.js"))
+        page.add_script_tag(path=str(web / "cms_shared.js"))
+        page.add_script_tag(content="""
+          const $ = id => document.getElementById(id), run = fn => fn, say = s => $('message').textContent = s;
+          const remember = () => dispatchEvent(new Event('mp:draft-changed')), fields = remember, preview = remember;
+          const MP_can = () => true;
+          // Como JSONB, el servidor simulado ordena las claves y conserva el orden de las listas.
+          const persist = row => localStorage.setItem('test.content', JSON.stringify(row, (_, value) =>
+            value && typeof value === 'object' && !Array.isArray(value)
+              ? Object.fromEntries(Object.entries(value).sort(([a],[b]) => a.length-b.length || a.localeCompare(b)))
+              : value));
+          const published = () => JSON.parse(localStorage.getItem('test.content'));
+          if (!published()) persist({revision:1,config:{...MPI_CMS_DEFAULTS,whatsapp:{
+            number:'12025550101',primaryId:'uno',visible:true,welcome:'Hola',
+            numbers:['uno','dos','tres'].map((id,i)=>({id,label:id,number:'+1202555010'+(i+1),enabled:true})),
+            routes:{generalId:'uno',quoteId:'uno',salesId:'uno',distributorsId:'uno',advisoryId:'tres'}
+          }}});
+          let {config:current,revision}=published(), draft=structuredClone(current);
+          const MP={session:{user:{id:'demo'}},table:async table=>{
+            if(table!=='content') throw Error('Consulta inesperada');
+            return [published()];
+          },request:async(path,{method,body})=>{
+            if(path!=='/rest/v1/rpc/publish_content'||method!=='POST'||body.expected_revision!==published().revision)
+              throw Error('Publicación inesperada');
+            persist({config:body.payload,revision:body.expected_revision+1});
+            return published().revision;
+          }};
+        """)
+        page.add_script_tag(content=publish)
+        page.add_script_tag(path=str(web / "contact-settings.js"))
+        page.evaluate("MP_openContacts()")
+
+    routes = {"general": "dos", "quote": "dos", "sales": "dos", "distributors": "uno", "advisory": "tres"}
+
+    def check_revision(expected):
+        state = page.evaluate("published()")
+        assert state["revision"] == expected, (page.locator("body").inner_text(), failures)
+        wa = state["config"]["whatsapp"]
+        assert (wa["primaryId"], wa["number"]) == ("dos", "12025550102")
+        for purpose, chosen in routes.items():
+            assert wa["routes"][purpose + "Id"] == chosen, wa["routes"]
+            assert page.input_value(f"#{purpose}ContactRoute") == chosen, purpose
+        assert page.is_checked('#contactRows [data-id="dos"] input[type="radio"]')
+        assert state["config"]["branding"]["tagline"] == "Publicado junto con los contactos"
+        assert not failures, failures
+
+    page.goto(url)
+    mount()
+    page.evaluate("draft.branding.tagline='Publicado junto con los contactos'")
+    page.check('#contactRows [data-id="dos"] input[type="radio"]')
+    for purpose in ("general", "quote", "sales"):
+        page.select_option(f"#{purpose}ContactRoute", "dos")
+    page.click("#publish")
+    check_revision(2)
+    page.evaluate("draft.branding.tagline='Aún en borrador'")
+    page.fill("#whatsappWelcome", "Buenos días")
+    page.click("#mpContactEditor > button")
+    check_revision(3)
+    assert page.evaluate("draft.branding.tagline") == "Aún en borrador"
+    page.reload()
+    mount()
+    check_revision(3)
+    assert page.input_value("#whatsappWelcome") == "Buenos días"
+    page.select_option("#quoteContactRoute", "")
+    page.check('#contactRows [data-id="uno"] input[type="radio"]')
+    page.click("#mpContactEditor > button")
+    page.reload()
+    mount()
+    assert page.input_value("#quoteContactRoute") == ""
+    assert page.evaluate("MP_CONTACTS.route(current,'quote').id") == "uno"
+    assert page.evaluate("MP_CONTACTS.route(current,'general').id") == "dos"
+    page.evaluate("current.whatsapp.routes.generalId='tres';MP_openContacts()")
+    assert page.input_value("#generalContactRoute") == "tres"
+    page.select_option("#generalContactRoute", "uno")
+    page.click("#publish")
+    assert page.evaluate("published().revision") == 4
+    assert "otra sesión" in page.locator(".mp-contact-status").inner_text()
+    page.close()
+    print("PASS contactos de WhatsApp, publicación general y local, borrador y recarga.")
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True, executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE"))
     context = browser.new_context(viewport={"width":1280,"height":900}, service_workers="block")
@@ -86,6 +187,18 @@ with sync_playwright() as pw:
             print(errors,flush=True)
     visit("/")
     page.wait_for_function("!!window.MPI_CMS_ACTIVE && typeof window.openCalculator==='function'")
+    # Los enlaces se inspeccionan sin abrir WhatsApp ni transmitir datos.
+    page.wait_for_function("document.querySelector('#whatsappFloat')?.href.startsWith('https://wa.me/12025550102?')")
+    page.evaluate("""() => {
+        cart.push({name:'Prueba',qty:1,price:0});
+        for (const [id,val] of Object.entries({quoteSender:'Prueba',quoteIdentification:'0000000000',quoteContact:'0900000000'}))
+            document.getElementById(id).value=val;
+        const consent=document.getElementById('quoteConsent');
+        consent.checked=true;
+        consent.dispatchEvent(new Event('change',{bubbles:true}));
+    }""")
+    assert page.locator('#quoteWhatsAppLink').get_attribute('href').startswith('https://wa.me/12025550103?')
+    page.evaluate("cart.pop()")
     page.evaluate("window.openCalculator()")
     calc=page.frame_locator("#mp-client-calculator iframe")
     card=calc.locator('[data-tipo="wpc_interior"]')
@@ -93,6 +206,15 @@ with sync_playwright() as pw:
     assert "active" in card.get_attribute("class").split()
     page.locator("#mp-client-calculator > div button").click()
     page.locator("#mp-client-calculator iframe").wait_for(state="detached")
+    for product in ("policarbonato-ecuador", "tejas-y-cubiertas-ecuador", "cielo-raso-pvc-ecuador",
+                    "paneles-wpc-ecuador", "pisos-spc-y-acabados", "herramientas-y-maquinarias-ecuador"):
+        visit("/"+product+".html")
+        page.wait_for_function("""() => {
+            const links=[...document.querySelectorAll('a[data-mp-quote]')];
+            return links.length===2 && links.every(a=>a.href.startsWith('https://wa.me/12025550103?text=') &&
+                new URL(a.href).searchParams.get('text'));
+        }""")
+    print("PASS WhatsApp de atención general y de cotizaciones, carrito y seis páginas comerciales.")
     visit("/catalogo-digital.html")
     page.wait_for_function("document.querySelectorAll('#productGrid .card, .mpi-book-page').length>0")
     seen.clear()
@@ -121,6 +243,7 @@ with sync_playwright() as pw:
         assert any(url.startswith(canonical + "calculator.mjs") for url in seen)
         assert not any(any(lib in url for lib in ("xlsx.full","exceljs","jspdf")) for url in seen)
     assert not errors,errors
+    check_contact_publishing(browser)
     # Prueba aislada del chat. Ninguna solicitud llega a Turnstile ni a la tienda.
     for width in (390,1366):
         page=browser.new_page(viewport={'width':width,'height':820})
