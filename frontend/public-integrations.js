@@ -1,18 +1,19 @@
 (()=>{
  window.MP_matchFaq=(faq,query)=>{const normalize=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();const q=normalize(query);if(!q)return null;const exact=faq.find(f=>normalize(f.question)===q);if(exact)return exact;const stop=new Set(['como','para','con','que','las','los','una','unos','del','por','hay','son','quiero']);const words=q.split(' ').filter(w=>w.length>2&&!stop.has(w));let best=null,score=0;for(const f of faq){const text=normalize(f.question),n=words.filter(w=>text.includes(w)).length;if(n>score){score=n;best=f}}return best};
  const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
- const safeURL=s=>{try{if(location.protocol==='file:'&&/^(?:\.\/)?uploads\/(?:media|products)\/[a-z0-9._-]+$/i.test(s))return new URL(s,location.href).href;const u=new URL(s,location.href);return ['https:','http:'].includes(u.protocol)&&(!s.startsWith('http:')||u.origin===location.origin)?u.href:''}catch{return ''}};
+ const safeURL=s=>{if(typeof s!=='string'||!s.trim())return '';try{if(location.protocol==='file:'&&/^(?:\.\/)?uploads\/(?:media|products)\/[a-z0-9._-]+$/i.test(s))return new URL(s,location.href).href;const u=new URL(s,location.href);return ['https:','http:'].includes(u.protocol)&&(!s.startsWith('http:')||u.origin===location.origin)?u.href:''}catch{return ''}};
  function image(src){const i=el('img',undefined,'mp-photo');i.src=safeURL(src);i.alt='';i.loading='lazy';return i}
  function section(host,title,id){const s=el('section',undefined,'mp-section');s.id=id;s.append(el('h2',title));host.append(s);return s}
  let materialDialog;
- function materialPhoto(content){
+ function materialPhoto(content,technical=false){
   const photo=image(content.image);
   const trigger=el('button',undefined,'mp-material-image');
   trigger.type='button';
-  trigger.setAttribute('aria-label','Ver información de '+content.title);
+  trigger.setAttribute('aria-label',(technical?'Ver fichas técnicas de ':'Ver información de ')+content.title);
   trigger.setAttribute('aria-haspopup','dialog');
-  trigger.append(photo,el('span','Ver detalles','mp-material-image-label'));
+  trigger.append(photo,el('span',technical?'Ver fichas técnicas':'Ver detalles','mp-material-image-label'));
   trigger.onclick=()=>{
+   if(technical){window.MPTechnicalLibrary.open(content);return}
    if(!materialDialog){
     materialDialog=el('dialog',undefined,'mp-material-dialog');
     document.body.append(materialDialog);
@@ -40,7 +41,14 @@
  let host=document.getElementById('mp-integrations');if(!host){host=el('div');host.id='mp-integrations';const footer=document.querySelector('footer');footer?footer.before(host):document.body.append(host)}host.replaceChildren();
  if(c.company?.visible){const a=c.company,s=section(host,a.title,'empresa'),grid=el('div',undefined,'mp-split'),left=el('div');left.append(el('span',a.eyebrow,'mp-eyebrow'),el('p',a.body));const link=el('a',a.button,'btn');link.href=safeURL(a.url)||'#catalogo';left.append(link);grid.append(left,materialPhoto(a));s.append(grid)}
  if(c.indicators?.visible||c.technicalBenefits?.visible){const a=c.indicators||{},b=c.technicalBenefits||{},title=c.indicators?.visible?a.title:b.title,s=section(host,title,'mpi-overview'),grid=el('div',undefined,'mp-cards mpi-six-card-grid');if(c.indicators?.visible){for(const v of a.items||[]){const card=el('article',undefined,'mp-card mpi-overview-card mpi-stat-card'),value=el('strong',v.value+(v.suffix||'')),label=el('p',v.label);card.append(value,label);grid.append(card)}}if(c.technicalBenefits?.visible){for(const v of b.items||[]){const card=el('article',undefined,'mp-card mpi-overview-card mpi-benefit-card');card.append(el('strong',v.icon),el('h3',v.title),el('p',v.body));grid.append(card)}}s.append(grid);const guidance=[a.note,b.note].filter(Boolean).join(' · ');if(guidance)s.append(el('p',guidance,'mpi-overview-note'))}
- if(c.supplier?.visible){const a={...c.supplier};if(!safeURL(a.technicalUrl)){a.technicalUrl='fichas-tecnicas.html';a.technicalLabel='Consultar fichas técnicas disponibles ↗'}const s=section(host,a.title,'proveedor'),grid=el('div',undefined,'mp-split'),text=el('div');text.append(el('p',a.body));grid.append(materialPhoto(a),text);s.append(grid)}
+ if(c.supplier?.visible){
+  const a=c.supplier;
+  const s=section(host,a.title,'proveedor'),grid=el('div',undefined,'mp-split');
+  const text=el('div');
+  text.append(el('p',a.body));
+  grid.append(materialPhoto(a,true),text);
+  s.append(grid);
+ }
  // Un solo bloque: respaldo técnico a la izquierda y proyecto/empresa a la derecha.
  const company=host.querySelector('#empresa'),supplier=host.querySelector('#proveedor');if(company||supplier){const combined=el('div',undefined,'mp-materials-unified');combined.id='materiales-y-respaldo';(company||supplier).before(combined);if(supplier)combined.append(supplier);if(company)combined.append(company)}
  

@@ -58,7 +58,8 @@ async function checkPage(file, scripts) {
     if (file === 'index.html') {
       assert.ok(html.includes('Solicitud de cotización web') && html.includes('function buildWhatsAppQuoteText('));
       assets.push('cart-layout.css','cart-layout.js','quote-messages.js','contact-settings.js',
-        'public-integrations.js','animated-chatbot.js','chat-workspace.js','public-home-layout.js');
+        'public-integrations.js','animated-chatbot.js','chat-workspace.js','public-home-layout.js',
+        'technical-library.js','technical-library.css');
     }
     await Promise.all(assets.map(async name => {
       const tag = name.endsWith('.css') ? 'href' : 'src';
@@ -115,6 +116,22 @@ async function checkPage(file, scripts) {
   console.log('PASS', file, 'carga las versiones publicadas.');
 }
 
+async function checkSheets(config) {
+  const ctx = {window:{MP_CONFIG:{url:backend}}, document:{getElementById:()=>null}, URL};
+  vm.runInNewContext(read('technical-library.js'),ctx);
+  // Revisar solo el encabezado de una muestra de archivos públicos del panel.
+  const docs = ctx.window.MPTechnicalLibrary.documents(config).filter(({url}) =>
+    url.startsWith(backend + '/storage/v1/object/public/product-documents/products/')).slice(0,3);
+  await Promise.all(docs.map(async ({url})=>{
+    const response = await request(url,'GET',{Origin:site,Range:'bytes=0-1023'});
+    assert.ok([200,206].includes(response.status),'Revisar disponibilidad de las fichas técnicas.');
+    assert.ok([site,'*'].includes(response.headers.get('access-control-allow-origin')),'Revisar acceso al PDF desde la tienda.');
+    const data = await response.arrayBuffer();
+    assert.ok(Buffer.from(data).subarray(0,1024).includes('%PDF-'),'Formato de ficha técnica inesperado.');
+  }));
+  console.log('PASS fichas técnicas del panel accesibles como PDF desde la tienda.',docs.length,'comprobadas.');
+}
+
 async function checkOrder() {
   const src = read('index.html').match(/src="(section-order[.]js[?][^"]+)"/)[1];
   const [script, active] = await Promise.all([
@@ -139,6 +156,7 @@ async function checkOrder() {
     assert.equal(basic.indexOf('videos'),basic.indexOf('catalogo')+1);
   }
   console.log('PASS orden de la tienda publicada',revision,rows.join(' > '));
+  await checkSheets(config);
 }
 
 async function checkConnection() {
@@ -195,7 +213,7 @@ const results = await Promise.allSettled([
   checkMobile(),
   checkOrder(),
   checkPage('catalogo-digital.html', []),
-  checkPage('fichas-tecnicas.html', []),
+  checkPage('fichas-tecnicas.html', ['technical-library.js']),
   checkPage('tejas-y-cubiertas-ecuador.html', [])
 ]);
 for (const [i, r] of results.entries()) {
