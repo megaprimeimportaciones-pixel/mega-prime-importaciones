@@ -70,6 +70,7 @@ if(document.getElementById('contentTab')){
  const controls=[save,host,email,welcome,...Object.values(routeFields),$('publish')].filter(Boolean);
  const signature=config=>configSignature({whatsapp:config?.whatsapp,email:config?.footer?.email});
  let rows=[],primary='',routes={},source='',dirty=false,busy=false;
+ window.MP_pendingContent?.add(()=>dirty||busy);
 
  function tell(message,error=false){
   status.textContent=message;
@@ -175,7 +176,8 @@ if(document.getElementById('contentTab')){
    const address=email.value.trim();
    if(address&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))throw Error('Escribe un correo comercial válido.');
    const contacts=rows.filter(row=>row.number.trim()).map((row,index)=>({...row,label:row.label.trim()||'WhatsApp '+(index+1)}));
-   const pending=includeDraft?MPI_cleanConfig(structuredClone(draft)):null;
+   const submitted=includeDraft?structuredClone(draft):null;
+   const pending=includeDraft?MPI_cleanConfig(structuredClone(submitted)):null;
    const latest=(await MP.table('content','?id=eq.1'))[0];
    if(account!==MP.session?.user?.id)return;
    if(!latest?.config||!Number.isInteger(latest.revision))throw Error('No se encontró la versión publicada.');
@@ -192,7 +194,8 @@ if(document.getElementById('contentTab')){
    const previous=current;
    await publishConfig(payload,includeDraft?'Publicación con contactos':'Números de WhatsApp y contacto',latest.revision);
    if(account!==MP.session?.user?.id)return;
-   if(includeDraft)draft=structuredClone(payload);
+   // Mantener en el borrador lo que se escribió en otros apartados durante el envío.
+   if(includeDraft)draft=mergePublishedDraft(submitted,draft,payload);
    else{
     const rebased=mergePublishedDraft(previous,draft,payload);
     draft={...rebased,whatsapp:structuredClone(payload.whatsapp),footer:{...rebased.footer,phone:payload.footer.phone,email:address}};

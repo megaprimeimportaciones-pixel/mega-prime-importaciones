@@ -19,14 +19,18 @@
  const setStatus=(s,bad=false)=>{status.textContent=s;status.style.color=bad?'#ff9b91':''};
  const pathFrom=url=>{try{const u=new URL(url);const marker='/storage/v1/object/public/media/';const i=u.pathname.indexOf(marker);return i<0?'':decodeURIComponent(u.pathname.slice(i+marker.length))}catch{return ''}};
  const add=(type,row,url,title,when)=>{if(!url||!/^https:\/\//i.test(url))return;state.rows.push({key:type+':'+row.id,type,id:row.id,url,title:title||'Video sin título',when:when||'',path:pathFrom(url)})};
+ function updateSelection(){
+  summary.textContent=state.rows.length+' registros de video detectados · '+state.selected.size+' seleccionados.';
+  removeSelected.disabled=!state.selected.size;
+ }
  function draw(){
   list.replaceChildren();
   list.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:100%;min-width:0;align-items:stretch';
-  summary.textContent=state.rows.length+' registros de video detectados · '+state.selected.size+' seleccionados.';
+  updateSelection();
   for(const r of state.rows){
    const card=make('div');card.className='mp-video-management-item';
    card.style.cssText='display:flex;align-items:center;gap:12px;width:100%;min-width:0;max-width:100%;padding:14px;border:1px solid #485861;border-radius:10px;background:#14232b;box-sizing:border-box;overflow:hidden';
-   const check=make('input');check.type='checkbox';check.checked=state.selected.has(r.key);check.style.cssText='flex:0 0 20px;width:20px;height:20px;margin:0';check.onchange=()=>{check.checked?state.selected.add(r.key):state.selected.delete(r.key);draw()};
+   const check=make('input');check.type='checkbox';check.setAttribute('aria-label','Seleccionar '+r.title);check.checked=state.selected.has(r.key);check.style.cssText='flex:0 0 20px;width:20px;height:20px;margin:0';check.onchange=()=>{check.checked?state.selected.add(r.key):state.selected.delete(r.key);updateSelection()};
    const details=make('div');details.className='mp-video-management-details';details.style.cssText='display:flex;flex-direction:column;gap:5px;flex:1 1 auto;width:0;min-width:0;overflow:hidden';
    const title=make('strong',r.title);title.style.cssText='display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere;word-break:break-word';
    details.append(title);
@@ -39,7 +43,7 @@
    card.append(head,details);list.append(card);
   }
   if(!state.rows.length)list.append(make('p','No se encontraron videos en los registros consultados.'));
-  removeSelected.disabled=!state.selected.size;removeAll.disabled=!state.rows.length;
+  removeAll.disabled=!state.rows.length;
   if(window.matchMedia('(max-width:760px)').matches)list.style.gridTemplateColumns='minmax(0,1fr)';
  }
  async function load(){
@@ -50,11 +54,14 @@
     MP.table('posts','?select=id,title,media,kind,created_at&kind=eq.video&order=created_at.desc&limit=500'),
     MP.table('content','?id=eq.1&select=config')
    ]);
-   state.rows=[];state.selected.clear();
+   // No dar por seleccionado un archivo distinto que reemplazó al anterior.
+   const selected=new Map(state.rows.filter(row=>state.selected.has(row.key)).map(row=>[row.key,row.url]));
+   state.rows=[];
    for(const r of videos)add('videos',r,r.url,r.title,r.created_at);
    for(const r of posts)add('posts',r,r.media,r.title,r.created_at);
    const cfg=content?.[0]?.config||{},guide=cfg.videoLibrary||{};
    if(guide.guideUrl)add('guide',{id:'guide'},guide.guideUrl,guide.guideTitle||'Video tutorial','Configuración de la tienda');
+   state.selected=new Set(state.rows.filter(row=>selected.get(row.key)===row.url).map(row=>row.key));
    draw();setStatus('Lista actualizada. La eliminación de registros y archivos se procesa por separado para evitar borrar documentos ajenos.');return true;
   }catch(e){setStatus('No se pudo cargar la administración de videos: '+e.message,true)}
   finally{state.busy=false}
@@ -94,6 +101,7 @@
  removeSelected.onclick=()=>removeBatch(state.rows.filter(r=>state.selected.has(r.key)));
  removeAll.onclick=()=>removeBatch([...state.rows],true);
  window.MP_videoManagementLoad=load;
+ window.addEventListener('mp:session-locked',()=>{state.selected.clear();state.rows=[];list.replaceChildren();updateSelection()});
  window.addEventListener('mp:permissions',()=>{if(window.MP_can&&!MP_can('manage_videos')){tab.hidden=true;return}const b=nav?.querySelector('[data-tab="videoManagementTab"]');if(b)b.hidden=false});
  const style=make('style');style.textContent=`
 #videoManagementTab{width:100%;max-width:100%;min-width:0;overflow:hidden}

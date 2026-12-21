@@ -50,13 +50,43 @@
     nav.setAttribute('aria-label', 'Navegación del panel administrativo');
     nav.dataset.mpiPolished = 'true';
 
-    nav.addEventListener('click', event => {
-      const button = event.target.closest('button');
-      if (!button || !nav.contains(button)) return;
-      nav.querySelectorAll('button.is-current').forEach(item => item.classList.remove('is-current'));
+    // Solo se recuerda la elección en esta entrada del historial, nunca los campos.
+    const key = button => button.dataset.tab || button.id || button.dataset.videoView || button.textContent.trim();
+    const saved = history.state?.mpSection;
+    if (saved?.account && saved.account === MP.session?.user?.id) {
+      window.MP_adminNavigated = true;
+      let waiting = true;
+      const cancel = () => { waiting = false };
+      nav.addEventListener('click', cancel, { once:true, capture:true });
+      document.getElementById('workspace').addEventListener('input', cancel, { once:true, capture:true });
+      window.addEventListener('mpi:admin-modules-updated', () => {
+        if (!waiting || saved.account !== MP.session?.user?.id) return;
+        const target = [...nav.querySelectorAll('button:not([hidden]):not(:disabled)')]
+          .find(item => key(item) === saved.key && !item.dataset.panelAction &&
+            !['logout','changePassword'].includes(item.id));
+        target?.click();
+      }, { once:true });
+    }
+    function highlight(button, remember = true) {
+      if (!button || !nav.contains(button) || button.hidden ||
+          button.dataset.panelAction || ['logout','changePassword'].includes(button.id)) return;
+      nav.querySelectorAll('button.is-current').forEach(item => {
+        item.classList.remove('is-current');
+        item.removeAttribute('aria-current');
+      });
       button.classList.add('is-current');
+      button.setAttribute('aria-current','page');
+      const account = MP.session?.user?.id;
+      if (remember && account) {
+        try { history.replaceState({...history.state,mpSection:{account,key:key(button)}},'') } catch {}
+      }
+    }
+    nav.addEventListener('click', event => highlight(event.target.closest('button')));
+    window.addEventListener('mp:video-view', event => {
+      if (document.getElementById('videosTab')?.hidden === false)
+        highlight(nav.querySelector('[data-video-view="' + (event.detail === 'more' ? 'more' : 'all') + '"]'));
     });
-    nav.querySelector('button[data-tab="contentTab"]')?.classList.add('is-current');
+    highlight(nav.querySelector('button[data-tab="contentTab"]'), false);
   }
 
   if (document.readyState === 'loading') {

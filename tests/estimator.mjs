@@ -392,7 +392,7 @@ assert.doesNotMatch(adminCalculator,/preliquidacion-access/,'El panel no debe cr
 assert.match(adminCalculator,/Administrar calculadora de materiales/,'El propietario debe tener acceso a administrar la calculadora de materiales.');
 assert.ok(adminCalculator.includes('Calculadora_Mega_Prime_Unificada.html?web&admin'),'El panel debe abrir el administrador de materiales recuperado.');
 const panelHTML=await readFile(new URL('../frontend/panel.html',import.meta.url),'utf8');
-assert.match(panelHTML,/admin-calculator\.js\?v=129/);
+assert.match(panelHTML,/admin-calculator\.js\?v=20261221-edicion-1/);
 assert.ok(html.toLowerCase().includes('exceljs@4.4.0'),'La plantilla debe usar un generador XLSX compatible con estilos.');
 for (const marker of ['createProfessionalProductTemplate','Mega_Prime_Plantilla_Profesional_Productos.xlsx',"addWorksheet('Instrucciones')","addWorksheet('Ejemplo')","ws.autoFilter='A1:R1048576'","peso_bruto_total_kg","peso_neto_total_kg","numero_paquetes","fob_por_paquete_usd","Ir a la tienda Mega Prime","Ingresar a la calculadora",'historyPanel','exportGuard','addExcelReportBranding']) assert.ok(html.includes(marker),'Falta la mejora: '+marker);
 const productImporter=await readFile(new URL('../frontend/preliquidacion-site/product-importer.mjs',import.meta.url),'utf8');
@@ -815,7 +815,7 @@ const storiesCss=await readFile(new URL('../frontend/stories.css',import.meta.ur
 assert.match(storiesCss,/background:#ffffff; color:#0b2233/,'El contador de estados debe tener fondo blanco y número oscuro.');
 assert.match(storiesCss,/border:2px solid #ffffff/,'El contador debe conservar un borde blanco visible.');
 assert.match(panelHTML,/admin-panel-polish\.css\?v=9/);
-assert.match(panelHTML,/content-forms\.js\?v=20261221-panel-1/);
+assert.match(panelHTML,/content-forms\.js\?v=20261221-edicion-1/);
 const storefrontHtml=await readFile(new URL('../frontend/index.html',import.meta.url),'utf8');
 assert.match(storefrontHtml,/stories\.css\?v=135/);
 assert.ok(storefrontHtml.includes("function ensureMobileNavControls()"),'La navegación móvil debe disponer de controles de desplazamiento horizontal.');

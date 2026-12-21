@@ -10,7 +10,8 @@
   const product=config=>config.products?.find(row=>Number(row.id)===100);
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n};
-  let fallback, initial, model, source, dirty=false, busy=false, ticket=0, started=false;
+  let fallback, initial, model, source, loadedRevision, dirty=false, busy=false, ticket=0, started=false;
+  window.MP_pendingContent?.add(()=>dirty||busy);
   const message=(value,err=false)=>{status.textContent=value;status.classList.toggle('rt-error',err)};
   const state=config=>({
     page:api.normalize(config.seo?.roofingPage,fallback),
@@ -138,7 +139,8 @@
   async function open(reload=false){
     if(!allowed() || busy)return;
     tab.hidden=false;
-    if(dirty && !reload)return;
+    // Volver al editor no debe reiniciar los desplegables ni perder el campo abierto.
+    if(!reload&&(dirty||(model&&loadedRevision===revision)))return;
     const token=++ticket;
     busy=true;controls();message('Cargando la versión publicada…');
     try{
@@ -152,10 +154,10 @@
       }
       if(!fallback && !(await previewReady))throw Error('No se pudo abrir la plantilla. Vuelve a cargar la sección.');
       if(token!==ticket||!allowed())return;
-      draw(row.config);
+      draw(row.config);loadedRevision=row.revision;
       message('Tienda publicada y actualizada');
-    }catch(e){message(e.message,true)}
-    finally{busy=false;controls()}
+    }catch(e){if(token===ticket)message(e.message,true)}
+    finally{if(token===ticket){busy=false;controls()}}
   }
   // Solo se combinan los campos modificados. Si otra sesión tocó el mismo campo,
   // se conserva el borrador para que la persona lo revise antes de reintentar.
@@ -190,14 +192,16 @@
       invalid.closest('details').open=true;invalid.focus();
       message('Completa el campo seleccionado antes de publicar.',true);return;
     }
+    const token=ticket;
     busy=true;controls();message('Guardando…');
     try{
       const record=await fetchLatest();
-      if(!allowed())return;
+      if(token!==ticket||!allowed())return;
       const payload=prepare(record.config), previous=current;
       if(!equal(payload,record.config)){
         if(record.revision===revision){
           await publishConfig(payload,'Tejas españolas y SEO',record.revision);
+          if(token!==ticket||!allowed())return;
           const copy=mergePublishedDraft(previous,draft,payload);
           copy.seo.roofingPage=structuredClone(payload.seo.roofingPage);
           if(model.productText!==initial.productText && product(copy))
@@ -210,14 +214,16 @@
           const saved=await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{
             payload,expected_revision:record.revision,description:'Tejas españolas y SEO'
           }});
+          if(token!==ticket||!allowed())return;
           if(!Number.isInteger(saved))throw Error('Falta la confirmación del servidor. Revisa la versión publicada.');
           try{localStorage.setItem('mp_catalog_published',JSON.stringify({revision:saved,time:Date.now()}))}catch{}
         }
       }
-      draw(payload);message('Tienda publicada y actualizada');
+      draw(payload);loadedRevision=equal(payload,current)?revision:null;message('Tienda publicada y actualizada');
     }catch(e){
+      if(token!==ticket)return;
       message(/CONFLICT/i.test(e.message)?'Se publicó otra versión. Tu texto sigue aquí. Revisa los cambios y vuelve a guardar.':e.message,true);
-    }finally{busy=false;controls()}
+    }finally{if(token===ticket){busy=false;controls()}}
   }
   const scroll=n=>n.scrollIntoView({behavior:'smooth',block:'start'});
   submit.onclick=save;
@@ -227,7 +233,7 @@
   button.addEventListener('click',()=>{if(!allowed()){tab.hidden=true;return}open();scroll(tab)});
   const close=()=>{
     ++ticket;button.hidden=true;tab.hidden=true;form.replaceChildren();
-    initial=model=source=null;dirty=false;started=false;status.textContent='';
+    initial=model=source=null;loadedRevision=null;busy=dirty=started=false;status.textContent='';
     frame.removeAttribute('src');fallback=null;
   };
   window.addEventListener('mp:session-locked',close);
@@ -237,9 +243,9 @@
     if(started)return;
     started=true;
     if(new URLSearchParams(location.search).get('seccion')==='tejas')
-      setTimeout(()=>{if(allowed())button.click()},0);
+      setTimeout(()=>{if(!window.MP_adminNavigated&&allowed())button.click()},0);
   });
   window.addEventListener('beforeunload',event=>{
-    if(dirty){event.preventDefault();event.returnValue=''}
+    if(dirty&&MP.session&&allowed()){event.preventDefault();event.returnValue=''}
   });
 })();

@@ -101,7 +101,9 @@
  };
  let openOrder=new URLSearchParams(location.search).get('seccion')==='orden';
  window.addEventListener('mp:permissions',()=>{
-  if(openOrder&&canOrder()){openOrder=false;requestAnimationFrame(()=>orderButton.click())}
+  if(!openOrder||!canOrder())return;
+  openOrder=false;
+  requestAnimationFrame(()=>{if(!window.MP_adminNavigated&&canOrder())orderButton.click()});
  });
  const orderStyle=el('style',`
  #workspace #mp-open-section-order[hidden]{display:none!important}
@@ -200,11 +202,33 @@
  function assign(path,v){let o=draft;for(const k of path.slice(0,-1))o=o[k];o[path.at(-1)]=v;updating=true;try{remember()}finally{updating=false}}
  function title(k){return labels[k]||groups[k]||String(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ')}
  function normalizeContentKey(k){return String(k||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()}
+ // Reutilizar el control de archivo de una misma ficha al volver, sin guardar
+ // el archivo en el navegador ni asociarlo a otro producto si cambia la lista.
+ const picks=new Map();
+ window.MP_pendingContent?.add(()=>picks.size>0);
+ function fileField(path){
+  const key=JSON.stringify(path);
+  const item=path.findLastIndex(k=>typeof k==='number');
+  const owner=item<0?null:at(draft,path.slice(0,item+1));
+  const previous=picks.get(key);
+  if(previous&&previous.owner===owner)return previous.input;
+  picks.delete(key);
+  const input=el('input');input.type='file';
+  input.onchange=()=>{
+   if(input.files?.length)picks.set(key,{input,owner});
+   else picks.delete(key);
+  };
+  return input;
+ }
+ function uploaded(path,file,chosen){
+  if(chosen!==file.files[0])throw Error('Cambiaste el archivo durante la subida. Revisa tu selección antes de guardar.');
+  picks.delete(JSON.stringify(path));file.value='';
+ }
  function draw(value,path,host){
   if(Array.isArray(value)){
    const list=el('div');host.append(list);value.forEach((v,i)=>{const item=el('details'),summary=el('summary',(v&&typeof v==='object'?(v.name||v.title||v.label||v.question):v)||'Elemento '+(i+1));item.append(summary);let built=false;item.ontoggle=()=>{if(item.open&&!built){built=true;draw(v,[...path,i],item)}};
-    for(const [text,fn] of [['Subir',()=>{if(i){[value[i-1],value[i]]=[value[i],value[i-1]]}}],['Bajar',()=>{if(i<value.length-1){[value[i+1],value[i]]=[value[i],value[i+1]]}}],['Eliminar',()=>{if(confirm('¿Eliminar este elemento del borrador?'))value.splice(i,1)}]]){const b=el('button',text);b.type='button';b.onclick=()=>{fn();assign(path,value);render()};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))item.append(b)}list.append(item)});
-   const add=el('button','Añadir elemento');add.type='button';add.onclick=()=>{const template=value[0]??at(MPI_CMS_DEFAULTS,path)?.[0]??'';const next=structuredClone(template);if(next&&typeof next==='object'&&!Array.isArray(next)){if('id'in next)next.id=Number.isFinite(Number(next.id))?Math.max(0,...value.map(x=>Number(x.id)||0))+1:crypto.randomUUID();if('name'in next)next.name='Nuevo elemento';if('title'in next)next.title='Nuevo elemento';}value.push(next);assign(path,value);render();form.querySelectorAll('details').forEach((d,i,a)=>{if(i===a.length-1)d.open=true})};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))host.append(add);return;
+    for(const [text,fn] of [['Subir',()=>{if(i){[value[i-1],value[i]]=[value[i],value[i-1]]}}],['Bajar',()=>{if(i<value.length-1){[value[i+1],value[i]]=[value[i],value[i+1]]}}],['Eliminar',()=>{if(confirm('¿Eliminar este elemento del borrador?'))value.splice(i,1)}]]){const b=el('button',text);b.type='button';b.onclick=()=>{value=at(draft,path);fn();assign(path,value);render()};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))item.append(b)}list.append(item)});
+   const add=el('button','Añadir elemento');add.type='button';add.onclick=()=>{value=at(draft,path);const template=value[0]??at(MPI_CMS_DEFAULTS,path)?.[0]??'';const next=structuredClone(template);if(next&&typeof next==='object'&&!Array.isArray(next)){if('id'in next)next.id=Number.isFinite(Number(next.id))?Math.max(0,...value.map(x=>Number(x.id)||0))+1:crypto.randomUUID();if('name'in next)next.name='Nuevo elemento';if('title'in next)next.title='Nuevo elemento';}value.push(next);assign(path,value);render();form.querySelectorAll('details').forEach((d,i,a)=>{if(i===a.length-1)d.open=true})};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))host.append(add);return;
   }
   if(value&&typeof value==='object'){for(const [k,v]of Object.entries(value)){if(internal.has(k)||(!window.MP_can?.('manage_visibility')&&path?.[0]==='categories'&&k==='name')||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(v!==null&&typeof v==='object'){const details=el('details'),summary=el('summary',title(k));if(['color','colors','colores'].includes(normalizeContentKey(k)))details.classList.add('mp-content-color-group');details.append(summary);let built=false;details.ontoggle=()=>{if(details.open&&!built){built=true;draw(v,[...path,k],details)}};host.append(details)}else draw(v,[...path,k],host)}return}
   const key=path.at(-1),fieldBox=el('div'),label=el('label',title(key));fieldBox.className='mp-content-field';if(path.join('.')==='branding.name'||path.join('.')==='branding.tagline')fieldBox.classList.add('mp-content-compact-text');let input;
@@ -216,20 +240,20 @@
   if(typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)){const picker=el('input');picker.type='color';picker.value=value;picker.setAttribute('aria-label','Elegir '+title(key));picker.oninput=()=>{input.value=picker.value;assign(path,picker.value)};label.append(picker)}
   if(path[0]==='videoLibrary'&&key==='guideUrl'){
    const video=el('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.style.cssText='display:block;width:min(100%,420px);max-height:240px;margin:12px 0';
-   const safeVideo=v=>{if(/^uploads\/videos\/[a-z0-9._-]+\.(mp4|webm)$/i.test(v))return v;try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};video.src=safeVideo(value);video.hidden=!video.src;fieldBox.append(video);const original=input.oninput;input.oninput=()=>{original?.();video.src=safeVideo(input.value);video.hidden=!video.src};const file=el('input');file.type='file';file.accept='video/mp4,video/webm';const upload=el('button','Subir y usar otro video tutorial'),notice=el('p');upload.type='button';upload.onclick=async()=>{upload.disabled=true;try{if(!file.files[0])throw Error('Selecciona un video MP4 o WEBM');const result=await MP.upload(file.files[0]);input.value=result;video.src=result;video.hidden=false;assign(path,result);notice.textContent='Video tutorial en el borrador. Guarda y publica para mostrarlo.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};fieldBox.append(file,upload,notice);
+   const safeVideo=v=>{if(/^uploads\/videos\/[a-z0-9._-]+\.(mp4|webm)$/i.test(v))return v;try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};video.src=safeVideo(value);video.hidden=!video.src;fieldBox.append(video);const original=input.oninput;input.oninput=()=>{original?.();video.src=safeVideo(input.value);video.hidden=!video.src};const file=fileField(path);file.accept='video/mp4,video/webm';const upload=el('button','Subir y usar otro video tutorial'),notice=el('p');upload.type='button';upload.onclick=async()=>{upload.disabled=true;try{if(!file.files[0])throw Error('Selecciona un video MP4 o WEBM');const chosen=file.files[0],result=await MP.upload(chosen);uploaded(path,file,chosen);input.value=result;video.src=result;video.hidden=false;assign(path,result);notice.textContent='Video tutorial en el borrador. Guarda y publica para mostrarlo.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};fieldBox.append(file,upload,notice);
   }
   if(key==='technicalUrl'&&['supplier','company'].includes(path[0])&&typeof value==='string'){
    const preview=el('p',value?'Ficha técnica enlazada: '+value:'No hay una ficha PDF cargada todavía.');
-   const file=el('input');file.type='file';file.accept='application/pdf,.pdf';file.setAttribute('aria-label','Seleccionar ficha técnica PDF para '+path[0]);
+   const file=fileField(path);file.accept='application/pdf,.pdf';file.setAttribute('aria-label','Seleccionar ficha técnica PDF para '+path[0]);
    const upload=el('button',value?'Reemplazar ficha técnica PDF':'Cargar ficha técnica PDF'),notice=el('p');upload.type='button';
-   upload.onclick=async()=>{upload.disabled=true;try{const chosen=file.files?.[0];if(!chosen)throw Error('Selecciona un archivo PDF.');if(chosen.type!=='application/pdf'||!chosen.name.toLowerCase().endsWith('.pdf'))throw Error('Solo se admiten documentos PDF.');const saved=await MP.uploadTechnicalDocument(chosen,'sections/'+path[0]+'.pdf');input.value=saved.url;assign(path,saved.url);preview.textContent='Ficha PDF cargada en el borrador: '+saved.name+'. Al reemplazarla se sobrescribe la misma ruta.';notice.textContent='Guarda y publica para mostrar el enlace a los visitantes.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};
+   upload.onclick=async()=>{upload.disabled=true;try{const chosen=file.files?.[0];if(!chosen)throw Error('Selecciona un archivo PDF.');if(chosen.type!=='application/pdf'||!chosen.name.toLowerCase().endsWith('.pdf'))throw Error('Solo se admiten documentos PDF.');const saved=await MP.uploadTechnicalDocument(chosen,'sections/'+path[0]+'.pdf');uploaded(path,file,chosen);input.value=saved.url;assign(path,saved.url);preview.textContent='Ficha PDF cargada en el borrador: '+saved.name+'. Al reemplazarla se sobrescribe la misma ruta.';notice.textContent='Guarda y publica para mostrar el enlace a los visitantes.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};
    fieldBox.append(preview,file,upload,notice);
   }
   if((/image|photo|logo|emblem|wordmark|browserIcon/i.test(String(key))||path.some(k=>/^(gallery|images|photos|imageSets)$/i.test(String(k))))&&typeof value==='string'){
    const imageValue=v=>/^photo-[a-z0-9-]+$/i.test(v)?'https://images.unsplash.com/'+v+'?auto=format&fit=crop&w=1200&q=85':v||(/^(logoEmblem|footerLogoEmblem|browserIcon)$/.test(String(key))?'mpi_emblema_leon_cubierta.webp':'');const thumb=el('img');thumb.className='mp-content-image-preview';thumb.alt=title(key);thumb.src=imageValue(value);thumb.hidden=!imageValue(value);fieldBox.append(el('p',typeof current!=='undefined'&&at(current,path)===value&&value?'Imagen publicada (también en el borrador)':'Imagen del borrador (la que se publicará al guardar)'),thumb);
    const tools=(source,label)=>{const row=el('div');row.className='mp-image-tools';const open=el('button','Abrir '+label),download=el('button','Descargar '+label),info=el('p');open.type=download.type='button';const valid=()=>{const v=imageValue(source());if(!v)throw Error('No hay imagen seleccionada');const u=new URL(v,location.href);if(!['https:','http:','data:'].includes(u.protocol)||(u.protocol==='data:'&&!u.href.startsWith('data:image/')))throw Error('El enlace de imagen no es válido');return u.href};open.onclick=()=>{try{window.open(valid(),'_blank','noopener,noreferrer')}catch(e){info.textContent=e.message}};download.onclick=async()=>{download.disabled=true;try{info.textContent='Preparando copia de la imagen…';const response=await fetch(valid(),{credentials:'omit'});if(!response.ok)throw Error('No se pudo descargar la imagen');const blob=await response.blob();if(!blob.type.startsWith('image/'))throw Error('El enlace no devolvió una imagen');const u=URL.createObjectURL(blob),a=el('a');a.href=u;const ext=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/svg+xml':'svg','image/gif':'gif'})[blob.type]||'img';a.download='mega-prime-'+String(path.at(-1)).replace(/[^a-z0-9_-]/gi,'-')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);info.textContent='Copia preparada para descargar.'}catch(e){info.textContent=e.message+'. Puedes usar Abrir imagen para guardarla desde el navegador.'}finally{download.disabled=false}};row.append(open,download,info);fieldBox.append(row)};
    tools(()=>input.value,'imagen del borrador');const published=typeof current!=='undefined'?at(current,path):undefined;if(typeof published==='string'&&published&&published!==value){const currentImage=el('img');currentImage.className='mp-content-image-preview';currentImage.alt='Imagen publicada';currentImage.src=imageValue(published);fieldBox.append(el('p','Imagen actualmente publicada (sin los cambios del borrador)'),currentImage);tools(()=>published,'imagen publicada')}
-   const original=input.oninput;input.oninput=()=>{original?.();thumb.src=imageValue(input.value);thumb.hidden=!imageValue(input.value)};const file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';file.setAttribute('aria-label','Seleccionar imagen para '+title(key));const upload=el('button','Subir y usar esta imagen'),notice=el('p');upload.type='button';upload.onclick=async()=>{upload.disabled=true;try{if(!file.files[0])throw Error('Selecciona una imagen');notice.textContent='Subiendo imagen…';const u=await MP.upload(file.files[0]);input.value=u;thumb.src=u;thumb.hidden=false;assign(path,u);notice.textContent='Imagen añadida al borrador. Guarda y publica para mostrarla.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};fieldBox.append(file,upload,notice);
+   const original=input.oninput;input.oninput=()=>{original?.();thumb.src=imageValue(input.value);thumb.hidden=!imageValue(input.value)};const file=fileField(path);file.accept='image/png,image/jpeg,image/webp';file.setAttribute('aria-label','Seleccionar imagen para '+title(key));const upload=el('button','Subir y usar esta imagen'),notice=el('p');upload.type='button';upload.onclick=async()=>{upload.disabled=true;try{if(!file.files[0])throw Error('Selecciona una imagen');notice.textContent='Subiendo imagen…';const chosen=file.files[0],u=await MP.upload(chosen);uploaded(path,file,chosen);input.value=u;thumb.src=u;thumb.hidden=false;assign(path,u);notice.textContent='Imagen añadida al borrador. Guarda y publica para mostrarla.'}catch(e){notice.textContent=e.message}finally{upload.disabled=false}};fieldBox.append(file,upload,notice);
   }
  }
 
@@ -259,7 +283,7 @@
    #workspace small,#workspace .mp-content-hint{font-size:${small}px!important}
   `;
  }
- function render(){orderButton.hidden=orderButton.disabled=!canOrder();draft=fill(MPI_CMS_DEFAULTS,draft);applyAdminTypography(draft.typography);const chosen=select.value;select.replaceChildren();if(!window.MP_can||MP_can('edit_content')){const photos=el('option','Fotos que cambian en la portada');photos.value='__heroPhotos';select.append(photos)}for(const k of Object.keys(draft)){if((k==='sections'&&!canOrder())||internal.has(k)||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(window.MP_can&&((k==='visibility'&&!MP_can('manage_visibility'))||(k==='chatbot'&&!MP_can('manage_chatbot'))||(!MP_can('edit_content')&&k!=='visibility')))continue;const option=el('option',groups[k]||title(k));option.value=k;select.append(option)}if(chosen&&[...select.children].some(o=>o.value===chosen))select.value=chosen;else if(!chosen&&draft.branding&&(!window.MP_can||MP_can('edit_content')))select.value='branding';form.replaceChildren();form.classList.toggle('mp-content-branding-grid',select.value==='branding');if(select.value==='branding'){const branding=draft.branding||{},preview=el('div'),img=el('img'),copy=el('div');preview.className='mpi-brand-preview';img.alt='Emblema Mega Prime';copy.className='mpi-brand-preview-copy';copy.append(el('p','VISTA PREVIA DE MARCA'),el('strong',branding.name||'Mega Prime Importaciones'),el('p',branding.tagline||'CALIDAD · CONFIANZA · DURABILIDAD'));copy.children[0].className='mpi-brand-preview-kicker';copy.children[1].className='mpi-brand-preview-name';copy.children[2].className='mpi-brand-preview-tagline';preview.append(img,copy);form.append(preview);updateBrandPreview();}if(select.value==='whatsapp'&&window.MP_openContacts){
+ function buildForm(){orderButton.hidden=orderButton.disabled=!canOrder();draft=fill(MPI_CMS_DEFAULTS,draft);applyAdminTypography(draft.typography);const chosen=select.value;select.replaceChildren();if(!window.MP_can||MP_can('edit_content')){const photos=el('option','Fotos que cambian en la portada');photos.value='__heroPhotos';select.append(photos)}for(const k of Object.keys(draft)){if((k==='sections'&&!canOrder())||internal.has(k)||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(window.MP_can&&((k==='visibility'&&!MP_can('manage_visibility'))||(k==='chatbot'&&!MP_can('manage_chatbot'))||(!MP_can('edit_content')&&k!=='visibility')))continue;const option=el('option',groups[k]||title(k));option.value=k;select.append(option)}if(chosen&&[...select.children].some(o=>o.value===chosen))select.value=chosen;else if(!chosen&&draft.branding&&(!window.MP_can||MP_can('edit_content')))select.value='branding';form.replaceChildren();form.classList.toggle('mp-content-branding-grid',select.value==='branding');if(select.value==='branding'){const branding=draft.branding||{},preview=el('div'),img=el('img'),copy=el('div');preview.className='mpi-brand-preview';img.alt='Emblema Mega Prime';copy.className='mpi-brand-preview-copy';copy.append(el('p','VISTA PREVIA DE MARCA'),el('strong',branding.name||'Mega Prime Importaciones'),el('p',branding.tagline||'CALIDAD · CONFIANZA · DURABILIDAD'));copy.children[0].className='mpi-brand-preview-kicker';copy.children[1].className='mpi-brand-preview-name';copy.children[2].className='mpi-brand-preview-tagline';preview.append(img,copy);form.append(preview);updateBrandPreview();}if(select.value==='whatsapp'&&window.MP_openContacts){
    const open=el('button','Editar números y destinos de WhatsApp');
    open.type='button';open.onclick=()=>MP_openContacts();form.append(open);
    return;
@@ -276,15 +300,34 @@
   }
   const apply=el('button','Aplicar y ver el borrador');apply.type='button';apply.onclick=()=>{updating=true;try{fields();preview();say('Borrador actualizado. Pulsa Guardar y publicar para mostrarlo en la página.')}finally{updating=false}};form.append(apply)}
  select.onchange=()=>{render();if(select.value==='whatsapp')window.MP_openContacts?.()};
- // Mantener el campo y su cursor cuando los permisos siguen iguales.
- let lastAccess;
+ // No sustituir los controles ni los archivos seleccionados al refrescar otro apartado.
+ const accessKey=()=>['edit_content','manage_visibility','manage_chatbot'].map(key=>!!window.MP_can?.(key)).join(',');
+ function formKey(){
+  const key=select.value;
+  const related=key==='__heroPhotos'?[draft.hero?.featuredIds,draft.products]
+   :key==='sections'?[draft.customBlocks,draft.visibility?.sections]:null;
+  return JSON.stringify([key,Object.keys(draft).sort(),draft[key],related]);
+ }
+ let lastAccess,lastForm;
+ function render(){
+  buildForm();
+  lastAccess=accessKey();
+  lastForm=formKey();
+ }
  window.addEventListener('mp:permissions',()=>{
-  const access=['edit_content','manage_visibility','manage_chatbot'].map(key=>!!window.MP_can?.(key)).join(',');
-  if(access===lastAccess)return;
-  lastAccess=access;
-  render();
+  if(!window.MP_can?.('edit_content'))picks.clear();
+  if(lastAccess!==accessKey())render();
  });
- window.addEventListener('mp:draft-changed',()=>{if(!updating)render()});
+ window.addEventListener('mp:draft-changed',()=>{
+  const next=formKey();
+  if(updating)lastForm=next;
+  else if(lastAccess!==accessKey()||lastForm!==next)render();
+ });
+ window.addEventListener('mp:session-locked',()=>{
+  picks.clear();lastAccess=lastForm=undefined;
+  select.replaceChildren();
+  form.replaceChildren();
+ });
  // La vista previa sigue siendo seleccionable, pero ya no expone rutas ni JSON.
  render();
 })();
