@@ -928,9 +928,8 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementBy
 // El catálogo descargado con file:// permanece disponible como demostración local.
 if(window.parent===window && location.protocol.startsWith('http')){
  const gate=document.createElement('section');gate.id='mpi90CatalogGate';gate.setAttribute('role','status');
- gate.innerHTML='<div><h1>Preparando catálogo digital</h1><p id="mpi90CatalogStatus">Consultando las categorías y productos publicados...</p><button type="button" onclick="location.reload()" hidden>Reintentar</button></div>';
+ gate.innerHTML='<div><h1>Preparando catálogo digital</h1><p id="mpi90CatalogStatus">Consultando las categorías y productos publicados...</p><button type="button" onclick="location.reload()" hidden>Reintentar</button><a class="catalog-back no-print" href="./">← Volver a la tienda</a></div>';
  document.body.append(gate);
- gate.firstElementChild.append(document.querySelector('.catalog-back').cloneNode(true));
  const unavailable=()=>{document.getElementById('mpi90CatalogStatus').textContent='No es posible confirmar el catálogo publicado. Intenta nuevamente más tarde.';gate.querySelector('button').hidden=false;};
  let revision,busy=false,publicationQueued=false;
  async function synchronizeCatalog(force=false){
