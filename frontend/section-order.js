@@ -2,7 +2,7 @@
 (()=>{
  'use strict';
  const labels=new Map([
-  ['inicio','Portada y estados'],
+  ['inicio','Portada y círculo de estados'],
   ['beneficios','Beneficios'],
   ['categorias','Categorías'],
   ['catalogo','Catálogo'],
@@ -12,6 +12,7 @@
   ['materiales-y-respaldo','Materiales y respaldo técnico'],
   ['mpi-overview','Indicadores y beneficios técnicos'],
   ['mision-vision','Misión y visión'],
+  ['novedades','Novedades y estados'],
   ['resenas','Reseñas']
  ]);
  const keys=[...labels.keys()];

@@ -189,7 +189,7 @@ def check_public_sections(browser):
     failures = []
     page.on("pageerror", lambda exc: failures.append(str(exc)))
     legacy = "inicio beneficios categorias calculadora catalogo experiencia distribuidores resenas".split()
-    keys = "inicio beneficios categorias catalogo videos experiencia distribuidores materiales-y-respaldo mpi-overview mision-vision resenas".split()
+    keys = "inicio beneficios categorias catalogo videos experiencia distribuidores materiales-y-respaldo mpi-overview mision-vision novedades resenas".split()
     original = {s["key"]: s for s in config["sections"]}
     original.setdefault("calculadora", {"key": "calculadora", "label": "Calculadora", "visible": True})
     old = {**config, "sections": [original[k] for k in legacy],
@@ -225,7 +225,7 @@ def check_public_sections(browser):
                 order: sections.filter(n=>n.parentNode===main).map(n=>n.dataset.mpSection),
                 outside: sections.filter(n=>n.parentNode!==main).map(n=>n.dataset.mpSection),
                 first: [...main.children].find(n=>n.getClientRects().length)?.dataset.mpSection,
-                duplicates: [...keys, 'mp-home-stories','novedades','empresa','proveedor'].filter(
+                duplicates: [...keys, 'mp-home-stories','empresa','proveedor'].filter(
                     id=>document.querySelectorAll('#'+id).length>1),
                 headings: document.querySelectorAll('#inicio h1').length,
                 counters: [...document.querySelectorAll('#inicio .mp-story-count')].map(n=>n.textContent),
@@ -253,9 +253,12 @@ def check_public_sections(browser):
     normalized = page.evaluate("data => MPSections.normalize(data)", old)
     default = [s["key"] for s in normalized if s["key"] != "calculadora"]
     assert sorted(default) == sorted(keys), default
+    assert default[-2:] == ["novedades", "resenas"], default
     assert default[0] == "inicio" and default.index("videos") == default.index("catalogo") + 1
     for _ in range(3):
         check(default)
+        assert page.locator("main > #novedades + #resenas").count() == 1
+        assert page.locator("main > #novedades").is_visible()
         assert page.locator("main > #catalogo + #videos").count() == 1
         apply(old)
     check(default)
@@ -270,7 +273,7 @@ def check_public_sections(browser):
     dialog.locator(".mp-story-next").click()
     dialog.get_by_role("button", name="Pausar").click()
     fields = {**original, **{s["key"]: s for s in normalized}}
-    custom = "videos resenas mision-vision inicio mpi-overview beneficios materiales-y-respaldo categorias catalogo experiencia distribuidores".split()
+    custom = "videos resenas novedades mision-vision inicio mpi-overview beneficios materiales-y-respaldo categorias catalogo experiencia distribuidores".split()
     ordered = {**old, "sections": [fields[k] for k in custom + ["calculadora"]]}
     for visible in (True, False, True):
         changed = {**ordered, "videoLibrary": {**old["videoLibrary"], "visible": visible}}

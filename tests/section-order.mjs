@@ -9,11 +9,14 @@ for(const file of ['calc-rules.js','cms_shared.js','integrations-defaults.js','s
 }
 const order=ctx.MPSections;
 const old=structuredClone(ctx.MPI_CMS_DEFAULTS);
-old.sections=old.sections.filter(s=>!['videos','materiales-y-respaldo','mpi-overview','mision-vision'].includes(s.key));
+old.sections=old.sections.filter(s=>!['videos','materiales-y-respaldo','mpi-overview','mision-vision','novedades'].includes(s.key));
 old.sections.push({key:'otra-extension',visible:false,data:9},{key:'catalogo'});
 const keys=config=>Array.from(order.rows(config),row=>row.key);
-const expected='inicio beneficios categorias catalogo videos experiencia distribuidores materiales-y-respaldo mpi-overview mision-vision resenas'.split(' ');
+const expected='inicio beneficios categorias catalogo videos experiencia distribuidores materiales-y-respaldo mpi-overview mision-vision novedades resenas'.split(' ');
 assert.deepEqual(keys(old),expected);
+assert.deepEqual(keys(ctx.MPI_CMS_DEFAULTS),expected);
+const withStories={...structuredClone(old),customBlocks:[{title:'Seguimiento',after:'novedades',visible:true}]};
+assert.deepEqual(keys(ctx.MPI_cleanConfig(withStories)).slice(-3),['novedades','custom-0','resenas']);
 assert.deepEqual(keys({}),expected);
 assert.equal(order.move(old,'inicio',-1),null);
 assert.equal(order.move(old,'resenas',1),null);
@@ -40,4 +43,4 @@ assert.equal(keys(saved)[0],'custom-0');
 assert.equal(saved.customBlocks[0].after,'primero');
 assert.equal(saved.customBlocks[1].after,'videos');
 assert.equal(saved.customBlocks[1].visible,false);
-console.log('PASS orden histórico, los 11 apartados, los bloques personalizados y la recarga del CMS.');
+console.log('PASS orden histórico, los 12 apartados, los bloques personalizados y la recarga del CMS.');
