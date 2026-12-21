@@ -311,7 +311,7 @@ def check_first_paint(browser):
         page.route("**/*", route)
         held = []
         page.route("**/premium-home.js*", lambda req: held.append(req))
-        page.add_init_script(r"""
+        page.add_init_script(r"""(() => {
           window.startupFrames = {seen:{}, count:0};
           function checkFrame() {
             const state = window.startupFrames;
@@ -331,7 +331,7 @@ def check_first_paint(browser):
             requestAnimationFrame(checkFrame);
           }
           requestAnimationFrame(checkFrame);
-        """)
+        })()""")
         page.goto(base + '/', wait_until='commit')
         page.wait_for_function("document.readyState === 'interactive' && startupFrames.count >= 4")
         assert len(held) == 1
@@ -361,6 +361,16 @@ def check_first_paint(browser):
             assert page.locator('#mp-home-benefits').is_visible()
             button.click()
             assert not page.locator('#mp-home-benefits').is_visible()
+        # Regresar con el catálogo en caché y los scripts sin retención.
+        page.unroute("**/premium-home.js*")
+        page.evaluate("scrollTo({top:0,behavior:'instant'})")
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_function("!!window.MPI_CMS_ACTIVE && startupFrames.count >= 4")
+        shown = page.evaluate("() => {startupFrames.done=true;return startupFrames.seen}")
+        print('Recarga', width, 'px, elementos transitorios', shown, flush=True)
+        if shown:
+            flashes.append((width, 'recarga', shown))
+        assert not feature.is_visible() and toggle.is_visible()
         page.close()
     assert not flashes, flashes
     print('PASS portada sin destellos y apertura manual de destacados en celular y computadora.',flush=True)
