@@ -383,6 +383,75 @@ def check_review_list(browser):
     print("PASS reseñas en PC y móvil, carga a pedido y reducción sin duplicados con 2, 3, 6 y 105 opiniones.")
 
 
+def check_technical_sheets(browser):
+    """Abrir fichas de producto, variante y familia sin salir de la tienda."""
+    storage = "https://cwjzokilpccpaziaoktv.supabase.co/storage/v1/object/public/product-documents/products/"
+
+    def sheet(key):
+        return {"url": f"{storage}{key}.pdf", "name": f"Ficha {key}.pdf"}
+
+    products = {p["id"]: p for p in config["products"]}
+    tile, panel, ceiling, hidden = (products[i] for i in (100, 105, 200, 103))
+    settings = {**config, "supplier": {"visible": True, "title": "Materiales y respaldo técnico",
+                "image": "assets/mpi-emblem.webp", "technicalUrl": ""},
+                "products": [
+                    {**tile, "technicalSheet": sheet(100)},
+                    {**panel, "presets": [{**p, "technicalSheet": sheet(105)} for p in panel["presets"][:2]]},
+                    ceiling, {**hidden, "published": False, "technicalSheet": sheet(103)}],
+                "catalogFamilies": [{"category": ceiling["category"], "key": ceiling["subcategory"],
+                                     "label": ceiling["name"], "technicalSheet": sheet(200)}]}
+    for width in (1366, 390):
+        page = browser.new_page(viewport={"width": width, "height": 850}, service_workers="block",
+                                is_mobile=width == 390, has_touch=width == 390)
+        page.set_default_timeout(7000)
+        page.route("**/*", route)
+        page.route("**/rpc/public_content*", lambda r: r.fulfill(json={"config": settings, "revision": 48}))
+        page.route(sheet(100)["url"] + "*", lambda r: r.fulfill(content_type="application/pdf",
+                   headers={"Access-Control-Allow-Origin": "*"}, body=b"%PDF-1.4\n%%EOF"))
+        page.add_init_script("""(() => {
+            window.renderedSheets = [];
+            const pdf = {numPages: 2, destroy() {}, getPage: async n => ({
+                getViewport: ({scale}) => ({width:600*scale, height:800*scale}),
+                render() { window.renderedSheets.push(n); return {promise:Promise.resolve()}; }
+            })};
+            window.pdfjsLib = {getDocument: () => ({promise: Promise.resolve(pdf), destroy() {}})};
+        })();""")
+        page.goto(base + "/", wait_until="domcontentloaded")
+        page.wait_for_function("window.MPI_CMS_ACTIVE?.products?.[0]?.technicalSheet?.name === 'Ficha 100.pdf'")
+        url = page.url
+        page.locator("#proveedor .mp-material-image").click()
+        dialog = page.locator("dialog.mp-material-dialog.mp-tech-dialog[open]")
+        items = dialog.locator(".mp-tech-item")
+        items.first.wait_for()
+        assert items.count() == 3, items.all_text_contents()
+        for product in (tile, panel, ceiling):
+            assert items.filter(has_text=product["name"]).count() == 1, items.all_text_contents()
+        assert not items.filter(has_text=hidden["name"]).count()
+        with page.expect_response(lambda resp: resp.url.startswith(sheet(100)["url"])):
+            items.filter(has_text=tile["name"]).click()
+        viewer = dialog.locator(".mp-tech-viewer")
+        viewer.locator("canvas").first.wait_for()
+        page.wait_for_function("window.renderedSheets.includes(1)")
+        assert viewer.locator(".mp-tech-paper").evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+        viewer.locator(".mp-tech-plus").click()
+        viewer.locator(".mp-tech-scale").filter(has_text="125 %").wait_for()
+        viewer.locator(".mp-tech-next").click()
+        viewer.locator(".mp-tech-page").filter(has_text="2 / 2").wait_for()
+        page.wait_for_function("window.renderedSheets.includes(2)")
+        viewer.locator(".mp-tech-back").click()
+        items.first.wait_for()
+        dialog.locator(".mp-material-close").click()
+        dialog.wait_for(state="hidden")
+        assert page.url == url and page.context.pages == [page]
+        if width == 1366:
+            page.goto(base + "/fichas-tecnicas.html", wait_until="domcontentloaded")
+            directory = page.locator("#mp-tech-directory .mp-tech-item")
+            directory.first.wait_for()
+            assert directory.count() == 3, directory.all_text_contents()
+        page.close()
+    print("PASS fichas técnicas sin duplicados, paginación, regreso y cierre en PC y móvil.")
+
+
 def check_first_paint(browser):
     """Retener la portada para observar los cuadros previos a la inicialización."""
     flashes = []
@@ -536,6 +605,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True, executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE"))
     check_first_paint(browser)
     check_review_list(browser)
+    check_technical_sheets(browser)
     context = browser.new_context(viewport={"width":1280,"height":900}, service_workers="block")
     context.route("**/*",route)
     page = context.new_page()
