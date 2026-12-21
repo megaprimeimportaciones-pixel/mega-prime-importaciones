@@ -26,6 +26,19 @@ async function checkPage(file, scripts) {
       .find(path => path.startsWith(name + '?'));
     assert.ok(src && html.includes('src="' + src + '"'), 'Revisar la versión de ' + name + ' en ' + file);
   }
+  if (file === 'index.html' || file === 'catalogo-digital.html') {
+    const assets = ['product-family-browser.js','store-dialogs.css','detail-layout.css','detail-layout.js'];
+    if (file === 'index.html') assets.push('cart-layout.css','cart-layout.js');
+    await Promise.all(assets.map(async name => {
+      const tag = name.endsWith('.css') ? 'href' : 'src';
+      const src = local.split(tag+'="').slice(1).map(item=>item.split('"')[0]).find(path=>path.startsWith(name+'?'));
+      assert.ok(src && html.includes(tag+'="'+src+'"'), 'Falta '+name+' en '+file);
+      const resource = await request(new URL(src,site),'GET');
+      assert.equal(resource.status,200,name);
+      assert.ok((await resource.text()).trim()===read(name).trim(),'Revisar la versión publicada de '+name);
+    }));
+    console.log('PASS',file,'ventanas de tienda instaladas.');
+  }
   if(file==='panel.html'){
     const panelScript = html.match(/src="(panel[.]js[?][^"]+)"/)[1];
     const deployed = await request(new URL(panelScript,site),'GET');
@@ -51,7 +64,7 @@ async function checkPage(file, scripts) {
     assert.equal((await modules.text()).trim(),read('module-registry.js').trim());
     console.log('PASS panel publicado con navegación estable y un único respaldo de emergencia.');
   }
-  console.log('PASS', file, 'carga las versiones publicadas de chat y orden de apartados.');
+  console.log('PASS', file, 'carga las versiones publicadas.');
 }
 
 async function checkOrder() {
@@ -132,10 +145,11 @@ const results = await Promise.allSettled([
   checkConnection(),
   checkAlerts(),
   checkMobile(),
-  checkOrder()
+  checkOrder(),
+  checkPage('catalogo-digital.html', [])
 ]);
 for (const [i, r] of results.entries()) {
   if (r.status === 'fulfilled') continue;
   process.exitCode = 1;
-  console.error('Revisar', ['tienda','panel','conexión','avisos','celular','orden de apartados'][i], r.reason?.message, r.reason?.cause?.code || '');
+  console.error('Revisar', ['tienda','panel','conexión','avisos','celular','orden de apartados','catálogo digital'][i], r.reason?.message, r.reason?.cause?.code || '');
 }

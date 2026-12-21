@@ -1,0 +1,344 @@
+/* Fichas de tienda y catálogo. Cabecera y acciones ocupan su propio espacio. */
+@media screen {
+  #detailModal .detail-dialog, #modal .sheet, dialog:is(.mp-material-dialog,.mp-video-group-dialog,.mpi-purpose-dialog) {
+    box-sizing:border-box;
+    color:#f3f6f7;
+    background:linear-gradient(145deg,#142933,#0d1c25 62%);
+    border:1px solid #806d43;
+    border-radius:18px;
+    box-shadow:0 24px 76px #0009;
+    overflow-wrap:anywhere;
+  }
+  #detailModal, #modal.modal {padding:clamp(10px,2.1vmin,22px)}
+  #detailModal .detail-dialog, #modal .sheet {
+    display:flex;
+    flex-direction:column;
+    width:100%;
+    max-height:calc(100dvh - 2 * clamp(10px,2.1vmin,22px));
+    height:auto;
+    overflow:hidden;
+    scrollbar-gutter:auto;
+  }
+  #detailModal .detail-dialog {max-width:1380px}
+  #detailModal .detail-topbar, #modal .sheet-head {
+    flex:none;
+    min-height:0;
+    padding:10px clamp(14px,1.7vw,24px);
+    background:#0a1820;
+    border-bottom:1px solid #344d58;
+  }
+  #detailModal .detail-topbar-label strong, #modal #modalTitle {
+    color:#f7f8f5;
+    font-size:clamp(17px,1.55vw,23px);
+    letter-spacing:-.02em;
+    line-height:1.24;
+  }
+  #detailModal .detail-topbar-kicker {color:#edc365}
+  #detailModal .detail-close, #modal .sheet-head .close, #mpiPurposeDialog .mpi-purpose-close,
+  dialog.mp-material-dialog .mp-material-close, dialog.mp-video-group-dialog > button:first-child {
+    color:#f5da99;
+    border:1px solid #8a7648;
+    background:#162832;
+    border-radius:10px;
+    min-height:42px;
+    font-size:13px;
+    font-weight:750;
+    cursor:pointer;
+    flex:none;
+    padding:8px 13px;
+  }
+  #detailModal #detailContent, #modal .sheet-body, dialog.mp-video-group-dialog .mp-video-grid,
+  dialog.mp-material-dialog, dialog.mp-video-group-dialog, #mpiPurposeDialog {
+    min-height:0;
+    overflow:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#ba9955 #10222b;
+  }
+  #detailModal #detailContent, #modal .sheet-body {
+    flex:1 1 auto;
+    padding:clamp(12px,1.4vw,20px);
+    scroll-padding-block:14px;
+  }
+  #detailModal .detail-layout.detail-layout-three {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.17fr);
+    grid-template-areas:"gallery commercial config";
+    align-items:start;
+    height:auto;
+    gap:clamp(12px,1.4vw,20px);
+  }
+  #detailModal #detailContent .detail-layout-three > .detail-panel {
+    height:auto;
+    min-width:0;
+    max-height:none;
+    padding:0!important;
+    border:0!important;
+    overflow:visible!important;
+  }
+  #detailModal .detail-pane-title {
+    color:#f0ce80;
+    gap:9px;
+    margin:0 0 12px;
+    font-size:14px;
+    letter-spacing:0;
+  }
+  #detailModal .pane-number {
+    width:25px;
+    height:25px;
+    color:#efcf88;
+    background:#24353b;
+    border:1px solid #726340;
+    font-size:11px;
+  }
+  #detailModal .detail-hero, #modal #modalImage {
+    object-fit:contain;
+    width:100%;
+    height:clamp(188px,35dvh,350px);
+    background:#08151d;
+    border:1px solid #38505b;
+    border-radius:12px;
+  }
+  #detailModal .thumbs {gap:6px}
+  #detailModal .thumbs button:only-child, #detailModal .detail-left-related:has(.related:empty) {display:none}
+  #detailModal .detail-media .note, #detailModal .detail-colors .note,
+  #detailModal .detail-commercial-note, #detailModal .detail-config-column :is(.config-info,.config-preview,.configurator-lead) {
+    line-height:1.45;
+    font-size:12px;
+  }
+  #detailModal .related.related-mini button {
+    border-radius:10px;
+    background:#142832;
+    border-color:#425761;
+    color:#f3f6f7;
+  }
+  #detailModal .related.related-mini strong {font-size:12px}
+  #detailModal .related.related-mini button:only-child {grid-column:1/-1}
+  #detailModal .related.related-mini img {height:clamp(70px,12dvh,112px);object-fit:contain;background:#08151d}
+  #detailModal .detail-commercial h2 {margin:5px 0;font-size:clamp(19px,1.55vw,25px)}
+  #detailModal .detail-commercial .detail-desc {font-size:14px;line-height:1.54}
+  #detailModal .detail-colors .swatches button {border-radius:18px;max-width:100%;white-space:normal}
+  #detailModal .commercial-specs .specs {font-size:13px;width:100%}
+  #detailModal .commercial-specs .specs td {padding:8px 4px}
+  #detailModal .commercial-specs .specs td:first-child {white-space:normal}
+  #detailModal .detail-config-column .configurator {border-color:#3c535e;padding:13px}
+  #detailModal .mp-size-help {margin:6px 0 12px}
+  #detailModal .mp-size-help summary {cursor:pointer;color:#f3cf7c;font-size:13px;line-height:1.5}
+  #detailModal .mp-size-help .configurator-lead {margin:8px 0}
+  #detailModal .detail-config-column .config-fields {gap:11px 10px}
+  #detailModal .detail-config-column .config-field {scroll-margin-bottom:8px;gap:5px}
+  #detailModal .detail-config-column .config-field label {font-size:12px;line-height:1.24;margin:0}
+  #detailModal .detail-config-column .config-field small {font-size:11px}
+  #detailModal .detail-config-column .config-field:has(.config-quantity) {grid-column:1/-1}
+  #detailModal .config-quantity :is(input,button) {min-height:42px}
+  #detailModal .config-quantity button {min-width:44px}
+  #detailModal .detail-config-column .config-static {color:#d3e0e7;background:#162b36}
+  #detailModal .config-field :is(input,select,textarea) {max-width:100%}
+  #detailModal .config-validation:empty {margin:0}
+  #detailModal #detailError:not(:empty) {font-size:14px;color:#ffbcae!important}
+  #detailModal .detail-dialog > .detail-action, #modal .sheet > .sheet-actions {
+    flex:none;
+    position:static;
+    display:flex;
+    gap:10px;
+    align-items:stretch;
+    justify-content:flex-end;
+    padding:10px clamp(14px,1.7vw,24px) max(10px,env(safe-area-inset-bottom));
+    margin:0;
+    background:#0a1820;
+    border-top:1px solid #344d58;
+  }
+  #detailModal .detail-dialog > .detail-action button, #modal .sheet > .sheet-actions .btn {
+    flex:0 1 auto;
+    max-width:100%;
+    white-space:normal;
+    text-align:center;
+    min-height:44px;
+    border-radius:10px;
+    padding:10px clamp(12px,2vw,24px);
+    line-height:1.25;
+    font-size:13px;
+    font-weight:800;
+    letter-spacing:.01em;
+  }
+  #detailModal .detail-action .btn, #modal .sheet-actions .gold {
+    background:linear-gradient(125deg,#f8d777,#e5ae41);
+    color:#12212a;
+  }
+  #detailModal .detail-action button:nth-child(3) {order:-1;margin-right:auto}
+  #modal .sheet {width:min(1100px,100%)}
+  #modal .sheet-body {
+    grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);
+    gap:18px;
+    align-items:start;
+  }
+  #modal #modalImage {height:clamp(195px,51dvh,480px);aspect-ratio:auto}
+  #modal .info-card {padding:0;border:0;background:none}
+  #modal .info-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #modal .info-grid div {padding:10px;border-radius:9px;background:#0d1c25;border-color:#334b56}
+  #modal .info-grid b {color:#efcf88}
+  #modal .info-grid span {color:#e9eef2}
+  #modal #modalColors > span:not(.sw) {color:#f5e2b4;border:1px solid #50626a;border-radius:20px;padding:6px 11px;font-size:13px}
+  #modal .sheet-actions .green {color:#082319;background:#60d6a1}
+
+  /* Visores nativos de fotografías, videos y presentación de la empresa. */
+  dialog.mp-material-dialog, dialog.mp-video-group-dialog, #mpiPurposeDialog {
+    --space:clamp(14px,2vw,22px);
+    max-width:calc(100vw - 20px);
+    max-height:calc(100dvh - 24px);
+    padding:var(--space);
+  }
+  dialog.mp-material-dialog .mp-material-close, #mpiPurposeDialog .mpi-purpose-close {
+    position:sticky;
+    top:0;
+    z-index:1;
+    margin:0 0 6px 12px;
+  }
+  dialog.mp-material-dialog h2, dialog.mp-video-group-dialog h2, #mpiPurposeDialog h2 {
+    color:#f2d184;
+    margin:0 0 10px;
+    font-size:clamp(20px,2vw,26px);
+    line-height:1.3;
+  }
+  dialog.mp-material-dialog .mp-photo {display:block;height:auto;margin:14px auto;max-height:56dvh;border-radius:12px}
+  dialog.mp-material-dialog p {font-size:15px;line-height:1.55;margin:12px 0}
+  dialog.mp-video-group-dialog[open] {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto auto auto minmax(0,1fr) auto;
+    align-items:center;
+    width:min(1150px,96vw);
+  }
+  dialog.mp-video-group-dialog > button:first-child {grid-area:1/2}
+  dialog.mp-video-group-dialog h2 {grid-area:1/1;margin:0 12px 0 0}
+  dialog.mp-video-group-dialog > p {grid-area:2/1/3/-1;margin:10px 0 0;color:#cedbe1}
+  dialog.mp-video-group-dialog .mp-video-dialog-filters {
+    grid-area:3/1/4/-1;
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+    margin:14px 0;
+  }
+  dialog.mp-video-group-dialog .mp-video-dialog-filters :is(select,input) {min-width:0;width:100%;min-height:42px;font-size:14px}
+  dialog.mp-video-group-dialog .mp-video-grid {
+    grid-area:4/1/5/-1;
+    align-self:stretch;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,292px),1fr));
+    gap:12px;
+    min-width:0;
+  }
+  dialog.mp-video-group-dialog:has(.mp-video-grid > :only-child) {width:min(720px,96vw)}
+  dialog.mp-video-group-dialog .mp-video-card {min-width:0;padding:12px;border-radius:12px;background:#0b1921}
+  dialog.mp-video-group-dialog .mp-video-card h3 {font-size:17px;margin:12px 0 5px}
+  dialog.mp-video-group-dialog .mp-video-card p {color:#c1d0d7;font-size:14px;line-height:1.48}
+  dialog.mp-video-group-dialog .mp-video-card :is(.mp-video-deferred,video,.mp-library-photo) {
+    display:block;
+    position:relative;
+    width:100%;
+    overflow:hidden;
+    border-radius:9px;
+    aspect-ratio:16/9;
+    background:#07131b;
+    object-fit:contain;
+  }
+  dialog.mp-video-group-dialog .mp-video-deferred {
+    border:1px solid #5e563b;
+    color:#f6d584;
+    cursor:pointer;
+    font-weight:800;
+  }
+  dialog.mp-video-group-dialog .mp-video-deferred img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+  dialog.mp-video-group-dialog .mp-video-deferred span {position:relative;text-shadow:0 1px 6px #000}
+  dialog.mp-video-group-dialog .mp-video-deferred-play {display:block;font-size:24px;margin-bottom:8px}
+  dialog.mp-video-group-dialog .mp-video-pages {grid-area:5/1/6/-1;justify-content:center;margin-top:12px;gap:8px;text-align:center;font-size:13px}
+  dialog.mp-video-group-dialog .mp-video-pages button {min-height:42px;padding:9px 13px;border-radius:9px}
+  dialog.mp-video-group-dialog .mp-video-pages button:disabled {opacity:.52}
+  dialog.mp-video-group-dialog .mp-video-pages:not(:has(button:enabled)) button {display:none}
+}
+
+@media screen and (min-width:960px) {
+  #detailModal .detail-layout-three > .detail-media,
+  #modal .sheet-body > div:first-child {position:sticky;top:0}
+}
+@media screen and (max-width:959px) {
+  #detailModal .detail-mobile-tabs {
+    display:grid;
+    flex:none;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:6px;
+    padding:8px 12px;
+    background:#0a1820;
+    border-bottom:1px solid #314753;
+  }
+  #detailModal .detail-mobile-tabs button {
+    min-height:44px;
+    font-size:13px;
+    padding:8px 3px;
+    color:#dee9ed;
+    background:#142a35;
+    border:1px solid #4b646e;
+    border-radius:9px;
+    font-weight:750;
+  }
+  #detailModal .detail-mobile-tabs button[aria-selected=true] {
+    color:#10202a;
+    background:#edc365;
+    border-color:#edc365;
+  }
+  #detailModal .detail-layout.detail-layout-three {display:block}
+  #detailModal .detail-layout-three > .detail-panel {display:none!important}
+  #detailModal[data-active-panel=gallery] .detail-layout-three > .detail-media,
+  #detailModal[data-active-panel=details] .detail-layout-three > .detail-commercial,
+  #detailModal[data-active-panel=quote] .detail-layout-three > .detail-config-column {display:block!important}
+  #detailModal:not([data-active-panel=quote]) .detail-dialog > .detail-action {display:none}
+  #detailModal .detail-layout-three .detail-pane-title {display:none}
+  #detailModal .detail-config-column .config-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #detailModal .detail-hero {height:clamp(180px,40dvh,375px)}
+  #detailModal .related.related-mini img {height:clamp(75px,15dvh,160px)}
+  #detailModal .detail-colors .swatches button {min-height:44px}
+  #detailModal .detail-dialog > .detail-action, #modal .sheet > .sheet-actions {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    padding:9px 12px max(9px,env(safe-area-inset-bottom));
+  }
+  #detailModal .detail-dialog > .detail-action button,
+  #modal .sheet > .sheet-actions .btn {padding:7px;font-size:12px}
+  #detailModal .detail-action button:nth-child(3) {grid-column:1/-1;order:0;margin:0}
+}
+@media screen and (max-width:740px) {
+  #modal .sheet-body {grid-template-columns:minmax(0,1fr);gap:12px}
+  #modal #modalImage {height:clamp(140px,29dvh,260px)}
+  #modal .sheet-head {gap:8px}
+  #modal .sheet-head .close {padding:8px;min-height:44px}
+  #modal .info-card p {font-size:14px;margin:8px 0}
+  #detailModal .detail-close {min-height:44px;min-width:44px}
+  dialog.mp-video-group-dialog[open] {grid-template-columns:minmax(0,1fr) minmax(0,42%)}
+  dialog.mp-video-group-dialog > button:first-child {padding:7px 10px;font-size:12px}
+  dialog.mp-video-group-dialog .mp-video-dialog-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
+  dialog.mp-video-group-dialog .mp-video-dialog-filters :is(input,select) {font-size:16px;padding:7px}
+  dialog.mp-video-group-dialog .mp-video-dialog-filters input {grid-column:1/-1}
+  dialog.mp-video-group-dialog .mp-video-pages span {flex-basis:100%;order:-1}
+  dialog.mp-video-group-dialog .mp-video-pages button {min-height:44px}
+}
+@media screen and (max-width:500px) {
+  #detailModal .detail-config-column .config-fields {grid-template-columns:minmax(0,1fr)}
+  #detailModal .detail-topbar-kicker {font-size:9px;letter-spacing:.045em}
+  #detailModal .detail-mobile-tabs button {font-size:12px}
+}
+@media screen and (max-height:500px) {
+  #detailModal .detail-topbar, #modal .sheet-head {padding-block:4px}
+  #detailModal .detail-mobile-tabs {padding-block:4px}
+  #detailModal .detail-topbar-kicker {display:none}
+  #detailModal .detail-dialog > .detail-action {display:flex;padding-block:5px;justify-content:center}
+  #detailModal .detail-dialog > .detail-action button {font-size:11px;min-height:40px}
+  dialog.mp-video-group-dialog[open] {grid-template-rows:auto auto auto auto auto}
+  dialog.mp-video-group-dialog .mp-video-grid {overflow:visible}
+}
+@media screen and (max-height:360px), screen and (max-width:420px) and (max-height:500px) {
+  /* Al aparecer el teclado, el pie vuelve al flujo para dejar espacio al campo activo. */
+  #detailModal .detail-dialog, #modal .sheet {overflow:auto}
+  #detailModal .detail-topbar, #modal .sheet-head {position:sticky;top:0;z-index:3}
+  #detailModal #detailContent, #modal .sheet-body {overflow:visible;flex:none}
+  #detailModal .detail-dialog > .detail-action {display:grid}
+}
