@@ -50,29 +50,36 @@
     nav.setAttribute('aria-label', 'Navegación del panel administrativo');
     nav.dataset.mpiPolished = 'true';
 
-    // La entrada actual tiene prioridad. Una pestaña nueva respeta los enlaces directos.
+    // Recuperar la última sección sincronizada sin interrumpir una navegación explícita.
     const key = button => button.dataset.tab || button.id || button.dataset.videoView || button.textContent.trim();
+    let pendingSection;
     function resume(saved) {
       if (!saved?.account || saved.account !== MP.session?.user?.id) return;
+      if (pendingSection) { pendingSection = saved; return }
+      pendingSection = saved;
       window.MP_adminNavigated = true;
-      let waiting = true;
-      const cancel = () => { waiting = false };
+      const cancel = () => { pendingSection = null };
       nav.addEventListener('click', cancel, { once:true, capture:true });
       document.getElementById('workspace').addEventListener('input', cancel, { once:true, capture:true });
       window.addEventListener('mpi:admin-modules-updated', () => {
-        if (!waiting || saved.account !== MP.session?.user?.id) return;
+        const selected = pendingSection;
+        pendingSection = null;
+        if (!selected || selected.account !== MP.session?.user?.id) return;
         const target = [...nav.querySelectorAll('button:not([hidden]):not(:disabled)')]
-          .find(item => key(item) === saved.key && !item.dataset.panelAction &&
+          .find(item => key(item) === selected.key && !item.dataset.panelAction &&
             !['logout','changePassword'].includes(item.id));
         target?.click();
       }, { once:true });
     }
     const previous = history.state?.mpSection;
+    // Al recargar, la URL aún puede contener el enlace que abrió esta pestaña.
+    // La elección posterior de la misma cuenta debe prevalecer sobre ese enlace.
     if(previous?.account===MP.session?.user?.id) resume(previous);
     window.MPDrafts?.register('section-view',{
       allowed:()=>!!MP.session?.user?.id,
       restore(saved){
-        if(previous?.account===MP.session?.user?.id||new URLSearchParams(location.search).has('seccion'))return;
+        const query=new URLSearchParams(location.search);
+        if(!pendingSection&&(query.has('seccion')||query.has('tab')||window.MP_adminNavigated))return;
         resume(saved);
       }
     });

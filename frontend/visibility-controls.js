@@ -103,28 +103,63 @@
  const pending=new Map();let grid,rendered,session=0;
  window.MP_pendingContent?.add(()=>pending.size>0);
  const canEdit=()=>!!window.MP_can?.('manage_visibility');
- // El valor está en el borrador general. Recuperar también qué opciones
- // debe incluir el botón propio de publicación de visibilidad.
+ // El borrador general conserva los valores y el de visibilidad indica
+ // qué opciones debe publicar su botón, incluso tras reordenar la lista.
+ function validPath(path){
+  if(!Array.isArray(path)||path.some(k=>['__proto__','constructor','prototype'].includes(k)))return false;
+  const [root,key,index,last]=path;
+  if(root==='visibility'){
+   if(path.length===2)return ['search','cart','digitalCatalog','chatbot'].includes(key);
+   return path.length===3&&key==='sections'&&typeof index==='string'&&
+    (sections.some(([id])=>id===index)||draft.header?.nav?.some(n=>n.action==='section'&&n.target===index));
+  }
+  if(root==='chatbot')return path.length===2&&key==='visible';
+  if(root==='categories')return path.length===3&&Number.isSafeInteger(key)&&key>=0&&index==='visible';
+  return root==='header'&&path.length===4&&key==='nav'&&Number.isSafeInteger(index)&&index>=0&&last==='visible';
+ }
+ function identity(config,path){
+  if(path[0]==='categories')return config.categories?.[path[1]]?.name;
+  if(path[0]==='header'){
+   const row=config.header?.nav?.[path[2]];
+   if(row)return JSON.stringify([row.action,row.target]);
+  }
+ }
+ function pathFor(config,item){
+  const path=[...item.path];
+  if(item.target===undefined||identity(config,path)===item.target)return path;
+  const index=path[0]==='categories'?1:2;
+  const list=index===1?config.categories:config.header?.nav;
+  if(!Array.isArray(list))return null;
+  for(let i=0;i<list.length;i++){
+   path[index]=i;
+   if(identity(config,path)===item.target)return path;
+  }
+  return null;
+ }
+ const read=(config,path)=>path?.reduce((node,k)=>node?.[k],config);
+ function pendingChanges(changes){
+  pending.clear();
+  for(const item of changes){
+   if(!validPath(item?.path)||typeof item.value!=='boolean')continue;
+   const path=pathFor(draft,item);
+   if(!path||read(draft,path)!==item.value)continue;
+   const change={path,value:item.value,target:identity(draft,path)};
+   if(read(current,pathFor(current,change))!==item.value)pending.set(JSON.stringify(path),change);
+  }
+ }
  function rememberVisibility(){
   if(!window.MPDrafts)return;
-  for(const [key,item] of pending){
-   const read=config=>item.path.reduce((node,k)=>node?.[k],config);
-   if(read(draft)!==item.value||read(current)===item.value)pending.delete(key);
-  }
+  pendingChanges([...pending.values()]);
   if(pending.size)MPDrafts.save('visibility',{changes:[...pending.values()]});
   else MPDrafts.clear('visibility');
  }
  window.MPDrafts?.register('visibility',{allowed:canEdit,restore({changes}){
-  for(const item of changes){
-   const {path,value}=item;
-   if(!Array.isArray(path)||typeof value!=='boolean'||!['visibility','chatbot','categories','header'].includes(path[0]))continue;
-   if(path.some(k=>['__proto__','constructor','prototype'].includes(k)))continue;
-   if(path.reduce((node,k)=>node?.[k],draft)===value)pending.set(JSON.stringify(path),item);
-  }
-  rememberVisibility();
- }});
+  pendingChanges(changes);
+  if(!pending.size)MPDrafts.clear('visibility');
+  if(box.open)render();
+ },discard(){pending.clear();rendered=undefined;localStatus.textContent=''}});
  window.addEventListener('mp:draft-changed',()=>{if(canEdit()&&pending.size)rememberVisibility()});
- const localStatus=document.createElement('p');localStatus.setAttribute('role','status');localStatus.setAttribute('aria-live','polite');localStatus.style.whiteSpace='pre-wrap';visibilityTab.append(localStatus);const put=(root,path,value)=>{let node=root;for(const key of path.slice(0,-1)){if(!node[key]||typeof node[key]!=='object')node[key]={};node=node[key]}node[path[path.length-1]]=value};const change=(path,value)=>{put(draft,path,value);pending.set(JSON.stringify(path),{path,value});localStatus.textContent='Cambio preparado. Pulsa Guardar visibilidad y publicar.'};const sections=[['inicio','Inicio'],['categorias','Explorar categorías'],['catalogo','Catálogo de productos'],['calculadora','Calculadora pública'],['experiencia','Experiencia'],['distribuidores','Distribuidores'],['resenas','Opiniones'],['empresa','Empresa'],['mision','Misión'],['vision','Visión'],['contacto','Contacto'],['ubicacion','Mapa'],['videos','Videos permanentes'],['novedades','Novedades y estados'],['mp-home-stories','Círculo de estados']];
+ const localStatus=document.createElement('p');localStatus.setAttribute('role','status');localStatus.setAttribute('aria-live','polite');localStatus.style.whiteSpace='pre-wrap';visibilityTab.append(localStatus);const put=(root,path,value)=>{let node=root;for(const key of path.slice(0,-1)){if(!node[key]||typeof node[key]!=='object')node[key]={};node=node[key]}node[path[path.length-1]]=value};const change=(path,value)=>{put(draft,path,value);pending.set(JSON.stringify(path),{path,value,target:identity(draft,path)});localStatus.textContent='Cambio preparado. Pulsa Guardar visibilidad y publicar.'};const sections=[['inicio','Inicio'],['categorias','Explorar categorías'],['catalogo','Catálogo de productos'],['calculadora','Calculadora pública'],['experiencia','Experiencia'],['distribuidores','Distribuidores'],['resenas','Opiniones'],['empresa','Empresa'],['mision','Misión'],['vision','Visión'],['contacto','Contacto'],['ubicacion','Mapa'],['videos','Videos permanentes'],['novedades','Novedades y estados'],['mp-home-stories','Círculo de estados']];
  function checkbox(label,checked,change){const l=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span'),toggle=document.createElement('button');l.className='mp-visibility-switch';input.type='checkbox';input.checked=checked;text.className='mp-visibility-label';text.textContent=label;toggle.type='button';const sync=()=>{toggle.textContent=input.checked?'Activo · Desactivar':'Oculto · Activar';toggle.setAttribute('aria-pressed',String(input.checked));toggle.className=input.checked?'mp-switch-on':'mp-switch-off'};input.onchange=()=>{
   if(!canEdit())return;
   const index=[...grid.querySelectorAll('label')].indexOf(l);

@@ -1,5 +1,11 @@
 """Ejecutar el refresco del panel con sus scripts reales y respuestas locales."""
+import base64
+import hashlib
+import json
 import re
+import uuid
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 
 def check_panel_navigation(browser, web):
@@ -7,13 +13,12 @@ def check_panel_navigation(browser, web):
                   (web / 'panel.html').read_text(encoding='utf-8'), flags=re.I | re.S)
     # El panel y la vista previa nunca acceden a la tienda ni al servicio real.
     html = re.sub(r'<link\b[^>]*>', '', html, flags=re.I)
-    for width in (390, 1366):
+
+    def make_context(width, url, failures):
         context = browser.new_context(viewport={'width': width, 'height': 900}, service_workers='block',
                                       has_touch=width==390, is_mobile=width==390)
         context.set_default_timeout(6000)
-        failures = []
         context.on('page', lambda tab: tab.on('pageerror', lambda e: failures.append(e.stack or str(e))))
-        url = 'https://panel.example.invalid/panel.html?seccion=mensajes'
         context.route('**/*', lambda r: r.abort())
         context.route(url, lambda r: r.fulfill(content_type='text/html', body=html))
         context.route('https://panel.example.invalid/index.html', lambda r: r.fulfill(
@@ -21,62 +26,88 @@ def check_panel_navigation(browser, web):
         roof = re.sub(r'<script\b[^>]*\bsrc=[^>]*>.*?</script>', '', (web / 'tejas-y-cubiertas-ecuador.html').read_text(),
                       flags=re.I | re.S)
         context.route('**/tejas-y-cubiertas-ecuador.html*',lambda r:r.fulfill(content_type='text/html',body=roof))
-        page = context.new_page()
-        def mount(resume=False, user='demo'):
-            if resume:
-                page.reload()
-            else:
-                page.goto(url)
-            for css in ['panel.css', 'admin-panel-polish.css', 'workspace-features.css']:
-                page.add_style_tag(path=str(web / css))
-            page.add_script_tag(content="""
-              const registry = 'brand_content catalog quotes_sales calculators communication custom_sections team_access history_backups'.split(' ');
-              const account={id:'demo',role:'owner',active:true,email:'prueba@example.invalid',permissions:{}};
-              const disabled=new Set(),pending=[];
-              const unexpected=[]; let remoteRevision=7,checks=0,updates=0,backupReads=0;
-              const nativeInterval=window.setInterval.bind(window);
-              window.setInterval=(fn,ms,...args)=>{
-                if(ms===45000 && fn.name==="syncPanel"){window.tickPanel=fn;return 0}
-                return nativeInterval(fn,ms,...args);
-              };
-              window.addEventListener('mpi:admin-modules-updated',()=>updates++);
-              window.MP_CONFIG={};
-              window.MP={
-                session:null,
-                request:async (path,params)=>{
-                  if(path==='/rest/v1/rpc/staff_role'){checks++;return account.role}
-                  if(path.startsWith('/functions/v1/')&&params?.body?.action==='status')return {};
-                  unexpected.push(path);
-                  throw Error('Petición inesperada: '+path)
-                },
-                table:async (name,query)=>{
-                  if(name==='members')return query.includes('order=') ?
-                    [structuredClone(account),{id:'editor',role:'editor',email:'editor@example.invalid',active:true}] : [structuredClone(account)];
-                  if(name==='inquiries')return [{id:10,name:'Ejemplo',status:'pendiente',contact:'ejemplo@example.invalid',question:'Consulta'}];
-                  if(name==='videos')return [{id:2,title:'Vídeo',media_kind:'video',url:'https://example.invalid/test.mp4'}];
-                  if(name==='content')return [{revision:remoteRevision,config:structuredClone(window.serverConfig||MPI_CMS_DEFAULTS)}];
-                  if(name==='versions'){backupReads++;return [{id:6,created_at:'2026-12-21T02:00:00Z'}]}
-                  if(name==='module_registry'){
-                    const rows=registry.map(module_key=>({module_key,enabled:!disabled.has(module_key),title:module_key}));
-                    return new Promise(done=>pending.push(()=>done(rows)));
-                  }
-                  return [];
-                }
-              };
-              for(const method of ['upload','insert','update','remove','manage']){
-                MP[method]=async()=>{unexpected.push(method);throw Error('Escritura inesperada: '+method)};
-              }
-            """)
-            page.evaluate('id=>account.id=id', user)
-            # Montar los editores en el mismo orden que en el panel distribuido.
-            scripts = re.findall(r'<script src="([a-z0-9_-]+[.]js)',(web / 'panel.html').read_text())
-            for file in scripts:
-                if resume and file=='admin-panel-polish.js':
-                    page.evaluate("MP.session={user:{id:account.id},expires_at:Date.now()/1000+3600}")
-                if file not in {'config.js','connection.js','client.js','connection-panel.js'}:
-                    page.add_script_tag(path=str(web / file))
+        return context
 
-        mount()
+    def mount(page, url, resume=False, user='demo', cloud=False):
+        if resume:
+            page.reload()
+        else:
+            page.goto(url)
+        for css in ['panel.css', 'admin-panel-polish.css', 'workspace-features.css']:
+            page.add_style_tag(path=str(web / css))
+        page.add_script_tag(content="""
+          const registry = 'brand_content catalog quotes_sales calculators communication custom_sections team_access history_backups'.split(' ');
+          const account={id:'demo',role:'owner',active:true,email:'prueba@example.invalid',permissions:{}};
+          const disabled=new Set(),pending=[];
+          const unexpected=[]; let remoteRevision=7,checks=0,updates=0,backupReads=0;
+          const nativeInterval=window.setInterval.bind(window);
+          window.setInterval=(fn,ms,...args)=>{
+            if(ms===45000 && fn.name==="syncPanel"){window.tickPanel=fn;return 0}
+            return nativeInterval(fn,ms,...args);
+          };
+          window.addEventListener('mpi:admin-modules-updated',()=>updates++);
+          window.MP_CONFIG={};
+          window.MP={
+            session:null,
+            request:async (path,params)=>{
+              if(path==='/rest/v1/rpc/staff_role'){checks++;return account.role}
+              if(path.startsWith('/functions/v1/')&&params?.body?.action==='status')return {};
+              unexpected.push(path);
+              throw Error('Petición inesperada: '+path)
+            },
+            table:async (name,query)=>{
+              if(name==='members')return query.includes('order=') ?
+                [structuredClone(account),{id:'editor',role:'editor',email:'editor@example.invalid',active:true}] : [structuredClone(account)];
+              if(name==='inquiries')return [{id:10,name:'Ejemplo',status:'pendiente',contact:'ejemplo@example.invalid',question:'Consulta'}];
+              if(name==='videos')return [{id:2,title:'Vídeo',media_kind:'video',url:'https://example.invalid/test.mp4'}];
+              if(name==='content')return [{revision:remoteRevision,config:structuredClone(window.serverConfig||MPI_CMS_DEFAULTS)}];
+              if(name==='versions'){backupReads++;return [{id:6,created_at:'2026-12-21T02:00:00Z'}]}
+              if(name==='module_registry'){
+                const rows=registry.map(module_key=>({module_key,enabled:!disabled.has(module_key),title:module_key}));
+                if(MP_CONFIG.url)return rows;
+                return new Promise(done=>pending.push(()=>done(rows)));
+              }
+              return [];
+            }
+          };
+          for(const method of ['upload','insert','update','remove','manage']){
+            MP[method]=async()=>{unexpected.push(method);throw Error('Escritura inesperada: '+method)};
+          }
+        """)
+        page.evaluate('id=>account.id=id', user)
+        if cloud:
+            page.evaluate('''() => {
+              MP_CONFIG.url=location.origin;
+              MP_CONFIG.anonKey='sb_publishable_mock';
+              MP.optimizeDraftFile=async file=>file;
+              // Acelerar solo la pausa de escritura del primer equipo.
+              const timer=window.setTimeout.bind(window);
+              window.setTimeout=(fn,ms,...args)=>timer(fn,window.fastDrafts&&ms===10000?300:ms,...args);
+              const request=MP.request;
+              MP.request=async (path,params)=>{
+                if(path!=='/rest/v1/rpc/panel_drafts')return request(path,params);
+                if(!navigator.onLine)throw Error('Sin conexión');
+                if(params.method!=='POST'||!MP.session?.access_token)throw Error('Sesión inválida');
+                const result=await draftRPC(params.body);
+                const changes=params.body.p_payload.changes || [];
+                if(result.ok&&changes.some(c=>c.scope==='posts'&&c.files.length))window.sentImage=true;
+                return result;
+              };
+            }''')
+        # Montar los editores en el mismo orden que en el panel distribuido.
+        scripts = re.findall(r'<script src="([a-z0-9_-]+[.]js)',(web / 'panel.html').read_text())
+        for file in scripts:
+            if resume and file=='admin-panel-polish.js':
+                page.evaluate("MP.session={user:{id:account.id},expires_at:Date.now()/1000+3600}")
+            if file not in {'config.js','connection.js','client.js','connection-panel.js'}:
+                page.add_script_tag(path=str(web / file))
+
+    for width in (390, 1366):
+        failures = []
+        url = 'https://panel.example.invalid/panel.html?seccion=mensajes'
+        context = make_context(width, url, failures)
+        page = context.new_page()
+        mount(page, url)
         def click(key):
             page.locator(f'#workspace nav button[data-tab="{key}"]').click()
 
@@ -115,7 +146,7 @@ def check_panel_navigation(browser, web):
             verify('historyTab')
         assert page.evaluate('checks>=4 && updates===4 && backupReads===1')
         # Una recarga de la misma pestaña prioriza el apartado elegido sobre el enlace inicial.
-        mount(resume=True)
+        mount(page, url, resume=True)
         page.evaluate('enter()')
         release()
         verify('historyTab')
@@ -330,7 +361,7 @@ def check_panel_navigation(browser, web):
             else:
                 page.close()
                 page = context.new_page()
-            mount(resume=reload, user=user)
+            mount(page, url, resume=reload, user=user)
             if not reload:
                 assert page.input_value('#postTitle') == ''
                 assert page.eval_on_selector('#videoFile', 'n=>n.files.length') == 0
@@ -460,7 +491,7 @@ def check_panel_navigation(browser, web):
         page.once('dialog',lambda dialog:dialog.accept())
         with page.expect_navigation():
             page.click('#mpDiscardDrafts')
-        mount(user='autoguardado')
+        mount(page, url, user='autoguardado')
         page.evaluate("MP.session={user:{id:account.id},expires_at:Date.now()/1000+3600};enter()")
         release()
         assert not page.evaluate("MPDrafts.safe('videos')")
@@ -483,3 +514,177 @@ def check_panel_navigation(browser, web):
         assert not failures, failures
         context.close()
         print('PASS autoguardado local, recarga, cierre, cuentas, archivos y publicación en',width,'px.')
+
+    check_cross_device_sync(make_context, mount)
+
+
+def check_cross_device_sync(make_context, mount):
+    """Dos navegadores independientes. Solo el servidor simulado comparte datos."""
+    url = 'https://panel.example.invalid/panel.html'
+    account = '00000000-0000-4000-8000-000000000123'
+    rows, reserved, objects = {}, {}, {}
+    failures, uploads = [], []
+    png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+
+    def rpc(body):
+        action, payload = body['p_action'], body['p_payload']
+        if action == 'read':
+            known = payload.get('known', {})
+            return {'rows': [
+                {k: v for k, v in row.items() if k not in ('data','files') or (not payload.get('summary') and known.get(scope)!=row['token'])}
+                for scope, row in rows.items()
+            ]}
+        if action == 'reserve':
+            digest = payload['hash']
+            reserved[digest] = payload['size']
+            return {'exists': digest in objects}
+        if action != 'write':
+            failures.append(action)
+            raise AssertionError(action)
+        changes = payload['changes']
+        conflicts = []
+        assert 1 <= len(changes) <= 24
+        for change in changes:
+            previous = rows.get(change['scope'], {})
+            if previous.get('token') == change['token']:
+                if previous['data']!=change['data'] or previous['files']!=change['files']:
+                    conflicts.append(change['scope'])
+            elif previous.get('token') != change['base']:
+                conflicts.append(change['scope'])
+        if conflicts:
+            return {'conflicts': conflicts}
+        assert len({c['scope'] for c in changes}) == len(changes)
+        for c in changes:
+            token = str(uuid.UUID(c['token']))
+            files = c['files']
+            assert all(f['id'] and f['size']==len(objects[f['hash']]) for f in files)
+            rows[c['scope']] = {
+                'scope':c['scope'], 'token':token, 'data':c.get('data'), 'files':files,
+                'empty':c.get('data') is None,
+                'expires':(datetime.now(timezone.utc)+timedelta(days=30)).isoformat(),
+            }
+        return {'ok': True}
+
+    def storage(route):
+        req = route.request
+        path = urlsplit(req.url).path
+        digest = path.split('/')[-1]
+        assert req.headers.get('authorization') == 'Bearer prueba-privada'
+        if req.method == 'POST':
+            assert path == f'/storage/v1/object/panel-drafts/{account}/{digest}'
+            # Chromium puede omitir el cuerpo de una solicitud de tipo File.
+            if req.post_data_buffer:
+                assert req.post_data_buffer == png
+            assert reserved[digest] == len(png) and hashlib.sha256(png).hexdigest() == digest
+            uploads.append(digest)
+            objects[digest] = png
+            return route.fulfill(json={'Key': f'panel-drafts/{account}/{digest}'})
+        assert req.method == 'GET'
+        assert path == f'/storage/v1/object/authenticated/panel-drafts/{account}/{digest}'
+        return route.fulfill(content_type='image/png', body=objects[digest])
+
+    def device(width):
+        context = make_context(width, url, failures)
+        context.expose_function('draftRPC', rpc)
+        context.route('**/storage/v1/object/**', storage)
+        return context
+
+    def enter_device(context):
+        page = context.new_page()
+        mount(page, url, user=account, cloud=True)
+        page.evaluate("""async () => {
+          MP.session={user:{id:account.id},access_token:'prueba-privada',expires_at:Date.now()/1000+3600};
+          await enter();
+        }""")
+        page.wait_for_function('MPDrafts.ready')
+        assert not failures, failures
+        if not page.is_visible('#postsTab'):
+            page.locator('#workspace nav button[data-tab="postsTab"]').click()
+        return page
+
+    def sync(page):
+        page.evaluate('async () => {await MPDrafts.sync()}')
+        assert page.evaluate('unexpected') == []
+        assert not failures, failures
+
+    def check_image(page):
+        page.wait_for_function("document.getElementById('statePreviewFile').files.length === 1")
+        file = page.eval_on_selector('#statePreviewFile', """async n=>{
+          const f=n.files[0];return [f.name,f.type,[...new Uint8Array(await f.arrayBuffer())]];
+        }""")
+        assert file == ['teja.png','image/png',list(png)], file
+
+    desktop, mobile = device(1366), device(390)
+    pc = enter_device(desktop)
+    pc.evaluate("window.fastDrafts=true")
+    pc.locator('#workspace nav button').filter(has_text='Editar chatbot').click()
+    pc.fill('#faqGreeting','Saludo pendiente')
+    pc.locator('#workspace nav button[data-tab="postsTab"]').click()
+    pc.fill('#postTitle','Feria de construcción')
+    pc.fill('#postBody','Desde la computadora')
+    pc.locator('#statePreviewFile').set_input_files({'name':'teja.png','mimeType':'image/png','buffer':png})
+    pc.wait_for_function("window.sentImage && MPDrafts.safe('posts')")
+    assert pc.evaluate('unexpected') == []
+    assert 'Desde la computadora' in str(rows.get('posts')), rows.keys()
+    assert len(uploads)==1 and 'prueba-privada' not in json.dumps(rows)
+    pc.close()
+
+    phone = enter_device(mobile)
+    check_image(phone)
+    assert phone.input_value('#faqGreeting')=='Saludo pendiente'
+    assert phone.input_value('#postTitle')=='Feria de construcción'
+    assert phone.input_value('#postBody')=='Desde la computadora'
+    mobile.set_offline(True)
+    phone.wait_for_function('!navigator.onLine')
+    phone.fill('#postBody','Editado sin conexión')
+    assert phone.evaluate("MPDrafts.safe('posts')")
+    assert 'Editado sin conexión' not in str(rows['posts'])
+    mobile.set_offline(False)
+    phone.wait_for_function('navigator.onLine')
+    sync(phone)
+    assert 'Editado sin conexión' in str(rows['posts'])
+    assert len(uploads)==1, 'Editar el texto no debe volver a subir la imagen'
+
+    pc = enter_device(desktop)
+    check_image(pc)
+    assert pc.input_value('#postBody')=='Editado sin conexión'
+    # Ambos comenzaron con la misma copia. Una escritura atrasada no puede
+    # reponer el texto anterior ni perder lo que todavía se ve en el celular.
+    phone.fill('#postBody','Edición simultánea en celular')
+    pc.fill('#postBody','Nueva edición de la computadora')
+    sync(pc)
+    assert 'Nueva edición de la computadora' in str(rows['posts'])
+    sync(phone)
+    assert 'Nueva edición de la computadora' in str(rows['posts'])
+    assert phone.input_value('#postBody')=='Edición simultánea en celular'
+    assert phone.is_visible('#mpKeepLocal')
+    phone.once('dialog',lambda dialog:dialog.accept())
+    phone.click('#mpKeepLocal')
+    phone.wait_for_function("document.getElementById('mpDraftStatus').textContent.includes('Borrador sincronizado')")
+    assert 'Edición simultánea en celular' in str(rows['posts'])
+    assert len(uploads)==1
+    phone.close()
+    pc.evaluate('async()=>{await MPDrafts.sync(true)}')
+    assert pc.is_visible('#mpLoadCloud') and not pc.is_visible('#mpKeepLocal')
+    assert pc.input_value('#postBody')=='Nueva edición de la computadora'
+    pc.close()
+    pc=enter_device(desktop)
+    check_image(pc)
+    assert pc.input_value('#postBody')=='Edición simultánea en celular'
+
+    # El descarte de un solo editor se propaga a otro navegador sin copias previas.
+    pc.once('dialog',lambda dialog:dialog.accept())
+    pc.click('#cancelPost')
+    sync(pc)
+    assert rows['posts']['empty'] and not rows['posts']['files']
+    assert len(uploads)==1
+    mobile.close()
+    mobile = device(390)
+    phone = enter_device(mobile)
+    assert phone.input_value('#faqGreeting')=='Saludo pendiente'
+    assert phone.input_value('#postBody') == ''
+    assert phone.eval_on_selector('#statePreviewFile','n=>n.files.length') == 0
+    assert not failures, failures
+    desktop.close()
+    mobile.close()
+    print('PASS sincronización privada de PC a celular y regreso, archivo único, reconexión, conflicto y descarte.')

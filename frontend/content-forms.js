@@ -198,7 +198,7 @@
  }
 
  const at=(o,path)=>path.reduce((v,k)=>v?.[k],o);
- function assign(path,v){let o=draft;for(const k of path.slice(0,-1))o=o[k];o[path.at(-1)]=v;updating=true;try{remember()}finally{updating=false}}
+ function assign(path,v){let o=draft;for(const k of path.slice(0,-1))o=o[k];o[path.at(-1)]=v;updating=true;try{remember();rememberSection(path)}finally{updating=false}}
  function title(k){return labels[k]||groups[k]||String(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ')}
  function normalizeContentKey(k){return String(k||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()}
  // Mantener el archivo en el dispositivo y vincularlo al elemento que se editó.
@@ -237,6 +237,7 @@
    if(!canEdit()||!sameOwner(owner,fileOwner(path)))return;
    if(!input.files?.length){removePick(key);return}
    picks.set(key,{input,owner});
+   rememberSection(path);
    window.MPDrafts?.file('content-files',key,input.files[0]);
    savePicks();
   };
@@ -270,17 +271,31 @@
   }
   render();
  }});
- window.MPDrafts?.register('content-view',{allowed:canEdit,restore({section}){
+ // Conservar el apartado y abrir los grupos del campo que se estaba editando.
+ // También se registra la ruta al seleccionar un archivo sin editar el texto.
+ function rememberSection(path){
+  const section=select.value;
+  if(!window.MPDrafts||!canEdit()||!section)return;
+  if(path&&!Array.isArray(path))return;
+  window.MPDrafts.save('content-view',{section,path});
+ }
+ window.MPDrafts?.register('content-view',{allowed:canEdit,restore({section,path}){
   if(![...select.options].some(o=>o.value===section))return;
   select.value=section;render();
+  if(!Array.isArray(path)||path.length>32)return;
+  for(let i=2;i<=path.length;i++){
+   const key=JSON.stringify(path.slice(0,i));
+   const group=[...form.querySelectorAll('details[data-mp-group]')].find(n=>n.dataset.mpGroup===key);
+   if(group){group.open=true;group.ontoggle?.()}
+  }
  }});
  function draw(value,path,host){
   if(Array.isArray(value)){
-   const list=el('div');host.append(list);value.forEach((v,i)=>{const item=el('details'),summary=el('summary',(v&&typeof v==='object'?(v.name||v.title||v.label||v.question):v)||'Elemento '+(i+1));item.append(summary);let built=false;item.ontoggle=()=>{if(item.open&&!built){built=true;draw(v,[...path,i],item)}};
+   const list=el('div');host.append(list);value.forEach((v,i)=>{const item=el('details'),summary=el('summary',(v&&typeof v==='object'?(v.name||v.title||v.label||v.question):v)||'Elemento '+(i+1));item.dataset.mpGroup=JSON.stringify([...path,i]);item.append(summary);let built=false;item.ontoggle=()=>{if(item.open&&!built){built=true;draw(v,[...path,i],item)}};
     for(const [text,fn] of [['Subir',()=>{if(i){[value[i-1],value[i]]=[value[i],value[i-1]]}}],['Bajar',()=>{if(i<value.length-1){[value[i+1],value[i]]=[value[i],value[i+1]]}}],['Eliminar',()=>{if(confirm('¿Eliminar este elemento del borrador?'))value.splice(i,1)}]]){const b=el('button',text);b.type='button';b.onclick=()=>{value=at(draft,path);fn();assign(path,value);render()};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))item.append(b)}list.append(item)});
    const add=el('button','Añadir elemento');add.type='button';add.onclick=()=>{value=at(draft,path);const template=value[0]??at(MPI_CMS_DEFAULTS,path)?.[0]??'';const next=structuredClone(template);if(next&&typeof next==='object'&&!Array.isArray(next)){if('id'in next)next.id=Number.isFinite(Number(next.id))?Math.max(0,...value.map(x=>Number(x.id)||0))+1:crypto.randomUUID();if('name'in next)next.name='Nuevo elemento';if('title'in next)next.title='Nuevo elemento';}value.push(next);assign(path,value);render();form.querySelectorAll('details').forEach((d,i,a)=>{if(i===a.length-1)d.open=true})};if(window.MP_can?.('manage_visibility')||!['categories','sections','header','customBlocks'].includes(path[0]))host.append(add);return;
   }
-  if(value&&typeof value==='object'){for(const [k,v]of Object.entries(value)){if(internal.has(k)||(!window.MP_can?.('manage_visibility')&&path?.[0]==='categories'&&k==='name')||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(v!==null&&typeof v==='object'){const details=el('details'),summary=el('summary',title(k));if(['color','colors','colores'].includes(normalizeContentKey(k)))details.classList.add('mp-content-color-group');details.append(summary);let built=false;details.ontoggle=()=>{if(details.open&&!built){built=true;draw(v,[...path,k],details)}};host.append(details)}else draw(v,[...path,k],host)}return}
+  if(value&&typeof value==='object'){for(const [k,v]of Object.entries(value)){if(internal.has(k)||(!window.MP_can?.('manage_visibility')&&path?.[0]==='categories'&&k==='name')||(!window.MP_can?.('manage_visibility')&&['visible','showPurposeNav','showStories','topVisible','action','target'].includes(k)))continue;if(v!==null&&typeof v==='object'){const details=el('details'),summary=el('summary',title(k));if(['color','colors','colores'].includes(normalizeContentKey(k)))details.classList.add('mp-content-color-group');details.dataset.mpGroup=JSON.stringify([...path,k]);details.append(summary);let built=false;details.ontoggle=()=>{if(details.open&&!built){built=true;draw(v,[...path,k],details)}};host.append(details)}else draw(v,[...path,k],host)}return}
   const key=path.at(-1),fieldBox=el('div'),label=el('label',title(key));fieldBox.className='mp-content-field';if(path.join('.')==='branding.name'||path.join('.')==='branding.tagline')fieldBox.classList.add('mp-content-compact-text');let input;
   if(['headerNameColor','headerTaglineColor','footerNameColor','footerTaglineColor'].includes(key)){input=el('select');for(const [v,t]of [['auto','Colores actuales de la marca'],['#FFFFFF','Blanco'],['#E8B94E','Dorado Mega Prime'],['#D7E0E5','Gris claro'],['#173B56','Azul profundo'],['#0B2233','Azul marino']]){const o=el('option',t);o.value=v;input.append(o)}input.value=value||'auto';input.onchange=()=>assign(path,input.value)}
   else if(typeof value==='boolean'){input=el('input');input.type='checkbox';input.checked=value;input.onchange=()=>assign(path,input.checked)}
@@ -312,7 +327,7 @@
   draft.hero||={};const ids=draft.hero.featuredIds||=[];const products=draft.products||[];
   for(const [position,id]of ids.entries()){
    const index=products.findIndex(p=>String(p.id)===String(id)),product=products[index];const box=el('details');box.append(el('summary',(position+1)+'. '+(product?.name||'Producto no disponible')));
-   if(product){const img=el('img');img.className='mp-content-image-preview';img.alt=product.name||'Imagen de portada';img.src=product.image||'';box.append(img);let built=false;box.ontoggle=()=>{if(box.open&&!built){built=true;draw(product.name,['products',index,'name'],box);draw(product.image||'',['products',index,'image'],box)}}}
+   if(product){box.dataset.mpGroup=JSON.stringify(['products',index]);const img=el('img');img.className='mp-content-image-preview';img.alt=product.name||'Imagen de portada';img.src=product.image||'';box.append(img);let built=false;box.ontoggle=()=>{if(box.open&&!built){built=true;draw(product.name,['products',index,'name'],box);draw(product.image||'',['products',index,'image'],box)}}}
    for(const [text,change]of [['Subir foto en la secuencia',()=>{if(position)[ids[position-1],ids[position]]=[ids[position],ids[position-1]]}],['Bajar foto en la secuencia',()=>{if(position<ids.length-1)[ids[position+1],ids[position]]=[ids[position],ids[position+1]]}],['Retirar de portada',()=>ids.splice(position,1)]]){const b=el('button',text);b.type='button';b.onclick=()=>{change();assign(['hero','featuredIds'],ids);render()};box.append(b)}form.append(box)
   }
   const picker=el('select');picker.setAttribute('aria-label','Producto para añadir al carrusel de portada');for(const p of products.filter(p=>!ids.some(id=>String(id)===String(p.id)))){const option=el('option',p.name);option.value=String(p.id);picker.append(option)}
@@ -353,7 +368,10 @@
  function chooseSection(key){
   select.value=key;
   render();
-  if(canEdit())window.MPDrafts?.save('content-view',{section:select.value});
+  // El botón de orden abre esta misma pantalla. Al salir del orden, restaurar
+  // la pestaña de contenido antes de guardar el último apartado elegido.
+  if(key!=='sections'&&orderButton.classList.contains?.('is-current'))contentButton?.click();
+  rememberSection();
  }
  select.onchange=()=>{chooseSection(select.value);if(select.value==='whatsapp')window.MP_openContacts?.()};
  // No sustituir los controles ni los archivos seleccionados al refrescar otro apartado.

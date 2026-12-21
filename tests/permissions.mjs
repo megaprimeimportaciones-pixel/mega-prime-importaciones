@@ -61,6 +61,136 @@ for(let i=31;i<66;i++){
 }
 await db.exec('rollback; reset role');
 await db.exec(retentionSQL);
+// Los borradores de dos cuentas y sus archivos solo existen en esta transacción.
+// Se usa el SQL de producción con sesiones, objetos y metadatos ficticios.
+{
+  await db.exec(`begin;
+    alter table storage.objects add column if not exists metadata jsonb;
+    alter table storage.objects add column if not exists created_at timestamptz default now();
+    alter table storage.objects add column if not exists updated_at timestamptz default now();`);
+  for(const suffix of ['_panel_draft_tables.sql','_panel_draft_sync.sql','_panel_draft_reusable_slots.sql','_panel_draft_schedule.sql']){
+    await db.exec(migrationSQL(suffix));
+  }
+  const published=await snapshot();
+  const query=async(action,payload)=>(await db.query(
+    'select public.panel_drafts($1,$2::jsonb) as result',[action,JSON.stringify(payload)]
+  )).rows[0].result;
+  const write=(...changes)=>query('write',{changes});
+  const read=async(known={})=>(await query('read',{known})).rows;
+  const entry=(scope,data,base=null,files=[])=>({scope,data,base,files,token:crypto.randomUUID()});
+  const rejected=async fn=>{
+    // Sin el punto de guardado un rechazo abortaría también las comprobaciones siguientes.
+    await db.exec('savepoint negative_case');
+    await assert.rejects(fn);
+    await db.exec('rollback to savepoint negative_case; release savepoint negative_case');
+  };
+  const cleanup=async()=>(await db.query('select public.panel_draft_cleanup() as result')).rows[0].result;
+  const first=entry('content',{text:'Computadora'}),post=entry('posts',{text:'Estado pendiente'});
+  await as(null);
+  await rejected(()=>read());
+  await rejected(()=>write(first));
+  await as(owner,os);
+  await rejected(()=>db.query('select * from private.panel_drafts'));
+  await rejected(()=>db.query('select * from private.panel_draft_files'));
+  await rejected(cleanup);
+  assert.equal((await write(first,post)).ok,true);
+  assert.equal((await write(first,post)).ok,true,'Reintentar un envío confirmado debe ser seguro.');
+  const reuse=await write({...post,data:{text:'Contenido distinto con el mismo token'}});
+  assert.deepEqual(reuse.conflicts,['posts']);
+  const initialRows=await read();
+  assert.equal(initialRows.length,2);
+  const initialContent=initialRows.find(row=>row.scope==='content');
+  assert.deepEqual(initialContent.data,first.data);
+  assert.equal(initialContent.token,first.token);
+  assert.ok(Number.isFinite(Date.parse(initialContent.expires)));
+  const brief=(await read({content:first.token})).find(row=>row.scope==='content');
+  assert.ok(!brief?.data&&!brief?.files,'No retransmitir contenido que ya tiene el dispositivo.');
+  const second=entry('content',{text:'Celular'},first.token);
+  assert.equal((await write(second)).ok,true);
+  const stale=entry('content',{text:'Edición anterior'},first.token);
+  const conflict=await write(entry('posts',null,post.token),stale);
+  assert.deepEqual(conflict.conflicts,['content']);
+  const afterConflict=await read();
+  assert.equal(afterConflict.length,2);
+  assert.deepEqual(afterConflict.find(row=>row.scope==='content').data,second.data);
+  assert.deepEqual(afterConflict.find(row=>row.scope==='posts').data,post.data,
+    'Un conflicto tampoco debe borrar las otras secciones del lote.');
+  const hash='a'.repeat(64),path=owner+'/'+hash;
+  const file={id:'foto-local',name:'prueba.png',type:'image/png',hash,size:512,lastModified:Date.now()};
+  const reserve=(size=file.size,digest=hash)=>query('reserve',{scope:'posts',hash:digest,size});
+  const attached=entry('posts',post.data,post.token,[file]);
+  const upload=(size=file.size)=>db.query(
+    `insert into storage.objects(bucket_id,name,owner_id,metadata)
+     values('panel-drafts',$1,$2,$3::jsonb)`,
+    [path,owner,JSON.stringify({size,mimetype:file.type})]);
+  const attachments=async()=>(await db.query(
+    "select name from storage.objects where bucket_id='panel-drafts'")).rows;
+  await rejected(()=>upload());
+  await rejected(()=>reserve(20*1024*1024+1));
+  assert.equal((await reserve()).exists,false);
+  await rejected(()=>upload(513));
+  await rejected(()=>write(attached));
+  await upload();
+  assert.equal((await reserve()).exists,true,'La segunda selección del mismo archivo debe reutilizar el objeto.');
+  assert.equal((await write(attached)).ok,true);
+  assert.deepEqual(await attachments(),[{name:path}]);
+  await reserve(20*1024*1024,'b'.repeat(64));
+  await rejected(()=>reserve(20*1024*1024,'c'.repeat(64)));
+  await as(editor,es);
+  assert.deepEqual(await read(),[]);
+  assert.deepEqual(await attachments(),[]);
+  await rejected(()=>upload());
+  await rejected(()=>write(entry('posts',post.data,null,[file])));
+  const other=entry('content',{text:'Otro usuario'});
+  assert.equal((await write(other)).ok,true);
+  await rejected(()=>write(entry('materials',{text:'Solo propietario'})));
+  await rejected(()=>write(entry('password',{text:'Campo excluido'})));
+  await db.exec('reset role');
+  await db.query(`update public.members set permissions='{"edit_content":false}' where id=$1`,[editor]);
+  await as(editor,es);
+  assert.deepEqual(await read(),[],'Revocar un permiso debe ocultar también el borrador existente.');
+  await rejected(()=>write(entry('content',{text:'Sin permiso'},other.token)));
+  await db.exec('reset role');
+  await db.query('update public.members set active=false where id=$1',[editor]);
+  await as(editor,es);
+  await rejected(()=>read());
+  await rejected(()=>write(entry('content',{text:'Acceso revocado'},other.token)));
+  await as(owner,os);
+  await rejected(()=>write(entry('content',{text:'x'.repeat(2000001)},second.token)));
+  await rejected(()=>write(entry('content',{text:'x'.repeat(1400000)},second.token),
+    entry('posts',{text:'x'.repeat(1400000)},attached.token)));
+  assert.deepEqual((await read()).find(row=>row.scope==='content').data,second.data);
+  const cleared=entry('content',null,second.token);
+  assert.equal((await write(cleared)).ok,true);
+  assert.equal((await read()).find(row=>row.scope==='content').empty,true);
+  assert.deepEqual((await write(entry('content',{text:'Copia antigua'},second.token))).conflicts,['content']);
+  await db.exec('reset role');
+  await db.exec(`update private.panel_draft_files set lease_until=now()-interval '1 hour';
+                  set role service_role`);
+  assert.deepEqual((await cleanup()).paths,[],'Un adjunto de un borrador activo sigue protegido.');
+  await db.exec('reset role');
+  await db.query(`update private.panel_drafts set updated_at=now()-interval '31 days'
+                  where account=$1 and scope='posts'`,[owner]);
+  await db.exec('set role service_role');
+  const removed=await cleanup();
+  assert.equal(removed.expired,1);
+  assert.deepEqual(removed.paths,[path]);
+  await as(owner,os);
+  assert.deepEqual(await attachments(),[]);
+  await rejected(()=>reserve());
+  const expired=(await read()).find(row=>row.scope==='posts');
+  assert.equal(expired.empty,true);
+  assert.notEqual(expired.token,attached.token);
+  assert.ok(!expired.data);
+  assert.equal((await reserve(20*1024*1024,'c'.repeat(64))).exists,false);
+  await db.exec('reset role');
+  const slots=await db.query('select count(*)::int as slots, count(*) filter(where available)::int as free from private.panel_draft_files');
+  assert.deepEqual(slots.rows[0],{slots:2,free:0},'Reutilizar el espacio de una reserva que nunca recibió su archivo.');
+  await db.exec('reset role');
+  assert.deepEqual(await snapshot(),published,'El autoguardado no crea publicaciones ni respaldos.');
+  await db.exec('rollback; reset role');
+  console.log('PASS borradores compartidos entre dispositivos, cuentas aisladas, cuotas, conflictos, adjuntos privados y caducidad.');
+}
 await as(owner,os);
 assert.equal((await db.query('select count(*)::int n from public.module_registry')).rows[0].n,8);
 const materialRevisionBeforeOwner=(await db.query('select revision from public.mpi_materiales_config where id=1')).rows[0].revision;await db.query('update public.mpi_materiales_config set config=config where id=1');assert.equal((await db.query('select revision from public.mpi_materiales_config where id=1')).rows[0].revision,materialRevisionBeforeOwner+1,'El propietario puede actualizar la configuración de materiales.');
