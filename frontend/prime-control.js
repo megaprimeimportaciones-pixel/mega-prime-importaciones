@@ -277,9 +277,11 @@
         if (!reply) {
           reply = advisor?.reply(question,{...ctx,profiles:profiles || []});
           if (advisor?.snapshot().id !== (ctx.selected?.id ?? null)) roof?.reset();
-        } else if (reply.product && reply.product.id !== ctx.selected?.id) {
+        } else if (reply.product) {
           advisor?.reset();
           advisor?.reply(reply.product.name, {...ctx,chooseId:reply.product.id});
+          const detail = reply.actions?.find(a => a.kind === 'detail');
+          if (detail) advisor?.reply('Quiero ' + detail.qty + ' planchas de ' + detail.length + ' m',{products:list,settings});
         }
       }
       if (!active() || token !== testVersion) return;

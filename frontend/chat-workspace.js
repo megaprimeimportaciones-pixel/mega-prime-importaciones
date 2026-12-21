@@ -421,10 +421,10 @@ window.MP_CHAT_LOG=[];
     if(details?.length)expanded.set(id,[...details].map(d=>d.open));
    }
    $('inquiries').replaceChildren();
+   const fallback=(typeof current!=='undefined'&&current?.chatbot?.fallback)||'Puedes dejar tu consulta para que el equipo te ayude.';
    for(const p of rows){const a=card('inquiries',(p.kind==='cotizacion'?'📋 Cotización · ':'💬 Chat · ')+p.name+' · '+(p.status==='pendiente'?'🔴 No revisado':p.status),p.contact+' · '+p.question);
    a.dataset.inquiryStatus=p.status;
    a.dataset.inquiryKind=p.kind||'consulta';
-   const fallback=current?.chatbot?.fallback||'Puedes dejar tu consulta para que el equipo te ayude.';
    a.dataset.primeReferred=String(!!p.transcript?.some?.(x=>x.role==='assistant'&&x.text===fallback));
    if(p.quote?.items?.length){const q=make('details');q.append(make('summary','Ver cotización recibida'),make('p','Proyecto: '+p.quote.project));for(const item of p.quote.items)q.append(make('p',item.name+' · '+item.quantity+' '+item.unit+' · '+item.details));a.append(q)}if(p.transcript?.length){const log=make('details'),summary=make('summary','Ver conversación con el chatbot');log.append(summary);for(const x of p.transcript)log.append(make('p',(x.role==='user'?'Cliente: ':'Asistente: ')+x.text));a.append(log)}
    for(const s of ['pendiente','en proceso','resuelta'])a.append(button(s==='pendiente'?'Marcar no revisado':s==='en proceso'?'Marcar revisado / en proceso':'Marcar resuelto',async()=>{await MP.update('inquiries',p.id,{status:s});if(s==='resuelta'&&settings.open)await updateNotice('status');await MP_renderInbox()}));
