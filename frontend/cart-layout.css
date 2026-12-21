@@ -377,7 +377,10 @@
   #cartModal.mp-cart-ready .mpi80-content-grid { flex: 1; align-content: start; }
   #cartModal.mp-cart-ready :is(.mpi80-summary,.mp-quote-contact) { gap: 10px; }
   #cartModal.mp-cart-ready .mp-quote-help { font-size: 12px; }
-  #cartModal.mp-cart-ready .mp-quote-fields { gap: 9px; }
+  #cartModal.mp-cart-ready .mp-quote-contact { gap: 8px; }
+  #cartModal.mp-cart-ready .mp-quote-fields { gap: 7px; }
+  #cartModal.mp-cart-ready .mp-quote-contact > .mp-quote-help { margin-top: -4px; }
+  #cartModal.mp-cart-ready .mp-quote-inbox { padding-top: 6px; }
   #cartModal.mp-cart-ready .cart-item .cart-remove { min-height: 36px; }
 }
 @media (max-width: 919px) and (max-height: 460px) {

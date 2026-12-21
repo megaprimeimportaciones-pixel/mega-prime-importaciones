@@ -12,6 +12,7 @@
       if (!actions) return;
       const previous = dialog.querySelector(':scope > .detail-action');
       if (window.MP_isVisible?.('cart') === false) actions.dataset.mpHidden = 'true';
+      if (window.MPI_MODULES_ACTIVE?.quotes_sales === false) actions.dataset.mpModuleHidden = 'true';
       if (previous) previous.replaceWith(actions);
       else dialog.append(actions);
 
@@ -53,7 +54,18 @@
   }
   const sheet = document.querySelector('#modal .sheet');
   const links = sheet?.querySelector('.sheet-actions');
-  if (links) sheet.append(links);
+  if (links) {
+    sheet.append(links);
+    const root = sheet.closest('#modal');
+    root.setAttribute('role','dialog');
+    root.setAttribute('aria-modal','true');
+    root.setAttribute('aria-labelledby','modalTitle');
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && root.classList.contains('open') && !document.querySelector('dialog[open]')) {
+        window.closeModal();
+      }
+    });
+  }
 
   for (const [root, body] of [[modal, content], [document.getElementById('modal'), sheet?.querySelector('.sheet-body')]]) {
     if (!root || !body) continue;

@@ -26,8 +26,8 @@
     paper.querySelector('label').textContent = 'Papel del PDF';
     get('.mpi78-quote-note').textContent = 'Puedes guardar la cotización como PDF antes de salir.';
     body.append(get('.mpi78-quote-note'));
-    form.querySelector('.mp-quote-help').textContent = 'Elige un solo canal de envío para evitar solicitudes duplicadas.';
-    get('#quoteInboxHelp').textContent = 'Al enviar a la tienda, compartes el carrito y tus datos de contacto. Tu cédula o RUC solo se incluye por WhatsApp.';
+    form.querySelector('.mp-quote-help').textContent = 'Elige un solo canal de envío.';
+    get('#quoteInboxHelp').textContent = 'La tienda recibe tu carrito y tus datos de contacto. Solo WhatsApp incluye tu cédula o RUC.';
 
     // Ambos canales conservan sus eventos y su comprobación de datos.
     actions.prepend(send);

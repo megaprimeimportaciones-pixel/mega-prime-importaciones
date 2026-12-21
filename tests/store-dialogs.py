@@ -6,7 +6,7 @@ def check_dialogs(browser, base, route, config):
     page = browser.new_page(service_workers="block", reduced_motion="reduce")
     page.set_default_timeout(5000)
     errors = []
-    page.on('pageerror', lambda e: (print('Error de página',e), errors.append(str(e))))
+    page.on('pageerror', lambda e: errors.append(str(e)))
     sample = deepcopy(config)
     sample['chatbot'] = {'visible':True, 'name':'PRIME', 'greeting':'Hola', 'faq':[]}
     sample['videoLibrary'] = {'visible': True,'title':'Galería de prueba','guideEnabled': False}
@@ -50,7 +50,6 @@ def check_dialogs(browser, base, route, config):
               .map(x=>x.className)
           }
         }""",[root,content,footer])
-        print(label, stats, flush=True)
         if (not all(stats[key] for key in ['visible', 'separate', 'clickable'])
                 or stats['height']<=100 or max(stats['overflow'])>1 or stats['floats'] or stats['nested']):
             errors.append((label, stats))
@@ -59,18 +58,6 @@ def check_dialogs(browser, base, route, config):
     def view(width,height):
         page.set_viewport_size({"width":width,"height":height})
         page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
-
-    def snapshot(key):
-        import base64
-        from io import BytesIO
-        from PIL import Image
-        pic=Image.open(BytesIO(page.screenshot(type="jpeg", quality=85)))
-        pic.thumbnail((790,600))
-        out=BytesIO()
-        pic.save(out,format="JPEG",quality=78,optimize=True)
-        data=base64.b64encode(out.getvalue()).decode()
-        for i in range(0,len(data),6000):
-            print("preview_"+key+" "+data[i:i+6000],flush=True)
 
     view(1366,620)
     page.goto(base+'/',wait_until="domcontentloaded")
@@ -81,7 +68,6 @@ def check_dialogs(browser, base, route, config):
     group.wait_for()
     for w,h in [(1366,620),(768,1024),(390,780),(320,568)]:
         view(w,h)
-        if w in [1366,390]: snapshot('group'+str(w))
         fit('.mp-family-dialog','.mp-family-grid','.mp-family-footer','Familia')
         assert group.locator('article').count()==1
         row = group.locator('article').bounding_box()
@@ -96,7 +82,6 @@ def check_dialogs(browser, base, route, config):
             for tab in ('gallery','details','quote'):
                 page.locator(f'.detail-mobile-tabs [data-panel="{tab}"]').click()
                 assert page.locator('#detailContent .detail-panel:visible').count()==1
-        if w in [1366,390]: snapshot('detail'+str(w))
         fit('#detailModal .detail-dialog','#detailContent','.detail-action','Ficha')
         assert page.locator('#detailModal .detail-action').count()==1
         if page.locator('#detailModal .detail-action button').count()!=3:
@@ -105,6 +90,8 @@ def check_dialogs(browser, base, route, config):
         page.locator('#dQty').fill('2')
         page.evaluate("renderDetail()")
         page.locator('#detailModal .detail-dialog > .detail-action').wait_for()
+    page.locator('#detailModal .mp-fixed-specs summary').click()
+    assert page.locator('#detailModal .mp-fixed-specs .config-static').first.is_visible()
     page.locator('#detailModal .detail-close').click()
     page.locator('#mp-assistant-dock').wait_for(state='visible')
     page.evaluate("openCart()")
@@ -118,15 +105,14 @@ def check_dialogs(browser, base, route, config):
         tabs=page.locator('#cartModal .mp-cart-tabs')
         if tabs.is_visible():
             tabs.locator('[data-section=items]').click()
-        if w in [1366,390]: snapshot('cart'+str(w))
         stats=fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Carrito')
         if w>=1024:
+            assert stats['excess']<=1,stats
             left=page.locator('.mpi80-summary').bounding_box()
             right=page.locator('.mp-quote-contact').bounding_box()
             assert right['x']>=left['x']+left['width'] and abs(left['y']-right['y'])<=2
         if tabs.is_visible():
             tabs.locator('[data-section=contact]').click()
-            if w==390: snapshot('contact390')
             fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Contacto')
         page.locator('#quoteSender').fill('Prueba local')
     tabs.locator('[data-section=items]').click()
@@ -170,7 +156,8 @@ def check_dialogs(browser, base, route, config):
     for w,h in [(390,780),(1366,620)]:
         view(w,h)
         fit('#modal .sheet','.sheet-body','.sheet-actions','Catálogo digital')
-    page.locator('#modal .sheet-head .close').click()
+    page.keyboard.press('Escape')
+    assert not page.locator('#modal').is_visible()
     assert not errors,errors
     page.close()
     print('PASS ventanas de productos, cotización, asistente y catálogo digital.',flush=True)
