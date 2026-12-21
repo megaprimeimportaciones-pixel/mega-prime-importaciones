@@ -531,7 +531,7 @@ def check_cross_device_sync(make_context, mount):
         if action == 'read':
             known = payload.get('known', {})
             return {'rows': [
-                {k: v for k, v in row.items() if k not in ('data','files') or known.get(scope)!=row['token']}
+                {k: v for k, v in row.items() if k not in ('data','files') or (not payload.get('summary') and known.get(scope)!=row['token'])}
                 for scope, row in rows.items()
             ]}
         if action == 'reserve':
@@ -657,6 +657,7 @@ def check_cross_device_sync(make_context, mount):
     sync(phone)
     assert 'Nueva edición de la computadora' in str(rows['posts'])
     assert phone.input_value('#postBody')=='Edición simultánea en celular'
+    assert phone.is_visible('#mpKeepLocal')
     phone.close()
 
     # El descarte de un solo editor se propaga a otro navegador sin copias previas.

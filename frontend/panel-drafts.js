@@ -48,7 +48,7 @@
     account,prefix:s.prefix,cache:s.cache,scopes:[...registry.keys()],
     active:()=>active(s),allowed:scope=>allowed(s,scope),paint:()=>paint(s),
     readLocal:(scope,id)=>readFile(scope,id),
-    blocked:scope=>s.conflicts.has(scope)||s.errors.has(scope)||[...s.pending.values()].includes(scope),
+    blocked:scope=>s.conflicts.has(scope)||s.errors.has(scope)||(!!s.cache.get(scope)&&[...s.pending.values()].includes(scope)),
     apply(scope,text){
      if(!s.restoring||!owns(s,scope))return false;
      const old=s.cache.get(scope);

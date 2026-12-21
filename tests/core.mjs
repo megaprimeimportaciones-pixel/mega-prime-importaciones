@@ -495,3 +495,6 @@ assert(materialCalcHtml.includes("mpiConfig.outputNames?.[item.code]"),'Los nomb
 assert(materialCalcHtml.includes("group(fields,a.code+' · '+a.name)"),'Los accesorios deben identificarse por su nombre comercial en el administrador.');
 
 console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, validación de archivos, subida REST, importación real XLS/XLSX con deduplicación y dependencias del panel.');
+
+await import('./panel-draft-files.mjs');
+await import('./panel-draft-cleanup.mjs');

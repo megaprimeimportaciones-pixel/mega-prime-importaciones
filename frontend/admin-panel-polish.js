@@ -72,7 +72,9 @@
       }, { once:true });
     }
     const previous = history.state?.mpSection;
-    if(previous?.account===MP.session?.user?.id&&!new URLSearchParams(location.search).has('seccion')&&!new URLSearchParams(location.search).has('tab')) resume(previous);
+    // Al recargar, la URL aún puede contener el enlace que abrió esta pestaña.
+    // La elección posterior de la misma cuenta debe prevalecer sobre ese enlace.
+    if(previous?.account===MP.session?.user?.id) resume(previous);
     window.MPDrafts?.register('section-view',{
       allowed:()=>!!MP.session?.user?.id,
       restore(saved){
