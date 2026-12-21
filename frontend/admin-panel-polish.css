@@ -899,3 +899,38 @@ body > main {
 #inquiriesTab .mp-notice-checks .is-ready { color: #88ddbd; }
 #inquiriesTab .mp-notice-checks .is-pending { color: var(--mpi-admin-gold-bright); }
 #inquiriesTab .mp-notice-checks small { color: var(--mpi-admin-muted); }
+
+/* Vista previa del texto fijo que el propietario puede copiar en Meta. */
+#inquiriesTab .mp-notice-template {
+  max-width: 46rem;
+  margin-top: 12px;
+  scroll-margin-top: 5rem;
+  overflow-wrap: anywhere;
+}
+#inquiriesTab .mp-notice-template strong {
+  display: block;
+  margin-top: 14px;
+}
+#inquiriesTab .mp-notice-template p { margin: 6px 0 10px; }
+#inquiriesTab .mp-notice-template .mp-template-meta { color: var(--mpi-admin-gold-bright); }
+#inquiriesTab .mp-notice-template .mp-template-name {
+  display: block;
+  font-family: ui-monospace, monospace;
+  user-select: all;
+}
+#inquiriesTab .mp-notice-template .mp-template-message {
+  box-sizing: border-box;
+  max-width: 25rem;
+  border: 1px solid #35675b;
+  border-radius: 2px 14px 14px;
+  padding: 12px 15px;
+  color: #f0f9f5;
+  background: #123b34;
+  white-space: pre-wrap;
+  user-select: text;
+}
+#inquiriesTab .mp-notice-template a {
+  color: #99dfcb;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
