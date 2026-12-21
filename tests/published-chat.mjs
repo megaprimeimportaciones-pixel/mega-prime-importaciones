@@ -39,6 +39,21 @@ async function checkPage(file, scripts) {
     }));
     console.log('PASS',file,'ventanas de tienda instaladas.');
   }
+  if (file==='index.html'||file==='panel.html') {
+    const name=file==='panel.html'?'admin-calculator.js':'client-calculator.js';
+    const src=local.split('src="').slice(1).map(s=>s.split('"')[0]).find(s=>s.startsWith(name+'?'));
+    assert.ok(src&&html.includes('src="'+src+'"'),name);
+    const adapter=await request(new URL(src,site),'GET');
+    assert.equal(adapter.status,200);
+    assert.ok((await adapter.text()).trim()===read(name).trim(),name);
+    const calc=read(name).match(/frame[.]src='([^']+)'/)[1];
+    const url=new URL(calc,site);
+    assert.equal(url.origin,site);
+    const response=await request(url,'GET');
+    assert.equal(response.status,200);
+    assert.ok((await response.text()).trim()===read(url.pathname.slice(1)).trim(),'La calculadora publicada no coincide con el código verificado.');
+    console.log('PASS',file,'calculadora de materiales verificada en producción.',url.searchParams.get('v'));
+  }
   if(file==='panel.html'){
     const panelScript = html.match(/src="(panel[.]js[?][^"]+)"/)[1];
     const deployed = await request(new URL(panelScript,site),'GET');

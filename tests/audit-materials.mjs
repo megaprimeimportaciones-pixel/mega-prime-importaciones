@@ -11,13 +11,17 @@ const find = marker => {
   return script;
 };
 
-// Comparación con la selección original (menor largo total, luego menos piezas).
+// Referencia exhaustiva independiente. Comparar en milímetros para que un empate
+// matemático (4,161 + 3,066 frente a 7,227) prefiera la opción sin empalme.
 const roof = {};
 vm.runInNewContext(find('function fourHip('), roof);
 function originalOptions(lengths, lap, joints) {
   const all = [];
   function visit(parts, start, total) {
-    if (parts.length) all.push({parts,total,coverage:total-(parts.length-1)*lap});
+    if (parts.length) {
+      const exact=Number(total.toFixed(3));
+      all.push({parts,total:exact,coverage:exact-(parts.length-1)*lap});
+    }
     if (parts.length === (joints ? 4 : 1)) return;
     for (let i=start;i<lengths.length;i++) visit([...parts,lengths[i]],i,total+lengths[i]);
   }
@@ -40,11 +44,11 @@ for (const model of [roof.MPIRoof.MODELS.espanola, roof.MPIRoof.MODELS.roma1050,
     }
   }
 }
-console.log('Cubiertas: '+checked+' franjas equivalentes al algoritmo anterior.');
+console.log('Cubiertas: '+checked+' franjas verificadas por enumeración exhaustiva.');
 
 // Ejecutamos las funciones reales sin iniciar el editor visual de ambientes.
 const material = find('function calcularAmbiente(');
-const logic = material.slice(0,material.indexOf("  get('agregarAmbiente').onclick")) + material.slice(material.indexOf('  function calcPisoSPC('));
+const logic = material.slice(0,material.indexOf("  get('agregarAmbiente').onclick")) + material.slice(material.indexOf('  function redondearSPC('));
 const context = vm.createContext({});
 vm.runInContext(logic,context);
 function room({area=4, altura=2.8, wpcModo='ml'}={}) {
@@ -64,8 +68,8 @@ for (const [tipo,code,count] of [['wpc_interior','MPI00045',27],['wpc_exterior',
 console.log('WPC: equivalencia entre 4 m lineales de altura 2,80 m y 11,20 m².');
 const reserveRule=material.slice(material.indexOf('    const adicionalGeneral='),material.indexOf('    const v=variantes[tipoActivo]',material.indexOf('    const adicionalGeneral=')));
 for (const [percent,expected] of [[0,100],[10,110],[10.01,111]]) {
-  const items=[{qty:100}];
-  vm.runInNewContext(reserveRule,{items,mp:()=>percent});
+  const items=[{code:'MPI00001',qty:100}];
+  vm.runInNewContext('(()=>{'+reserveRule+'})()',{items,mp:()=>percent});
   assert.equal(items[0].qty,expected);
 }
 

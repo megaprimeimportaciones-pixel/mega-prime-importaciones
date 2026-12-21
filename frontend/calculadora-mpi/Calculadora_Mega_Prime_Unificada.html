@@ -378,6 +378,8 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 #results .mpi-action-row>.mpi-material-wa{display:inline-flex!important;align-items:center!important;justify-content:center!important;align-self:center!important;box-sizing:border-box!important;height:52px!important;min-height:52px!important;margin:0!important;padding:0 18px!important;vertical-align:middle!important;position:static!important;transform:none!important;line-height:1!important}
 #results .mpi-action-row>.mpi-print-action{gap:9px!important}
 #results .mpi-action-row>.mpi-material-wa{gap:9px!important}
+#results .mpi-action-row>.mpi-material-wa[hidden],#r45WhatsApp[hidden]{display:none!important}
+#materialNotes{font-size:0.9rem;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line;margin:0 0 12px}
 #results .mpi-action-row .mpi-print-icon,
 #results .mpi-action-row .mpi-material-wa svg{display:block!important;position:static!important;flex:0 0 20px!important;width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;margin:0!important;padding:0!important;align-self:center!important;transform:none!important;vertical-align:middle!important}
 #results .mpi-action-row .mpi-print-icon path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -587,7 +589,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 <label class="mpi45-check"><input id="r45Joints" type="checkbox"><span>Permitir empalmes longitudinales (hasta 4 piezas por franja). <b>Solo activar si el sistema del fabricante permite estos empalmes y apoyos.</b></span></label>
 </section>
 <section class="mpi45-card"><h3>02 · Geometría de cubierta</h3>
-<p>Selecciona la distribución. Las dimensiones se ingresan en <b>proyección horizontal</b> e incluyen aleros. Cada faldón tiene su propia pendiente. Para tres aguas o geometrías asimétricas, edita las piezas individualmente.</p>
+<p>Selecciona la distribución. Las dimensiones se ingresan en <b>proyección horizontal</b> e incluyen aleros. La calculadora aplica la pendiente. Evita ingresar el largo ya inclinado. Para tres aguas o geometrías asimétricas, edita las piezas individualmente.</p>
 <details class="roof-plan" id="roofPlan" hidden><summary class="roof-toggle">Leer medidas desde un plano (opcional)</summary><label class="mpi45-field">Plano de referencia (JPG, PNG, WEBP o PDF)<input accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf" id="r45File" style="font-size:11px" type="file"></label>
 <div class="mpi45-plan-preview" id="r45FilePreview"><small>Adjunta un plano. La lectura y la revisión de cotas se realizan en tu navegador; ningún archivo se envía a un servicio de IA.</small></div>
 <section id="mpiPlanAi" aria-label="Lectura local de planos sin servicios de IA de pago">
@@ -641,6 +643,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
       <div class="results-meta">Área: <strong id="metaArea">—</strong> m²</div>
     </div>
     <h3>Lista consolidada de materiales</h3>
+    <div id="materialNotes" hidden></div>
     <table class="results-table">
       <thead>
         <tr>
@@ -683,14 +686,12 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   };
 
   // ── Helpers matemáticos ──────────────────────────────────────────
-  const ru      = v => Math.ceil(v);
+  const ru      = v => Math.ceil(Number(v.toPrecision(15)));
   const ro      = v => Math.round(v);         // ROUND (no ROUNDUP)
-  const ceil100 = v => Math.ceil(v / 100) * 100;
-  const mround  = (v, m) => Math.round(v / m) * m;
   const fmt = v => {
     if (typeof v === 'string') return v;
     if (v === null || isNaN(v)) return '—';
-    return Number.isInteger(v) ? v.toLocaleString('es-EC') : v.toFixed(2);
+    return v.toLocaleString('es-EC',{maximumFractionDigits:6});
   };
 
   // ── UI ────────────────────────────────────────────────────────────
@@ -912,9 +913,31 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     ["TORNILLOS CUBIERTA CON ARANDELA","Tornillos para cubierta con arandela"],
     ["ARANDELAS ADICIONALES CUBIERTA","Arandelas adicionales para cubierta"]
   ]);
+  // Las piezas de 3 m cubren como mínimo el perímetro del cuadrado de igual
+  // área. El perímetro real puede ser mayor. Se mantiene el rendimiento por m².
+  function angulosCielo(area, estimado) {
+    return ru(Math.max(estimado, 4 * Math.sqrt(area) / 3));
+  }
+
+  // Se estima una pared continua por ambiente. La separación es la distancia
+  // máxima entre ejes, por lo que ambos extremos necesitan un montante.
+  function perfilesPared(area, altura, sep, fibra = false) {
+    const ancho = area / altura, largo = mp('perfiles');
+    const tramos = ru(ancho / sep), ejes = tramos + 1;
+    const porPerfil = Math.floor(Number((largo / altura).toPrecision(15)));
+    // Si la altura supera el largo comercial, estimar por metros lineales.
+    // La disposición y la factibilidad de empalmes requieren revisión en obra.
+    const minimo = porPerfil ? ru(ejes / porPerfil) : ru(ejes * altura / largo);
+    const stud = Math.max(minimo, ru(ancho / sep * altura / largo * 1.1));
+    const lineas = fibra ? (altura <= 2.44 ? 3 : altura <= 3.66 ? 4 : 5)
+                          : (altura <= 3 ? 2 : 3);
+    const refuerzo = altura > 2.59 ? ru(ancho / sep * 0.3 / largo) : 0;
+    const track = ru((lineas * ancho / largo + refuerzo) * 1.05);
+    return { stud, track };
+  }
+
   function calcTumbadoGypsum(a, v) {
     const is58      = (v === 'regular_58' || v === 'humedad_58');
-    const isHumedad = (v === 'humedad_12' || v === 'humedad_58');
 
     const baseQty    = ru(a / (mp('yesoA') * mp('yesoL')) * (1+mp('yesoReserva')/100));
     const basePrim   = ru(a * 0.224);
@@ -923,14 +946,16 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 
     const primario  = is58 ? ro(basePrim * 1.38) : basePrim;
     const secund    = is58 ? ro(baseSec  * 1.38) : baseSec;
-    const angulo    = is58 ? baseAng * 1.38       : baseAng;
-    const tornEst   = is58 ? ceil100(ceil100(baseSec * 12) * 1.38) : ceil100(baseSec * 12);
-    const tornBr    = is58 ? ceil100(ceil100(baseSec * 12) * 1.38) : ceil100(baseSec * 12);
+    const angulo    = angulosCielo(a, is58 ? baseAng * 1.38 : baseAng);
+    // El refuerzo de 5/8 ya se aplicó al perfil. Consolidar antes de
+    // redondear por centena, evitando aplicar 1,38 a una caja ya redondeada.
+    const tornEst   = secund * 12;
+    const tornBr    = secund * 12;
     const tornPlan  = baseQty * 40;
     const masilla   = a / 51 * 25 / 20 * 1.05;
     const tape      = a * 0.016 * 1.05;
-    const clavoCon  = ceil100(angulo * 15);         // CEILING en nuevo Excel
-    const clavoImp  = ru(a * 0.224 * 4);
+    const clavoCon  = angulo * 15;
+    const clavoImp  = primario * 4;
     const lija      = ru(a / 20);
     const lana      = a / 18.58 * 1.05;
     const pint      = a / 21 * 1.05;
@@ -950,12 +975,12 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       { code: codigoMPI("PETU0005"),  name: 'PERFIL PRIMARIO 0,70MMX3,66M',                 qty: primario },
       { code: codigoMPI("PETU0006"),  name: 'PERFIL SECUNDARIO 0,45MMX3,66M',               qty: secund },
       { code: codigoMPI("PETU0001"),  name: 'PERFIL ANGULO GALVANIZADO 0,45MM X3M',         qty: angulo },
-      { code: codigoMPI("ANTO0021"),  name: 'TORNILLO PA ESTRUCT. ST 8X1/2PG',              qty: tornEst },
-      { code: codigoMPI("ANTO0013"),  name: 'TORNILLO BR ESTRUCT. GR 8X1/2PG',              qty: tornBr },
+      { code: codigoMPI("ANTO0021"),  name: 'TORNILLO PA ESTRUCT. ST 8X1/2PG',              qty: tornEst, lote: 100 },
+      { code: codigoMPI("ANTO0013"),  name: 'TORNILLO BR ESTRUCT. GR 8X1/2PG',              qty: tornBr, lote: 100 },
       { code: codigoMPI("ANTO0025"),  name: 'TORNILLO PA GYPSUM ST 6X1PG',                  qty: tornPlan },
       { code: codigoMPI("GYMA0020"),  name: 'MASILLA MPI GYPSUM 20KG',                     qty: masilla },
       { code: codigoMPI("GYAC0034"),  name: 'TAPE PAPEL MPI 77M',                     qty: tape },
-      { code: codigoMPI("ANTO0002"),  name: 'CLAVO ACERO CONCRETO 1,25X2PG',                qty: clavoCon },
+      { code: codigoMPI("ANTO0002"),  name: 'CLAVO ACERO CONCRETO 1,25X2PG',                qty: clavoCon, lote: 100 },
       { code: codigoMPI("ANTO0009"),  name: 'CLAVO IMPACTO FULMINANTE VERDE 1PG',           qty: clavoImp },
     ];
     if (emp)    items.push({ code: codigoMPI("PIEM0016"), name: 'EMPASTE MPI INTERIOR 20KG', qty: emp });
@@ -973,10 +998,10 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     const tee12    = ru(a * 0.224);
     const tee4     = ru(a * 1.3455);
     const tee2     = 'NO APLICA'; // Grilla rectangular de 0,60 × 1,20 m
-    const ang      = ru(a * 0.3);
+    const ang      = angulosCielo(a, a * 0.3);
     const alam     = ru(a / 10);
-    const clavoImp = mround(tee12 * 4, 100);
-    const clavoNeg = mround(ang * 15, 100);
+    const clavoImp = tee12 * 4;
+    const clavoNeg = ang * 15;
     const panel    = ru(a * (1+mp('vistaReserva')/100) / (mp('vistaA') * mp('vistaL')));
     return [
       { code: codigoMPI("PLANCHA CIELO RASO ESTRUCTURA VISTA 60 × 120 CM - 0,08 MM"),        name: 'PLANCHA CIELO RASO ESTRUCTURA VISTA 60 × 120 CM - 0,08 MM', qty: panel },
@@ -985,33 +1010,28 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       { code: codigoMPI("PETU0011"), name: 'PERFIL TEE MPI AF 2PGX15/16',      qty: tee2 },
       { code: codigoMPI("PETU0002"), name: 'PERFIL ANGULO AF BLANCO 3M',         qty: ang },
       { code: codigoMPI("CIAC0001"), name: 'ALAMBRE GALVANIZADO 1LBX16CAL',      qty: alam },
-      { code: codigoMPI("ANTO0009"), name: 'CLAVO IMPACTO FULMINANTE VERDE 1PG', qty: clavoImp },
-      { code: codigoMPI("ANTO0011"), name: 'CLAVO NEGRO CONCRETO 20MM',          qty: clavoNeg },
+      { code: codigoMPI("ANTO0009"), name: 'CLAVO IMPACTO FULMINANTE VERDE 1PG', qty: clavoImp, lote: 100 },
+      { code: codigoMPI("ANTO0011"), name: 'CLAVO NEGRO CONCRETO 20MM',          qty: clavoNeg, lote: 100 },
     ];
   }
 
   // ── 3. PARED DOBLE FORRAMIENTO ───────────────────────────────────
   // Variantes: light_12(C), fire_c_12(D), fire_x_58(E), RH_12(F), RH_58(G)
   // RH_58 NO permite sep 0.610
-  // Sin lana de vidrio. Empaste interior para regular, exterior para humedad.
+  // La lana cubre una sola cámara. Los acabados se aplican a ambas caras.
   function calcParedDoble(a, alt, v) {
     const sep = sepStuds;
-    const per = a / alt;
     const factor = 2; // doble forramiento
 
     const planchaQty = ru(a * factor / (mp('yesoA') * mp('yesoL')) * (1+mp('yesoReserva')/100));
-    const stud  = ru(per / sep * alt / mp('perfiles') * 1.1);
-    const track = ru((
-      (alt <= 3 ? 2 * per / mp('perfiles') : 3 * per / mp('perfiles')) +
-      (alt > 2.59 ? ru(per / sep * 0.3 / mp('perfiles')) : 0)
-    ) * 1.05);
+    const {stud, track} = perfilesPared(a, alt, sep);
     const tornPlan = planchaQty * (sep >= 0.609 ? 40 : sep >= 0.406 ? 50 : 60);
-    const tornEst  = ceil100(a * 7 * 0.61 / sep);
+    const tornEst  = a * 7 * 0.61 / sep;
     const masilla  = a / 51 * 25 / 20 * 1.05 * factor;
     const tape     = a * 0.016 * 1.05 * factor;
     const clavoImp = ru(3 * a);
     const pint     = a / 21 * 1.05 * factor;
-    const lija     = ru(a / 20) * factor;
+    const lija     = ru(a * factor / 20);
 
     const isHumedad = (v === 'RH_12' || v === 'RH_58');
     const emp    = isHumedad ? null : a / 40 * 1.05 * factor;
@@ -1031,7 +1051,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       { code: codigoMPI("PERFIL STUD 0.45MM (3 5/8 – 2 1/2 – 1 5/8) X 2.44M"),         name: 'PERFIL STUD 0.45MM (3 5/8 – 2 1/2 – 1 5/8) X 2.44M', qty: stud },
       { code: codigoMPI("PERFIL TRACK 0.45MM (3 5/8 – 2 1/2 – 1 5/8) X 2.44M"),         name: 'PERFIL TRACK 0.45MM (3 5/8 – 2 1/2 – 1 5/8) X 2.44M', qty: track },
       { code: codigoMPI("ANTO0025"),  name: 'TORNILLO PA GYPSUM ST 6X1PG',                          qty: tornPlan },
-      { code: codigoMPI("ANTO0021"),  name: 'TORNILLO PA ESTRUCT. ST 8X1/2PG',                      qty: tornEst },
+      { code: codigoMPI("ANTO0021"),  name: 'TORNILLO PA ESTRUCT. ST 8X1/2PG',                      qty: tornEst, lote: 100 },
       { code: codigoMPI("GYMA0020"),  name: 'MASILLA MPI GYPSUM 20KG',                             qty: masilla },
       { code: codigoMPI("GYAC0034"),  name: 'TAPE PAPEL MPI 77M',                             qty: tape },
       { code: codigoMPI("ANTO0009"),  name: 'CLAVO IMPACTO FULMINANTE VERDE 1PG',                   qty: clavoImp },
@@ -1050,16 +1070,11 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   // Incluye lana de vidrio
   function calcParedUnaCaraGypsum(a, alt, v) {
     const sep = sepStuds;
-    const per = a / alt;
 
     const planchaQty = ru(a / (mp('yesoA') * mp('yesoL')) * (1+mp('yesoReserva')/100));
-    const stud  = ru(per / sep * alt / mp('perfiles') * 1.1);
-    const track = ru((
-      (alt <= 3 ? 2 * per / mp('perfiles') : 3 * per / mp('perfiles')) +
-      (alt > 2.59 ? ru(per / sep * 0.3 / mp('perfiles')) : 0)
-    ) * 1.05);
+    const {stud, track} = perfilesPared(a, alt, sep);
     const tornPlan = planchaQty * (sep >= 0.609 ? 40 : sep >= 0.406 ? 50 : 60);
-    const tornEst  = ceil100(a * 7 * 0.61 / sep);
+    const tornEst  = a * 7 * 0.61 / sep;
     const masilla  = a / 51 * 25 / 20 * 1.05;
     const tape     = a * 0.016 * 1.05;
     const clavoImp = ru(3 * a);
@@ -1081,7 +1096,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       { code: codigoMPI("PERFIL STUD 0.45MM X 2.44M"),         name: 'PERFIL STUD 0.45MM X 2.44M',                           qty: stud },
       { code: codigoMPI("PERFIL TRACK 0.45MM X 2.44M"),         name: 'PERFIL TRACK 0.45MM X 2.44M',                          qty: track },
       { code: codigoMPI("ANTO0025"),  name: 'TORNILLO PA GYPSUM ST 6X1PG',                          qty: tornPlan },
-      { code: codigoMPI("ANTO0021"),  name: 'TORNILLO PA ESTRUCT. ST 8X1/2PG',                      qty: tornEst },
+      { code: codigoMPI("ANTO0021"),  name: 'TORNILLO PA ESTRUCT. ST 8X1/2PG',                      qty: tornEst, lote: 100 },
       { code: codigoMPI("GYMA0020"),  name: 'MASILLA MPI GYPSUM 20KG',                             qty: masilla },
       { code: codigoMPI("GYAC0034"),  name: 'TAPE PAPEL MPI 77M',                             qty: tape },
       { code: codigoMPI("ANTO0009"),  name: 'CLAVO IMPACTO FULMINANTE VERDE 1PG',                   qty: clavoImp },
@@ -1095,18 +1110,13 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   }
 
   // ── 5. PARED FIBROCEMENTO INTERIORES ────────────────────────────
-  // Perfiles ahora son 0.70MM. Track con IF anidado. Sin ANTO0021, sin cordón, sin lija, sin lana
+  // Perfiles de 0,70 mm. El número de líneas de track varía según la altura.
   function calcFibrocemento(a, alt) {
     const sep    = sepStuds;
-    const per    = a / alt;
     const plancha = ru(a / (mp('fibraA') * mp('fibraL')) * (1+mp('fibraReserva')/100));
-    const stud   = ru(per / sep * alt / mp('perfiles') * 1.1);
-    const track  = ru((
-      (alt <= 2.44 ? 3 * per / mp('perfiles') : alt <= 3.66 ? 4 * per / mp('perfiles') : 5) +
-      (alt > 2.59 ? ru(per / sep * 0.3 / mp('perfiles')) : 0)
-    ) * 1.05);
-    const tornF   = ceil100(sep >= 0.609 ? plancha * 60 : sep >= 0.406 ? plancha * 70 : plancha * 80);
-    const masilla = 0.0224 * 26 / 5.2 * a;
+    const {stud, track} = perfilesPared(a, alt, sep, true);
+    const tornF   = plancha * (sep >= 0.609 ? 60 : sep >= 0.406 ? 70 : 80);
+    const masilla = 0.0224 * 26 * a / 5; // FIMA0003, envase de 5 kg
     const malla   = 0.0273 * a * 1.05;
     const cordon  = ru((mp('fibraA') + mp('fibraL')) * plancha * 1.05);
     const empExt  = a / 40 * 1.05;
@@ -1118,8 +1128,8 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       { code: codigoMPI("PLANCHA FIBRO. MPI 1,22X2,44M (8MM-10MM)"),        name: 'PLANCHA FIBRO. MPI 1,22X2,44M (8MM-10MM)',     qty: plancha },
       { code: codigoMPI("PERFIL STUD 0.70MM X 2.44M"),        name: 'PERFIL STUD 0.70MM X 2.44M',                        qty: stud },
       { code: codigoMPI("PERFIL TRACK 0.70MM X 2.44M"),        name: 'PERFIL TRACK 0.70MM X 2.44M',                       qty: track },
-      { code: codigoMPI("ANTO0016"), name: 'TORNILLO BR FIBRO GR 8X1 1/4PG',                    qty: tornF },
-      { code: codigoMPI("FIMA0003"), name: 'MASILLA ELASTOMERICA MPI 5,2KG',                 qty: masilla },
+      { code: codigoMPI("ANTO0016"), name: 'TORNILLO BR FIBRO GR 8X1 1/4PG',                    qty: tornF, lote: 100 },
+      { code: codigoMPI("FIMA0003"), name: 'MASILLA ELASTOMERICA MPI 5KG',                 qty: masilla },
       { code: codigoMPI("FIAC0004"), name: 'MALLA FIBRA DE VIDRIO 45MX15CM',                    qty: malla },
       { code: codigoMPI("FIAC0001"), name: 'CORDÓN ESPUMA MPI GRIS 1MX1/4PG',              qty: cordon },
       { code: codigoMPI("PIEM0017"), name: 'EMPASTE MPI EXTERIOR 20KG',                        qty: empExt },
@@ -1133,8 +1143,8 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   // ── 6. PEGADO DE PLANCHA / ENCHAPE ──────────────────────────────
   function calcPegadoPlancha(a, v) {
     const isHumedad  = v === 'humedad';
-    const planchaQty = ru((1+mp('yesoReserva')/100) * a / (mp('yesoA')===1.22 && mp('yesoL')===2.44?2.98:mp('yesoA')*mp('yesoL')));
-    const peg        = ru(planchaQty / 8);
+    const planchaQty = ru((1+mp('yesoReserva')/100) * a / (mp('yesoA') * mp('yesoL')));
+    const peg        = planchaQty / 8;
     const masilla    = a / 51 * 25 / 20 * 1.05;
     const tape       = a * 0.016 * 1.05;
     const pint       = a / 21 * 1.05;
@@ -1161,88 +1171,106 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   }
 
   // ── 7. CIELO RASO PVC ────────────────────────────────────────────
+  // Evita que un error de coma flotante sume una pieza en múltiplos exactos.
+  const redondearPanel=n=>Number(n.toPrecision(14));
+  function unidadesPanel(n){
+    const cantidad=Math.ceil(redondearPanel(n));
+    if(!Number.isSafeInteger(cantidad)||cantidad<1)throw Error('Revisa las medidas y las unidades de los paneles.');
+    return cantidad;
+  }
+
   function calcCieloPVC(a, ancho, largo, formato) {
     const key=ancho===0.25?'PVC-595-25':'PVC-595-30';
-    ancho=mp(ancho===0.25?'pvcA':'pvcB');
     const largoPlancha=formato?.length??mp('pvcL');
-    if(formato)ancho=formato.width;
-    const cielo  = Math.ceil(Number((a / (ancho * largoPlancha)).toPrecision(15))); // Superficie útil según la presentación.
-    const prim   = ru(a * 0.224);
-    const sec    = ru(a * 0.448);
-    const ang    = ru(a * 0.35);
-    const tornE  = ceil100(mround(sec * 8, 100) + cielo * 10);
-    const arriba=n=>Math.ceil(Number(n.toPrecision(15)));
-    let remate, union;
+    ancho=formato?.width??mp(ancho===0.25?'pvcA':'pvcB');
+    const prim=unidadesPanel(a*0.224),sec=unidadesPanel(a*0.448);
+    let cielo,ang,remate,union=0,desglose;
     if(largo==null){
-      remate=arriba(ang*2.9/mp('remate'));
-      union=0;
+      cielo=unidadesPanel(a/(ancho*largoPlancha));
+      const bordeEstimado=Math.max(4*Math.sqrt(a),a*0.35*3);
+      ang=unidadesPanel(bordeEstimado/3);
+      remate=unidadesPanel(bordeEstimado/mp('remate'));
+      desglose='Estimación por superficie. Indica el largo de instalación para comprobar cortes, perímetro y uniones. No incluye perfil H.';
     }else{
-      const transversal=a/largo;
-      remate=arriba(2*(largo+transversal)/mp('remate'));
-      union=(arriba(largo/largoPlancha)-1)*arriba(transversal/mp('union'));
+      // En un rectángulo las juntas H se alinean. Se cortan varias tiras
+      // finales de una misma plancha solo si caben completas a lo largo.
+      const transversal=a/largo,tiras=unidadesPanel(transversal/ancho);
+      const juntas=unidadesPanel(largo/largoPlancha)-1;
+      const ultimo=largo-juntas*largoPlancha;
+      const cortes=Math.max(1,Math.floor(redondearPanel(largoPlancha/ultimo)));
+      cielo=tiras*juntas+unidadesPanel(tiras/cortes);
+      const perimetro=2*(largo+transversal);
+      ang=unidadesPanel(perimetro/3);
+      remate=unidadesPanel(perimetro/mp('remate'));
+      union=juntas*unidadesPanel(transversal/mp('union'));
+      desglose=tiras+' tiras de '+mpiNum(largo)+' m'+(juntas?' con '+juntas+' empalme(s) por tira':' sin empalmes')+'. Cortes teóricos sin descontar el espesor del corte.';
     }
-    const cNeg   = mround(ang * 10, 100);
+    const tornE=sec*8+cielo*10;
+    const cNeg=ang*10;
     const separacionOmega=mp('pvcOmegaSep');
     if(!Number.isFinite(separacionOmega)||separacionOmega<=0)throw new Error('La separación de omegas debe ser mayor que cero.');
     const clipsPorPanel=Math.max(0,Math.ceil(largoPlancha/separacionOmega-1e-10)-2);
     const clipsInstalacion=cielo*clipsPorPanel;
     return [
-      { code: formato?.code??codigoMPI(key), name: (formato?.name??'Cielo raso PVC')+' · '+mpiNum(largoPlancha)+' × '+mpiNum(ancho)+' m útiles · '+mpiNum(formato?.thickness??mp('pvcE'))+' mm', qty: cielo },
+      { code: formato?.code??codigoMPI(key), name: (formato?.name??'Cielo raso PVC')+' · '+mpiNum(largoPlancha)+' × '+mpiNum(ancho)+' m útiles · '+mpiNum(formato?.thickness??mp('pvcE'))+' mm', qty:cielo, desglose },
       { code: codigoMPI('CLIPS DE INSTALACIÓN CIELO PVC'), name: 'Clips de Instalación · '+clipsPorPanel+' por panel ('+mpiNum(separacionOmega*100)+' cm entre omegas; sin extremos)', qty: clipsInstalacion },
       { code: codigoMPI("PETU0005"), name: 'PRIMARIO 3,66M CAL 0,70MM',                 qty: prim },
       { code: codigoMPI("PETU0006"), name: 'PERFIL SECUNDARIO 0,45MMX3,66M',            qty: sec },
       { code: codigoMPI("PETU0001"), name: 'PERFIL ANGULO GALVANIZADO 0,45 MM X3M',     qty: ang },
-      { code: codigoMPI("ANTO0021"), name: 'TORNILLO PA ESTRUCT. ST 8X1/2PG',           qty: tornE },
-      { code: codigoMPI("CIAC0019"), name: 'REMATE PVC BLANCO/COLOR '+mpiNum(mp('remate'))+' M - 7MM',       qty: remate },
-      ...(union>0 ? [{ code: codigoMPI("PERFIL H PVC BLANCO/COLOR 5.95M"), name: 'PERFIL H PVC BLANCO/COLOR '+mpiNum(mp('union'))+' M - 7MM', qty: union }] : []),
-      { code: codigoMPI("ANTO0011"), name: 'CLAVO NEGRO P/CONCRETO 20MM',               qty: cNeg },
+      { code: codigoMPI("ANTO0021"), name: 'TORNILLO PA ESTRUCT. ST 8X1/2PG',           qty: tornE, lote:100 },
+      { code: codigoMPI("CIAC0019"), name: 'REMATE PVC BLANCO/COLOR '+mpiNum(mp('remate'))+' M', qty: remate },
+      ...(union>0 ? [{ code: codigoMPI("PERFIL H PVC BLANCO/COLOR 5.95M"), name: 'PERFIL H PVC BLANCO/COLOR '+mpiNum(mp('union'))+' M', qty: union }] : []),
+      { code: codigoMPI("ANTO0011"), name: 'CLAVO NEGRO P/CONCRETO 20MM',               qty: cNeg, lote:100 },
     ];
   }
 
-  // ── 8. WPC INTERIORES ────────────────────────────────────────────
-  // Orden: Mecánica primero, luego Adhesiva
-  function calcWPCInterior(a, v, altura=2.90) {
-    const is16=v.startsWith('16'),isMec=v.endsWith('mecanica');
-    const ancho=mp(is16?'wpcA':'wpcB'), largo=mp('wpcL'), reserva=mp('wpcReserva'), separacion=mp('wpcIntSep');
-    if(!Number.isFinite(separacion)||separacion<=0)throw new Error('La separación de soportes WPC interior debe ser mayor que cero.');
-    const longitudPared=a/altura;
-    const paneles=Math.ceil((longitudPared/ancho)*(1+reserva/100));
-    const lineasSoporte=Math.ceil(altura/separacion)+1;
-    const clips=Math.ceil(paneles*lineasSoporte);
-    const pegante=ru(a/8.93),torn=ru(3*paneles*1.05);
-    const nombre=is16?'PARED WPC 16CMX2,95M':'PARED WPC 19.5CMX2,95M';
-    const items=[{code:codigoMPI(nombre),name:'PANEL WPC '+mpiNum(ancho*100)+' CM × '+mpiNum(largo)+' M · '+paneles+' PANELES',qty:paneles}];
-    if(isMec){items.push({code:codigoMPI('ANTO0025'),name:'TORNILLO PA GYPSUM ST 6X1PG',qty:torn},{code:codigoMPI('ANAC0004'),name:'TACO MPI N6',qty:torn},{code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC · '+lineasSoporte+' LÍNEAS DE SOPORTE',qty:clips});}
-    else items.push({code:codigoMPI('PEGANTE'),name:'PEGANTE (RENDIMIENTO EXISTENTE)',qty:pegante});
+  // ── 8 y 9. WPC INTERIORES Y EXTERIORES ────────────────────────────
+  function calcPanelWPC(a,altura,{ancho,largo,reserva,separacion,clave,mecanica,nombre}){
+    if(!Number.isFinite(altura)||altura<=0||!Number.isFinite(a)||a<=0)throw Error('Revisa el área y la altura de la pared.');
+    if(redondearPanel(altura/largo)>1)throw Error('La pared mide '+mpiNum(altura)+' m de alto y el panel WPC mide '+mpiNum(largo)+' m. La instalación vertical requiere revisar los empalmes y cortes con un asesor antes de cotizar.');
+    const tirasBase=a/altura/ancho;
+    const tiras=unidadesPanel(tirasBase*(1+reserva/100));
+    const cortes=Math.floor(redondearPanel(largo/altura));
+    const paneles=unidadesPanel(tiras/cortes);
+    const desglose='Instalación vertical, '+mpiNum(reserva)+' % de reserva para cortes.'+(cortes>1?' Se estiman '+cortes+' tiras de '+mpiNum(altura)+' m por panel, sin descontar el espesor del corte.':'');
+    const items=[{code:codigoMPI(clave),name:nombre+' '+mpiNum(ancho*100)+' CM × '+mpiNum(largo)+' M',qty:paneles,desglose}];
+    if(mecanica){
+      if(!Number.isFinite(separacion)||separacion<=0)throw Error('La separación de soportes WPC debe ser mayor que cero.');
+      // Los accesorios se cuentan por tira, con la reserva ya aplicada.
+      const lineasSoporte=unidadesPanel(altura/separacion)+1;
+      const torn=3*tiras,clips=tiras*lineasSoporte;
+      items.push({code:codigoMPI('ANTO0025'),name:'TORNILLO PA GYPSUM ST 6X1PG',qty:torn},
+        {code:codigoMPI('ANAC0004'),name:'TACO MPI N6',qty:torn},
+        {code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC · '+lineasSoporte+' LÍNEAS DE SOPORTE',qty:clips});
+    }else items.push({code:codigoMPI('PEGANTE'),name:'PEGANTE',qty:a/8.93});
     return items;
   }
-
-  // ── 9. WPC EXTERIORES ────────────────────────────────────────────
-  // Orden: Mecánica primero, luego Adhesiva
+  function calcWPCInterior(a, v, altura=2.90) {
+    const is16=v.startsWith('16');
+    const ancho=mp(is16?'wpcA':'wpcB'),largo=mp('wpcL'),reserva=mp('wpcReserva'),separacion=mp('wpcIntSep');
+    return calcPanelWPC(a,altura,{ancho,largo,reserva,separacion,mecanica:v.endsWith('mecanica'),nombre:'PANEL WPC',
+      clave:is16?'PARED WPC 16CMX2,95M':'PARED WPC 19.5CMX2,95M'});
+  }
   function calcWPCExterior(a, v, altura=2.90) {
-    const isMec=v==='mecanica',ancho=mp('extA'),largo=mp('extL'),longitudPared=a/altura;
-    const separacion=mp('wpcExtSep');if(!Number.isFinite(separacion)||separacion<=0)throw new Error('La separación de soportes WPC exterior debe ser mayor que cero.');
-    const paneles=Math.ceil((longitudPared/ancho)*(1+mp('extReserva')/100)),lineasSoporte=Math.ceil(altura/separacion)+1,clips=Math.ceil(paneles*lineasSoporte),peg=ru(a/8.93),torn=ru(3*paneles*1.05);
-    const items=[{code:codigoMPI('ACWPC0012'),name:'PANEL WPC EXTERIOR '+mpiNum(ancho*100)+' CM × '+mpiNum(largo)+' M · '+paneles+' PANELES',qty:paneles}];
-    if(isMec)items.push({code:codigoMPI('ANTO0025'),name:'TORNILLO PA GYPSUM ST 6X1PG',qty:torn},{code:codigoMPI('ANAC0004'),name:'TACO MPI N6',qty:torn},{code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC · '+lineasSoporte+' LÍNEAS DE SOPORTE',qty:clips});
-    else items.push({code:codigoMPI('PEGANTE'),name:'PEGANTE (RENDIMIENTO EXISTENTE)',qty:peg});
-    return items;
+    const separacion=mp('wpcExtSep');
+    return calcPanelWPC(a,altura,{ancho:mp('extA'),largo:mp('extL'),reserva:mp('extReserva'),separacion,
+      mecanica:v==='mecanica',nombre:'PANEL WPC EXTERIOR',clave:'ACWPC0012'});
   }
 
   // ── 10. MARMOLEADOS PVC ──────────────────────────────────────────
   function calcMarmoleado(a, v) {
     const reserva=get('marmolMerma').valueAsNumber;
     if(!Number.isFinite(reserva)||reserva<0)throw Error('Ingresa una reserva para cortes de 0 % o más.');
-    const formato=mpiConfig.formats.find(f=>f.id===v);
+    const formato=mpiConfig.formats.find(f=>f.id===v&&f.system==='marmoleado');
     const largo=formato?.length??mp(v==='2.44'?'marmL1':'marmL2');
     const ancho=formato?.width??mp('marmA');
     const base=a/(largo*ancho);
-    const neto=ru(Number(base.toPrecision(15)));
-    const qty=ru(Number((base*(1+reserva/100)).toPrecision(15)));
+    const neto=unidadesPanel(base);
+    const qty=unidadesPanel(base*(1+reserva/100));
     const nombre = v === '2.44' ? 'MÁRMOL PVC 2,44X1,22MX4,80MM' : 'MÁRMOL PVC 2,90X1,22MX4,80MM';
     return [
-      { code: formato?.code??codigoMPI(nombre), name: (formato?.name??'MÁRMOL PVC')+' '+mpiNum(largo)+' × '+mpiNum(ancho)+' M · '+mpiNum(formato?.thickness??mp('marmE'))+' MM', qty, desglose:neto+" por superficie + "+(qty-neto)+" por reserva ("+fmtMetros(reserva)+" %)" },
-      { code: codigoMPI("PEGANTE"), name: 'PEGANTE', qty: ru(a / 8.93) },
+      { code: formato?.code??codigoMPI(nombre), name: (formato?.name??'MÁRMOL PVC')+' '+mpiNum(largo)+' × '+mpiNum(ancho)+' M · '+mpiNum(formato?.thickness??mp('marmE'))+' MM', qty, desglose:neto+" por superficie + "+(qty-neto)+" por reserva ("+fmtMetros(reserva)+" %). Verifica el sentido del diseño y los cortes antes de comprar." },
+      { code: codigoMPI("PEGANTE"), name: 'PEGANTE', qty: a / 8.93 },
     ];
   }
 
@@ -1269,6 +1297,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     if(get('results').classList.contains('show'))get('pendiente').hidden=false;
     get('results').classList.remove('show');
     get('imprimir').disabled=true;
+    get('materialWhatsApp').removeAttribute('href');
   }
   function positivo(room,key,enfocar=true){
     const input=campo(room,key), n=input.valueAsNumber;
@@ -1350,7 +1379,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     room.innerHTML='<legend></legend><label>Nombre del ambiente<input data-campo="nombre" placeholder="Ej. Sala"></label>'+
       '<label class="modo">Medición del piso<select data-campo="modo"><option value="dim">Largo × ancho</option><option value="area">Área medida</option></select></label>'+
       '<div class="dim">'+numero('largo','Largo (m)')+numero('ancho','Ancho (m)')+'</div>'+
-      numero('area','Área a instalar (m²)','0')+'<label class="wpc-modo-label">Modo de medición WPC<select data-campo="wpcModo"><option value="m2">Metros cuadrados (m²)</option><option value="ml">Metros lineales (ML)</option></select></label>'+numero('altura','Altura de pared (m)','2.90')+'<div class="mpi-pvc-only"><label><input type="checkbox" data-campo="usarLargoPVC"> Indicar largo de instalación para calcular empalmes del perfil H</label>'+numero('largoPVC','Largo en sentido de instalación (m)')+'<small class="mpi-h-note">Perfil H PVC: largo comercial 5,95 m. Para calcular las uniones, indica el largo del ambiente cuando las planchas requieran empalme.</small></div>'+
+      numero('area','Área a instalar (m²)','0')+'<label class="wpc-modo-label">Modo de medición WPC<select data-campo="wpcModo"><option value="m2">Metros cuadrados (m²)</option><option value="ml">Metros lineales (ML)</option></select></label>'+numero('altura','Altura de pared (m)','2.90')+'<div class="mpi-pvc-only"><label><input type="checkbox" data-campo="usarLargoPVC"> Indicar el largo de instalación para calcular tiras, cortes y perfil H</label>'+numero('largoPVC','Largo en sentido de instalación (m)')+'<small class="mpi-h-note">Sin el largo solo se estima por superficie. En ambientes rectangulares indica la medida en el sentido de las tiras.</small></div>'+
       '<div class="barrederas"><label>Barrederas<select data-campo="bordes"><option value="auto">Cuatro paredes completas</option><option value="medido">Tramos medidos, excluyendo puertas</option><option value="ninguno">Solo piso</option></select></label>'+
       '<div class="opcion-puerta"><label><input type="checkbox" data-campo="descontarPuerta"> Descontar una puerta de ancho conocido</label>'+
       '<div class="medida-puerta">'+numero('puerta','Ancho de la puerta (m)')+
@@ -1367,6 +1396,11 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   document.querySelector('.workspace').addEventListener('input',invalidar);
   document.querySelector('.workspace').addEventListener('change',invalidar);
   nuevoAmbiente();
+  // Evita una caja, una barra o un clavo extra por residuos binarios en divisiones exactas.
+  function redondearSPC(cociente){
+    if(!Number.isFinite(cociente)||cociente<=0)throw Error('Verifica las medidas y sus unidades.');
+    return Math.max(1,Math.ceil(cociente-1e-10));
+  }
   function calcPisoSPC(room){
     const raw=id=>document.getElementById(id).value.trim();
     function medida(id,etiqueta,permiteCero=false){
@@ -1378,27 +1412,43 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     const cobertura=medida('spcCaja','Cobertura por caja');
     const reserva=medida('spcMerma','Reserva para cortes',true);
     const total=area*(1+reserva/100);
-    const arriba=n=>Math.ceil(Number(n.toPrecision(15)));
-    const cajas=arriba(total/cobertura);
+    const cajas=redondearSPC(total/cobertura);
+    let note='Piso en cajas de '+mpiNum(cobertura)+' m². Reserva para cortes de piso del '+mpiNum(reserva)+' %.';
     let barras=0,clavos=0;
     if(lados.length){
       const barra=medida('spcBarra','Largo comercial de la barredera');
       const paso=medida('spcPaso','Separación máxima entre clavos');
+      note+=' Barrederas de '+mpiNum(barra)+' m por tramo, con clavos en los extremos de cada pieza y separación máxima de '+mpiNum(paso)+' m.';
       for(const tramo of lados){
-        const piezas=arriba(tramo/barra);
+        const piezas=redondearSPC(tramo/barra);
         const ultima=tramo-(piezas-1)*barra;
         barras+=piezas;
-        clavos+=(piezas-1)*(arriba(barra/paso)+1)+arriba(ultima/paso)+1;
+        const clavosCompletas=piezas>1?(piezas-1)*(redondearSPC(barra/paso)+1):0;
+        clavos+=clavosCompletas+redondearSPC(ultima/paso)+1;
       }
     }
     if(![cajas,barras,clavos].every(Number.isSafeInteger))throw Error('Verifica las medidas y sus unidades.');
-    const items=[{code:codigoMPI("Piso SPC (cajas completas)"),name:'Piso SPC (cajas completas)',qty:cajas},
+    const items=[{code:codigoMPI("Piso SPC (cajas completas)"),name:'Piso SPC (cajas completas)',qty:cajas}];
+    if(lados.length)items.push(
       {code:codigoMPI("Barrederas (piezas comerciales)"),name:'Barrederas (piezas comerciales)',qty:barras},
-      {code:codigoMPI("Clavos para barrederas (unidades)"),name:'Clavos para barrederas (unidades)',qty:clavos}];
+      {code:codigoMPI("Clavos para barrederas (unidades)"),name:'Clavos para barrederas (unidades)',qty:clavos});
     const tramos=campo(room,'bordes').value==='medido'?[...room.querySelectorAll('.tramo')].map((row,i)=>({
       nombre:campo(row,'nombreTramo').value.trim()||'Tramo '+(i+1), largo:lados[i]
     })):[];
-    return {area,items,total,cobertura,barras,clavos,tramos,neto:lados.reduce((a,b)=>a+b,0)};
+    return {area,items,note,total,cobertura,barras,clavos,tramos,neto:lados.reduce((a,b)=>a+b,0)};
+  }
+  function reservaFamilia(tipo,params){
+    const key={tumbado_gypsum:'yesoReserva',pared_doble:'yesoReserva',pared_una_cara:'yesoReserva',
+      pegado_plancha:'yesoReserva',fibrocemento:'fibraReserva',cielo_estructura:'vistaReserva',
+      wpc_interior:'wpcReserva',wpc_exterior:'extReserva',marmoleado:'marmReserva',spc:'merma'}[tipo];
+    return key?params[key]:0;
+  }
+  function variablesAccesorio(extra,contexto){
+    const length=Number(extra.commercialLength||0),width=Number(extra.useful||0);
+    if((/\blength\b/.test(extra.formula)&&!(length>0))||(/\bwidth\b/.test(extra.formula)&&!(width>0))){
+      throw Error('Completa el largo comercial y la medida útil que usa la fórmula de '+extra.name+'.');
+    }
+    return {...contexto,length,width};
   }
   function calcularAmbiente(room) {
     const spc=tipoActivo==='spc'?calcPisoSPC(room):null;
@@ -1408,21 +1458,25 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     let items = spc?.items || [], note = spc?.note || '';
 
     if      (tipoActivo === 'tumbado_gypsum')  items = calcTumbadoGypsum(area, v);
-    else if (tipoActivo === 'cielo_estructura') { items = calcCieloEstructura(area); note = 'Cantidad calculada con planchas de 0,60 × 1,20 m y un 2% adicional.'; }
+    else if (tipoActivo === 'cielo_estructura') { items = calcCieloEstructura(area); note = 'Planchas de '+mpiNum(mp('vistaA'))+' × '+mpiNum(mp('vistaL'))+' m con '+mpiNum(mp('vistaReserva'))+' % de reserva.'; }
     else if (tipoActivo === 'pared_doble')      items = calcParedDoble(area, altura, v);
     else if (tipoActivo === 'pared_una_cara')   items = calcParedUnaCaraGypsum(area, altura, v);
     else if (tipoActivo === 'fibrocemento')     items = calcFibrocemento(area, altura);
     else if (tipoActivo === 'pegado_plancha')   items = calcPegadoPlancha(area, v || 'regular');
     else if (tipoActivo === 'cielo_pvc'){
       const largo=campo(room,'usarLargoPVC').checked?positivo(room,'largoPVC'):null;
-      items=calcCieloPVC(area,Number(v),largo,mpiConfig.formats.find(f=>f.id===v));
-
+      items=calcCieloPVC(area,Number(v),largo,mpiConfig.formats.find(f=>f.id===v&&f.system==='cielo_pvc'));
     }
     else if (tipoActivo === 'wpc_interior')     items = calcWPCInterior(area, v || '16_mecanica', altura);
     else if (tipoActivo === 'wpc_exterior')     items = calcWPCExterior(area, v || 'mecanica', altura);
     else if (tipoActivo === 'marmoleado')       items = calcMarmoleado(area, v || '2.44');
+    if(items[0]?.desglose)note=items[0].desglose;
+    if(['tumbado_gypsum','cielo_estructura'].includes(tipoActivo)){
+      note=(note+' Estimación por área. Comprueba el perímetro real para los perfiles de borde.').trim();
+    }
+    if(esPared()&&altura>mp('perfiles'))note='Los montantes se estiman por longitud. Verifica los empalmes y refuerzos con el instalador.';
 
-    if(!Number.isFinite(area)||items.some(item=>typeof item.qty==='number'&&!Number.isFinite(item.qty)))throw Error('Revisa las medidas ingresadas.');
+    if(!Number.isFinite(area)||area<=0||items.some(item=>typeof item.qty==='number'&&(!Number.isFinite(item.qty)||item.qty<0)))throw Error('Revisa las medidas ingresadas.');
     for(const item of items){
       if(['tumbado_gypsum','pared_doble','pared_una_cara','pegado_plancha'].includes(tipoActivo)&&['plancha','gypsum'].some(k=>item.name.toLowerCase().startsWith(k))){
         item.name=item.name.replace(/X1,22X2,44M$/,'')+' · '+mpiNum(mp('yesoA'))+' × '+mpiNum(mp('yesoL'))+' m';
@@ -1432,18 +1486,27 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       if(tipoActivo==='cielo_estructura')item.name=item.name.replace('60 × 120 CM',mpiNum(mp('vistaA')*100)+' × '+mpiNum(mp('vistaL')*100)+' CM');
     }
     const familyExtras=(mpiConfig.familyAccessories||[]).filter(x=>x.system===tipoActivo);
-    for(const extra of familyExtras){const qty=MPI_CalcRules.evaluate(extra.formula,{area,height:altura,stud:sepStuds,original:0,length:0,width:0,waste:0});const existing=items.find(it=>it.code===extra.code);if(existing){existing.qty=qty;existing.name=extra.name;}else items.push({code:extra.code,name:extra.name,qty});}
+    for(const extra of familyExtras){
+      const existing=items.find(it=>it.code===extra.code);
+      const waste=tipoActivo==='spc'?get('spcMerma').valueAsNumber:tipoActivo==='marmoleado'?get('marmolMerma').valueAsNumber:reservaFamilia(tipoActivo,mpiConfig.params);
+      const vars=variablesAccesorio(extra,{area,height:altura,stud:sepStuds,waste,original:typeof existing?.qty==='number'?existing.qty:0});
+      const qty=MPI_CalcRules.evaluate(extra.formula,vars);
+      const row={code:extra.code,name:extra.name,qty,unit:extra.unit,lote:1,personalizado:true};
+      if(existing)Object.assign(existing,row);
+      else items.push(row);
+    }
     const recipe=mpiConfig.recipes.find(x=>x.id===tipoActivo);
     const scope={area,height:altura,stud:sepStuds,original:0};
     if(recipe){
       Object.assign(scope,{length:recipe.length,width:recipe.width,waste:recipe.waste});
-      items=recipe.rows.map(row=>({code:row.code,name:row.name,qty:MPI_CalcRules.evaluate(row.formula,scope)}));
+      items=recipe.rows.map(row=>({code:row.code,name:row.name,formulaPropia:true,qty:MPI_CalcRules.evaluate(row.formula,scope)}));
     }
     const originales=new Map(items.map(item=>[item.code,item.qty]));
     for(const row of mpiConfig.rules.filter(x=>x.system===tipoActivo && (!x.variant||x.variant===v)).sort((a,b)=>Number(!!a.variant)-Number(!!b.variant))){
       const item=items.find(it=>it.code===row.code);
       if(item && typeof item.qty==='number'){
         item.qty=MPI_CalcRules.evaluate(row.formula,{...scope,original:originales.get(item.code)});
+        item.personalizado=true; item.lote=1;
         if(row.name)item.name=row.name;
       }
     }
@@ -1458,11 +1521,91 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
         else if(typeof item.qty==='number')actual.qty=(typeof actual.qty==='number'?actual.qty:0)+item.qty;
       }
     }
-    if(detalles[0].spc){
-      const total=detalles.reduce((n,d)=>n+d.spc.total,0);
-      productos.get(codigoMPI('Piso SPC (cajas completas)')).qty=Math.ceil(Number((total/detalles[0].spc.cobertura).toPrecision(15)));
+    if(detalles[0]?.spc){
+      // Compensar la suma y redondear una sola vez para todos los ambientes.
+      let total=0,error=0;
+      for(const {spc} of detalles){
+        const parcial=spc.total-error, suma=total+parcial;
+        error=(suma-total)-parcial;
+        total=suma;
+      }
+      const piso=productos.get(codigoMPI('Piso SPC (cajas completas)'));
+      if(!piso.personalizado){
+        piso.cajasExactas=total/detalles[0].spc.cobertura;
+        piso.qty=redondearSPC(piso.cajasExactas);
+      }
     }
     return [...productos.values()];
+  }
+  // Facturar la presentación de compra. El área instalada no incluye cortes, reserva ni traslapes.
+  function mpiPresentacion(code){
+    const formato=mpiConfig.formats?.find(f=>f.code===code);
+    if(formato)return {largo:formato.length,ancho:formato.width};
+    const extra=mpiConfig.familyAccessories?.find(a=>a.code===code&&a.system===tipoActivo);
+    if(extra)return {unidad:extra.unit,largo:extra.commercialLength,ancho:extra.useful};
+    const n=Number(code.slice(3));
+    if(n>=1&&n<=7)return {largo:mp('yesoL'),ancho:mp('yesoA')};
+    if([30,31,32,33,35,36].includes(n))return {largo:mp('perfiles')};
+    switch(n){
+      case 8:case 9:return {largo:3.66};
+      case 10:case 27:return {largo:3};
+      case 13:return {porCaja:mp('tornillos')};
+      case 15:return {largo:77};
+      case 23:return {largo:mp('vistaL'),ancho:mp('vistaA')};
+      case 24:case 25:case 26:return {largo:({24:12,25:4,26:2})[n]*0.3048};
+      case 34:return {largo:mp('fibraL'),ancho:mp('fibraA')};
+      case 39:return {largo:45,ancho:0.15};
+      case 40:return {largo:1};
+      case 42:case 56:return {largo:mp('pvcL'),ancho:mp(n===42?'pvcA':'pvcB')};
+      case 43:return {largo:mp('remate')};
+      case 44:return {largo:mp('union')};
+      case 45:case 46:return {largo:mp('wpcL'),ancho:mp(n===45?'wpcA':'wpcB')};
+      case 49:return {unidad:'cartucho'};
+      case 50:return {largo:mp('extL'),ancho:mp('extA')};
+      case 51:case 52:return {largo:mp(n===51?'marmL1':'marmL2'),ancho:mp('marmA')};
+      case 53:return {unidad:'caja',area:get('spcCaja').valueAsNumber};
+      case 54:return {unidad:'barra',largo:get('spcBarra').valueAsNumber};
+      default:return {};
+    }
+  }
+  const mpiDolares=(importe,d=2)=>'$'+importe.toLocaleString('es-EC',{minimumFractionDigits:2,maximumFractionDigits:d});
+  function mpiPrecioLinea(item,tarifa,medidas=mpiPresentacion(item.code)){
+    const qty=item.qty;
+    if(qty===0||qty==='NO APLICA'||qty==='—')return {omitida:true};
+    const price=Number(tarifa?.price),unit=tarifa?.unit;
+    const etiqueta={unidad:'ud.',pieza:'pieza',caja:'caja',metro_cuadrado:'m²',metro_lineal:'m',cartucho:'cartucho',tira:'tira',barra:'barra'}[unit];
+    if(!etiqueta||!(price>0)||!Number.isFinite(price)||!(qty>0))return {};
+    const {largo,ancho,unidad,area,porCaja}=medidas;
+    let cantidad;
+    if(unit===unidad)cantidad=qty;
+    else if(unidad==='metro_lineal'||unidad==='metro_cuadrado')return {};
+    else if(unit==='unidad'||unit==='pieza')cantidad=qty;
+    else if(unit==='caja'&&porCaja>0)cantidad=Math.ceil(qty/porCaja);
+    else if(unit==='metro_lineal'&&largo>0)cantidad=qty*largo;
+    else if(unit==='metro_cuadrado')cantidad=qty*(area??largo*ancho);
+    else if((unit==='barra'||unit==='tira')&&(largo>0||item.method==='linear'||['barra','tira','pieza'].includes(unidad)))cantidad=qty;
+    // Evita asignar un precio de caja o por metro sin conversión documentada.
+    if(!(cantidad>0)||!Number.isFinite(cantidad))return {};
+    const centavos=Math.round(Number((cantidad*price*100).toPrecision(15)));
+    if(!Number.isSafeInteger(centavos))return {};
+    return {centavos,precio:mpiDolares(price,6)+'/'+etiqueta};
+  }
+  function mpiCeldasPrecio(linea,clase=''){
+    const td=valor=>'<td class="'+clase+'">'+valor+'</td>';
+    if(linea.centavos==null)return td('—')+td(linea.omitida?'—':'Por cotizar');
+    return td(linea.precio)+td(mpiDolares(linea.centavos/100));
+  }
+  function mpiImportes(lineas,tasa){
+    // Sumar los importes de línea ya redondeados. Redondear el IVA una sola vez.
+    const activas=lineas.filter(l=>!l.omitida);
+    const conPrecio=activas.filter(l=>l.centavos!=null);
+    const parcial=activas.length!==conPrecio.length;
+    const suma=conPrecio.reduce((n,l)=>n+l.centavos,0);
+    const iva=Math.round(Number((suma*Number(tasa)/100).toPrecision(15)));
+    if(!conPrecio.length||!Number.isSafeInteger(suma+iva)||!(tasa>=0&&tasa<=100))return [['Importes por confirmar','']];
+    return [[parcial?'Subtotal parcial':'Subtotal',mpiDolares(suma/100)],
+      ['IVA ('+mpiNum(tasa)+' %)',mpiDolares(iva/100)],
+      [parcial?'Total parcial con IVA':'Total con IVA',mpiDolares((suma+iva)/100)]];
   }
   function calcular(){
     if(!tipoActivo){alert('Selecciona un tipo de instalación.');return;}
@@ -1473,10 +1616,26 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       try{detalles.push({...calcularAmbiente(room),nombre});}
       catch(error){alert(nombre+' · '+error.message);return;}
     }
-    const items=consolidar(detalles), area=detalles.reduce((n,d)=>n+d.area,0);
+    let items;
+    try{items=consolidar(detalles);}
+    catch(error){alert(error.message);return;}
+    const area=detalles.reduce((n,d)=>n+d.area,0);
+    if(!Number.isFinite(area)||area<=0){alert('Revisa las áreas de los ambientes.');return;}
     for(const item of items){const custom=mpiConfig.outputNames?.[item.code];if(typeof custom==='string'&&custom.trim())item.name=custom.trim();}
     const adicionalGeneral=Number(mp('adicionalGeneral'))||0;
-    if(adicionalGeneral>0){for(const item of items)if(typeof item.qty==='number'&&Number.isFinite(item.qty))item.qty=Math.ceil(Number((item.qty*(1+adicionalGeneral/100)).toPrecision(15)));}
+    // Redondear al sumar todos los ambientes, una sola vez por artículo de compra.
+    for(const item of items){
+      if(typeof item.qty!=='number')continue;
+      const lote=item.lote||1;
+      const bruto=Number(((item.cajasExactas??item.qty)*(1+adicionalGeneral/100)).toPrecision(15));
+      const entero=!item.personalizado&&!item.formulaPropia;
+      const medir=['metro_lineal','metro_cuadrado'].includes(item.unit);
+      if(item.cajasExactas!=null)item.qty=redondearSPC(bruto);
+      else item.qty=(entero||(!medir&&(adicionalGeneral>0||item.unit)))?Math.ceil(Number((bruto/lote).toPrecision(15)))*lote:bruto;
+      if(!Number.isFinite(item.qty)||item.qty<0||item.qty>Number.MAX_SAFE_INTEGER){
+        alert('Revisa las medidas o la fórmula de '+item.name+'.');return;
+      }
+    }
     const v=variantes[tipoActivo];
     const visibleVariant=document.querySelector('#v_'+tipoActivo+' .v-btn.active');
     const vLabel=v&&visibleVariant?' <span class="chip">'+mpiText(visibleVariant.textContent)+'</span>':'';
@@ -1486,25 +1645,35 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     document.getElementById('resTitle').innerHTML = mpiText(tipoLabels[tipoActivo]) + vLabel + sepLabel + adicionalLabel;
     document.getElementById('metaArea').textContent = area.toLocaleString('es-EC');
 
+    const notas=get('materialNotes'),unicas=new Set(detalles.map(d=>d.note).filter(Boolean));
+    notas.textContent=unicas.size<=1?[...unicas].join(''):detalles.filter(d=>d.note).map(d=>d.nombre+' · '+d.note).join('\n');
+    notas.hidden=!notas.textContent;
     items.sort((a,b)=>Number(a.code.slice(3))-Number(b.code.slice(3)));
     const resultHead=document.querySelector('.results-table thead tr');resultHead.querySelectorAll('[data-price-column]').forEach(e=>e.remove());
     if(mpiConfig.pricing?.enabled){for(const label of ['P. unitario','Subtotal']){const th=document.createElement('th');th.dataset.priceColumn='1';th.style.textAlign='right';th.textContent=label;resultHead.append(th);}}
     document.getElementById('resBody').innerHTML = items.map(it => {
       const isNa  = typeof it.qty === 'string' && it.qty !== '—';
-      const esTornilloGypsum=it.code===codigoMPI('ANTO0025') && ['pared_doble','pared_una_cara','tumbado_gypsum'].includes(tipoActivo);
+      const esTornilloGypsum=it.code===codigoMPI('ANTO0025')&&!it.personalizado&&it.qty>0;
+      const unidad=({MPI00053:' cajas',MPI00054:' piezas',MPI00055:' ud.'})[it.code]||
+        ({metro_lineal:' m',metro_cuadrado:' m²',unidad:' ud.',pieza:' piezas',caja:' cajas',cartucho:' cartuchos',tira:' tiras',barra:' barras'})[it.unit]||'';
       const cajas=esTornilloGypsum ? '<br><small>Compra: '+Math.ceil(it.qty/mp('tornillos'))+' caja(s) de '+mp('tornillos')+'</small>' : '';
       const qCell = isNa
         ? `<td class="qty-na">${it.qty}</td>`
-        : `<td class="qty-cell">${fmt(it.qty)}${esTornilloGypsum?" ud.":""}${cajas}</td>`;
-      const pcfg=mpiConfig.pricing?.items?.[it.code],price=Number(pcfg?.price)||0;
-      const priceCells=mpiConfig.pricing?.enabled?`<td class="qty-cell">$${fmt(price)}</td><td class="qty-cell">$${fmt((Number(it.qty)||0)*price)}</td>`:'';
-      return `<tr><td class="code-cell">${it.code}</td><td class="material-name">${mpiText(it.name)}</td>${qCell}${priceCells}</tr>`;
+        : `<td class="qty-cell">${fmt(it.qty)}${esTornilloGypsum?" ud.":unidad}${cajas}</td>`;
+      const priceCells=mpiConfig.pricing?.enabled?mpiCeldasPrecio(mpiPrecioLinea(it,mpiConfig.pricing.items?.[it.code]),'qty-cell'):'';
+      return `<tr data-pedir="${Number(it.qty)>0?1:0}"><td class="code-cell">${it.code}</td><td class="material-name">${mpiText(it.name)}</td>${qCell}${priceCells}</tr>`;
     }).join('');
 
-    if(mpiConfig.pricing?.enabled){const subtotal=items.reduce((sum,it)=>sum+(Number(it.qty)||0)*(Number(mpiConfig.pricing.items?.[it.code]?.price)||0),0),iva=subtotal*(Number(mpiConfig.pricing.vatRate)||0)/100;let totals=get('results').querySelector('.mpi-price-totals');if(!totals){totals=document.createElement('div');totals.className='mpi-price-totals';get('results').append(totals);}totals.textContent='Subtotal: $'+fmt(subtotal)+' · IVA: $'+fmt(iva)+' · Total: $'+fmt(subtotal+iva);}else get('results').querySelector('.mpi-price-totals')?.remove();
-    get('pendiente').hidden=true;get('imprimir').disabled=false;window.MP_materialWhatsAppSync?.();
+    if(mpiConfig.pricing?.enabled){
+      let totals=get('results').querySelector('.mpi-price-totals');
+      if(!totals){totals=document.createElement('div');totals.className='mpi-price-totals';get('results').append(totals);}
+      totals.textContent=mpiImportes(items.map(it=>mpiPrecioLinea(it,mpiConfig.pricing.items?.[it.code])),mpiConfig.pricing.vatRate)
+        .map(([titulo,valor])=>valor?titulo+': '+valor:titulo).join(' · ');
+    }else get('results').querySelector('.mpi-price-totals')?.remove();
+    get('pendiente').hidden=true;get('imprimir').disabled=false;
     const res = document.getElementById('results');
     res.classList.remove('show'); void res.offsetWidth; res.classList.add('show');
+    window.MP_materialWhatsAppSync?.();
     res.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 </script>
@@ -1618,11 +1787,26 @@ const MODELS={
 };
 function matchesModel(s,id){let m=MODELS[id];return !!m&&(m.requiresSetup?Number(s.totalWidth)===m.totalWidth&&Number(s.width)===m.width:['totalWidth','width','lap'].every(k=>Number(s[k])===m[k])&&Array.isArray(s.lengths)&&s.lengths.length===m.lengths.length&&s.lengths.every((l,i)=>Number(l)===m.lengths[i]));}
 function modelLabel(s){let m=MODELS[s.model];return m?m.name+(matchesModel(s,s.model)?'':' (medidas ajustadas)'):'Catálogo personalizado';}
-function num(v,name,min=0,max=1000){if(v===null||v===''||typeof v==='boolean')throw Error('Falta '+name);let n=Number(v);if(!Number.isFinite(n)||n<min||n>max)throw Error('Revisa '+name);return n;}
+function num(v,name,min=0,max=1000){
+ if(v==null||(typeof v==='string'&&!v.trim()))throw Error('Falta '+name);
+ const n=Number(v);
+ if(!['string','number'].includes(typeof v)||!Number.isFinite(n)||n<min||n>max)throw Error('Revisa '+name);
+ return n;
+}
 function polygon(p){let b=num(p.base,'base',.01,200),h=num(p.run,'recorrido horizontal',.01,200);if(p.shape==='rectangle')return [[0,0],[b,0],[b,h],[0,h]];if(p.shape==='triangle')return [[0,0],[b,0],[b/2,h]];if(p.shape==='trapezoid'){let t=num(p.top,'base superior',.01,b);return [[0,0],[b,0],[(b+t)/2,h],[(b-t)/2,h]];}throw Error('Forma no compatible. Divide el faldón en figuras simples.');}
 function clip(poly,x,greater){let out=[];for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length],ia=greater?a[0]>=x:a[0]<=x,ib=greater?b[0]>=x:b[0]<=x;if(ia)out.push(a);if(ia!==ib){let t=(x-a[0])/(b[0]-a[0]);out.push([x,a[1]+t*(b[1]-a[1])]);}}return out;}
 function area(poly){return Math.abs(poly.reduce((s,a,i)=>{let b=poly[(i+1)%poly.length];return s+a[0]*b[1]-b[0]*a[1];},0))/2;}
-function options(lengths,lap,joints){let out=[];function visit(arr,start,sum){if(arr.length)out.push({parts:arr.slice(),total:sum,coverage:sum-(arr.length-1)*lap});if(arr.length===(joints?4:1))return;for(let i=start;i<lengths.length;i++)visit([...arr,lengths[i]],i,sum+lengths[i]);}visit([],0,0);out.sort((a,b)=>a.total-b.total||a.parts.length-b.parts.length);
+function options(lengths,lap,joints){
+ const out=[];
+ // Sumar en milímetros evita elegir más empalmes cuando el largo comprado es idéntico.
+ function visit(parts,start,mm){
+   const total=mm/1000;
+   if(parts.length)out.push({parts,total,coverage:total-(parts.length-1)*lap});
+   if(parts.length===(joints?4:1))return;
+   for(let i=start;i<lengths.length;i++)visit([...parts,lengths[i]],i,mm+Math.round(lengths[i]*1000));
+ }
+ visit([],0,0);
+ out.sort((a,b)=>a.total-b.total||a.parts.length-b.parts.length);
  // Una combinación más cara con igual o menor cobertura nunca será la primera válida.
  const candidates=[];
  for(const option of out)if(!candidates.length||option.coverage>candidates[candidates.length-1].coverage)candidates.push(option);
@@ -1636,11 +1820,34 @@ function firstCovering(candidates,required){
  }
  return candidates[lo];
 }
+// Se redondea una sola vez por proyecto. Distribuir los extras según los
+// mayores restos de cada largo. Ante un empate se prefiere la pieza más larga.
+function withReserve(bom,count,percent){
+ const reserveCount=Math.ceil(count*percent/100-1e-10)||0;
+ const totals={...bom};
+ let pending=reserveCount;
+ const ranked=Object.entries(bom).map(([length,qty])=>{
+   const quota=qty*percent/100,whole=Math.floor(quota);
+   totals[length]+=whole;
+   pending-=whole;
+   return {length,remainder:quota-whole};
+ });
+ ranked.sort((a,b)=>b.remainder-a.remainder||Number(b.length)-Number(a.length));
+ for(let i=0;i<pending;i++)totals[ranked[i].length]++;
+ return {totals,reserveCount};
+}
 function calculate(state){
  const width=num(state.width,'ancho útil',.01,5),totalWidth=num(state.totalWidth,'ancho total',width,5),lap=num(state.lap,'traslape longitudinal',0,2);
- let lengths=state.lengths.map(x=>num(x,'largo comercial',.1,30));if(!lengths.length||lengths.length>30||Math.min(...lengths)<=lap)throw Error('Revisa los largos y el traslape.');
- if(!state.planes.length||state.planes.length>50)throw Error('Agrega entre 1 y 50 aguas.');
- const opts=options(lengths,lap,state.joints),bom={},planes=[];let totalArea=0,purchased=0,netStrip=0,jointArea=0,count=0;
+ const reserve=state.reserve==null||state.reserve===''?0:num(state.reserve,'la reserva (0 a 50 %)',0,50);
+ if(!Array.isArray(state.lengths)||!state.lengths.length||state.lengths.length>30)throw Error('Revisa los largos comerciales.');
+ const lengths=[...new Set(state.lengths.map(value=>{
+   const length=num(value,'largo comercial',.1,30);
+   if(Math.abs(length-Number(length.toFixed(3)))>1e-10)throw Error('Indica los largos comerciales en metros con hasta tres decimales.');
+   return Number(length.toFixed(3));
+ }))];
+ if(Math.min(...lengths)<=lap)throw Error('Revisa los largos y el traslape.');
+ if(!Array.isArray(state.planes)||!state.planes.length||state.planes.length>50)throw Error('Agrega entre 1 y 50 aguas.');
+ const opts=options(lengths,lap,state.joints===true),bom={},planes=[];let totalArea=0,purchased=0,netStrip=0,jointArea=0,count=0;
  for(let p of state.planes){
  const poly=polygon(p);
  let factor;
@@ -1653,20 +1860,32 @@ function calculate(state){
    factor=Math.sqrt(1+(num(p.slope,'pendiente de '+p.name,0,300)/100)**2);
  }
  if(!Number.isFinite(factor))throw Error('Unidad de pendiente no válida');let n=Math.ceil((Number(p.base)-1e-10)/width),strips=[];if(n>1000)throw Error('Demasiadas franjas; revisa las unidades.');
- for(let i=0;i<n;i++){let part=clip(clip(poly,i*width,true),(i+1)*width,false);if(part.length<3||area(part)<1e-10)continue;let ys=part.map(v=>v[1]),required=(Math.max(...ys)-Math.min(...ys))*factor;let choice=firstCovering(opts,required);if(!choice)throw Error(p.name+': una franja requiere '+required.toFixed(3)+' m. Activa empalmes (máximo 4 piezas) o revisa el catálogo.');
+ for(let i=0;i<n;i++){
+   const part=clip(clip(poly,i*width,true),(i+1)*width,false);
+   const ys=part.map(v=>v[1]),required=(Math.max(...ys)-Math.min(...ys))*factor;
+   if(!Number.isFinite(required)||required<=0)throw Error('Revisa las medidas de '+p.name+'.');
+   const choice=firstCovering(opts,required);
+   if(!choice)throw Error(p.name+': una franja requiere '+required.toFixed(3)+' m. '+(state.joints===true?'Supera la cobertura de 4 piezas. Revisa el catálogo.':'Activa empalmes (máximo 4 piezas) o revisa el catálogo.'));
  choice.parts.forEach(l=>{let k=l.toFixed(3);bom[k]=(bom[k]||0)+1;count++;});purchased+=choice.total*width;netStrip+=required*width;jointArea+=(choice.parts.length-1)*lap*width;
- strips.push({index:i+1,required,parts:choice.parts,coverage:choice.coverage,cut:choice.coverage-required});}
+ strips.push({index:i+1,required,parts:choice.parts,coverage:choice.coverage,cut:Math.max(0,choice.coverage-required)});}
  let a=area(poly)*factor;totalArea+=a;planes.push({name:p.name,area:a,strips,poly,factor});}
- const accessories=(state.accessories||[]).map(a=>{let length=num(a.length,'longitud del accesorio',.001,1000),useful=num(a.useful,'cobertura del accesorio',.001,20);return {...a,length,useful,count:Math.ceil((length-1e-10)/useful)};});
- let screws=state.density===''||state.density==null?null:Math.ceil(totalArea*num(state.density,'fijaciones/m²',.01,100));
- return {planes,bom,count,totalArea,purchased,totalWidthArea:purchased/width*totalWidth,cutArea:Math.max(0,purchased-jointArea-totalArea),jointArea,netStrip,accessories,screws};
+ if(state.accessories!=null&&(!Array.isArray(state.accessories)||state.accessories.length>100))throw Error('Se admiten hasta 100 tramos de accesorios.');
+ const accessories=(state.accessories||[]).map(a=>{
+   const length=num(a.length,'longitud del accesorio',.001,1000),useful=num(a.useful,'cobertura del accesorio',.001,20);
+   return {...a,length,useful,count:Math.ceil(length/useful-1e-10)};
+ });
+ const screws=state.density===''||state.density==null?null:Math.max(1,Math.ceil(totalArea*num(state.density,'fijaciones/m²',.01,100)-1e-10));
+ return {planes,bom,count,...withReserve(bom,count,reserve),totalArea,purchased,totalWidthArea:purchased/width*totalWidth,cutArea:Math.max(0,purchased-jointArea-totalArea),jointArea,netStrip,accessories,screws};
 }
 function fourHip(d){
  const length=num(d.length,'largo general',.01,200),width=num(d.width,'ancho general',.01,200),ridge=num(d.ridge,'cumbrera',.001,200),rise=num(d.rise,'elevación sobre aleros',.001,100);
  if(ridge>=length)throw Error('La cumbrera debe ser menor que el largo del techo.');
  const sideRun=width/2,endRun=(length-ridge)/2,hip=Math.hypot(sideRun,endRun,rise);
  if(d.hip!==''&&d.hip!=null){let observed=num(d.hip,'limatesa indicada',.001,300);if(Math.abs(observed-hip)>Math.max(.02,hip*.01))throw Error('Las cotas no coinciden con una cumbrera centrada: la limatesa calculada es '+hip.toFixed(3)+' m. Revisa la geometría o la cota indicada.');}
- const planes=[1,2].map(i=>({name:'Faldón trapezoidal '+i,shape:'trapezoid',base:length,top:ridge,run:sideRun,slope:rise/sideRun*100,unit:'pct'})).concat([1,2].map(i=>({name:'Faldón triangular '+i,shape:'triangle',base:width,top:'',run:endRun,slope:rise/endRun*100,unit:'pct'})));
+ if(ridge<.01||sideRun<.01||endRun<.01-1e-10)throw Error('La cumbrera y los recorridos horizontales de los faldones deben medir al menos 0,01 m.');
+ // La cota original ya es un desnivel. Usarla directamente evita redondeos y conversiones a porcentajes.
+ const planes=[1,2].map(i=>({name:'Faldón trapezoidal '+i,shape:'trapezoid',base:length,top:ridge,run:sideRun,slope:rise,unit:'rise'}))
+   .concat([1,2].map(i=>({name:'Faldón triangular '+i,shape:'triangle',base:width,top:'',run:Math.max(.01,endRun),slope:rise,unit:'rise'})));
  return {planes,hip,ridge,sideSlope:Math.atan2(rise,sideRun)*180/Math.PI,endSlope:Math.atan2(rise,endRun)*180/Math.PI,sideFall:Math.hypot(sideRun,rise),endFall:Math.hypot(endRun,rise)};
 }
 const api={LENGTHS,MODELS,matchesModel,modelLabel,polygon,area,calculate,fourHip};if(typeof module!=='undefined')module.exports=api;root.MPIRoof=api;
@@ -1722,13 +1941,15 @@ function computeCatalog(rows,area,strict=true){
   }else if(a.method==='linear'&&item.method==='linear'){
    const length=Number(a.length),useful=Number(a.useful);
    if(!a.length||!a.useful||!Number.isFinite(length)||!Number.isFinite(useful)||length<=0||length>10000||useful<=0||useful>30){if(strict)throw Error('Falta tramo medido o largo útil confirmado para '+item.name+'.');else continue;}
-   qty=Math.ceil(length/useful-1e-10);
+   if(item.length>0&&useful>item.length){if(strict)throw Error('El largo útil supera el largo comercial de '+item.name+'.');else continue;}
+   qty=Math.max(1,Math.ceil(length/useful-1e-10));
   }else if(a.method==='area'&&item.method==='area'){
    const density=Number(a.useful);
    if(!a.useful||!Number.isFinite(density)||density<=0||density>100){if(strict)throw Error('Ingresa fijaciones por m² confirmadas para '+item.name+'.');else continue;}
    if(!Number.isFinite(area)||area<=0){if(strict)throw Error('Primero calcula la superficie del techo para '+item.name+'.');else continue;}
-   qty=Math.ceil(area*density-1e-10);
+   qty=Math.max(1,Math.ceil(area*density-1e-10));
   }else {if(strict)throw Error('Método no compatible con '+item.name+'.');else continue;}
+  if(!Number.isSafeInteger(qty)||qty<1||qty>1000000){if(strict)throw Error('Revisa la cantidad de '+item.name+'.');else continue;}
   let price=null;if(String(a.price).trim()!==''){
    price=Number(a.price);if(!Number.isFinite(price)||price<0||price>1000000){if(strict)throw Error('Revisa el precio de '+item.name+'.');else price=null;}
   }
@@ -1754,6 +1975,8 @@ function updateCatalogView(){
   length.disabled=method!=='linear';useful.disabled=method==='manual';qty.readOnly=method!=='manual';
   useful.placeholder=method==='area'?'fijaciones/m²':method==='linear'?'m útiles':'';
   const auto=tr.querySelector('.mpi47-qty-note');auto.textContent='';
+  if(method==='manual'&&tr.dataset.automatic==='1')qty.value='';
+  tr.dataset.automatic=method==='manual'?'0':'1';
   if(method!=='manual'){
    const data=catalogRowData().find(a=>a.id===item.id);
    const calc=computeCatalog([{...data,include:true}],area,false);
@@ -1773,7 +1996,7 @@ function buildAccessoryCatalog(saved){
   const methods=item.method==='manual'?[['manual','Manual']]:item.method==='linear'?[['manual','Manual'],['linear','Por longitud']]:[['manual','Manual'],['area','Por m²']];
   tr.innerHTML=`<td data-label="Accesorio"><strong>${esc(item.name)}</strong><small>${esc(item.hint)}</small></td>
   <td data-label="Cálculo"><select aria-label="Método ${esc(item.name)}" data-c="method">${methods.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('')}</select></td>
-  <td data-label="Tramo medido (m)"><input type="number" min="0" max="10000" step="any" data-c="length" aria-label="Tramo medido ${esc(item.name)}" placeholder="—" value="${item.length??''}"></td>
+  <td data-label="Tramo medido (m)"><input type="number" min="0" max="10000" step="any" data-c="length" aria-label="Tramo medido ${esc(item.name)}" placeholder="—" value=""></td>
   <td data-label="Largo útil o fijaciones/m²"><input type="number" min="0" max="100" step="any" data-c="useful" aria-label="Cobertura o rendimiento ${esc(item.name)}" placeholder="—" value="${item.useful??''}"></td>
   <td data-label="Cantidad"><input type="number" min="1" max="1000000" step="1" data-c="qty" aria-label="Cantidad ${esc(item.name)}" placeholder="Manual"><small class="mpi47-qty-note"></small></td>
   <td data-label="Precio USD/u."><input type="number" min="0" max="1000000" step="0.01" data-c="price" aria-label="Precio ${esc(item.name)}" placeholder="Sin precio"></td>
@@ -1789,7 +2012,11 @@ function buildAccessoryCatalog(saved){
 function updateCompatibility(){const x=el('r47Compatibility');if(x)x.textContent='Modelo seleccionado: '+model().name+'. Verifica la compatibilidad de cada remate, tapa y fijación con el perfil y el fabricante.';}
 
 function msg(text,error=false){el('r45Status').textContent=text;el('r45Status').className='mpi45-status'+(error?' error':'');}
-function invalidate(){el('roofOutput').hidden=true;el('r45Print').disabled=true;revision++;if(el('r45Reviewed'))el('r45Reviewed').checked=false;result=computedState=prepared=null;el('r45Result').innerHTML='<div class="mpi45-empty">Los datos cambiaron. Revisa y vuelve a calcular para obtener un despiece actualizado.</div>';msg('');}
+function invalidate(){el('roofOutput').hidden=true;el('r45Print').disabled=true;el('r45WhatsApp').removeAttribute('href');revision++;if(el('r45Reviewed'))el('r45Reviewed').checked=false;
+ if(result)el('r47AccessoryRows')?.querySelectorAll('tr[data-item]').forEach(tr=>{
+   if(tr.querySelector('[data-c="method"]').value==='area')tr.querySelector('[data-c="qty"]').value='';
+ });
+ result=computedState=prepared=null;el('r45Result').innerHTML='<div class="mpi45-empty">Los datos cambiaron. Revisa y vuelve a calcular para obtener un despiece actualizado.</div>';msg('');}
 const originalModels=Object.fromEntries(Object.entries(engine.MODELS).map(([k,v])=>[k,{...v,lengths:v.lengths.slice()}]));
 function cmsProfileVerified(id){return (window.MPI_CMS_ACTIVE?.technicalProfiles||[]).find(p=>p.id===id&&p.verified===true);}
 function needsSetup(id){return TECH_MODELS.includes(id)&&!cmsProfileVerified(id);}
@@ -1822,6 +2049,7 @@ function parseCommercialLengths(raw){
  const lengths=pieces.map(value=>{
   if(!/^\d+(?:[.,]\d+)?$/.test(value))throw Error('Ingresa los largos en metros y sepáralos con punto y coma.');
   const v=Number(value.replace(',','.'));
+  if(Math.abs(v-Number(v.toFixed(3)))>1e-10)throw Error('Los largos se indican en metros con hasta tres decimales.');
   if(!Number.isFinite(v)||v<.1||v>30)throw Error('Cada largo debe estar entre 0,10 y 30 m.');
   return v;
  });
@@ -1889,7 +2117,7 @@ function addPlane(p={}){
  if(el('r45Planes').children.length>=50){msg('Máximo 50 aguas por proyecto.',true);return;}
  const wrap=document.createElement('div');wrap.className='mpi45-item';const idx=el('r45Planes').children.length+1;
  wrap.innerHTML=`<div class="mpi45-item-head"><strong>Agua / faldón ${idx}</strong><button type="button" class="mpi45-btn muted" data-remove>Quitar</button></div>
- <div class="mpi45-grid"><label class="mpi45-field">Nombre<input data-k="name" maxlength="70" value="${esc(p.name??'Agua '+idx)}"></label><label class="mpi45-field">Forma<select data-k="shape"><option value="rectangle">Rectangular</option><option value="triangle">Triangular</option><option value="trapezoid">Trapezoidal</option></select></label><label class="mpi45-field">Ancho del alero (m)<input data-k="base" type="number" min="0.01" step="any" value="${esc(p.base??'')}"></label><label class="mpi45-field">Ancho superior (m, solo trapecio)<input data-k="top" type="number" min="0.01" step="any" value="${esc(p.top??'')}"></label><label class="mpi45-field">Largo horizontal de la caída (m)<input data-k="run" type="number" min="0.01" step="any" value="${esc(p.run??'')}"></label><label class="mpi45-field"><span data-slope-label>Pendiente</span><input data-k="slope" type="number" min="0" step="any" value="${esc(p.slope??'')}"></label><label class="mpi45-field">Unidad<select data-k="unit"><option value="rise">Desnivel (m)</option><option value="pct">Porcentaje (%)</option><option value="deg">Grados (°)</option></select></label></div>`;
+ <div class="mpi45-grid"><label class="mpi45-field">Nombre<input data-k="name" maxlength="70" value="${esc(p.name??'Agua '+idx)}"></label><label class="mpi45-field">Forma<select data-k="shape"><option value="rectangle">Rectangular</option><option value="triangle">Triangular</option><option value="trapezoid">Trapezoidal</option></select></label><label class="mpi45-field">Ancho del alero (m)<input data-k="base" type="number" min="0.01" step="any" value="${esc(p.base??'')}"></label><label class="mpi45-field">Ancho superior (m, solo trapecio)<input data-k="top" type="number" min="0.01" step="any" value="${esc(p.top??'')}"></label><label class="mpi45-field">Recorrido horizontal con alero (m)<input data-k="run" type="number" min="0.01" step="any" value="${esc(p.run??'')}"></label><label class="mpi45-field"><span data-slope-label>Pendiente</span><input data-k="slope" type="number" min="0" step="any" value="${esc(p.slope??'')}"></label><label class="mpi45-field">Unidad<select data-k="unit"><option value="rise">Desnivel (m)</option><option value="pct">Porcentaje (%)</option><option value="deg">Grados (°)</option></select></label></div>`;
  wrap.querySelector('[data-k="shape"]').value=p.shape||'rectangle';wrap.querySelector('[data-k="unit"]').value=p.unit||'rise';
  function toggle(){
   const unit = wrap.querySelector('[data-k="unit"]').value;
@@ -1899,7 +2127,9 @@ function addPlane(p={}){
   top.placeholder = top.disabled ? 'No aplica' : '';
  }
  wrap.addEventListener('change',toggle);
- toggle();wrap.addEventListener('input',()=>{toggle();wrap.dataset.edited='true';latestHip=null;invalidate();});wrap.querySelector('[data-remove]').onclick=()=>{wrap.remove();setManualMode();invalidate();renumber();};el('r45Planes').append(wrap);invalidate();
+ toggle();wrap.addEventListener('input',()=>{toggle();wrap.dataset.edited='true';
+   if(!el('r45HipBox').hidden)setManualMode();
+   invalidate();});wrap.querySelector('[data-remove]').onclick=()=>{wrap.remove();setManualMode();invalidate();renumber();};el('r45Planes').append(wrap);invalidate();
 }
 function setManualMode(){
  markTemplate('custom');
@@ -1949,12 +2179,17 @@ function requestTemplate(type){
   el('r45Keep').focus();
  }else setTemplate(type);
 }
+function medidasCuatroAguas(){
+ return ['Length','Width','Ridge','Rise','Measured'].map(k=>el('r45Hip'+k).value).join('|');
+}
 function buildHip(){
+ invalidate();
+ latestHip=null;
  try{
   if(!el('r45HipConfirm').checked)throw Error('Confirma que la cumbrera esté centrada y las cotas incluyan los aleros.');
   const input={length:el('r45HipLength').value,width:el('r45HipWidth').value,ridge:el('r45HipRidge').value,rise:el('r45HipRise').value,hip:el('r45HipMeasured').value};
   const geometry=engine.fourHip(input);
-  latestHip=geometry;
+  latestHip=medidasCuatroAguas();
   el('r45Planes').replaceChildren();geometry.planes.forEach(addPlane);
   el('r45HipNote').textContent='4 aguas construidas · Limatesa geométrica: '+fmt(geometry.hip)+' m cada una · Cumbrera: '+fmt(geometry.ridge)+' m. Confirma esta geometría en el plano.';
   invalidate();
@@ -1964,12 +2199,10 @@ function buildHip(){
 function planeState(){return [...el('r45Planes').children].map(r=>currentPlaneData(r));}
 function accessories(){return [...el('r45AccRows').children].map(r=>Object.fromEntries(['name','length','useful'].map(k=>[k,r.querySelector('[data-a="'+k+'"]').value])));}
 function state(){const m=model(),id=el('r45Model').value;const lengths=needsSetup(id)?parseCommercialLengths(el('r48Lengths').value):m.lengths.slice();const lap=needsSetup(id)?technicalLap(id):m.lap;return {version:48,tech:needsSetup(id)?{lengths:el('r48Lengths').value,lap1080:el('r48Lap1080').value,lapUnit:el('r48LapUnit').value}:{},catalogAccessories:catalogRowData(),project:el('r45Project').value.trim(),model:id,totalWidth:m.totalWidth,width:m.width,lap:lap===null?'':lap,lengths,joints:el('r45Joints').checked,density:el('r45Density').value==='0'?'':el('r45Density').value, reserve:el('r45Reserve').value,planes:planeState(),accessories:accessories(),hipDraft:Object.fromEntries(['Length','Width','Ridge','Rise','Measured'].map(k=>[k.toLowerCase(),el('r45Hip'+k).value])),hipConfirmed:el('r45HipConfirm').checked};}
-function render(r,s,totals,missing){
+function render(r,s,totals){
  const modelCode=ROOF_MODEL_CODES[s.model]||null;
- const modelPrice=Number(window.MPI_PRICE_CATALOG?.[modelCode]?.price);
  const materials=Object.keys(totals).sort((a,b)=>Number(b)-Number(a)).map(length=>({
-   code:modelCode,name:engine.modelLabel(s)+' · '+fmt(length)+' m',qty:totals[length],unit:'planchas',
-   price:window.MPI_SHOW_PRICES===true&&Number.isFinite(modelPrice)&&modelPrice>0?modelPrice:null
+   code:modelCode,name:engine.modelLabel(s)+' · '+fmt(length)+' m',qty:totals[length],unit:'planchas',largoPlancha:Number(length)
  }));
  const catalog=prepared.catalogItems;
  materials.push(...catalog);
@@ -1980,44 +2213,54 @@ function render(r,s,totals,missing){
    tramos.get(key).qty+=item.count;
  }
  materials.push(...tramos.values());
- for(const item of missing)materials.push({name:item.name||'Tramo sin nombre',qty:'Pendiente',unit:'Faltan medidas',price:null});
- if(r.screws!==null&&!catalog.some(item=>item.id==='screws')){
+ if(r.screws>0&&!catalog.some(item=>item.id==='screws')){
    materials.push({name:'Fijaciones estimadas por densidad (referencia)',qty:r.screws,unit:'unidades',price:null});
  }
- const precios=window.MPI_SHOW_PRICES===true&&materials.some(item=>item.price!=null);
- const rows=materials.map(item=>{
-   const dinero=precios?(item.price==null?'<td>—</td><td>—</td>':'<td>$'+fmt(item.price,2)+'</td><td>$'+fmt(item.qty*item.price,2)+'</td>'):'';
+ const precios=window.MPI_SHOW_PRICES===true;
+ const lineas=precios?materials.map(item=>{
+   const tarifa=window.MPI_PRICE_CATALOG?.[item.code];
+   // El importe escrito en la fila del accesorio es por su unidad, nunca por la de otra tarifa.
+   const precio=Number(tarifa?.price)>0?tarifa:{price:item.price,unit:item.unit||'unidad'};
+   const accesorio=CAT_ACCESSORIES.find(a=>a.id===item.id);
+   const medidas=item.largoPlancha?{largo:item.largoPlancha,ancho:s.totalWidth}:
+     {largo:accesorio?.length,unidad:item.method==='manual'?item.unit:'pieza'};
+   return mpiPrecioLinea(item,precio,medidas);
+ }):[];
+ const rows=materials.map((item,i)=>{
+   const dinero=precios?mpiCeldasPrecio(lineas[i]):'';
    return '<tr><td>'+esc(item.name)+'</td><td>'+esc(item.unit)+'</td><td>'+esc(String(item.qty))+'</td>'+dinero+'</tr>';
  }).join('');
- const subtotalValue=materials.reduce((sum,item)=>sum+(Number(item.qty)||0)*(item.price??0),0);
- const ivaValue=subtotalValue*(Number(window.MPI_PRICE_VAT_RATE)||0)/100;
- const lt=String.fromCharCode(60),gt=String.fromCharCode(62),slash=String.fromCharCode(47),dollar=String.fromCharCode(36);
- const tag=(name,attrs='')=>lt+name+attrs+gt,closeTag=name=>lt+slash+name+gt;
- const subtotal=precios
-   ? tag('tfoot')+tag('tr')+tag('th',' colspan="4"')+'Subtotal'+closeTag('th')+tag('td')+dollar+fmt(subtotalValue,2)+closeTag('td')+closeTag('tr')
-     + tag('tr')+tag('th',' colspan="4"')+'IVA ('+fmt(Number(window.MPI_PRICE_VAT_RATE)||0,2)+'%)'+closeTag('th')+tag('td')+dollar+fmt(ivaValue,2)+closeTag('td')+closeTag('tr')
-     + tag('tr')+tag('th',' colspan="4"')+'Total con IVA'+closeTag('th')+tag('td')+dollar+fmt(subtotalValue+ivaValue,2)+closeTag('td')+closeTag('tr')+closeTag('tfoot')
-   : '';
- el('r45Result').innerHTML='<div class="mpi45-table-scroll"><table class="mpi45-table"><caption>'+esc(s.project)+' · '+fmt(r.totalArea,2)+' m² · Reserva en planchas: '+fmt(s.reserve,1)+' %</caption><thead><tr><th>Material</th><th>Unidad</th><th>Cantidad</th>'+(precios?'<th>Precio/u.</th><th>Subtotal</th>':'')+'</tr></thead><tbody>'+rows+'</tbody>'+subtotal+'</table></div>';
+ const subtotal=precios?'<tfoot>'+mpiImportes(lineas,window.MPI_PRICE_VAT_RATE).map(([titulo,valor])=>
+   '<tr><th colspan="4">'+esc(titulo)+'</th><td>'+esc(valor)+'</td></tr>').join('')+'</tfoot>':'';
+ el('r45Result').innerHTML='<div class="mpi45-table-scroll"><table class="mpi45-table"><caption>'+esc(s.project)+' · '+fmt(r.totalArea,2)+' m² · '+r.count+' planchas + '+r.reserveCount+' de reserva ('+fmt(s.reserve,2)+' %)</caption><thead><tr><th>Material</th><th>Unidad</th><th>Cantidad</th>'+(precios?'<th>Precio/u.</th><th>Subtotal</th>':'')+'</tr></thead><tbody>'+rows+'</tbody>'+subtotal+'</table></div>';
 }
 function calculate(){
  try{
+  if(!el('r45HipBox').hidden&&(!el('r45HipConfirm').checked||latestHip!==medidasCuatroAguas())){
+    throw Error('Revisa las medidas, confirma la geometría y pulsa «Construir 4 aguas» antes de calcular.');
+  }
+  if(el('r45Reserve').validity?.badInput||el('r45Density').validity?.badInput||el('r45HipMeasured').validity?.badInput&&!el('r45HipBox').hidden)throw Error('Revisa las medidas y los porcentajes introducidos.');
   if(!el('r45Reviewed').checked)throw Error('Confirma la revisión de las dimensiones y de las fichas técnicas antes de calcular.');
   const s=state();if(!s.project)throw Error('Indica el nombre del proyecto.');
   if(needsSetup(s.model)){if(!s.lengths.length)throw Error('Registra los largos comerciales confirmados para este modelo.');if(s.lap==='')throw Error(s.model==='t1130'?'Confirma si el traslape T1130 es 0,27 cm o 0,27 m.':'Registra el traslape longitudinal confirmado de la Cresta Alta 1080.');if(!Number.isFinite(Number(s.lap))||Number(s.lap)<0||Number(s.lap)>2)throw Error('Traslape inválido.');}
   if(s.planes.length===0)throw Error('Agrega al menos un faldón o construye las cuatro aguas.');
   const reserve=Number(s.reserve);if(!Number.isFinite(reserve)||reserve<0||reserve>50)throw Error('La reserva debe estar entre 0 y 50 %.');
-  const ready=s.accessories.filter(a=>a.length!==''&&a.useful!==''&&Number(a.length)>0&&Number(a.useful)>0);
-  const missing=s.accessories.filter(a=>!ready.includes(a)&&String(a.length||a.useful||'').trim());
+  if(s.accessories.some(a=>(a.length!==''||a.useful!=='')&&(!a.name.trim()||!(Number(a.length)>0)||!(Number(a.useful)>0)))){
+    throw Error('Completa el nombre, la longitud y la cobertura útil de cada tramo añadido o quítalo de la lista.');
+  }
+  const ready=s.accessories.filter(a=>a.length!==''&&a.useful!=='');
   const forCalc={...s,accessories:ready};const r=engine.calculate(forCalc);
-  const totals=Object.fromEntries(Object.entries(r.bom).map(([l,q])=>[l,Math.ceil(q*(1+reserve/100)-1e-10)]));
-  const calcContext={area:r.totalArea,original:r.screws??0,density:s.density===''?0:Number(s.density),base:r.count,needed:r.count*(1+reserve/100),useful:s.width,waste:reserve,perimeter:0,length:0,width:s.width,slope:0,sheetLength:0,stud:0,height:0,cols:0,rows:0,price:0};
+  const totals=r.totals;
+  const calcContext={area:r.totalArea,original:r.screws??0,density:s.density===''?0:Number(s.density),base:r.count,needed:r.count+r.reserveCount,useful:s.width,waste:reserve,perimeter:0,length:0,width:s.width,slope:0,sheetLength:0,stud:0,height:0,cols:0,rows:0,price:0};
   if(r.screws!==null)r.screws=Math.ceil(window.MPI_CalcRules?.quantity('roof','screws',r.screws,calcContext)??r.screws);
   if(r.screws!==null&&(!Number.isSafeInteger(r.screws)||r.screws>1000000))throw Error('La regla de fijaciones produjo una cantidad inválida.');
   const catalogItems=computeCatalog(s.catalogAccessories,r.totalArea,true);
-  for(const item of catalogItems){if(item.id==='screws'&&window.MPI_CalcRules){item.qty=Math.ceil(window.MPI_CalcRules.quantity('roof','screws',item.qty,calcContext));if(!Number.isSafeInteger(item.qty)||item.qty>1000000)throw Error('Cantidad de tornillos inválida.')}}
+  if(r.screws!==null&&catalogItems.some(a=>a.id==='screws'&&a.qty!==r.screws)){
+    throw Error('Las fijaciones por m² y los tornillos seleccionados dan cantidades distintas. Conserva un solo método o revisa los valores.');
+  }
+  for(const item of catalogItems){if(item.id==='screws'&&window.MPI_CalcRules){item.qty=Math.ceil(window.MPI_CalcRules.quantity('roof','screws',item.qty,{...calcContext,density:item.method==='area'?Number(item.useful):0}));if(!Number.isSafeInteger(item.qty)||item.qty>1000000)throw Error('Cantidad de tornillos inválida.')}}
   for(const item of catalogItems){if(r.accessories.some(a=>a.name.trim().toLocaleLowerCase('es')===item.name.toLocaleLowerCase('es')))throw Error('El accesorio '+item.name+' aparece dos veces, en catálogo y tramos personalizados. Elimina una de las dos entradas.');}
-  result=r;computedState=s;prepared={totals,missing,catalogItems,revision};updateCatalogView();render(r,s,totals,missing);
+  result=r;computedState=s;prepared={totals,catalogItems,revision};updateCatalogView();render(r,s,totals);
   msg('Cálculo actualizado. Confirma largos disponibles y revisa el despiece antes de cotizar.');
   el('roofOutput').hidden=false;el('r45Print').disabled=false;window.MP_materialWhatsAppSync?.();
   el('roofOutput').scrollIntoView({block:'nearest'});
@@ -2062,7 +2305,16 @@ window.addEventListener('mpi:cms-updated',()=>{CAT_ACCESSORIES=structuredClone(w
  el('r45File').onchange=previewFile;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('calcModal')?.classList.contains('open')&&!document.getElementById('mpi46RoofPanel')?.classList.contains('mpi46-hidden')){close();e.stopImmediatePropagation();}},true);
  ['r45Project','r45Reserve','r45Density','r45Joints'].forEach(k=>el(k).addEventListener('input',invalidate));
- ['r45HipLength','r45HipWidth','r45HipRidge','r45HipRise','r45HipMeasured'].forEach(k=>el(k).addEventListener('input',()=>{el('r45HipConfirm').checked=false;latestHip=null;invalidate();}));
+ ['r45HipLength','r45HipWidth','r45HipRidge','r45HipRise','r45HipMeasured'].forEach(k=>el(k).addEventListener('input',()=>{el('r45HipConfirm').checked=false;
+   // Las modificaciones directas en los faldones pasan a modo manual y se conservan.
+   if(!el('r45HipBox').hidden){
+     el('r45Planes').replaceChildren();
+     el('r45HipNote').textContent='Confirma las medidas y pulsa «Construir 4 aguas» para generar los faldones.';
+   }
+   latestHip=null;
+   invalidate();
+ }));
+ el('r45HipConfirm').addEventListener('change',invalidate);
  setTemplate('1');refreshModel();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
@@ -2212,7 +2464,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        ${selectInput('shape','Forma',[['unknown','Por determinar'],['rectangle','Rectángulo'],['triangle','Triángulo'],['trapezoid','Trapecio']],p.shape)}
        ${inputNumber('base','Ancho del alero (m)',p.base_m,'0.01')}
        ${inputNumber('top','Ancho superior (m, solo trapecio)',p.top_m,'0.01')}
-       ${inputNumber('run','Largo horizontal de la caída (m)',p.run_m,'0.01')}
+       ${inputNumber('run','Recorrido horizontal con alero (m)',p.run_m,'0.01')}
        ${inputNumber('slope','Pendiente o desnivel',p.slope_value)}
        ${selectInput('unit','Unidad pendiente',[['unknown','Por determinar'],['pct','Porcentaje (%)'],['deg','Grados (°)'],['rise','Desnivel (m)']],p.slope_unit)}
       </div>
@@ -2418,7 +2670,7 @@ function validate(raw){
  for(const [code,name] of Object.entries(c.outputNames))check(/^MPI\d{5,9}$/.test(code)&&labelOk(name),'Nombre de resultado inválido para '+code+'.');
  check(c.familyAccessories.length<=250,'Máximo 250 accesorios adicionales por familia.');
  const familyIds=new Set(),familyCodes=new Set(c.accessories.map(a=>a.code));
- for(const a of c.familyAccessories){check(safeID(a.id)&&Object.hasOwn(builtins,a.system)&&labelOk(a.name)&&/^MPI\d{5,9}$/.test(a.code),'Revisa el accesorio adicional de familia.');check(typeof a.description==='string'&&a.description.length<=180,'Descripción de accesorio inválida.');check(['unidad','pieza','tira','barra','metro_lineal','metro_cuadrado','caja','cartucho'].includes(a.unit),'Unidad comercial inválida.');for(const k of ['commercialLength','useful','thickness'])if(a[k]!==undefined&&a[k]!=='' )check(positive(a[k],0,10000),'Medida inválida en '+a.name+'.');check(!familyIds.has(a.id),'Identificador duplicado en accesorios por familia.');familyIds.add(a.id);check(!familyCodes.has(a.code),'Código repetido entre accesorios.');familyCodes.add(a.code);checkFormula(a,['area','height','stud','original','length','width','waste'],{area:20,height:2.4,stud:.61,original:0,length:2.44,width:1.22,waste:5});}
+ for(const a of c.familyAccessories){check(safeID(a.id)&&Object.hasOwn(builtins,a.system)&&labelOk(a.name)&&/^MPI\d{5,9}$/.test(a.code),'Revisa el accesorio adicional de familia.');check(typeof a.description==='string'&&a.description.length<=180,'Descripción de accesorio inválida.');check(['unidad','pieza','tira','barra','metro_lineal','metro_cuadrado','caja','cartucho'].includes(a.unit),'Unidad comercial inválida.');for(const k of ['commercialLength','useful','thickness'])if(a[k]!==undefined&&a[k]!=='' )check(positive(a[k],0,10000),'Medida inválida en '+a.name+'.');check(!familyIds.has(a.id),'Identificador duplicado en accesorios por familia.');familyIds.add(a.id);check(!familyCodes.has(a.code),'Código repetido entre accesorios.');familyCodes.add(a.code);checkFormula(a,['area','height','stud','original','length','width','waste'],variablesAccesorio(a,{area:20,height:2.4,stud:.61,original:0,waste:reservaFamilia(a.system,c.params)}));}
  check(c.accessories.length<=100,'No puedes administrar más de 100 accesorios.');
  const accessoryIds=new Set(),accessoryCodes=new Set();
  for(const a of c.accessories){check(safeID(a.id)&&labelOk(a.name)&&typeof a.hint==='string'&&a.hint.length<=180,'Revisa nombre e identificador del accesorio.');check(!accessoryIds.has(a.id),'Identificador duplicado: '+a.id);accessoryIds.add(a.id);check(/^MPI\d{5,9}$/.test(a.code),'Código MPI inválido en '+a.name+'.');check(!accessoryCodes.has(a.code),'Código MPI duplicado: '+a.code);accessoryCodes.add(a.code);check(['manual','linear','area'].includes(a.method)&&['unidad','pieza','tira','barra','metro_lineal','metro_cuadrado'].includes(a.unit),'Método o unidad inválidos en '+a.name+'.');
@@ -2431,6 +2683,7 @@ function validate(raw){
  check(c.pricing.items&&typeof c.pricing.items==='object'&&!Array.isArray(c.pricing.items),'La lista de precios no es válida.');
  for(const [k,[name,,min]] of Object.entries(MPI_FIELDS))check(positive(c.params[k],min??0.000001),'Revisa '+name+'.');
  check(positive(c.params.adicionalGeneral,0,100),'El adicional general debe estar entre 0 y 100 %.');
+ check(positive(c.params.roofReserve,0,50),'La reserva de cubiertas debe estar entre 0 y 50 %.');
  check(Number.isSafeInteger(c.params.tornillos),'La cantidad de tornillos por caja debe ser entera.');
  for(const [k,fallback] of [['formats',[]],['recipes',[]],['rules',[]],['profiles',models]]){
    c[k]??=structuredClone(fallback);check(Array.isArray(c[k])&&c[k].length<=250,'Revisa la sección '+k+'.');
@@ -2442,6 +2695,7 @@ function validate(raw){
    check(typeof p.verified==='boolean','Revisa la ficha de cubierta.');
    if(!p.verified)continue;
    const ls=String(p.lengths).split(';').map(t=>Number(t.trim().replace(',','.')));
+   check(ls.every(n=>Math.abs(n-Number(n.toFixed(3)))<=1e-10),'En '+p.name+' usa largos en metros con hasta tres decimales.');
    check(positive(p.totalWidth,.05,5)&&positive(p.usefulWidth,.051,p.totalWidth)&&positive(p.lap,0,2)&&ls.length<=30&&ls.every(n=>positive(n,.101,30)&&n>p.lap),'Revisa anchos, traslape y largos en '+p.name+'.');
    p.lengths=[...new Set(ls)].join('; ');
  }
@@ -2593,7 +2847,7 @@ function render(changed=true){
    fields.append(node('p','Estas distancias alimentan las fórmulas de clips, omegas y fijaciones. Los valores iniciales conservan el cálculo actual.'));
    const spacingGrid=node('div');spacingGrid.className='fields';fields.append(spacingGrid);
    for(const key of ['pvcOmegaSep','wpcIntSep','wpcExtSep','pasoMetros'])input(spacingGrid,MPI_FIELDS[key][0],draft.params,key,'number');
-   fields.append(node('p','Gypsum y fibrocemento utilizan la separación entre perfiles seleccionada en la calculadora (61 cm o 40,7 cm). SPC utiliza su separación de clavos configurada arriba.'));
+   fields.append(node('p','Gypsum y fibrocemento utilizan la separación entre perfiles seleccionada en la calculadora (61 cm, 40,7 cm o 30,5 cm). SPC utiliza su separación de clavos configurada arriba.'));
    fields.append(node('h3','Accesorios de tejas y cubiertas'));
    for(const a of draft.accessories){const box=group(fields,a.code+' · '+a.name);input(box,'Nombre comercial',a,'name');input(box,'Descripción / característica',a,'hint');const grid=node('div');grid.className='fields';box.append(grid);input(grid,'Código MPI',a,'code');input(grid,'Largo comercial (m)',a,'length','number');input(grid,'Ancho útil (m)',a,'useful','number');input(grid,'Espesor (mm)',a,'thickness','number');input(grid,'Método de cálculo',a,'method','text',[['manual','Cantidad manual'],['linear','Por longitud'],['area','Por m²']]);input(grid,'Unidad comercial',a,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado']]);input(grid,'Disponible en calculadora',a,'active','checkbox');remove(box,draft.accessories,a);}
    button(fields,'Añadir accesorio',()=>{draft.accessories.push({id:'acc_'+crypto.randomUUID().slice(0,8),code:nextCode(),name:'Nuevo accesorio',hint:'Describe su uso y compatibilidad',method:'manual',unit:'unidad',active:true});render()});
@@ -2605,8 +2859,8 @@ function render(changed=true){
    const outputGrid=node('div');outputGrid.className='mpi-output-grid';fields.append(outputGrid);
    for(const [code,defaultName] of allCodes){const box=group(outputGrid,code);const target=draft.outputNames;target[code]??=defaultName;const field=input(box,'Texto mostrado en resultados',target,code);field.maxLength=180;}
  }else if(section==='Accesorios por familia'){
-   fields.append(node('p','Añade accesorios calculados por familia. Variables disponibles: area (m²), height (m), stud (m), length (m), width (m), waste (%) y original. Usa fórmulas verificables; no se asignan rendimientos comerciales automáticamente.'));
-   for(const a of draft.familyAccessories){const box=group(fields,a.system+' · '+a.code);input(box,'Familia',a,'system','text',Object.entries(builtins));input(box,'Nombre comercial del accesorio',a,'name');input(box,'Descripción y característica',a,'description');input(box,'Código MPI',a,'code');const detail=node('div');detail.className='fields';box.append(detail);input(detail,'Unidad comercial',a,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho']]);input(detail,'Largo comercial (m)',a,'commercialLength','number');input(detail,'Medida útil (m)',a,'useful','number');input(detail,'Espesor (mm)',a,'thickness','number');input(box,'Fórmula de cantidad',a,'formula');preview(box,node('output'),()=>MPI_CalcRules.evaluate(a.formula,{area:20,height:2.4,stud:.61,original:0,length:2.44,width:1.22,waste:5}));remove(box,draft.familyAccessories,a);}
+   fields.append(node('p','Añade accesorios calculados por familia. Variables disponibles: area (m²), height (m), stud (m), length (largo comercial), width (medida útil), waste (reserva de la familia en %) y original. Usa fórmulas verificables; no se asignan rendimientos comerciales automáticamente.'));
+   for(const a of draft.familyAccessories){const box=group(fields,a.system+' · '+a.code);input(box,'Familia',a,'system','text',Object.entries(builtins));input(box,'Nombre comercial del accesorio',a,'name');input(box,'Descripción y característica',a,'description');input(box,'Código MPI',a,'code');const detail=node('div');detail.className='fields';box.append(detail);input(detail,'Unidad comercial',a,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado'],['caja','Caja'],['cartucho','Cartucho']]);input(detail,'Largo comercial (m)',a,'commercialLength','number');input(detail,'Medida útil (m)',a,'useful','number');input(detail,'Espesor (mm)',a,'thickness','number');input(box,'Fórmula de cantidad',a,'formula');preview(box,node('output'),()=>MPI_CalcRules.evaluate(a.formula,variablesAccesorio(a,{area:20,height:2.4,stud:.61,original:0,waste:reservaFamilia(a.system,draft.params)})));remove(box,draft.familyAccessories,a);}
    button(fields,'Añadir accesorio a una familia',()=>{draft.familyAccessories.push({id:'fam_'+crypto.randomUUID().slice(0,8),system:'cielo_pvc',code:nextCode(),name:'',description:'',unit:'unidad',commercialLength:'',useful:'',thickness:'',formula:''});render()});
  }else{
    fields.append(node('p','Modifica una línea existente por su código MPI. La fórmula recibe area (m²), height (m), stud (separación en m) y original (cantidad del cálculo base). La prueba usa 20 m², altura 2,4 m, separación 0,61 m y cantidad original 8.'));
@@ -2678,7 +2932,7 @@ form.onsubmit=async ev=>{
  }
  const quoteRows=[
    {link:$('materialWhatsApp'),container:$('results'),title:()=>$('resTitle').innerText,
-    subtitle:()=>'Área: '+$('metaArea').innerText+' m²',data:()=>[...$('resBody').rows].map(row=>[row.cells[1],row.cells[2]])},
+    subtitle:()=>['Área: '+$('metaArea').innerText+' m²',$('materialNotes').textContent].filter(Boolean).join('\n'),data:()=>[...$('resBody').rows].filter(row=>row.dataset.pedir==='1').map(row=>[row.cells[1],row.cells[2]])},
    {link:$('r45WhatsApp'),container:$('roofOutput'),title:()=> 'Tejas y cubiertas',
     subtitle:()=>$('r45Result').querySelector('caption')?.innerText||'',data:()=>[...$('r45Result').querySelectorAll('tbody tr')].map(row=>[row.cells[0],row.cells[2],row.cells[1]])}
  ];
@@ -2696,6 +2950,8 @@ form.onsubmit=async ev=>{
    return /^[1-9]\d{7,14}$/.test(number)?number:'';
  }
  function shareHref(quote){
+   const active=quote.container.id==='results'?quote.container.classList.contains('show'):!quote.container.hidden;
+   if(!active)return '';
    const number=quotePhone(),rows=quote.data();
    if(!number||!rows.length)return '';
    const line=cells=>cells.map(cell=>cell?.innerText.trim().replace(/\s+/g,' ')).filter(Boolean).join(' · ');
