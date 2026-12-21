@@ -275,7 +275,16 @@
    fields.forEach(field=>form.append(field));
   }
   const apply=el('button','Aplicar y ver el borrador');apply.type='button';apply.onclick=()=>{updating=true;try{fields();preview();say('Borrador actualizado. Pulsa Guardar y publicar para mostrarlo en la página.')}finally{updating=false}};form.append(apply)}
- select.onchange=()=>{render();if(select.value==='whatsapp')window.MP_openContacts?.()};window.addEventListener('mp:permissions',render);window.addEventListener('mp:draft-changed',()=>{if(!updating)render()});
+ select.onchange=()=>{render();if(select.value==='whatsapp')window.MP_openContacts?.()};
+ // Mantener el campo y su cursor cuando los permisos siguen iguales.
+ let lastAccess;
+ window.addEventListener('mp:permissions',()=>{
+  const access=['edit_content','manage_visibility','manage_chatbot'].map(key=>!!window.MP_can?.(key)).join(',');
+  if(access===lastAccess)return;
+  lastAccess=access;
+  render();
+ });
+ window.addEventListener('mp:draft-changed',()=>{if(!updating)render()});
  // La vista previa sigue siendo seleccionable, pero ya no expone rutas ni JSON.
  render();
 })();

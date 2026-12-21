@@ -103,7 +103,7 @@ for(const file of ['index.html','catalogo-digital.html']){
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
 assert(panel.includes('cms_shared.js?v=20261220-orden-2'),'El administrador debe cargar el CMS compartido actualizado.');
-assert(panel.includes('content-forms.js?v=20261220-orden-1'),'El administrador debe cargar el editor de marca actualizado.');
+assert(panel.includes('content-forms.js?v=20261221-panel-1'),'El administrador debe cargar el editor de marca actualizado.');
 assert(panel.includes('video-management.js?v=9'),'El administrador debe cargar el módulo central de administración de videos.');
 const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
 const typographyFormsSource=readFileSync(new URL('content-forms.js',base),'utf8');
@@ -140,7 +140,7 @@ assert(preliquidation.includes("db.rpc('public_content')")&&preliquidation.inclu
 assert(materialsCalc.includes('mpiGlobalTypographyMaterials'),'La calculadora de materiales debe consumir la tipografía central.');
 
 assert(panel.includes('admin-panel-polish.css?v=9'),'El administrador debe cargar los estilos premium actualizados.');
-assert(panel.includes('chat-workspace.js?v=20261220-respaldo-1'),'El panel debe cargar la revisión de avisos de WhatsApp.');
+assert(panel.includes('chat-workspace.js?v=20261221-panel-1'),'El panel debe cargar la revisión de avisos de WhatsApp.');
 assert(panel.includes('tejas-editor.js?v=20261220-respaldo-1'));
 assert(panel.includes('Respaldo de emergencia') && !panel.includes('id="backup"'));
 const publicationPanel=readFileSync(new URL('panel.js',base),'utf8');

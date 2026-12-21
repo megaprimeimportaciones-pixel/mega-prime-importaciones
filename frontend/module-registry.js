@@ -13,40 +13,56 @@
   brand_content:['contentTab'],
   catalog:['contentTab'],
   quotes_sales:['inquiriesTab'],
-  calculators:['calculatorSettingsTab','preliquidationAccessTab'],
+  calculators:['calculatorSettingsTab','preliquidationAccessTab','tradeAgreementsTab'],
   communication:['postsTab'],
   custom_sections:['contentTab'],
   team_access:['usersTab','contactsTab'],
   history_backups:['historyTab']
  };
+ const navigation=document.querySelector('#workspace > nav');
+ let hasNavigated=false,loadNumber=0;
+ navigation?.addEventListener('click',event=>{
+  if(event.target.closest('button'))hasNavigated=true;
+ },true);
+ const permissions={postsTab:'manage_posts',inquiriesTab:'manage_inbox',tradeAgreementsTab:'manage_visibility'};
  function applyAdminTabs(rows){
   const enabled=new Set(rows.filter(row=>row.enabled).map(row=>row.module_key));
   window.MP_enabledModules=enabled;
   for(const [key,tabIds] of Object.entries(adminTabs)){
    const active=enabled.has(key);
    for(const id of tabIds){
+    if(id==='contentTab')continue;
     const tab=document.getElementById(id);
     const nav=document.querySelector('[data-tab="'+id+'"]');
-    if(tab&&id!=='contentTab'){
+    const allowed=active&&(!nav?.classList.contains('owner')||member?.role==='owner')
+     &&(!permissions[id]||!!window.MP_can?.(permissions[id]));
+    if(tab){
      tab.dataset.moduleDisabled=active?'false':'true';
-     tab.hidden=!active;
+     // La actualización de permisos solo puede cerrar un apartado que perdió
+     // acceso. Habilitar su botón nunca debe abrirlo ni desplazar al actual.
+     if(!allowed)tab.hidden=true;
     }
-    if(nav&&id!=='contentTab')nav.hidden=!active;
+    if(nav)nav.hidden=!allowed;
    }
   }
   document.querySelectorAll('[data-module-key]').forEach(control=>{
-   const active=enabled.has(control.dataset.moduleKey);
+   const active=enabled.has(control.dataset.moduleKey)
+    &&(!control.dataset.permission||!!window.MP_can?.(control.dataset.permission));
    control.hidden=!active;
    control.disabled=!active;
    control.setAttribute('aria-disabled',active?'false':'true');
   });
-  const selected=document.querySelector('#workspace .tab:not([hidden])');
-  if(!selected||selected.dataset.moduleDisabled==='true')document.querySelector('[data-tab="contentTab"]')?.click();
-  window.dispatchEvent(new CustomEvent('mpi:admin-modules-updated',{detail:{enabled:[...enabled]}}));
+  // Consultar la selección al recibir los datos, por si cambió durante la espera.
+  if(!document.querySelector('#workspace .tab:not([hidden])')){
+   navigation?.querySelector('button[data-tab]:not([hidden]):not(:disabled)')?.click();
+  }
+  window.dispatchEvent(new CustomEvent('mpi:admin-modules-updated',{detail:{enabled:[...enabled],hasNavigated}}));
  }
  async function load(){
   if(!MP.session)throw Error('Inicia sesión como propietario para administrar los módulos.');
+  const request=++loadNumber,account=MP.session.user.id;
   const rows=await MP.table('module_registry','?select=module_key,title,description,category,enabled,sort_order,config,is_core&order=sort_order.asc,module_key.asc');
+  if(request!==loadNumber||MP.session?.user?.id!==account)return;
   host.replaceChildren();
   if(!rows.length){say('El registro está vacío. No se modificó ningún módulo.',true);return}
   applyAdminTabs(rows);

@@ -280,7 +280,7 @@ window.MP_CHAT_LOG=[];
  // Abrir una sola vez, tras iniciar sesión y comprobar los módulos disponibles.
  window.addEventListener('mpi:admin-modules-updated',event=>{
   const section=new URLSearchParams(location.search).get('seccion');
-  if(!['mensajes','plantilla-whatsapp'].includes(section)||!noticeUser()||
+  if(event.detail?.hasNavigated||!['mensajes','plantilla-whatsapp'].includes(section)||!noticeUser()||
      !event.detail?.enabled?.includes('quotes_sales')||inboxButton.hidden||inboxButton.disabled)return;
   inboxButton.click();
   if(section==='plantilla-whatsapp'){

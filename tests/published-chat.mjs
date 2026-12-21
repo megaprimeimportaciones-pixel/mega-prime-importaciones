@@ -32,7 +32,11 @@ async function checkPage(file, scripts) {
     assert.equal(deployed.status,200);
     assert.equal((await deployed.text()).trim(),read('panel.js').trim());
     assert(html.includes('Respaldo de emergencia') && !html.includes('id="backup"'));
-    console.log('PASS panel publicado con el estado actualizado y un único respaldo de emergencia.');
+    const modulesSrc=html.match(/src="(module-registry[.]js[?][^"]+)"/)[1];
+    const modules=await request(new URL(modulesSrc,site),'GET');
+    assert.equal(modules.status,200);
+    assert.equal((await modules.text()).trim(),read('module-registry.js').trim());
+    console.log('PASS panel publicado con navegación estable y un único respaldo de emergencia.');
   }
   console.log('PASS', file, 'carga las versiones publicadas de chat y orden de apartados.');
 }
@@ -111,7 +115,7 @@ async function checkMobile() {
 
 const results = await Promise.allSettled([
   checkPage('index.html', ['section-order.js','public-home-layout.js','public-integrations.js','animated-chatbot.js','chat-workspace.js','quote-messages.js']),
-  checkPage('panel.html', ['panel.js','catalog-manager.js','tejas-editor.js','visibility-controls.js','section-order.js','cms_shared.js','content-forms.js','chat-workspace.js','mobile-alerts.js']),
+  checkPage('panel.html', ['panel.js','module-registry.js','member-permissions.js','admin-trade-agreements.js','catalog-manager.js','tejas-editor.js','visibility-controls.js','section-order.js','cms_shared.js','content-forms.js','chat-workspace.js','mobile-alerts.js']),
   checkConnection(),
   checkAlerts(),
   checkMobile(),
