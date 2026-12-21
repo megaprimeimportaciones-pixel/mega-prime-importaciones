@@ -9,7 +9,7 @@ import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -302,6 +302,87 @@ def check_public_sections(browser):
     print("PASS orden público, recarga, estados abiertos y visibilidad de videos.")
 
 
+def check_review_list(browser):
+    """Estado y reseñas simulados en una sesión nueva por cada tamaño de lista."""
+    settings = {**config, "updates": {"visible": True, "showStories": True, "title": "Novedades y estados"}}
+    posts = [{"id": "00000000-0000-4000-8000-000000000001", "title": "Nuevas tejas españolas",
+              "body": "Ya puedes consultar los colores y las medidas en nuestra tienda.", "published": True}]
+    for count, width in [(2, 390), (3, 1280), (6, 390), (105, 1280)]:
+        page = browser.new_page(viewport={"width": width, "height": 850}, service_workers="block",
+                                is_mobile=width == 390, has_touch=width == 390)
+        page.set_default_timeout(7000)
+        rows = [{"id": f"00000000-0000-4000-8000-{i:012}", "author_name": f"Cliente {i:03}",
+                 "rating": 5, "review_text": f"Opinión de prueba número {i}.",
+                 "created_at": f"2026-12-21T{23-i//60:02}:{59-i%60:02}:00Z"} for i in range(count)]
+        queries = []
+
+        def reviews(r):
+            query = dict(parse_qsl(urlsplit(r.request.url).query))
+            queries.append(query)
+            start = int(query.get("offset", 0))
+            r.fulfill(json=rows[start:start + int(query.get("limit", count))])
+
+        page.route("**/*", route)
+        page.route("**/rpc/public_content*", lambda r: r.fulfill(json={"config": settings, "revision": 47}))
+        page.route("**/rest/v1/posts*", lambda r: r.fulfill(json=posts))
+        page.route("**/rest/v1/customer_reviews*", reviews)
+        page.goto(base + "/", wait_until="domcontentloaded")
+        page.locator("main > #novedades .mp-story-card").filter(has_text=posts[0]["title"]).wait_for()
+        page.locator("main > #novedades + #resenas").wait_for()
+        cards = page.locator("#reviewsGrid .review-card:visible")
+        toggle = page.locator("#reviewsToggle")
+
+        def check_list(size):
+            cards.filter(has_text=rows[size - 1]["author_name"]).first.wait_for()
+            texts = cards.all_text_contents()
+            assert len(texts) == size and all(rows[i]["author_name"] in text for i, text in enumerate(texts)), texts
+            boxes = cards.evaluate_all("els => els.map(el => el.getBoundingClientRect().toJSON())")
+            if width == 390:
+                assert all(abs(a["left"] - b["left"]) < 1 and b["top"] >= a["bottom"]
+                           for a, b in zip(boxes, boxes[1:])), boxes
+            else:
+                a, b = boxes[:2]
+                assert abs(a["top"] - b["top"]) < 1 and b["left"] >= a["right"], (a, b)
+                if size > 2:
+                    assert boxes[2]["top"] >= max(a["bottom"], b["bottom"]), boxes[:3]
+            if count > 2:
+                assert toggle.evaluate("""el => el.getBoundingClientRect().top >=
+                    document.querySelector('#reviewsGrid').getBoundingClientRect().bottom""")
+
+        page.wait_for_function("""mobile => {
+            const news = document.querySelector('#novedades')?.getBoundingClientRect();
+            const reviews = document.querySelector('#resenas')?.getBoundingClientRect();
+            if (!news?.height || !reviews?.height) return false;
+            return mobile ? news.bottom <= reviews.top :
+                news.right <= reviews.left && Math.abs(news.top - reviews.top) < 2;
+        }""", arg=width == 390)
+        check_list(2)
+        assert len(queries) == 1 and queries[0].get("limit") == "3", queries
+        if count == 2:
+            assert not toggle.is_visible()
+        else:
+            assert toggle.get_attribute("aria-expanded") == "false" and "Ver más reseñas" in toggle.text_content()
+            toggle.click()
+            check_list(count)
+            assert [int(q.get("offset", 0)) for q in queries[1:]] == list(range(0, count, 100)), queries
+            assert toggle.get_attribute("aria-expanded") == "true"
+            assert "Ver menos" in toggle.text_content()
+            toggle.click()
+            check_list(2)
+            assert toggle.get_attribute("aria-expanded") == "false"
+        if width == 1280:
+            # Al vencer el último estado, las opiniones recuperan el ancho de la tienda.
+            grid = page.locator("#reviewsGrid")
+            paired = grid.bounding_box()["width"]
+            page.locator("#novedades").evaluate("el => {el.hidden=true}")
+            page.wait_for_function("width => document.querySelector('#reviewsGrid').clientWidth > width * 1.35", arg=paired)
+            check_list(2)
+        assert all(q.get("status") == "eq.approved" and q.get("order", "").startswith("created_at.desc")
+                   for q in queries), queries
+        page.close()
+    print("PASS reseñas en PC y móvil, carga a pedido y reducción sin duplicados con 2, 3, 6 y 105 opiniones.")
+
+
 def check_first_paint(browser):
     """Retener la portada para observar los cuadros previos a la inicialización."""
     flashes = []
@@ -454,6 +535,7 @@ def check_first_paint(browser):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True, executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE"))
     check_first_paint(browser)
+    check_review_list(browser)
     context = browser.new_context(viewport={"width":1280,"height":900}, service_workers="block")
     context.route("**/*",route)
     page = context.new_page()
