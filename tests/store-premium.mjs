@@ -100,3 +100,33 @@ console.log('PASS diseño en 11 páginas, recursos locales y enlaces a materiale
 
 await import('./prime-advisor.mjs');
 await import('./prime-roof.mjs');
+
+// El texto que usa WhatsApp también debe funcionar con distintas unidades y con cálculos.
+const html=read('index.html');
+const start=html.indexOf('function buildWhatsAppQuoteText('), end=html.indexOf('function sendQuoteWhatsApp(',start);
+assert.ok(start>=0 && end>start);
+const quote={money:value=>'$'+value.toFixed(2)};
+vm.runInNewContext(html.slice(start,end),quote);
+const tile=(length,qty,props={})=>({id:100,unit:'plancha',name:'Teja española PVC / ASA',qty,
+  configuration:{format:'Teja española PVC/ASA',color:'Terracota',thickness:'2.5',width:'1.05',length,...props}});
+const rows=[tile('6.132',1),tile('4.16',3,{color:'Verde'}),tile('6.13',2),tile('6.132',3),
+  tile('3.50',1,{thickness:'3'}),tile('3.50',1,{model:'Nueva'}),tile('4.16',2,{notes:'Retiro en local'})];
+const original=structuredClone(rows);
+const overview=quote.buildWhatsAppQuoteText(rows,'Vivienda');
+assert.deepEqual(rows,original);
+assert.equal(overview.match(/Teja española/g)?.length,4);
+for(const part of ['Proyecto · Vivienda','6,132 m — 4 planchas','6,13 m — 2 planchas','Total · 8 planchas',
+  'Retiro en local','Verde','3 mm','Modelo Nueva','3,50 m — 1 plancha'])assert.ok(overview.includes(part),part);
+const various=quote.buildWhatsAppQuoteText([
+ {name:'Cinta',unit:'metro lineal',qty:1.125,price:8},{name:'Cinta',unit:'metro lineal',qty:0.25,price:8},
+ {name:'Panel WPC',unit:'panel',qty:2,price:10},{name:'Piso SPC',unit:'caja',qty:3,configuration:{yield:'2.2'}},
+ {name:'Herramienta',qty:1},{name:'Sellador',qty:7,unit:'unidad'},
+ {name:'Malla',unit:'m²',qty:23.1}
+],'');
+for(const part of ['1,375 metros lineales','2 paneles','3 cajas','2,2 m²/caja','1 unidad','7 unidades','23,1 m²',
+ 'Subtotal parcial con precio · $31.00'])assert.ok(various.includes(part),part);
+const roof=quote.buildWhatsAppQuoteText(['3.73','4.16'].map((length,i)=>({...tile(length,2),
+ id:'roof45-1234-'+i,baseName:'Teja',name:'Teja · '+length+' m'})),'');
+assert.equal(roof.match(/3,73 m/g)?.length,1);
+assert.match(roof,/Total · 4 planchas/);
+console.log('PASS cotización breve con variantes, medidas exactas, notas, cantidades fraccionarias y precios parciales.');

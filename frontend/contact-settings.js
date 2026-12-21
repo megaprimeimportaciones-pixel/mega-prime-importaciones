@@ -1,6 +1,12 @@
 'use strict';
 // Cada destino puede seguir al principal o tener un contacto propio.
 window.MP_CONTACTS={
+ greeting(c){
+  const custom=String(c?.whatsapp?.welcome||'').trim();
+  const old=['Hola','Hola, quisiera información.','Hola, quisiera información de Mega Prime Importaciones.'];
+  return custom&&!old.includes(custom)?custom:
+   '¡Hola, Mega Prime Importaciones! Me gustaría conocer sus productos, precios y disponibilidad. ¿Me pueden ayudar?';
+ },
  normalize(raw){
   let number=String(raw??'').trim().replace(/[\s().-]/g,'').replace(/^00/,'+');
   if(/^0\d{9}$/.test(number))number='+593'+number.slice(1);
@@ -153,7 +159,7 @@ if(document.getElementById('contentTab')){
   routes={...current.whatsapp?.routes};
   while(rows.length<5)rows.push({id:crypto.randomUUID(),label:'',number:'',enabled:true});
   email.value=current.footer?.email||'';
-  welcome.value=current.whatsapp?.welcome||'';
+  welcome.value=MP_CONTACTS.greeting(current);
   source=signature(current);
   dirty=false;
   discard.hidden=true;

@@ -1,4 +1,4 @@
-<!doctype html><html class="mp-premium mp-store" lang="es"><head><script src="config.js?v=2026.12.17-integral-2"></script><script src="connection.js?v=95"></script><script src="client.js?v=127.1"></script><script src="public-bridge.js?v=118"></script><script src="contact-settings.js?v=20261220-rutas-1"></script><script src="location-settings.js?v=2"></script><script src="social-settings.js?v=104"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="index,follow"><title>Mega Prime Importaciones | Tejas PVC, cubiertas y acabados en Ecuador</title><link rel="canonical" href="https://megaprimeimportaciones.com/"><meta property="og:title" content="Mega Prime Importaciones | Tejas PVC, cubiertas y acabados en Ecuador"><meta property="og:description" content="Mega Prime Importaciones en Ecuador: tejas PVC y ASA, cubiertas, policarbonato, cielo raso PVC, paneles WPC, pisos SPC, herramientas y maquinaria. Consulta el catálogo y cotiza."><meta property="og:type" content="website"><meta property="og:url" content="https://megaprimeimportaciones.com/"><!-- Tipografía PREMIUM V39: servicio de fuentes opcional, con alternativas locales -->
+<!doctype html><html class="mp-premium mp-store" lang="es"><head><script src="config.js?v=2026.12.17-integral-2"></script><script src="connection.js?v=95"></script><script src="client.js?v=127.1"></script><script src="public-bridge.js?v=118"></script><script src="contact-settings.js?v=20261220-rutas-1&mensajes=20261221-1"></script><script src="location-settings.js?v=2"></script><script src="social-settings.js?v=104"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="index,follow"><title>Mega Prime Importaciones | Tejas PVC, cubiertas y acabados en Ecuador</title><link rel="canonical" href="https://megaprimeimportaciones.com/"><meta property="og:title" content="Mega Prime Importaciones | Tejas PVC, cubiertas y acabados en Ecuador"><meta property="og:description" content="Mega Prime Importaciones en Ecuador: tejas PVC y ASA, cubiertas, policarbonato, cielo raso PVC, paneles WPC, pisos SPC, herramientas y maquinaria. Consulta el catálogo y cotiza."><meta property="og:type" content="website"><meta property="og:url" content="https://megaprimeimportaciones.com/"><!-- Tipografía PREMIUM V39: servicio de fuentes opcional, con alternativas locales -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="https://cwjzokilpccpaziaoktv.supabase.co/storage/v1/object/public/media/01-teja-espanola-pvc.webp" fetchpriority="high">
@@ -2172,27 +2172,63 @@ function printQuote(){if(!cart.length){toast('Agrega productos antes de imprimir
 }
 // Respaldo del carrito. Se actualiza desde la ruta de cotizaciones del administrador.
 let MEGA_PRIME_WHATSAPP_VENTAS = '';window.MP_SET_WHATSAPP_NUMBER = (value)=>{MEGA_PRIME_WHATSAPP_VENTAS=String(value||'').replace(/\D/g,'')};
-function buildWhatsAppQuoteText(){
- const project=document.getElementById('projectName').value.trim();
- const client=document.getElementById('quoteSender')?.value.trim()||'';
- const lines=['*Mega Prime Importaciones*','*SOLICITUD DE COTIZACIÓN*',
-   'Fecha: '+new Date().toLocaleDateString('es-EC'),
-   'Proyecto: '+(project||'No indicado'),
-   'Cliente: '+(client||'No indicado'),'','*PRODUCTOS SOLICITADOS*'];
- cart.forEach((item,index)=>{
-  const price=Number(item.price),qty=Number(item.qty);
-  lines.push((index+1)+'. *'+item.name+'*');
-  cartSpecLines(item).forEach(row=>lines.push('   '+row));
-  lines.push('   Cantidad: '+qty+' '+(item.unit||'unidad(es)'));
-  lines.push('   Precio: '+(Number.isFinite(price)&&price>0?money(price)+' / '+(item.unit||'unidad')+' (referencial)':'A cotizar'));
-  if(Number.isFinite(price)&&price>0)lines.push('   Subtotal: '+money(price*qty));
-  lines.push('');
- });
- const priced=cart.filter(item=>Number(item.price)>0);
- if(priced.length)lines.push('Subtotal solo de ítems con precio: '+money(priced.reduce((sum,item)=>sum+Number(item.price)*Number(item.qty),0)));
- if(priced.length!==cart.length)lines.push('Total final pendiente de cotización.');
- lines.push('Solicito confirmar precios, especificaciones, disponibilidad y envío.',
-   'Solicitud generada desde el catálogo web. No es un pedido confirmado.');
+// Agrupar únicamente para el mensaje. El carrito, el PDF y la bandeja conservan cada ficha.
+function buildWhatsAppQuoteText(items=cart,project=document.getElementById('projectName')?.value){
+ const tidy=value=>String(value??'').trim().replace(/\s+/g,' ');
+ const key=value=>tidy(value).toLowerCase().replace(/\s*\/\s*/g,'/');
+ const measure=(value,unit)=>/^\d+(?:[.,]\d+)?$/.test(value)?value.replace('.',',')+' '+unit:value;
+ const plural={plancha:'planchas',unidad:'unidades',panel:'paneles',pieza:'piezas',lama:'lamas',caja:'cajas',
+  'metro lineal':'metros lineales',metro:'metros',rollo:'rollos',paquete:'paquetes',juego:'juegos',kit:'kits'};
+ const quantity=(n,unit)=>String(n/1000).replace('.',',')+' '+(n===1000?unit:plural[key(unit)]||unit);
+ const groups=new Map();
+ let priced=0,subtotal=0;
+ for(const item of items){
+  const c=item.configuration||{};
+  const roof=/^roof45-\d+-\d+$/.test(String(item.id));
+  const name=tidy(roof&&item.baseName||item.name);
+  const unit=tidy(item.unit)||'unidad';
+  const [format,model,thickness,width,useful,yieldPerBox,color,length,notes]=
+   [c.format,c.model,c.thickness,c.width,c.usefulWidth,c.yield,c.color,c.length,c.notes].map(tidy);
+  const identity=JSON.stringify([roof?'roof45':item.id,item.cat,name,format,model,thickness,width,useful,yieldPerBox,color,unit]);
+  if(!groups.has(identity)){
+   const specs=[];
+   if(format&&key(format)!==key(name))specs.push(format);
+   if(model&&key(model)!==key(name)&&key(model)!==key(format))specs.push('Modelo '+model);
+   if(thickness)specs.push(measure(thickness,'mm'));
+   if(width)specs.push('Ancho '+measure(width,'m'));
+   else if(useful)specs.push('Ancho útil '+measure(useful,'m'));
+   if(yieldPerBox)specs.push(measure(yieldPerBox,'m²/caja'));
+   if(color&&key(color)!=='no aplica')specs.push(color);
+   groups.set(identity,{name,unit,specs,rows:new Map(),total:0});
+  }
+  const g=groups.get(identity);
+  const price=Number.isFinite(+item.price)&&+item.price>0?+item.price:0;
+  // Las cantidades se admiten hasta milésimas. No redondear ni equiparar largos distintos.
+  const qty=Math.round(Number(item.qty)*1000);
+  const id=JSON.stringify([length,price,notes]);
+  if(!g.rows.has(id))g.rows.set(id,{length,price,notes,qty:0});
+  g.rows.get(id).qty+=qty;
+  g.total+=qty;
+  if(price){priced++;subtotal+=price*Number(item.qty)}
+ }
+ const lines=['*Mega Prime Importaciones*','*Solicitud de cotización web* · '+new Date().toLocaleDateString('es-EC')];
+ if(tidy(project))lines.push('Proyecto · '+tidy(project));
+ for(const g of groups.values()){
+  const rows=[...g.rows.values()];
+  const commonNote=rows.every(r=>r.notes===rows[0].notes)?rows[0].notes:'';
+  lines.push('','*'+g.name+'*');
+  if(g.specs.length)lines.push(g.specs.join(' · '));
+  for(const row of rows){
+   let line=(row.length?measure(row.length,'m')+' — ':'')+quantity(row.qty,g.unit);
+   if(row.price)line+=' · '+money(row.price)+' c/u';
+   if(row.notes&&!commonNote)line+=' · '+row.notes;
+   lines.push((rows.length>1?'• ':'')+line);
+  }
+  if(rows.length>1)lines.push('*Total · '+quantity(g.total,g.unit)+'*');
+  if(commonNote)lines.push('Nota · '+commonNote);
+ }
+ if(priced)lines.push('',(priced===items.length?'Subtotal referencial':'Subtotal parcial con precio')+' · '+money(subtotal));
+ lines.push('','Por favor, confirmen precios, disponibilidad y envío.');
  return lines.join('\n');
 }
 function sendQuoteWhatsApp(){
@@ -2831,7 +2867,7 @@ function applyCore(c){
   const phone=window.MP_getDepartmentPhone(c,'general');
   wa.classList.toggle('mpi-cms-hidden',!c.whatsapp?.visible||!phone);
   wa.hidden=!phone;
-  if(phone)wa.href='https://wa.me/'+phone+'?text='+encodeURIComponent(c.whatsapp?.welcome||'Hola');
+  if(phone)wa.href='https://wa.me/'+phone+'?text='+encodeURIComponent(window.MP_CONTACTS.greeting(c));
   else wa.removeAttribute('href');
  }
  window.MP_SET_WHATSAPP_NUMBER?.(window.MP_getDepartmentPhone(c,'quote'));
@@ -4571,7 +4607,7 @@ if('ResizeObserver' in window)new ResizeObserver(schedule).observe(shell);
 measure();
 })();
 </script>
-<script src="integrations-defaults.js?v=20261220-rutas-1"></script><link rel="stylesheet" href="public-integrations.css?v=131"><link rel="stylesheet" href="interaction-refinements.css?v=94.1"><script src="section-order.js?v=20261220-orden-2"></script><script src="public-integrations.js?v=20261220-orden-2"></script><link rel="stylesheet" href="effects.css?v=94.2-stable-home"><script src="effects.js?v=94.1"></script><link rel="stylesheet" href="animated-chatbot.css?v=131"><script src="animated-chatbot.js?v=20261220-rutas-1"></script><script src="prime-chat-enhancements.js?v=5"></script><link rel="stylesheet" href="stories.css?v=135"><script src="story-playback.js?v=99"></script><script src="stories.js?v=137&premium=20261221-1"></script><link rel="stylesheet" href="workspace-features.css?v=129"><link rel="stylesheet" href="modal-visual-polish.css?v=3"><link rel="stylesheet" href="assistant-chat-layout.css?v=2"><script src="video-library.js?v=139&premium=20261221-1&prime=2"></script><script src="chat-workspace.js?v=20261220-rutas-1&prime=2&volver=1"></script><script src="story-reactions.js?v=99"></script><script src="story-comments.js?v=99"></script><script src="calculator-access.js?v=120"></script><script src="vendor/qrcodegen.js"></script><script src="share-qr.js?v=101"></script><script src="visibility-controls.js?v=123&sync=2"></script><script src="quote-messages.js?v=20261220-avisos-1"></script><script src="product-family-browser.js?v=20261221-1"></script><script src="public-home-layout.js?v=20261220-orden-1"></script><script src="assistant-drag.js?v=125"></script><script src="client-calculator.js?v=20261221-variantes-1&materials=1&premium=20261221-1"></script><script src="customer-reviews.js?v=3"></script>
+<script src="integrations-defaults.js?v=20261220-rutas-1"></script><link rel="stylesheet" href="public-integrations.css?v=131"><link rel="stylesheet" href="interaction-refinements.css?v=94.1"><script src="section-order.js?v=20261220-orden-2"></script><script src="public-integrations.js?v=20261220-orden-2&mensajes=20261221-1"></script><link rel="stylesheet" href="effects.css?v=94.2-stable-home"><script src="effects.js?v=94.1"></script><link rel="stylesheet" href="animated-chatbot.css?v=131"><script src="animated-chatbot.js?v=20261220-rutas-1&mensajes=20261221-1"></script><script src="prime-chat-enhancements.js?v=5"></script><link rel="stylesheet" href="stories.css?v=135"><script src="story-playback.js?v=99"></script><script src="stories.js?v=137&premium=20261221-1"></script><link rel="stylesheet" href="workspace-features.css?v=129"><link rel="stylesheet" href="modal-visual-polish.css?v=3"><link rel="stylesheet" href="assistant-chat-layout.css?v=2"><script src="video-library.js?v=139&premium=20261221-1&prime=2"></script><script src="chat-workspace.js?v=20261220-rutas-1&prime=2&volver=1&mensajes=20261221-1"></script><script src="story-reactions.js?v=99"></script><script src="story-comments.js?v=99"></script><script src="calculator-access.js?v=120"></script><script src="vendor/qrcodegen.js"></script><script src="share-qr.js?v=101"></script><script src="visibility-controls.js?v=123&sync=2"></script><script src="quote-messages.js?v=20261220-avisos-1&mensajes=20261221-1"></script><script src="product-family-browser.js?v=20261221-1"></script><script src="public-home-layout.js?v=20261220-orden-1"></script><script src="assistant-drag.js?v=125"></script><script src="client-calculator.js?v=20261221-variantes-1&materials=1&premium=20261221-1"></script><script src="customer-reviews.js?v=3"></script>
 <style id="mpi-global-floating-and-cart-close-fix">
 #mpi62QuoteQuick,#mpi65BackTop{display:none!important;visibility:hidden!important;pointer-events:none!important}
 #cartModal .mpi78-cart-close-icon{position:sticky;top:0;z-index:30;pointer-events:auto;touch-action:manipulation;cursor:pointer}
@@ -4663,6 +4699,6 @@ document.addEventListener('keydown',event=>{
 <script defer src="prime-advisor.js?v=20261221-prime-2"></script>
 <script defer src="prime-roof.js?v=20261221-prime-2"></script>
 <script defer src="prime-product.js?v=20261221-prime-2"></script>
-<script defer src="premium-prime.js?v=20261221-prime-2"></script>
+<script defer src="premium-prime.js?v=20261221-prime-2&mensajes=20261221-1"></script>
 <script defer src="premium-calc.js?v=20261221-visual-1"></script>
 </body></html>

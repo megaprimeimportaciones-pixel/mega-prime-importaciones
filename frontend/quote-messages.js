@@ -72,7 +72,9 @@
  }
  function quoteMessage(){
   const data=customer(false);if(!data)return '';
-  return buildWhatsAppQuoteText()+'\n\n*DATOS PARA DEVOLVER LA PROFORMA*\nNombre / razón social: '+data.name+'\nCédula / RUC: '+data.identification+'\nWhatsApp: '+data.contact+(data.email?'\nCorreo: '+data.email:'');
+  return [buildWhatsAppQuoteText(),'', '*Datos para la proforma*',data.name,
+    (data.identification.length===13?'RUC ':'Cédula ')+data.identification,
+    'WhatsApp '+data.contact,...(data.email?[data.email]:[])].join('\n');
  }
  function prepareLink(){
   const number=phone(),data=customer(false);

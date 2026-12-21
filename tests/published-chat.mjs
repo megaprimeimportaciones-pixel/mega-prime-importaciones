@@ -55,7 +55,11 @@ async function checkPage(file, scripts) {
   }
   if (file === 'index.html' || file === 'catalogo-digital.html') {
     const assets = ['product-family-browser.js','store-dialogs.css','detail-layout.css','detail-layout.js'];
-    if (file === 'index.html') assets.push('cart-layout.css','cart-layout.js');
+    if (file === 'index.html') {
+      assert.ok(html.includes('Solicitud de cotización web') && html.includes('function buildWhatsAppQuoteText('));
+      assets.push('cart-layout.css','cart-layout.js','quote-messages.js','contact-settings.js',
+        'public-integrations.js','animated-chatbot.js','chat-workspace.js');
+    }
     await Promise.all(assets.map(async name => {
       const tag = name.endsWith('.css') ? 'href' : 'src';
       const src = local.split(tag+'="').slice(1).map(item=>item.split('"')[0]).find(path=>path.startsWith(name+'?'));
@@ -64,6 +68,7 @@ async function checkPage(file, scripts) {
       assert.equal(resource.status,200,name);
       assert.ok((await resource.text()).trim()===read(name).trim(),'Revisar la versión publicada de '+name);
     }));
+    if (file === 'index.html') console.log('PASS cotización resumida y saludo de WhatsApp en el dominio público sin enviar mensajes.');
     console.log('PASS',file,'ventanas de tienda instaladas.');
   }
   if (file==='index.html'||file==='panel.html') {
