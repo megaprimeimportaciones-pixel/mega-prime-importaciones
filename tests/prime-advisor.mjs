@@ -26,6 +26,7 @@ assert.equal(ask('Necesito tejas españolas').product,tile);
 const follow = ask('¿Y cuánto me sale para 12 planchas?');
 assert.equal(detail(follow).qty,12);
 assert.match(follow.text,/largo/i);
+assert.doesNotMatch(follow.text,/Largos del catálogo/);
 assert.doesNotMatch(follow.text,/\$/);
 assert.match(ask('de 4,16 m').text,/4,16/);
 const result = ask('rojas');

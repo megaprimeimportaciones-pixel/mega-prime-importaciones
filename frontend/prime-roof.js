@@ -52,10 +52,24 @@
     const matches = list.filter(p => model ? p.id === model : p.id === target || family(p.name) === target);
     if (matches.length !== 1) return null;
     const profile = matches[0];
-    const text = measurements(profile);
+    let text = measurements(profile);
+    const verified = text.includes('Ancho total');
+    if (verified && !/\b(?:medidas?|dimensiones|miden?|largos?|ficha|pdf)\b/.test(q)) {
+      const facts = [];
+      if (/\banchos?\b/.test(q)) {
+        if (!/\butil(?:es)?\b/.test(q) || /\btotal(?:es)?\b/.test(q)) facts.push('ancho total de ' + fmt(profile.totalWidth) + ' m');
+        if (!/\btotal(?:es)?\b/.test(q) || /\butil(?:es)?\b/.test(q)) facts.push('ancho útil de ' + fmt(profile.usefulWidth) + ' m');
+      }
+      if (/\bespesor(?:es)?\b/.test(q) && Number(profile.thickness) > 0) facts.push('espesor de ' + fmt(profile.thickness) + ' mm');
+      if (/\btraslape\b/.test(q)) facts.push('traslape de ' + fmt(profile.lap) + ' m');
+      if (facts.length) text = [profile.name,profile.code].filter(Boolean).join(' · ') + '\nTiene un ' + facts.join(' y un ') + '.';
+      if (/\bespesor(?:es)?\b/.test(q) && !(Number(profile.thickness) > 0)) {
+        text = (facts.length ? text : profile.name) + '\nEl equipo debe confirmar el espesor de esta presentación.';
+      }
+    }
     const actions = [];
     if (product && !profile.code) actions.push({kind:'detail',label:selection.qty ? 'Revisar y cotizar' : 'Ver producto y fotos',...selection});
-    if (text.includes('Ancho total')) actions.push(calc);
+    if (verified) actions.push(calc);
     return {text,product,actions,technical:true};
   }
   let loading;

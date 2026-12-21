@@ -268,8 +268,9 @@
       const message = [summary+'.'];
       if (prices || state.qty) message.push(priceText(settings,product,rows,state.qty,!!state.length || sizes.length < 2));
       if (sizes.length > 1 && !state.length) {
+        const repeat = expecting === 'length' && qty != null && !lengthsWanted;
         expecting='length';
-        message.push(sizeQuestion+' '+sizeList);
+        message.push(repeat ? sizeQuestion : sizeQuestion+' '+sizeList);
       } else if (!state.qty) {
         expecting='qty';
         const countLabel = ['planchas','unidades','piezas','cajas','lamas'].includes(units) ? units : 'unidades';
