@@ -33,7 +33,7 @@ await db.exec(`insert into public.mpi_materiales_admin(user_id) values('${owner}
 async function as(id,session){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(id?{sub:id,session_id:session}:{})]);await db.exec('set role '+(id?'authenticated':'anon'))}
 async function denied(sql,args=[]){let failed=false;try{await db.query(sql,args)}catch{failed=true}assert(failed,'Se esperaba rechazo: '+sql)}
 await as(owner,os);assert.equal((await db.query('select public.staff_role() r')).rows[0].r,'owner');
-const retentionSQL=readFileSync(new URL('single_publication_backup.sql',import.meta.url),'utf8');
+const retentionSQL=migrationSQL('_single_publication_backup.sql');
 const snapshot=async()=> (await db.query(`select
   (select count(*)::int from public.content) as live,
   (select revision from public.content where id=1) as active,
