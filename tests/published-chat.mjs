@@ -1,6 +1,7 @@
 // Comprobación de publicación. Solo consulta recursos públicos, sin sesiones ni formularios.
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 
 const site = 'https://megaprimeimportaciones.com';
 const backend = 'https://cwjzokilpccpaziaoktv.supabase.co';
@@ -9,8 +10,8 @@ const config = read('config.js');
 const apikey = config.match(/anonKey:\s*['"](sb_publishable_[\w-]+)['"]/)?.[1];
 assert.equal(read('CNAME').trim(), new URL(site).hostname);
 assert.ok(config.includes(backend) && apikey, 'Revisar la conexión pública de la tienda.');
-const request = (url, method, headers) => fetch(url, {
-  method, headers, signal: AbortSignal.timeout(15000), redirect: 'error', credentials: 'omit'
+const request = (url, method, headers, body) => fetch(url, {
+  method, headers, body, signal: AbortSignal.timeout(15000), redirect: 'error', credentials: 'omit'
 });
 
 async function checkPage(file, scripts) {
@@ -25,7 +26,29 @@ async function checkPage(file, scripts) {
       .find(path => path.startsWith(name + '?'));
     assert.ok(src && html.includes('src="' + src + '"'), 'Revisar la versión de ' + name + ' en ' + file);
   }
-  console.log('PASS', file, 'carga las versiones de chat publicadas.');
+  console.log('PASS', file, 'carga las versiones publicadas de chat y orden de apartados.');
+}
+
+async function checkOrder() {
+  const src = read('index.html').match(/src="(section-order[.]js[?][^"]+)"/)[1];
+  const [script, active] = await Promise.all([
+    request(new URL(src, site), 'GET'),
+    request(backend + '/rest/v1/rpc/public_content', 'POST', {apikey, Origin: site, 'Content-Type':'application/json'}, '{}')
+  ]);
+  assert.equal(script.status, 200);
+  assert.equal((await script.text()).trim(), read('section-order.js').trim());
+  assert.equal(active.status, 200);
+  const {config, revision} = await active.json();
+  const ctx = {window:{}};
+  vm.runInNewContext(read('section-order.js'),ctx);
+  const rows = ctx.window.MPSections.rows(config).map(row=>row.key);
+  assert.equal(rows.filter(key=>key==='videos').length,1);
+  assert.equal(rows.filter(key=>key==='catalogo').length,1);
+  if(!config.sections?.some(item=>item.key==='videos')){
+    const basic=rows.filter(key=>!key.startsWith('custom-'));
+    assert.equal(basic.indexOf('videos'),basic.indexOf('catalogo')+1);
+  }
+  console.log('PASS orden de la tienda publicada',revision,rows.join(' > '));
 }
 
 async function checkConnection() {
@@ -75,14 +98,15 @@ async function checkMobile() {
 }
 
 const results = await Promise.allSettled([
-  checkPage('index.html', ['public-integrations.js','animated-chatbot.js','chat-workspace.js','quote-messages.js']),
-  checkPage('panel.html', ['chat-workspace.js','mobile-alerts.js']),
+  checkPage('index.html', ['section-order.js','public-home-layout.js','public-integrations.js','animated-chatbot.js','chat-workspace.js','quote-messages.js']),
+  checkPage('panel.html', ['section-order.js','cms_shared.js','content-forms.js','chat-workspace.js','mobile-alerts.js']),
   checkConnection(),
   checkAlerts(),
-  checkMobile()
+  checkMobile(),
+  checkOrder()
 ]);
 for (const [i, r] of results.entries()) {
   if (r.status === 'fulfilled') continue;
   process.exitCode = 1;
-  console.error('Revisar', ['tienda','panel','conexión','avisos','celular'][i], r.reason?.message, r.reason?.cause?.code || '');
+  console.error('Revisar', ['tienda','panel','conexión','avisos','celular','orden de apartados'][i], r.reason?.message, r.reason?.cause?.code || '');
 }

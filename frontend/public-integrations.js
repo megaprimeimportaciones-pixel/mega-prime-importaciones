@@ -35,6 +35,8 @@
  function render(c){c={...window.MPI_CMS_DEFAULTS,...c};
  window.MPI_BRAND?.render(c);
  document.querySelector('#experiencia #contacto')?.remove();
+ // La tienda mueve estos bloques a main después de montarlos.
+ for(const id of ['materiales-y-respaldo','mpi-overview'])document.getElementById(id)?.remove();
  let host=document.getElementById('mp-integrations');if(!host){host=el('div');host.id='mp-integrations';const footer=document.querySelector('footer');footer?footer.before(host):document.body.append(host)}host.replaceChildren();
  if(c.company?.visible){const a=c.company,s=section(host,a.title,'empresa'),grid=el('div',undefined,'mp-split'),left=el('div');left.append(el('span',a.eyebrow,'mp-eyebrow'),el('p',a.body));const link=el('a',a.button,'btn');link.href=safeURL(a.url)||'#catalogo';left.append(link);grid.append(left,materialPhoto(a));s.append(grid)}
  if(c.indicators?.visible||c.technicalBenefits?.visible){const a=c.indicators||{},b=c.technicalBenefits||{},title=c.indicators?.visible?a.title:b.title,s=section(host,title,'mpi-overview'),grid=el('div',undefined,'mp-cards mpi-six-card-grid');if(c.indicators?.visible){for(const v of a.items||[]){const card=el('article',undefined,'mp-card mpi-overview-card mpi-stat-card'),value=el('strong',v.value+(v.suffix||'')),label=el('p',v.label);card.append(value,label);grid.append(card)}}if(c.technicalBenefits?.visible){for(const v of b.items||[]){const card=el('article',undefined,'mp-card mpi-overview-card mpi-benefit-card');card.append(el('strong',v.icon),el('h3',v.title),el('p',v.body));grid.append(card)}}s.append(grid);const guidance=[a.note,b.note].filter(Boolean).join(' · ');if(guidance)s.append(el('p',guidance,'mpi-overview-note'))}

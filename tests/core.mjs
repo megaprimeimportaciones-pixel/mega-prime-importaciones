@@ -7,6 +7,7 @@ import './quote-inbox.mjs';
 import './mobile-ui.mjs';
 import './mobile-alerts.mjs';
 import './chat-whatsapp.mjs';
+import './section-order.mjs';
 const base=new URL('../frontend/',import.meta.url),store=new Map();
 const sandbox={window:null,document:{documentElement:{dataset:{}},getElementById:()=>null},sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},console,URL,Blob,Response,crypto,location:{href:'https://example.test/',origin:'https://example.test'},fetch:async()=>new Response(JSON.stringify({access_token:'test',refresh_token:'refresh',user:{id:'u1'}}))};sandbox.window=sandbox;
 vm.createContext(sandbox);
@@ -101,8 +102,8 @@ for(const file of ['index.html','catalogo-digital.html']){
  for(const [i,s]of scripts.entries())new vm.Script(s[2],{filename:file+' inline '+i});
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
-assert(panel.includes('cms_shared.js?v=118'),'El administrador debe cargar el CMS compartido actualizado.');
-assert(panel.includes('content-forms.js?v=139.2'),'El administrador debe cargar el editor de marca actualizado.');
+assert(panel.includes('cms_shared.js?v=20261220-orden-1'),'El administrador debe cargar el CMS compartido actualizado.');
+assert(panel.includes('content-forms.js?v=20261220-orden-1'),'El administrador debe cargar el editor de marca actualizado.');
 assert(panel.includes('video-management.js?v=9'),'El administrador debe cargar el módulo central de administración de videos.');
 const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
 const typographyFormsSource=readFileSync(new URL('content-forms.js',base),'utf8');
