@@ -451,6 +451,57 @@ def check_technical_sheets(browser):
         page.close()
     print("PASS fichas técnicas sin duplicados, paginación, regreso y cierre en PC y móvil.")
 
+    # Probar el mismo directorio con dos fichas y con más de tres filas.
+    library = [{**tile, "id": i, "name": f"Teja española modelo {i}", "technicalSheet": sheet(i)}
+               for i in range(100, 117)]
+    page = browser.new_page(viewport={"width": 1366, "height": 850}, service_workers="block")
+    page.set_default_timeout(7000)
+    page.route("**/*", route)
+    catalog = {**settings, "products": library[:2]}
+    page.route("**/rpc/public_content*", lambda r: r.fulfill(json={"config": catalog, "revision": 49}))
+    page.goto(base + "/fichas-tecnicas.html", wait_until="domcontentloaded")
+    cards = page.locator("#mp-tech-directory .mp-tech-item:visible")
+    search = page.locator(".mp-tech-search")
+    more = page.locator(".mp-tech-more")
+
+    def check_grid(columns, rows):
+        cards.nth(columns * rows - 1).wait_for()
+        boxes = cards.evaluate_all("els => els.map(e => [e.offsetLeft, e.offsetTop])")
+        assert len(boxes) == columns * rows, boxes
+        assert len({x for x, y in boxes}) == columns and len({y for x, y in boxes}) == rows, boxes
+        assert page.locator(".mp-tech-list").evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+
+    check_grid(2, 1)
+    assert not search.is_visible() and not more.is_visible()
+    catalog["products"] = library[:5]
+    page.reload(wait_until="domcontentloaded")
+    search.wait_for()
+    assert cards.count() == 5
+    catalog["products"] = library
+    page.set_viewport_size({"width": 390, "height": 850})
+    page.reload(wait_until="domcontentloaded")
+    for width, columns in [(390, 1), (800, 2), (1366, 3), (1600, 4)]:
+        page.set_viewport_size({"width": width, "height": 850})
+        check_grid(columns, 3)
+        assert more.is_visible() and search.is_visible()
+    search.fill("espanola modelo 116")
+    cards.filter(has_text="modelo 116").wait_for()
+    assert cards.count() == 1 and not more.is_visible()
+    cards.first.click()
+    page.locator(".mp-tech-back").click()
+    assert search.input_value() == "espanola modelo 116" and cards.count() == 1
+    search.fill("")
+    check_grid(4, 3)
+    more.click()
+    cards.nth(16).wait_for()
+    assert len(set(cards.all_text_contents())) == cards.count() == len(library)
+    assert not more.is_visible()
+    cards.last.click()
+    page.locator(".mp-tech-back").click()
+    assert cards.count() == len(library) and cards.last.evaluate("e => document.activeElement === e")
+    page.close()
+    print("PASS fichas en 1, 2, 3 y 4 columnas, búsqueda en todo el catálogo y ampliación sin duplicados.")
+
 
 def check_first_paint(browser):
     """Retener la portada para observar los cuadros previos a la inicialización."""
