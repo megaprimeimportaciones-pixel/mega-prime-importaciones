@@ -20,6 +20,8 @@ def check_dialogs(browser, base, route, config):
     tile['description'] = 'Teja de PVC / ASA de 2,5 mm. Consulta los largos disponibles en cada presentación.'
     tile['presets'][0]['length'] = '7.21, 6.13, 5.41, 4.60, 4.16, 3.79, 3.68, 3.27, 2.41'
     tile['gallery'] = [f'https://example.test/{i}.webp' for i in range(8)]
+    # Un video vinculado se recomienda sin descargarlo ni alterar el filtro de la galería.
+    media[1]['title']='Instalación de teja española'
     page.route("**/*", route)
     page.route("**/rpc/public_content*", lambda r: r.fulfill(json={'config':sample, 'revision':46}))
     page.route("**/rest/v1/videos*", lambda r:r.fulfill(json=media))
@@ -186,6 +188,8 @@ def check_dialogs(browser, base, route, config):
                 {'id':'var_test','name':'Cresta Alta 1080','code':'MPI00123','verified':True,
                  'thickness':2.5,'totalWidth':1.08,'usefulWidth':1,'lengths':'3.2; 4.1','lap':.15},
                 {'id':'t1130','name':'Cresta Alta T1130','verified':False}]
+    profiles.append({'id':'espanola','name':'Teja española PVC','verified':True,'totalWidth':1.05,
+                     'usefulWidth':.96,'lengths':'7.227; 6.132; 4.161','lap':.219})
     reads = []
     def serve_profiles(r):
         reads.append(r.request.url)
@@ -210,6 +214,55 @@ def check_dialogs(browser, base, route, config):
     prime.get_by_text('Aún no tengo confirmados',exact=False).wait_for()
     assert 'Ancho total' not in answer.inner_text() and len(reads)==1
     print('PASS Prime respeta preguntas del panel y separa precios, variantes y medidas pendientes.')
+    # La conversación se mantiene al volver del producto. Nunca se confirma una compra desde el chat.
+    for width,height in [(390,780),(1366,820)]:
+        view(width,height)
+        prime.locator('.mp-prime-reset').click()
+        assert page.evaluate('MP_CHAT_LOG.length') == 0
+        ask('Necesito tejas españolas')
+        prime.locator('.mp-prime-product').wait_for()
+        ask('¿Y cuánto me sale para 12 planchas?')
+        assert '12' in answer.inner_text() and 'largo' in answer.inner_text().lower() and '$' not in answer.inner_text()
+        ask('De 4,16 m en terracota')
+        assert all(v in answer.inner_text() for v in ('12','4,16','Terracota'))
+        assert prime.locator('.mp-prime-history').is_visible()
+        assert prime.evaluate('n=>n.scrollWidth<=n.clientWidth+1')
+        assert page.evaluate('MP_CHAT_LOG.length') == 6
+        ask('¿Y qué ancho útil tiene?')
+        page.wait_for_function("document.querySelector('#mp-chat-answer').textContent.includes('ancho útil de 0,96 m')")
+        old_cart = page.evaluate('JSON.stringify(cart)')
+        prime.locator('.mp-review-product').click()
+        page.locator('#detailModal.open').wait_for()
+        assert not prime.is_visible() and not group.is_visible()
+        assert detail.locator('#pq-length').input_value() == '4.16'
+        assert detail.locator('#dQty').input_value() == '12'
+        assert page.evaluate("getDetailRequest().qty===12 && getDetailRequest().color==='Terracota'")
+        assert old_cart == page.evaluate('JSON.stringify(cart)')
+        detail.locator('.detail-close').click()
+        page.locator('#mp-chat-toggle').click()
+        ask('¿Tienes videos?')
+        prime.locator('.mp-prime-next button').filter(has_text='Ver videos de este producto').click()
+        related = page.locator('.mp-video-group-dialog[open]')
+        related.wait_for()
+        assert related.locator('.mp-video-card').count()==1 and related.locator('video').count()==0
+        related.locator('button').first.click()
+        page.locator('#mp-chat-toggle').click()
+        ask('¿Hacen envíos?')
+        prime.locator('.mp-prime-leave').click()
+        assert 'Teja española' in prime.locator('textarea[name=question]').input_value()
+        assert not prime.locator('input[name=consent]').is_checked()
+        prime.locator('.mp-prime-back').click()
+        prime.locator('.mp-prime-reset').click()
+        ask('Tengo un techo de 10 metros por 6')
+        assert 'una o dos caídas' in answer.inner_text()
+        ask('Una caída y los 6 metros son inclinados')
+        assert '60 m²' in answer.inner_text()
+        prime.locator('.mp-prime-next button').filter(has_text='Teja española').click()
+        page.wait_for_function("document.querySelector('#mp-chat-answer').textContent.includes('11 planchas')")
+        assert '6,132' in answer.inner_text() and not prime.locator('.mp-review-product').count()
+        assert page.evaluate('JSON.stringify(cart)')==old_cart
+        assert len(reads)==1
+        print('PASS Prime en',width,'px, memoria, ficha, video, consentimiento, cálculo real y revisión de diferencias.')
     prime.locator('.mp-chat-close').click()
     # El visor de una sola foto se abre encima de la biblioteca. Cerrar la foto
     # conserva el filtro y mantiene el fondo inmóvil hasta salir del grupo.

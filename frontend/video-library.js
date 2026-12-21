@@ -76,6 +76,25 @@
 
  // Solo se reutilizan metadatos públicos, en memoria y durante dos minutos.
  let videoRows=null, loadedAt=0, videoRequest=null, videoGeneration=0, layoutKey='';
+ // Prime utiliza la lista pública ya cargada. La reproducción sigue siendo manual.
+ if(document.getElementById('catalogo'))window.MPPrimeVideos={
+  matches(product){
+   if(!product||!host?.isConnected||host.hidden||host.matches('[data-mp-hidden=true],[data-mp-module-hidden=true],.mpi-cms-hidden')
+     ||settings().visible===false||!Array.isArray(videoRows))return [];
+   const norm=value=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+     .replace(/[^a-z0-9]+/g,' ').trim().split(' ').map(w=>w.length>4?w.replace(/s$/,''):w).join(' ');
+   const base=norm(product.name).replace(/(?: (?:pvc|upvc|asa|uv|wpc|spc|acp))+$/,'');
+   if(base.length<4||['otros','otras cubiertas','otras maquinaria','servicios'].includes(base))return [];
+   return videoRows.filter(row=>row.published===true&&row.media_kind!=='image'&&row.url&&
+    (' '+norm([row.title,row.group_name,row.subgroup_name,row.description].join(' '))+' ').includes(' '+base+' '));
+  },
+  open(product){
+   const rows=this.matches(product);
+   if(!rows.length)return false;
+   openGroup({name:product.name,description:'Videos relacionados con este producto',rows});
+   return true;
+  }
+ };
  function readVideos(){
   if(videoRows&&Date.now()-loadedAt<120000)return Promise.resolve(videoRows);
   if(videoRequest)return videoRequest;
