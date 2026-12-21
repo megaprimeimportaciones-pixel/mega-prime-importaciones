@@ -139,8 +139,14 @@
       item.addEventListener('click', e => { e.preventDefault(); source.click(); });
       add(item);
     }
+    // Los enlaces internos secundarios pueden no llegar al menú heredado al actualizar el CMS.
+    for (const entry of getConfig().header?.nav || []) {
+      if (entry.action !== 'section' || entry.visible === false || !enabled(entry.target) ||
+          !document.getElementById(entry.target) || [...menu.querySelectorAll('a')].some(a => a.hash === '#' + entry.target)) continue;
+      add(link(toSentence(entry.label), '#' + entry.target));
+    }
     if (!projects.hidden && window.MPI_MODULES_ACTIVE?.catalog !== false) add(link('Proyectos', projectsUrl, 'mp-menu-projects'));
-    if ($('#videos') && enabled('videos') && getConfig().videoLibrary?.visible !== false &&
+    if ($('#videos')?.getClientRects().length && enabled('videos') && getConfig().videoLibrary?.visible !== false &&
         window.MPI_MODULES_ACTIVE?.communication !== false) add(link('Videoteca', '#videos'));
     if (phoneLink()) add(helpLink());
     // El menú adicional conserva la misión, la visión y las fichas informativas publicadas.
@@ -223,7 +229,9 @@
   details.id = 'mp-home-feature';
   details.dataset.mpiModule = 'catalog';
   const detailsCopy = create('div', 'mp-home-intro');
-  details.append(detailsCopy, feature);
+  const closeFeature = create('button','mp-feature-close','Cerrar destacados');
+  closeFeature.addEventListener('click', () => {showFeatured(false); featureButton.focus();});
+  details.append(detailsCopy, feature, closeFeature);
   split.after(details);
   const pause = $('#heroPause');
   let autoPaused = false;
@@ -314,11 +322,19 @@
     const controls = groupHost.querySelector('.mp-family-directory-controls');
     if (!list || !controls) return;
     list.classList.toggle('mp-single-row', list.children.length < 3);
+    list.classList.toggle('mp-no-matches', !list.querySelector('article'));
     list.querySelectorAll('article').forEach(article => {
       const button = article.querySelector('button');
       if (button) button.setAttribute('aria-label', 'Ver productos de ' + article.querySelector('h3')?.textContent);
     });
     controls.hidden = list.scrollWidth <= list.clientWidth + 2;
+    if (typeof category !== 'undefined') {
+      document.querySelectorAll('#filters button').forEach(button => {
+        const current = button.textContent === category;
+        button.classList.toggle('on', current);
+        button.setAttribute('aria-pressed',String(current));
+      });
+    }
   }
   if (groupHost) new MutationObserver(updateGroups).observe(groupHost, {childList:true});
   window.addEventListener('resize', updateGroups, {passive:true});
@@ -363,8 +379,11 @@
     if (cfg.catalog) $('#catalogo h2').textContent = toSentence([cfg.catalog.title,cfg.catalog.accent].filter(Boolean).join(' '));
     updateCategories(cfg);
     updateGroups();
+    const experience = cfg.experience;
+    if (experience?.title) $('#experiencia h2').textContent = toSentence([experience.title,experience.accent].filter(Boolean).join(' '));
     const buttons = $('#experiencia .feature-grid').querySelectorAll('[data-mp-experience-action]');
     for (const button of buttons) {
+      button.textContent = toSentence(button.textContent);
       const action = button.dataset.mpExperienceAction;
       if (action === 'calculator') {
         button.dataset.mpiModule = 'calculators';
@@ -376,6 +395,11 @@
         button.dataset.mpiModule = 'catalog';
         button.hidden = digital.hidden;
       }
+    }
+    const title = $('#distribuidores .project h2');
+    if (cfg.distributors?.title) {
+      title.replaceChildren(toSentence(cfg.distributors.title), ' ', create('span','gold',cfg.distributors.accent || ''));
+      if (cfg.distributors.accent === cfg.distributors.accent?.toUpperCase()) title.lastChild.textContent = cfg.distributors.accent?.toLocaleLowerCase('es') || '';
     }
     partnerCart.hidden = !enabled('cart');
     partnerCart.textContent = toSentence(cfg.distributors?.button) || 'Preparar cotización →';
