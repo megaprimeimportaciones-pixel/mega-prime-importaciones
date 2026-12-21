@@ -44,8 +44,12 @@ async function checkOrder() {
   const rows = ctx.window.MPSections.rows(config).map(row=>row.key);
   assert.equal(rows.filter(key=>key==='videos').length,1);
   assert.equal(rows.filter(key=>key==='catalogo').length,1);
+  assert.equal(rows.filter(key=>key==='novedades').length,1);
+  const basic=rows.filter(key=>!key.startsWith('custom-'));
+  if(!config.sections?.some(item=>item.key==='novedades')){
+    assert.equal(basic.indexOf('novedades')+1,basic.indexOf('resenas'));
+  }
   if(!config.sections?.some(item=>item.key==='videos')){
-    const basic=rows.filter(key=>!key.startsWith('custom-'));
     assert.equal(basic.indexOf('videos'),basic.indexOf('catalogo')+1);
   }
   console.log('PASS orden de la tienda publicada',revision,rows.join(' > '));

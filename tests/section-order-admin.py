@@ -68,12 +68,13 @@ def check_section_order(browser, web):
         return page.locator('#mp-section-order [data-mp-order-key]').evaluate_all(
             'rows => rows.map(row=>row.dataset.mpOrderKey)')
 
-    def move(direction):
-        page.locator(f'[data-mp-order-key="videos"] [data-mp-move="{direction}"]').click()
+    def move(direction, key="videos"):
+        page.locator(f'[data-mp-order-key="{key}"] [data-mp-move="{direction}"]').click()
 
     page.goto(url)
     mount()
     original = order()
+    assert original[-2:] == ['novedades', 'resenas'], original
     assert 'videos' in original and len(set(original)) == len(original), original
     page.evaluate("draft.branding.tagline='Cambio pendiente del editor'")
     index = original.index('videos')
@@ -86,6 +87,9 @@ def check_section_order(browser, web):
     move(back)
     assert order() == original
     move(forward)
+    move("up", "novedades")
+    expected[-3], expected[-2] = expected[-2], expected[-3]
+    assert order() == expected
     assert page.evaluate('attempts') == 0, 'Reordenar por sí solo no debe publicar.'
 
     # Un conflicto del servidor debe conservar la propuesta para poder revisarla.
