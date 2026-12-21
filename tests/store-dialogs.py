@@ -103,6 +103,7 @@ def check_dialogs(browser, base, route, config):
     page.locator('#mp-assistant-dock').wait_for(state='visible')
     page.evaluate("openCart()")
     page.locator('#cartModal.mp-cart-ready.open').wait_for()
+    assert page.locator('#cartModal .mp-cart-document #mpi85QuotePaper').count()==1
     fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Carrito vacío')
     page.evaluate("""() => {cart.push({name:'Teja española PVC / ASA',unit:'plancha',qty:2,price:0,
          configuration:{format:'PVC / ASA',length:'6.13',thickness:'2.5',color:'Terracota'}});renderCart()}""")

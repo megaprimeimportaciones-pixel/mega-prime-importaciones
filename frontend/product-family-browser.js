@@ -107,7 +107,17 @@
    if(String(model[key]).length>28)field.className='mp-family-wide';
    specs.append(field);
   }
-  if(specs.childElementCount)info.append(specs);
+  if(specs.childElementCount){
+   let unpaired=null;
+   for(const field of specs.children){
+    if(field.classList.contains('mp-family-wide')){
+     unpaired?.classList.add('mp-family-wide');
+     unpaired=null;
+    }else unpaired=unpaired?null:field;
+   }
+   unpaired?.classList.add('mp-family-wide');
+   info.append(specs);
+  }
   const colors=model.colors?.length?model.colors:product.colors;
   if(colors?.length){
    const palette=make('div'),map=isBook?COLOR_MAP:swatchColors;

@@ -28,6 +28,24 @@
         const instructions = panel.querySelector('.config-subhead + .config-hint-lock');
         if (instructions) help.append(instructions);
       }
+      // Una presentación fija ya figura en la ficha. Mantener las opciones
+      // elegibles y los avisos pendientes siempre a la vista.
+      const fields = panel.querySelector('.config-fields');
+      if (fields && !fields.querySelector('select,.pending,.config-hint-lock')) {
+        const fixed = [...fields.querySelectorAll('.config-field:has(.config-static)')];
+        if (fixed.length) {
+          const details = document.createElement('details');
+          details.className = 'mp-fixed-specs';
+          const title = document.createElement('summary');
+          title.textContent = 'Medidas de esta presentación';
+          const values = document.createElement('div');
+          values.className = 'config-fields';
+          values.append(...fixed);
+          details.append(title, values);
+          fields.querySelector('.config-subhead')?.remove();
+          fields.before(details);
+        }
+      }
     }
     // Cada cambio de presentación vuelve a dibujar solo el contenido central.
     new MutationObserver(arrange).observe(content, {childList:true});

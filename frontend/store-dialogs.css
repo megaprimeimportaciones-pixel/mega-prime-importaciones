@@ -16,6 +16,7 @@
     flex-direction:column;
     overflow:hidden!important;
   }
+  #mp-chat #mp-chat-answer {max-height:none;overflow:visible}
   #mp-chat .mp-chat-header {flex:none; padding-right:50px}
   #mp-chat .mp-chat-close {top:0;right:0}
   #mp-chat .mp-chat-layout {
@@ -189,7 +190,7 @@
   }
   .mp-family-info dl>div {padding:10px 13px;background:#0c1c25}
   .mp-family-info dl>div.mp-family-wide,
-  .mp-family-info dl>div:last-child:nth-child(odd) {grid-column:1/-1}
+  .mp-family-info dl>div:only-child {grid-column:1/-1}
   .mp-family-info dt,.mp-family-palette b {font-size:12px;line-height:1.3;color:#ecca80;font-weight:700}
   .mp-family-info dd {font-size:14px;line-height:1.35;font-weight:650;margin:3px 0 0}
   .mp-family-palette {display:flex;flex-wrap:wrap;gap:6px;align-items:center}

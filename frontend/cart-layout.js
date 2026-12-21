@@ -76,7 +76,8 @@
     modal.classList.add('mp-cart-ready');
   }
 
-  if (document.readyState === 'loading') {
+  // El selector de papel se monta en DOMContentLoaded, después de los scripts diferidos.
+  if (document.readyState !== 'complete' && !document.getElementById('mpi85QuotePaper')) {
     document.addEventListener('DOMContentLoaded', prepareCart, { once: true });
   } else {
     prepareCart();

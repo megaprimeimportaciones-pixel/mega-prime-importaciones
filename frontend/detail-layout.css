@@ -123,6 +123,17 @@
   #detailModal .commercial-specs .specs td:first-child {white-space:normal}
   #detailModal .detail-config-column .configurator {border-color:#3c535e;padding:13px}
   #detailModal .mp-size-help {margin:6px 0 12px}
+  #detailModal .mp-size-help:has(+ .mp-fixed-specs) {display:none}
+  #detailModal .mp-fixed-specs {margin:9px 0 14px;border-block:1px solid #425562}
+  #detailModal .mp-fixed-specs summary {cursor:pointer;padding:11px 0;color:#efcf88;font-size:14px;font-weight:700}
+  #detailModal .mp-fixed-specs .config-fields {padding-bottom:12px}
+  #detailModal .detail-config-column .config-preview {overflow-wrap:anywhere}
+  #detailModal .detail-topbar-label {min-width:0}
+  #detailModal .detail-hero {display:block}
+  #detailModal .thumbs button {flex:none}
+  #detailModal .detail-media .thumbs {display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
+  #detailModal .detail-media .thumbs button img {width:100%;height:48px;object-fit:contain;background:#08151d}
+  #detailModal .detail-media .thumbs button {min-width:0;width:100%;height:auto}
   #detailModal .mp-size-help summary {cursor:pointer;color:#f3cf7c;font-size:13px;line-height:1.5}
   #detailModal .mp-size-help .configurator-lead {margin:8px 0}
   #detailModal .detail-config-column .config-fields {gap:11px 10px}
