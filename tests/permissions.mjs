@@ -68,7 +68,9 @@ await db.exec(retentionSQL);
     alter table storage.objects add column if not exists metadata jsonb;
     alter table storage.objects add column if not exists created_at timestamptz default now();
     alter table storage.objects add column if not exists updated_at timestamptz default now();`);
-  await db.exec(readFileSync(new URL('../backend/panel_draft_sync.sql',import.meta.url),'utf8'));
+  for(const suffix of ['_panel_draft_tables.sql','_panel_draft_sync.sql','_panel_draft_reusable_slots.sql','_panel_draft_schedule.sql']){
+    await db.exec(migrationSQL(suffix));
+  }
   const published=await snapshot();
   const query=async(action,payload)=>(await db.query(
     'select public.panel_drafts($1,$2::jsonb) as result',[action,JSON.stringify(payload)]
@@ -180,6 +182,10 @@ await db.exec(retentionSQL);
   assert.equal(expired.empty,true);
   assert.notEqual(expired.token,attached.token);
   assert.ok(!expired.data);
+  assert.equal((await reserve(20*1024*1024,'c'.repeat(64))).exists,false);
+  await db.exec('reset role');
+  const slots=await db.query('select count(*)::int as slots, count(*) filter(where available)::int as free from private.panel_draft_files');
+  assert.deepEqual(slots.rows[0],{slots:2,free:0},'Reutilizar el espacio de una reserva que nunca recibió su archivo.');
   await db.exec('reset role');
   assert.deepEqual(await snapshot(),published,'El autoguardado no crea publicaciones ni respaldos.');
   await db.exec('rollback; reset role');
