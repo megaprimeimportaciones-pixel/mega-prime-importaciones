@@ -103,6 +103,27 @@
  const pending=new Map();let grid,rendered,session=0;
  window.MP_pendingContent?.add(()=>pending.size>0);
  const canEdit=()=>!!window.MP_can?.('manage_visibility');
+ // El valor está en el borrador general. Recuperar también qué opciones
+ // debe incluir el botón propio de publicación de visibilidad.
+ function rememberVisibility(){
+  if(!window.MPDrafts)return;
+  for(const [key,item] of pending){
+   const read=config=>item.path.reduce((node,k)=>node?.[k],config);
+   if(read(draft)!==item.value||read(current)===item.value)pending.delete(key);
+  }
+  if(pending.size)MPDrafts.save('visibility',{changes:[...pending.values()]});
+  else MPDrafts.clear('visibility');
+ }
+ window.MPDrafts?.register('visibility',{allowed:canEdit,restore({changes}){
+  for(const item of changes){
+   const {path,value}=item;
+   if(!Array.isArray(path)||typeof value!=='boolean'||!['visibility','chatbot','categories','header'].includes(path[0]))continue;
+   if(path.some(k=>['__proto__','constructor','prototype'].includes(k)))continue;
+   if(path.reduce((node,k)=>node?.[k],draft)===value)pending.set(JSON.stringify(path),item);
+  }
+  rememberVisibility();
+ }});
+ window.addEventListener('mp:draft-changed',()=>{if(canEdit()&&pending.size)rememberVisibility()});
  const localStatus=document.createElement('p');localStatus.setAttribute('role','status');localStatus.setAttribute('aria-live','polite');localStatus.style.whiteSpace='pre-wrap';visibilityTab.append(localStatus);const put=(root,path,value)=>{let node=root;for(const key of path.slice(0,-1)){if(!node[key]||typeof node[key]!=='object')node[key]={};node=node[key]}node[path[path.length-1]]=value};const change=(path,value)=>{put(draft,path,value);pending.set(JSON.stringify(path),{path,value});localStatus.textContent='Cambio preparado. Pulsa Guardar visibilidad y publicar.'};const sections=[['inicio','Inicio'],['categorias','Explorar categorías'],['catalogo','Catálogo de productos'],['calculadora','Calculadora pública'],['experiencia','Experiencia'],['distribuidores','Distribuidores'],['resenas','Opiniones'],['empresa','Empresa'],['mision','Misión'],['vision','Visión'],['contacto','Contacto'],['ubicacion','Mapa'],['videos','Videos permanentes'],['novedades','Novedades y estados'],['mp-home-stories','Círculo de estados']];
  function checkbox(label,checked,change){const l=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span'),toggle=document.createElement('button');l.className='mp-visibility-switch';input.type='checkbox';input.checked=checked;text.className='mp-visibility-label';text.textContent=label;toggle.type='button';const sync=()=>{toggle.textContent=input.checked?'Activo · Desactivar':'Oculto · Activar';toggle.setAttribute('aria-pressed',String(input.checked));toggle.className=input.checked?'mp-switch-on':'mp-switch-off'};input.onchange=()=>{
   if(!canEdit())return;
@@ -135,7 +156,7 @@
   const latest=(await MP.table('content','?id=eq.1'))[0];if(token!==session||!canEdit())return;if(!latest?.config)throw Error('No se encontró la versión publicada.');const payload=structuredClone(latest.config);
   for(const item of changes){const path=[...item.path];if(path[0]==='categories'){const name=draft.categories?.[path[1]]?.name;const index=(payload.categories||[]).findIndex(c=>c.name===name);if(index<0)throw Error('La categoría cambió en otra sesión. Recarga los apartados.');path[1]=index}if(path[0]==='header'&&path[1]==='nav'){const original=draft.header?.nav?.[path[2]];const index=(payload.header?.nav||[]).findIndex(n=>n.action===original?.action&&n.target===original?.target);if(index<0)throw Error('El menú cambió en otra sesión. Recarga los apartados.');path[2]=index}put(payload,path,item.value)}
   const publishedRevision=await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{payload,expected_revision:latest.revision,description:'Visibilidad de la página'}});if(token!==session||!canEdit())return;if(!Number.isInteger(publishedRevision))throw Error('El servidor no confirmó la publicación.');
-  draft=mergePublishedDraft(current,draft,payload);revision=publishedRevision;current=structuredClone(payload);for(const item of changes){const key=JSON.stringify(item.path);if(pending.get(key)?.value===item.value)pending.delete(key)}fields();preview();const indicator=document.getElementById('revision');if(indicator)indicator.textContent='Tienda publicada y actualizada';
+  draft=mergePublishedDraft(current,draft,payload);revision=publishedRevision;current=structuredClone(payload);for(const item of changes){const key=JSON.stringify(item.path);if(pending.get(key)?.value===item.value)pending.delete(key)}rememberVisibility();fields();preview();const indicator=document.getElementById('revision');if(indicator)indicator.textContent='Tienda publicada y actualizada';
   localStatus.textContent=pending.size?'✓ Cambios enviados publicados. Hay otras opciones nuevas pendientes de guardar.':'✓ Visibilidad guardada y publicada correctamente.';say('Visibilidad guardada y publicada correctamente.');try{localStorage.setItem('mp_visibility_published',JSON.stringify({revision,time:Date.now()}))}catch{}
  }catch(e){if(token!==session)return;localStatus.textContent='No se pudo publicar: '+e.message;say(localStatus.textContent)}finally{save.disabled=false;save.textContent='Guardar visibilidad y publicar'}
  };box.append(save);

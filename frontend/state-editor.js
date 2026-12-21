@@ -18,24 +18,37 @@
  const fourth=make('section');fourth.append(make('h2','4. Duración y publicación'));field(fourth,'¿Cuánto tiempo estará publicado?',duration);field(fourth,'Fecha y hora de vencimiento',controls.postExpiry);fourth.append(expires);field(fourth,'Publicado en la página',controls.postPublished);field(fourth,'Anclar este estado al principio',controls.postPinned);
  const external=make('details');external.append(make('summary','Opcional: enlazar una publicación de otra red'));field(external,'Procedencia',controls.postPlatform);field(external,'Enlace público externo',controls.postExternal);external.append(controls.postSocialPreview);
  const savedHeading=make('h2','Mis estados');savedHeading.id='savedStatesHeading';controls.savePost.textContent='Guardar estado';controls.cancelPost.textContent='Nuevo estado';tab.append(first,second,audioStep,fourth,external,controls.savePost,controls.cancelPost,savedHeading,controls.posts);
- const editor=window.MP_mediaDraft?.(tab,'el estado');
+ duration.id='stateDuration';
+ const editor=window.MP_mediaDraft?.(tab,'el estado',{
+  scope:'posts',permission:'manage_posts',preview:'mp:state-preview',
+  context:()=>({id,originalExpiry}),
+  uploaded:f=>f===uploadedFile||f===uploadedAudio,
+  restore:record=>{
+   id=record.id;originalExpiry=record.originalExpiry;
+   uploadedFile=uploadedAudio=null;
+   kind();timing();
+   status.textContent=id?'Cambios recuperados. Al guardar se actualizará este estado.':'Se recuperó tu estado sin guardar.';
+  }
+ });
  let loadToken=0;
  const sayLocal=(text,error=false)=>{status.textContent=text;status.style.color=error?'#ffb4ab':'#f4dba3';say(text)};
  function timing(){controls.postExpiry.parentElement.hidden=duration.value!=='custom';try{const d=MP_stateExpiry(duration.value,controls.postExpiry.value,originalExpiry);expires.textContent=d?'Vence: '+new Date(d).toLocaleString('es-EC'):'Permanecerá publicado hasta que lo retires.'}catch(e){expires.textContent=e.message}}
  duration.onchange=timing;controls.postExpiry.onchange=timing;
  function kind(){audioStep.hidden=controls.postKind.value!=='image'}controls.postKind.onchange=kind;
  file.onchange=()=>{uploadedFile=null;if(file.files[0]){controls.postKind.value=file.files[0].type.startsWith('video/')?'video':'image';kind();sayLocal('Archivo seleccionado. Completa el texto y pulsa Guardar estado.')}};
- audioFile.onchange=()=>{uploadedAudio=null};removeAudio.onclick=()=>{audioFile.value='';audioURL.value='';uploadedAudio=null;sayLocal('Audio retirado del borrador. Guarda el estado para aplicar el cambio.')};
+ audioFile.onchange=()=>{uploadedAudio=null};removeAudio.onclick=()=>{audioFile.value='';audioURL.value='';uploadedAudio=null;audioFile.dispatchEvent(new Event('change',{bubbles:true}));sayLocal('Audio retirado del borrador. Guarda el estado para aplicar el cambio.')};
  const safe=u=>{if(!u)return null;const v=new URL(u);if(v.protocol!=='https:'||v.username||v.password)throw Error('Los enlaces deben usar HTTPS');return v.href};
  async function mediaUpload(){window.MP_checkVideo(file);const f=file.files[0];if(f&&f!==uploadedFile){if(!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(f.type))throw Error('Selecciona una foto JPG, PNG, WEBP o video MP4, WEBM');sayLocal('Subiendo archivo… Espera sin cerrar esta pestaña.');const link=controls.postMedia.value,type=controls.postKind.value;
   const uploaded=await MP.upload(f);
   if(f!==file.files[0]||link!==controls.postMedia.value||type!==controls.postKind.value)throw Error('Cambiaste la foto, el video o el enlace. Revisa la selección antes de guardar.');
-  controls.postMedia.value=uploaded;uploadedFile=f;controls.postKind.value=f.type.startsWith('video/')?'video':'image';kind()}preview.replaceChildren();if(controls.postMedia.value){const m=make(controls.postKind.value==='video'?'video':'img');m.src=safe(controls.postMedia.value);if(m.tagName==='VIDEO')m.controls=true;else m.alt=controls.postTitle.value;preview.append(m)}}
+  controls.postMedia.value=uploaded;uploadedFile=f;controls.postKind.value=f.type.startsWith('video/')?'video':'image';kind();editor?.persist()}preview.replaceChildren();if(controls.postMedia.value){const m=make(controls.postKind.value==='video'?'video':'img');m.src=safe(controls.postMedia.value);if(m.tagName==='VIDEO')m.controls=true;else m.alt=controls.postTitle.value;preview.append(m)}}
  const action=fn=>async()=>{if(busy)return;busy=true;controls.savePost.disabled=upload.disabled=true;try{await fn()}catch(e){sayLocal(e.message,true)}finally{busy=false;controls.savePost.disabled=upload.disabled=false}};
  upload.onclick=action(async()=>{if(!file.files[0])throw Error('Selecciona una foto o video');await mediaUpload();sayLocal('Archivo subido. Escribe el título y texto; después pulsa Guardar estado.')});
  function reset(){id=null;controls.posts.querySelector('.mp-media-selected')?.classList.remove('mp-media-selected');originalExpiry=null;uploadedFile=uploadedAudio=null;for(const k of ['postTitle','postBody','postMedia','postExpiry','postExternal'])controls[k].value='';file.value=audioFile.value=audioURL.value=sheet.value='';window.MP_resetVideo?.(file);controls.postKind.value='image';controls.postPlatform.value='web';controls.postPinned.checked=false;controls.postPublished.checked=true;duration.value='7';preview.replaceChildren();kind();timing();editor?.markSaved();window.dispatchEvent(new Event('mp:state-preview'))}
  controls.cancelPost.onclick=()=>{if(!busy&&(!editor||editor.canReplace())){reset();sayLocal('Nuevo estado: completa los cuatro pasos.')}};
  controls.savePost.onclick=action(async()=>{
+  const account=MP.session?.user?.id;
+  editor?.checkFiles();
   if(!controls.postTitle.value.trim())throw Error('Escribe el título del estado');
   // Verificar antes de subir y leer nuevamente al terminar por si el usuario
   // ha seguido completando el formulario durante la transferencia.
@@ -43,13 +56,16 @@
   await mediaUpload();if(controls.postKind.value==='image'&&audioFile.files[0]&&audioFile.files[0]!==uploadedAudio){if(!audioFile.files[0].type.startsWith('audio/'))throw Error('Selecciona un archivo de audio');sayLocal('Subiendo audio…');const sound=audioFile.files[0],link=audioURL.value;
    const uploaded=await MP.upload(sound);
    if(sound!==audioFile.files[0]||link!==audioURL.value||controls.postKind.value!=='image')throw Error('Cambiaste el audio o el tipo de estado. Revisa la selección antes de guardar.');
-   audioURL.value=uploaded;uploadedAudio=sound;
+   audioURL.value=uploaded;uploadedAudio=sound;editor?.persist();
   }
   if(!controls.postTitle.value.trim())throw Error('Escribe el título del estado');
   const expiration=MP_stateExpiry(duration.value,controls.postExpiry.value,originalExpiry),sheetUrl=safe(sheet.value.trim());
   const sent=editor?.snapshot();
   const data={title:controls.postTitle.value.trim(),body:controls.postBody.value,media:safe(controls.postMedia.value),kind:controls.postKind.value,published:controls.postPublished.checked,expires_at:expiration,external_url:safe(controls.postExternal.value),platform:controls.postPlatform.value,pinned:controls.postPinned.checked,audio_url:controls.postKind.value==='image'?safe(audioURL.value):null,sheet_url:sheetUrl};
-  if(id)await MP.update('posts',id,data);else{const rows=await MP.insert('posts',data);id=rows?.[0]?.id||null}
+  if(!account||account!==MP.session?.user?.id)return;
+  const rows=id?await MP.update('posts',id,data):await MP.insert('posts',data);
+  if(account!==MP.session?.user?.id)return;
+  if(!id)id=rows?.[0]?.id||null;
   originalExpiry=expiration;editor?.markSaved(sent);
   if(!editor?.changed()){duration.value='keep';editor?.markSaved()}
   timing();sayLocal(editor?.changed()?'Estado guardado. Hay cambios posteriores sin guardar.':data.published?'Estado publicado. '+expires.textContent:'Estado guardado como borrador.');await window.MP_renderStates();

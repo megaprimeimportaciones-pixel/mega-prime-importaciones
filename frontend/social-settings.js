@@ -42,6 +42,36 @@ if(document.getElementById('contentTab')){
  let rows=[], pending=new Map(), cacheKey='', busy=false, signature='';
  window.MP_pendingContent?.add(()=>busy||rows.some(row=>row.dirty));
 
+ // Los enlaces validados ya se guardan por cuenta. Conservar también las filas
+ // que aún se están escribiendo, sin convertirlas en enlaces publicables.
+ function rememberEdits(){
+  if(!cacheKey||cacheKey!==savedKey())return;
+  const edits=rows.filter(row=>row.dirty).map(({key,name,url,original})=>({key,name,url,original:snapshot(original)}));
+  if(edits.length||pending.size)window.MPDrafts?.save('social',{edits,staged:!!pending.size});
+  else window.MPDrafts?.clear('social');
+ }
+ window.MPDrafts?.register('social',{
+  allowed:()=>MP_can('edit_content'),
+  discard(){
+   const key=savedKey();
+   if(key)localStorage.removeItem(key);
+  },
+  restore(data){
+   if(!Array.isArray(data?.edits)||busy||rows.some(row=>row.dirty))return;
+   loadPending();
+   setRows();
+   for(const {key,name,url,original} of data.edits){
+    const row=rows.find(item=>item.key===key);
+    const edit={key,name,url,original,editing:true,dirty:true};
+    if(row)Object.assign(row,edit);
+    else rows.push(edit);
+   }
+   render();
+   if(!data.edits.length&&!pending.size){window.MPDrafts?.clear('social');return}
+   details.open=true;
+   tell('Borrador de redes recuperado en este dispositivo.');
+  }
+ });
  function tell(message,error=false){
   status.textContent=message;
   status.classList.toggle('mp-social-error',error);
@@ -58,6 +88,8 @@ if(document.getElementById('contentTab')){
  }
  function store(next){
   if(!cacheKey)throw Error('Inicia sesión para guardar los enlaces.');
+  if((localStorage.getItem(cacheKey)||'[]')!==JSON.stringify([...pending]))
+   throw Error('Otra pestaña modificó los enlaces. Copia tus cambios antes de recargar.');
   try{
    if(next.size)localStorage.setItem(cacheKey,JSON.stringify([...next]));
    else localStorage.removeItem(cacheKey);
@@ -112,6 +144,7 @@ if(document.getElementById('contentTab')){
   row.url=url;
   row.editing=false;
   row.dirty=false;
+  rememberEdits();
   tell(change?'Enlace de '+name+' guardado en este navegador. Pulsa Publicar cambios para mostrarlo en la página principal.':'El enlace de '+name+' ya está publicado.');
   return change;
  }
@@ -153,7 +186,7 @@ if(document.getElementById('contentTab')){
    const social={...MPI_CMS_DEFAULTS.social,...latest.config.social,items:items.filter(item=>item?.url)};
    if(MP_can('manage_visibility')&&edits.some(edit=>edit.item))social.visible=true;
    const payload={...latest.config,social}, previous=current;
-   const pendingRows=rows.filter(row=>row.dirty&&!keys.includes(row.key));
+   const pendingRows=rows.filter(row=>row.dirty);
    await publishConfig(payload,'Enlaces de redes sociales',latest.revision);
    if(account!==savedKey())return;
    const rebased=mergePublishedDraft(previous,draft,payload);
@@ -166,9 +199,13 @@ if(document.getElementById('contentTab')){
    setRows();
    for(const row of pendingRows){
     const existing=rows.find(item=>item.key===row.key);
-    if(existing)Object.assign(existing,{name:row.name,url:row.url,editing:true,dirty:true});
+    if(existing){
+     Object.assign(existing,{name:row.name,url:row.url,editing:true,dirty:true});
+     if(!keys.includes(row.key))existing.original=row.original;
+    }
     else rows.push(row);
    }
+   rememberEdits();
    const hidden=social.visible===false||payload.footer?.visible===false;
    tell(hidden?'Cambios publicados. La sección de redes o el pie de página está oculto.':'Cambios publicados en el pie de la página principal.');
   }finally{
@@ -191,7 +228,7 @@ if(document.getElementById('contentTab')){
    name.placeholder='Nombre de la red';
    name.setAttribute('aria-label','Nombre de '+label);
    name.readOnly=!row.editing;
-   name.oninput=()=>{row.name=name.value;row.dirty=true};
+   name.oninput=()=>{row.name=name.value;row.dirty=true;rememberEdits()};
    url.type='url';
    url.value=row.url;
    url.placeholder='https://';
@@ -217,6 +254,7 @@ if(document.getElementById('contentTab')){
     row.url='';
     row.editing=true;
     row.dirty=false;
+    rememberEdits();
     tell(removal?'Retiro guardado. Pulsa Publicar cambios para quitar '+label+' de la página principal.':'Enlace eliminado del borrador.');
     render();
    });
@@ -224,12 +262,13 @@ if(document.getElementById('contentTab')){
    url.oninput=()=>{
     row.url=url.value;
     row.dirty=true;
+    rememberEdits();
     removeButton.disabled=!row.url&&!row.original?.url&&!pending.has(row.key);
    };
    const change=pending.get(row.key);
    state.textContent=change?(change.item?'Guardado · pendiente de publicar':'Retiro pendiente de publicar'):row.original?.url?(row.original.visible===false?'Oculto en la página principal':'Publicado'):'Sin enlace';
    controls.append(saveButton,modifyButton,publishButton,removeButton);
-   if(change)controls.append(action('Descartar cambio',()=>{
+   if(change||row.dirty)controls.append(action('Descartar cambio',()=>{
     const next=new Map(pending);
     next.delete(row.key);
     store(next);
@@ -239,6 +278,7 @@ if(document.getElementById('contentTab')){
      row.editing=!row.url;
      row.dirty=false;
     }else rows=rows.filter(other=>other!==row);
+    rememberEdits();
     tell('Cambio descartado.');
     render();
    }));
@@ -275,7 +315,7 @@ if(document.getElementById('contentTab')){
  actions.append(contacts);
  function sync(){
   if(!details.open||busy||!MP_can('edit_content'))return;
-  if(cacheKey!==savedKey()){loadPending();setRows();render();return}
+  if(cacheKey!==savedKey()){loadPending();setRows();render();if(pending.size)rememberEdits();return}
   if(signature!==publishedSignature()&&!rows.some(row=>row.dirty)){setRows();render()}
  }
  window.MP_openSocialEditor=()=>{

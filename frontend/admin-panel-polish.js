@@ -50,10 +50,10 @@
     nav.setAttribute('aria-label', 'Navegación del panel administrativo');
     nav.dataset.mpiPolished = 'true';
 
-    // Solo se recuerda la elección en esta entrada del historial, nunca los campos.
+    // La entrada actual tiene prioridad. Una pestaña nueva respeta los enlaces directos.
     const key = button => button.dataset.tab || button.id || button.dataset.videoView || button.textContent.trim();
-    const saved = history.state?.mpSection;
-    if (saved?.account && saved.account === MP.session?.user?.id) {
+    function resume(saved) {
+      if (!saved?.account || saved.account !== MP.session?.user?.id) return;
       window.MP_adminNavigated = true;
       let waiting = true;
       const cancel = () => { waiting = false };
@@ -67,6 +67,15 @@
         target?.click();
       }, { once:true });
     }
+    const previous = history.state?.mpSection;
+    if(previous?.account===MP.session?.user?.id) resume(previous);
+    window.MPDrafts?.register('section-view',{
+      allowed:()=>!!MP.session?.user?.id,
+      restore(saved){
+        if(previous?.account===MP.session?.user?.id||new URLSearchParams(location.search).has('seccion'))return;
+        resume(saved);
+      }
+    });
     function highlight(button, remember = true) {
       if (!button || !nav.contains(button) || button.hidden ||
           button.dataset.panelAction || ['logout','changePassword'].includes(button.id)) return;
@@ -78,6 +87,7 @@
       button.setAttribute('aria-current','page');
       const account = MP.session?.user?.id;
       if (remember && account) {
+        window.MPDrafts?.save('section-view',{account,key:key(button)});
         try { history.replaceState({...history.state,mpSection:{account,key:key(button)}},'') } catch {}
       }
     }

@@ -8,20 +8,21 @@ def check_panel_navigation(browser, web):
     # El panel y la vista previa nunca acceden a la tienda ni al servicio real.
     html = re.sub(r'<link\b[^>]*>', '', html, flags=re.I)
     for width in (390, 1366):
-        page = browser.new_page(viewport={'width': width, 'height': 900}, service_workers='block',
-                                has_touch=width==390, is_mobile=width==390)
-        page.set_default_timeout(6000)
+        context = browser.new_context(viewport={'width': width, 'height': 900}, service_workers='block',
+                                      has_touch=width==390, is_mobile=width==390)
+        context.set_default_timeout(6000)
         failures = []
-        page.on('pageerror', lambda e: failures.append(e.stack or str(e)))
+        context.on('page', lambda tab: tab.on('pageerror', lambda e: failures.append(e.stack or str(e))))
         url = 'https://panel.example.invalid/panel.html?seccion=mensajes'
-        page.route('**/*', lambda r: r.abort())
-        page.route(url, lambda r: r.fulfill(content_type='text/html', body=html))
-        page.route('https://panel.example.invalid/index.html', lambda r: r.fulfill(
+        context.route('**/*', lambda r: r.abort())
+        context.route(url, lambda r: r.fulfill(content_type='text/html', body=html))
+        context.route('https://panel.example.invalid/index.html', lambda r: r.fulfill(
             content_type='text/html', body='<html></html>'))
         roof = re.sub(r'<script\b[^>]*\bsrc=[^>]*>.*?</script>', '', (web / 'tejas-y-cubiertas-ecuador.html').read_text(),
                       flags=re.I | re.S)
-        page.route('**/tejas-y-cubiertas-ecuador.html*',lambda r:r.fulfill(content_type='text/html',body=roof))
-        def mount(resume=False):
+        context.route('**/tejas-y-cubiertas-ecuador.html*',lambda r:r.fulfill(content_type='text/html',body=roof))
+        page = context.new_page()
+        def mount(resume=False, user='demo'):
             if resume:
                 page.reload()
             else:
@@ -53,7 +54,7 @@ def check_panel_navigation(browser, web):
                     [structuredClone(account),{id:'editor',role:'editor',email:'editor@example.invalid',active:true}] : [structuredClone(account)];
                   if(name==='inquiries')return [{id:10,name:'Ejemplo',status:'pendiente',contact:'ejemplo@example.invalid',question:'Consulta'}];
                   if(name==='videos')return [{id:2,title:'Vídeo',media_kind:'video',url:'https://example.invalid/test.mp4'}];
-                  if(name==='content')return [{revision:remoteRevision,config:structuredClone(MPI_CMS_DEFAULTS)}];
+                  if(name==='content')return [{revision:remoteRevision,config:structuredClone(window.serverConfig||MPI_CMS_DEFAULTS)}];
                   if(name==='versions'){backupReads++;return [{id:6,created_at:'2026-12-21T02:00:00Z'}]}
                   if(name==='module_registry'){
                     const rows=registry.map(module_key=>({module_key,enabled:!disabled.has(module_key),title:module_key}));
@@ -62,16 +63,18 @@ def check_panel_navigation(browser, web):
                   return [];
                 }
               };
+              for(const method of ['upload','insert','update','remove','manage']){
+                MP[method]=async()=>{unexpected.push(method);throw Error('Escritura inesperada: '+method)};
+              }
             """)
+            page.evaluate('id=>account.id=id', user)
             # Montar los editores en el mismo orden que en el panel distribuido.
-            scripts = re.findall(r'<script src="([a-z-]+[.]js)',(web / 'panel.html').read_text())
+            scripts = re.findall(r'<script src="([a-z0-9_-]+[.]js)',(web / 'panel.html').read_text())
             for file in scripts:
                 if resume and file=='admin-panel-polish.js':
-                    page.evaluate("MP.session={user:{id:'demo'},expires_at:Date.now()/1000+3600}")
+                    page.evaluate("MP.session={user:{id:account.id},expires_at:Date.now()/1000+3600}")
                 if file not in {'config.js','connection.js','client.js','connection-panel.js'}:
                     page.add_script_tag(path=str(web / file))
-                if file == 'calc-rules.js':
-                    page.add_script_tag(path=str(web / 'cms_shared.js'))
 
         mount()
         def click(key):
@@ -296,7 +299,7 @@ def check_panel_navigation(browser, web):
         assert page.input_value('#newPassword')==''
         assert page.input_value('#postTitle')=='Borrador de prueba'
         assert page.input_value('#mpLocationHours')=='En edición'
-        assert page.evaluate("!JSON.stringify(sessionStorage).includes('prueba-solo-en-memoria')")
+        assert page.evaluate("![sessionStorage,localStorage].some(store=>JSON.stringify(store).includes('prueba-solo-en-memoria'))")
         assert page.evaluate('unexpected')==[]
         print('PASS edición, permisos, archivos, notas y navegación en todos los apartados a',width,'px.')
         # Si la sección pierde acceso, cerrarla sin abrir todos los demás módulos.
@@ -314,5 +317,128 @@ def check_panel_navigation(browser, web):
         verify('contentTab')
         for key in ['historyTab','postsTab','contactsTab','usersTab']:
             assert page.locator(f'[data-tab="{key}"]').is_hidden(), key
-        page.close()
         print('PASS navegación estable, respaldo, permisos, foco y respuestas demoradas en',width,'px.')
+
+        # Una pestaña nueva conserva el origen y el almacenamiento local, pero carece
+        # del sessionStorage, del historial y de los controles de la pestaña cerrada.
+        def reopen(user='autoguardado', *, reload=False, newer=False):
+            nonlocal page
+            assert not failures, failures
+            assert page.evaluate('unexpected') == []
+            if reload:
+                page.once('dialog', lambda dialog: dialog.accept() if dialog.type=='beforeunload' else dialog.dismiss())
+            else:
+                page.close()
+                page = context.new_page()
+            mount(resume=reload, user=user)
+            if not reload:
+                assert page.input_value('#postTitle') == ''
+                assert page.eval_on_selector('#videoFile', 'n=>n.files.length') == 0
+            page.evaluate("""async newer=>{
+              if(newer){
+                remoteRevision=9;
+                window.serverConfig=structuredClone(MPI_CMS_DEFAULTS);
+                serverConfig.branding.name='Marca posterior';
+              }
+              MP.session={user:{id:account.id},expires_at:Date.now()/1000+3600};
+              await enter();
+            }""", newer)
+            release()
+
+        def brand_field():
+            click('contentTab')
+            page.select_option('#contentForms > select','branding')
+            return page.locator('#contentForms .mp-content-compact-text input:visible').first
+
+        def check_restored():
+            assert brand_field().input_value() == 'Marca local'
+            assert page.evaluate('draft.branding.name !== current.branding.name')
+            nav('Editar chatbot')
+            assert page.input_value('#faqGreeting') == 'Hola desde el borrador'
+            click('roofingTab')
+            assert page.input_value('#roofInputs [data-roof-field=title]') == 'Tejas para mi casa'
+            assert page.is_enabled('#roofPublish')
+            click('postsTab')
+            assert page.input_value('#postTitle') == 'Título pendiente'
+            assert page.input_value('#postBody') == 'Última tecla'
+            assert not page.is_checked('#postPublished')
+            nav('Fotos y videos permanentes')
+            page.wait_for_function("document.getElementById('videoFile').files.length===1")
+            assert page.eval_on_selector('#videoFile', '''async n=>{
+                const f=n.files[0];return [f.name,f.type,await f.text()]
+            }''') == ['adjunto.png','image/png','contenido local']
+            assert page.input_value('#videoTitle') == 'Foto pendiente'
+
+        # Los formularios con su propio botón de guardado siguen siendo independientes.
+        reopen('demo')
+        click('contentTab')
+        assert page.input_value('#whatsappWelcome') == 'En edición'
+        assert page.input_value('#mpLocationHours') == 'En edición'
+        assert 'https://example.invalid/prueba' in page.locator(
+            '#socialRows input[type=url]:not([readonly])').evaluate_all('nodes=>nodes.map(n=>n.value)')
+        page.select_option('#contentForms > select','branding')
+        page.wait_for_function("document.querySelector('#contentForms input[type=file]')?.files[0]?.name==='marca.png'")
+        nav('Productos y categorías')
+        assert page.locator('.mp-catalog-toolbar select').first.input_value() == 'categories'
+        assert page.locator('.mp-catalog-editor label:has-text("Nombre") input').first.input_value() == 'En edición'
+        nav('Plantillas y actualizaciones TLC')
+        page.wait_for_function("document.getElementById('taTitle').value==='En edición'")
+        assert page.input_value('#taAgreement') == '__new__'
+        reopen()
+        brand_field().fill('Marca local')
+        nav('Editar chatbot')
+        page.fill('#faqGreeting','Hola desde el borrador')
+        click('roofingTab')
+        page.fill('#roofInputs [data-roof-field=title]','Tejas para mi casa')
+        nav('Fotos y videos permanentes')
+        page.fill('#videoTitle','Foto pendiente')
+        page.locator('#videoFile').set_input_files(
+            {'name':'adjunto.png','mimeType':'image/png','buffer':b'contenido local'})
+        page.wait_for_function("MPDrafts.safe('videos') && /guardado/i.test(document.getElementById('mpDraftStatus')?.textContent)")
+        click('postsTab')
+        page.fill('#postTitle','Título pendiente')
+        page.uncheck('#postPublished')
+        page.fill('#postBody','Última tecla')
+        reopen(reload=True)
+        check_restored()
+        reopen('otra-cuenta')
+        assert brand_field().input_value() != 'Marca local'
+        assert page.input_value('#postTitle') == ''
+        assert page.eval_on_selector('#videoFile','n=>n.files.length') == 0
+        reopen()
+        check_restored()
+
+        # Guardar un estado y publicar la marca no debe borrar otros apartados.
+        # El servidor simulado devuelve después una marca aún más reciente.
+        page.evaluate("""() => {
+          const request=MP.request;
+          window.savedPosts=[];
+          MP.insert=async(name,data)=>{
+            if(name!=='posts'){unexpected.push(name);throw Error(name)}
+            savedPosts.push(data);
+            return [{id:13}];
+          };
+          MP.request=async(path,params)=>{
+            if(path!=='/rest/v1/rpc/publish_content')return request(path,params);
+            window.sentConfig=params.body;
+            return ++remoteRevision;
+          };
+        }""")
+        click('postsTab')
+        page.click('#savePost')
+        page.wait_for_function('savedPosts.length===1')
+        assert page.evaluate("savedPosts[0].body==='Última tecla' && !savedPosts[0].published")
+        click('contentTab')
+        page.click('#publish')
+        page.wait_for_function('revision===8')
+        assert page.evaluate("sentConfig.expected_revision===7 && sentConfig.payload.branding.name==='Marca local'")
+        reopen(newer=True)
+        assert brand_field().input_value() == 'Marca posterior'
+        assert page.input_value('#postTitle') == ''
+        nav('Fotos y videos permanentes')
+        page.wait_for_function("document.getElementById('videoFile').files.length===1")
+        assert page.input_value('#videoTitle') == 'Foto pendiente'
+        assert page.evaluate('unexpected') == []
+        assert not failures, failures
+        context.close()
+        print('PASS autoguardado local, recarga, cierre, cuentas, archivos y publicación en',width,'px.')

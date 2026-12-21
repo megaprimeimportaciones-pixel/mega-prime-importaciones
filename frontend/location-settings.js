@@ -68,7 +68,26 @@
  const hours=$('mpLocationHours'),arrival=$('mpLocationArrival'),latField=$('mpLocationLat'),lngField=$('mpLocationLng'),mapPreview=$('mpLocationMapPreview'),openMap=$('mpLocationOpenMap');
  let source='',busy=false,dirty=false;
  window.MP_pendingContent?.add(()=>dirty||busy);
- $('mpLocationFields').addEventListener('input',()=>{dirty=true});
+ const inputs=[field,latField,lngField,hours,arrival];
+ const signature=config=>configSignature(config.location||{});
+ $('mpLocationFields').addEventListener('input',()=>{
+  dirty=true;
+  window.MPDrafts?.save('location',{source,values:inputs.map(node=>node.value)});
+ });
+ window.MPDrafts?.register('location',{
+  allowed:()=>MP_can('edit_content'),
+  restore(data){
+   if(!data?.source||!Array.isArray(data.values)||data.values.length!==inputs.length||dirty||busy)return;
+   source=data.source;
+   inputs.forEach((node,i)=>node.value=data.values[i]);
+   dirty=true;
+   $('mpLocationFields').hidden=false;
+   editor.open=true;
+   refresh();
+   // El enlace pendiente no se envía a Google al recuperar el formulario.
+   status.textContent=source===signature(current)?'Borrador de dirección recuperado en este dispositivo.':'Otra sesión cambió la ubicación. Copia tus cambios antes de volver a pulsar «Modificar dirección y mapa».';
+  }
+ });
  function refresh(){currentAddress.textContent='Dirección actual: '+(resolve(current.location).address||'Pendiente de confirmar')}
  function previewMap(){
   const coords=point(latField.value,lngField.value);
@@ -89,7 +108,8 @@
   if(busy||!MP_can('edit_content'))return;
   if(dirty&&!confirm('Hay cambios sin publicar en la dirección. ¿Quieres descartarlos y volver a cargar los datos publicados?'))return;
   dirty=false;
-  source=JSON.stringify(current.location||{});
+  window.MPDrafts?.clear('location');
+  source=signature(current);
   const location=resolve(current.location);
   field.value=location.mapsUrl||location.address||'';
   hours.value=location.hours||'';
@@ -102,6 +122,8 @@
  };
  save.onclick=async()=>{
   if(busy||!MP_can('edit_content'))return;
+  const account=MP.session?.user?.id;
+  if(!account)return;
   busy=save.disabled=field.disabled=hours.disabled=arrival.disabled=latField.disabled=lngField.disabled=true;
   status.textContent='Publicando la dirección…';
   try{
@@ -113,13 +135,16 @@
    if(hasLat){const coords=point(latField.value,lngField.value);if(!coords)throw Error('La latitud y longitud deben estar completas y dentro de los rangos válidos.');place={...place,...coords,mapsUrl:''};}
    if(!place.latitude||!place.longitude){if(place.latitude===0||place.longitude===0){}else if(!place.mapsUrl&&!place.address)throw Error('No se pudo determinar la ubicación. Introduce una dirección o coordenadas.');}
    const latest=(await MP.table('content','?id=eq.1'))[0];
+   if(account!==MP.session?.user?.id||!MP_can('edit_content'))return;
    if(!latest?.config||!Number.isInteger(latest.revision))throw Error('No se encontró la versión publicada.');
-   if(source!==JSON.stringify(latest.config.location||{}))throw Error('La dirección cambió en otra sesión. Vuelve a abrir Modificar dirección.');
+   if(source!==signature(latest.config))throw Error('La dirección cambió en otra sesión. Vuelve a abrir Modificar dirección.');
    const location={...latest.config.location,...place,latitude:place.latitude??null,longitude:place.longitude??null,hours:hours.value.trim(),arrival:arrival.value.trim(),visible:true};
    const footer={...latest.config.footer,location:location.address,address:''};
    const visibility={...latest.config.visibility,sections:{...latest.config.visibility?.sections,ubicacion:true}};
    const payload={...latest.config,location,footer,visibility},previous=current;
    await publishConfig(payload,'Dirección del local',latest.revision);
+   if(account!==MP.session?.user?.id||!MP_can('edit_content'))return;
+   window.MPDrafts?.clear('location');
    const rebased=mergePublishedDraft(previous,draft,payload);
    draft={...rebased,location,footer:{...rebased.footer,location:footer.location,address:footer.address},visibility:{...rebased.visibility,sections:{...rebased.visibility?.sections,ubicacion:true}}};
    fields();preview();refresh();

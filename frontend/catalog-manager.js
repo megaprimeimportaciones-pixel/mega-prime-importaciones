@@ -13,13 +13,114 @@
  tab.append(make('h1','Productos, modelos y categorías'),make('p','Aquí puedes añadir cubiertas, acabados, herramientas, maquinaria, accesorios, materiales, vehículos y servicios. Selecciona una tarjeta para editar fotos, colores y medidas. El catálogo digital usa estos mismos datos al publicar.'),message,auditPanel,toolbar,palette,gallery,editor);get('workspace').append(tab);
  let selected=null,type='product',dirty=false,busy=false,session=0;
  const pendingImages=new Map();
- window.MP_pendingContent?.add(()=>dirty||pendingImages.size>0);
+ const attachments=new Set();
+ let olderRevision=null;
+ window.MP_pendingContent?.add(()=>dirty||pendingImages.size>0||attachments.size>0);
  const pendingImage=(record,key='image')=>pendingImages.get(record)?.get(key);
- function clearPendingImages(){for(const entries of pendingImages.values())for(const item of entries.values())URL.revokeObjectURL(item.url);pendingImages.clear()}
- function forgetImage(record,key){const entries=pendingImages.get(record),item=entries?.get(key);if(item)URL.revokeObjectURL(item.url);entries?.delete(key);if(!entries?.size)pendingImages.delete(record)}
- async function uploadPendingImages(token){if(pendingImages.size)tell('Subiendo las imágenes seleccionadas…');for(const [record,entries]of [...pendingImages])for(const [key,item]of [...entries]){const url=await MP.upload(item.file);if(token!==session||!allowed())return;item.set(url);item.input.value=url;item.img.src=url;forgetImage(record,key)}updateCard()}
+ function clearPendingImages(discard=true){
+  for(const entries of pendingImages.values())for(const item of entries.values())URL.revokeObjectURL(item.url);
+  pendingImages.clear();
+  if(discard&&(dirty||attachments.size))window.MPDrafts?.clear('catalog');
+  attachments.clear();olderRevision=null;
+ }
+ function forgetImage(record,key,replacement){
+  const entries=pendingImages.get(record),item=entries?.get(key);
+  if(item){URL.revokeObjectURL(item.url);if(item.control!==replacement)item.control.value=''}
+  entries?.delete(key);
+  if(!entries?.size)pendingImages.delete(record);
+  removeAttachment(record,key);
+ }
+ async function uploadPendingImages(token){
+  if(pendingImages.size)tell('Subiendo las imágenes seleccionadas…');
+  for(const [record,entries]of [...pendingImages])for(const [key,item]of [...entries]){
+   const url=await MP.upload(item.file);
+   if(token!==session||!allowed())return;
+   item.set(url);item.input.value=url;item.img.src=url;
+   forgetImage(record,key);storeSelection();
+  }
+  updateCard();
+ }
 
  const allowed=()=>!!window.MP_can?.('edit_content');
+ // La ficha abierta es una copia separada del catálogo hasta pulsar Guardar.
+ // Los archivos se vinculan al objeto que los usa, incluso al mover un modelo.
+ function pathTo(record,root=selected){
+  if(record===root)return [];
+  for(const [key,value] of Object.entries(root)){
+   if(!value||typeof value!=='object')continue;
+   const path=pathTo(record,value);
+   if(path)return [key,...path];
+  }
+ }
+ function storeSelection(){
+  if(!selected||!allowed()||!window.MPDrafts||(!dirty&&!attachments.size))return;
+  const files=[];
+  for(const {record,key,ids} of attachments){
+   const path=pathTo(record);
+   if(!path){forgetImage(record,key);continue}
+   files.push({path,key,ids});
+  }
+  window.MPDrafts.save('catalog',{type,mode:mode.value,selected,files,revision:olderRevision??revision});
+ }
+ function removeAttachment(record,key){
+  for(const item of attachments)if(item.record===record&&item.key===key){
+   attachments.delete(item);
+   for(const id of item.ids)window.MPDrafts?.file('catalog',id,null);
+  }
+ }
+ function bindFiles(input,record,key,onImage){
+  input.onchange=()=>{
+   const files=[...input.files];
+   if(!allowed())return;
+   if(onImage&&files.length&&!/^image\/(jpeg|png|webp)$/.test(files[0].type)){
+    tell('Selecciona una imagen JPG, PNG o WEBP.');input.value='';return;
+   }
+   forgetImage(record,key,input);
+   if(files.length){
+    const ids=files.map(file=>{
+     const id=crypto.randomUUID?.()||Date.now()+'-'+Math.random();
+     window.MPDrafts?.file('catalog',id,file);return id;
+    });
+    attachments.add({record,key,files,ids});
+    onImage?.(files[0]);
+   }
+   dirty=true;updateCard();
+  };
+  const item=[...attachments].find(row=>row.record===record&&row.key===key);
+  if(!item)return;
+  item.assign=()=>{
+   const list=new DataTransfer();
+   for(const file of item.files)list.items.add(file);
+   input.files=list.files;
+   onImage?.(item.files[0]);
+  };
+  if(item.files){
+   try{item.assign()}
+   catch{tell('El navegador no pudo volver a colocar el archivo. Vuelve a seleccionarlo.')}
+  }
+ }
+ window.MPDrafts?.register('catalog',{allowed,restore(data){
+  if(dirty||!data.selected||!['product','category','family'].includes(data.type))return;
+  selected=data.selected;type=data.type;dirty=true;
+  mode.value=data.mode;
+  if(data.revision!==revision)olderRevision=data.revision;
+  for(const {path,key,ids} of data.files){
+   const record=path.reduce((o,k)=>Object.hasOwn(o??{},k)?o[k]:null,selected);
+   if(!record||!ids.length)continue;
+   const item={record,key,ids};
+   attachments.add(item);
+   Promise.all(ids.map(id=>window.MPDrafts.readFile('catalog',id))).then(files=>{
+    if(!attachments.has(item)||!allowed())return;
+    if(files.some(file=>!file))throw Error();
+    item.files=files;item.assign?.();updateCard();
+   }).catch(()=>{
+    if(!attachments.delete(item))return;
+    tell('Un archivo local del catálogo no se pudo recuperar. Vuelve a seleccionarlo.');
+   });
+  }
+  drawEditor();
+  if(olderRevision!==null)tell('Hay una publicación más reciente. Revisa la ficha recuperada antes de guardar.');
+ }});
  const feedback=new Set(),saveButtons=new Set();
  const tell=text=>{message.textContent=text;for(const node of feedback)node.textContent=text;say(text)};
  const errorText=e=>{const text=e?.message||'No se pudo completar la operación';if(/CONFLICT/i.test(text))return 'No se publicó: otra persona guardó una versión nueva. Tu borrador está conservado. Pulsa Cargar catálogo publicado solo después de guardar una copia de tus cambios.';if(/failed to fetch|networkerror|load failed/i.test(text))return 'No se pudo conectar. Revisa tu conexión y vuelve a guardar; tus campos siguen aquí.';return text};
@@ -59,11 +160,27 @@
  const safe=value=>{if(!value)return '';if(/^photo-[a-z0-9-]+$/i.test(value))return 'https://images.unsplash.com/'+value+'?auto=format&fit=crop&w=900&q=80';return window.MPI_safeImage(value)||''};
  const picture=(value,name,record,key='image')=>{const img=make('img');const url=pendingImage(record,key)?.url||safe(value);if(url)img.src=url;else img.hidden=true;img.alt=name||'Selecciona una imagen';img.className='mp-content-image-preview';img.loading='lazy';return img};
  async function downloadImage(value){const r=await fetch(new URL(safe(value),location.href),{credentials:'omit'});if(!r.ok)throw Error('No se pudo descargar la foto');const blob=await r.blob();if(!blob.type.startsWith('image/'))throw Error('No se recibió una imagen');const url=URL.createObjectURL(blob),a=make('a');a.href=url;a.download='mega-prime-imagen.'+({'image/jpeg':'jpg','image/webp':'webp','image/png':'png'}[blob.type]||'img');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
- function imageField(host,label,value,set,record=selected,key='image'){const box=make('div');box.className='mp-catalog-image-field';const img=picture(value,label,record,key);box.append(make('h3',label),img);const input=field(box,'Enlace de la imagen',value,v=>{forgetImage(record,key);set(v);img.src=safe(v);img.hidden=!img.src});const file=make('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.setAttribute('aria-label','Seleccionar '+label);const status=make('p');status.setAttribute('role','status');file.onchange=()=>{const chosen=file.files?.[0];if(!chosen)return;if(!['image/jpeg','image/png','image/webp'].includes(chosen.type)){status.textContent='Selecciona una imagen JPG, PNG o WEBP.';return}forgetImage(record,key);const url=URL.createObjectURL(chosen);if(!pendingImages.has(record))pendingImages.set(record,new Map());pendingImages.get(record).set(key,{file:chosen,url,set,input,img});img.src=url;img.hidden=false;dirty=true;status.textContent='Imagen seleccionada: vista previa local. Se subirá al guardar; todavía no está publicada.';updateCard()};const upload=button('Subir y reemplazar esta imagen',guarded(async()=>{if(!file.files[0])throw Error('Selecciona una imagen');const u=await MP.upload(file.files[0]);set(u);forgetImage(record,key);input.value=u;img.src=u;img.hidden=false;dirty=true;updateCard();status.textContent='Imagen subida. Guarda y publica el producto para mostrarla.';tell('Foto en el borrador del producto. Guarda para conservarla.')}));box.append(file,status,upload,button('Descargar imagen',guarded(()=>downloadImage(input.value))));host.append(box)}
+ function imageField(host,label,value,set,record=selected,key='image'){const box=make('div');box.className='mp-catalog-image-field';const img=picture(value,label,record,key);box.append(make('h3',label),img);const input=field(box,'Enlace de la imagen',value,v=>{forgetImage(record,key);set(v);img.src=safe(v);img.hidden=!img.src});const file=make('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.setAttribute('aria-label','Seleccionar '+label);const status=make('p');status.setAttribute('role','status');
+  bindFiles(file,record,key,chosen=>{
+   const old=pendingImage(record,key);
+   if(old)URL.revokeObjectURL(old.url);
+   const url=URL.createObjectURL(chosen);
+   if(!pendingImages.has(record))pendingImages.set(record,new Map());
+   pendingImages.get(record).set(key,{file:chosen,url,set,input,img,control:file});
+   img.src=url;img.hidden=false;
+   status.textContent='Imagen seleccionada. Se subirá al guardar.';
+  });
+  const upload=button('Subir y reemplazar esta imagen',guarded(async()=>{if(!file.files[0])throw Error('Selecciona una imagen');const u=await MP.upload(file.files[0]);set(u);forgetImage(record,key);input.value=u;img.src=u;img.hidden=false;dirty=true;updateCard();status.textContent='Imagen subida. Guarda y publica el producto para mostrarla.';tell('Foto en el borrador del producto. Guarda para conservarla.')}));box.append(file,status,upload,button('Descargar imagen',guarded(()=>downloadImage(input.value))));host.append(box)}
 
- function collection(host,title,values){const box=make('details');box.append(make('summary',title+' ('+values.length+')'));for(const [i,image]of values.entries()){imageField(box,'Foto '+(i+1),image,v=>values[i]=v,values,i);box.append(button('Retirar foto '+(i+1),()=>{values.splice(i,1);dirty=true;drawEditor()}))}const addImage=make('input');addImage.type='file';addImage.multiple=true;addImage.accept='image/jpeg,image/png,image/webp';box.append(addImage,button('Añadir fotos a esta galería',guarded(async()=>{if(!addImage.files.length)throw Error('Selecciona fotos');if(values.length+addImage.files.length>12)throw Error('Cada galería admite hasta 12 fotos');for(const f of addImage.files)values.push(await MP.upload(f));dirty=true;drawEditor();tell('Fotos añadidas al borrador. Guarda y publica para mostrarlas.')})));host.append(box)}
+ function collection(host,title,values){const box=make('details');box.append(make('summary',title+' ('+values.length+')'));for(const [i,image]of values.entries()){imageField(box,'Foto '+(i+1),image,v=>values[i]=v,values,i);box.append(button('Retirar foto '+(i+1),()=>{forgetImage(values,i);
+    for(const entry of attachments)if(entry.record===values&&typeof entry.key==='number'&&entry.key>i){
+     const images=pendingImages.get(values),old=images?.get(entry.key);
+     if(old){images.delete(entry.key);URL.revokeObjectURL(old.url)}
+     entry.key--;
+    }
+    values.splice(i,1);dirty=true;drawEditor()}))}const addImage=make('input');addImage.type='file';addImage.multiple=true;addImage.accept='image/jpeg,image/png,image/webp';bindFiles(addImage,values,'append');box.append(addImage,button('Añadir fotos a esta galería',guarded(async()=>{if(!addImage.files.length)throw Error('Selecciona fotos');if(values.length+addImage.files.length>12)throw Error('Cada galería admite hasta 12 fotos');for(const f of addImage.files)values.push(await MP.upload(f));removeAttachment(values,'append');dirty=true;drawEditor();tell('Fotos añadidas al borrador. Guarda y publica para mostrarlas.')})));host.append(box)}
  let liveCard=null;
- function updateCard(){if(!liveCard||!selected)return;liveCard.replaceChildren(picture(selected.image,selected.name,selected),make('h3',selected.name||'Nombre del producto'),make('p',selected.subtitle||''),make('p',selected.description||''));if(type==='product'){liveCard.append(make('p',(selected.colors||[]).join(' · ')));for(const v of selected.presets||[]){if(v.image||pendingImage(v))liveCard.append(picture(v.image,v.label||v.model,v));if(v.description)liveCard.append(make('p',v.description));liveCard.append(make('p',[v.label,v.model,v.format,v.thickness&&'Espesor: '+v.thickness,v.width&&'Ancho: '+v.width,v.usefulWidth&&'Ancho útil: '+v.usefulWidth,v.length&&'Largo: '+v.length,v.unit].filter(Boolean).join(' · ')))}}if(type==='product'&&(draft.products||[]).some(p=>p.id!==selected.id&&p.category===selected.category&&p.name.trim().toLowerCase()===String(selected.name||'').trim().toLowerCase()))liveCard.append(make('p','Revisa un posible duplicado: ya existe un producto con ese nombre en esta categoría.'));if(selected.technicalSheet?.url)liveCard.append(make('p','Ficha técnica PDF: '+(selected.technicalSheet.name||'Documento disponible')));liveCard.append(make('p','Vista previa del borrador; publica para mostrar los cambios.'))}
+ function updateCard(){storeSelection();if(!liveCard||!selected)return;liveCard.replaceChildren(picture(selected.image,selected.name,selected),make('h3',selected.name||'Nombre del producto'),make('p',selected.subtitle||''),make('p',selected.description||''));if(type==='product'){liveCard.append(make('p',(selected.colors||[]).join(' · ')));for(const v of selected.presets||[]){if(v.image||pendingImage(v))liveCard.append(picture(v.image,v.label||v.model,v));if(v.description)liveCard.append(make('p',v.description));liveCard.append(make('p',[v.label,v.model,v.format,v.thickness&&'Espesor: '+v.thickness,v.width&&'Ancho: '+v.width,v.usefulWidth&&'Ancho útil: '+v.usefulWidth,v.length&&'Largo: '+v.length,v.unit].filter(Boolean).join(' · ')))}}if(type==='product'&&(draft.products||[]).some(p=>p.id!==selected.id&&p.category===selected.category&&p.name.trim().toLowerCase()===String(selected.name||'').trim().toLowerCase()))liveCard.append(make('p','Revisa un posible duplicado: ya existe un producto con ese nombre en esta categoría.'));if(selected.technicalSheet?.url)liveCard.append(make('p','Ficha técnica PDF: '+(selected.technicalSheet.name||'Documento disponible')));liveCard.append(make('p','Vista previa del borrador; publica para mostrar los cambios.'))}
  function modelSignature(model={},fallback=''){
   const text=[model.label,model.model,model.format,fallback].join(' ');
   const thickness=String(model.thickness||text.match(/(\\d+(?:[.,]\\d+)?)\\s*mm/i)?.[1]||'').replace(',','.').trim();
@@ -102,7 +219,7 @@
   const ids=new Set();
   for(const p of candidates){const label=make('label'),input=make('input');input.type='checkbox';const derived=p.presets?.length?p.presets:[{label:p.subtitle||p.name,format:p.name,thickness:p.name?.match(/\\d+(?:[.,]\\d+)?\\s*mm/i)?.[0]?.replace(/\\s*mm/i,'').trim()||''}];input.checked=(selected.presets||[]).some(a=>derived.some(b=>sameModel(a,b)));if(input.checked)ids.add(p.id);input.onchange=()=>input.checked?ids.add(p.id):ids.delete(p.id);label.append(input,document.createTextNode(' '+p.name+' · '+(p.subtitle||p.presets?.map(v=>v.label).filter(Boolean).join(', ')||'Sin modelo')+(input.checked?' · Coincidencia de modelo':'') ));box.append(label)}
   if(!candidates.length)box.append(make('p','No hay otros registros activos en este grupo.'));
-  if(candidates.length)box.append(button('Unificar seleccionados en este producto',()=>{const sources=(draft.products||[]).filter(p=>ids.has(p.id));if(!sources.length){tell('Selecciona al menos un registro.');return}if(!confirm('Se integrarán '+sources.length+' registros en «'+selected.name+'». Los originales quedarán archivados y ocultos al público. ¿Continuar?'))return;for(const source of sources)mergeProductRecord(selected,source);dirty=true;drawEditor();tell('Registros integrados. Revisa modelos, colores y fotos; después guarda y publica.')}));
+  if(candidates.length)box.append(button('Unificar seleccionados en este producto',()=>{const sources=(draft.products||[]).filter(p=>ids.has(p.id));if(!sources.length){tell('Selecciona al menos un registro.');return}if(!confirm('Se integrarán '+sources.length+' registros en «'+selected.name+'». Los originales quedarán archivados y ocultos al público. ¿Continuar?'))return;for(const source of sources)mergeProductRecord(selected,source);remember();dirty=true;drawEditor();tell('Registros integrados. Revisa modelos, colores y fotos; después guarda y publica.')}));
   host.append(box);
  }
  function models(host){
@@ -115,8 +232,8 @@
    field(row,'Colores disponibles en este modelo (uno por línea)',(v.colors||[]).join('\\n'),x=>v.colors=x.split('\\n').map(x=>x.trim()).filter(Boolean),true);v.imageSets||={};for(const color of v.colors?.length?v.colors:selected.colors||[]){v.imageSets[color]||=[];collection(row,'Fotografías '+color+' de este modelo',v.imageSets[color])}
    const sheet=make('section');sheet.className='mp-model-technical-sheet';sheet.append(make('h3','Ficha técnica PDF de este modelo'));
    if(v.technicalSheet?.url){const a=make('a','Abrir ficha técnica del modelo ↗');a.href=v.technicalSheet.url;a.target='_blank';a.rel='noopener noreferrer';sheet.append(a,make('p',v.technicalSheet.name||'PDF del fabricante'))}else sheet.append(make('p','Adjunta aquí el PDF si este modelo tiene especificaciones diferentes. Si comparte ficha con el grupo, no necesitas cargar otro.'));
-   const pdf=make('input');pdf.type='file';pdf.accept='application/pdf,.pdf';const pdfStatus=make('p');pdfStatus.setAttribute('role','status');
-   sheet.append(pdf,button(v.technicalSheet?'Reemplazar PDF de este modelo':'Adjuntar PDF de este modelo',guarded(async()=>{const chosen=pdf.files?.[0];if(!chosen)throw Error('Selecciona un PDF.');if(chosen.type!=='application/pdf'||!chosen.name.toLowerCase().endsWith('.pdf'))throw Error('Solo se admiten archivos PDF.');if(chosen.size<=0||chosen.size>10*1024*1024)throw Error('El PDF debe pesar entre 1 byte y 10 MB.');if(!selected.id){validateSelection();commit()}if(!Number.isInteger(Number(selected.id)))throw Error('Guarda primero el producto.');v.documentKey||=(crypto.randomUUID?.()||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,9))).replace(/[^a-z0-9_-]/gi,'');pdfStatus.textContent='Subiendo ficha del modelo…';v.technicalSheet=await MP.uploadTechnicalDocument(chosen,'products/'+selected.id+'-model-'+v.documentKey+'.pdf');dirty=true;pdfStatus.textContent='PDF asociado al modelo. Guarda y publica para mostrarlo.';drawEditor()})));
+   const pdf=make('input');pdf.type='file';pdf.accept='application/pdf,.pdf';bindFiles(pdf,v,'pdf');const pdfStatus=make('p');pdfStatus.setAttribute('role','status');
+   sheet.append(pdf,button(v.technicalSheet?'Reemplazar PDF de este modelo':'Adjuntar PDF de este modelo',guarded(async()=>{const chosen=pdf.files?.[0];if(!chosen)throw Error('Selecciona un PDF.');if(chosen.type!=='application/pdf'||!chosen.name.toLowerCase().endsWith('.pdf'))throw Error('Solo se admiten archivos PDF.');if(chosen.size<=0||chosen.size>10*1024*1024)throw Error('El PDF debe pesar entre 1 byte y 10 MB.');if(!selected.id){validateSelection();commit()}if(!Number.isInteger(Number(selected.id)))throw Error('Guarda primero el producto.');v.documentKey||=(crypto.randomUUID?.()||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,9))).replace(/[^a-z0-9_-]/gi,'');pdfStatus.textContent='Subiendo ficha del modelo…';v.technicalSheet=await MP.uploadTechnicalDocument(chosen,'products/'+selected.id+'-model-'+v.documentKey+'.pdf');removeAttachment(v,'pdf');dirty=true;pdfStatus.textContent='PDF asociado al modelo. Guarda y publica para mostrarlo.';drawEditor()})));
    if(v.technicalSheet?.path)sheet.append(button('Retirar PDF de este modelo',()=>{if(!confirm('¿Retirar el PDF de este modelo?'))return;v.technicalSheet=null;dirty=true;drawEditor()}));
    row.append(sheet,button('Eliminar este modelo',()=>{if(!confirm('¿Eliminar el modelo y sus datos del borrador?'))return;selected.presets.splice(i,1);dirty=true;drawEditor()}));section.append(row);
   }
@@ -126,13 +243,20 @@
  const baseColors={Terracota:'#c7562d',Negro:'#191919',Verde:'#299760',Azul:'#2367bc',Rojo:'#a52d1c',Café:'#76574b',Blanco:'#f4f4f0',Gris:'#858b90',Madera:'#b18857'};
  function drawPalette(){paletteContent.replaceChildren();const colors={...baseColors,...draft.catalogColors};for(const [name,value]of Object.entries(colors)){const row=make('label',name+' '),picker=make('input');picker.type='color';picker.value=/^#[0-9a-f]{6}$/i.test(value)?value:'#808080';picker.onchange=()=>{draft.catalogColors={...draft.catalogColors,[name]:picker.value};remember();tell('Tono guardado en el borrador. Publica el catálogo para aplicarlo.')};row.append(picker);paletteContent.append(row)}const name=make('input');name.placeholder='Nombre del color nuevo';const tone=make('input');tone.type='color';tone.value='#c7562d';paletteContent.append(name,tone,button('＋ Añadir color a la bandeja',()=>{const label=name.value.trim();if(!/^[\p{L}0-9 ._-]{1,45}$/u.test(label)||['__proto__','constructor','prototype'].includes(label)){tell('Escribe un nombre de color válido de hasta 45 caracteres.');return}draft.catalogColors={...draft.catalogColors,[label]:tone.value};remember();drawPalette();if(selected&&type==='product')drawEditor();tell('Color añadido a la bandeja. Asígnalo al producto y publica.')}))}
  paletteButton.onclick=()=>{drawPalette();palette.open=true;palette.scrollIntoView({behavior:'smooth',block:'center'})};
- function validateSelection(){if(!selected||!dirty)return;if(type==='product')normalize(selected,draft.products||[]);else if(!String(selected.name||'').trim())throw Error(type==='family'?'Escribe el nombre del grupo':'Escribe el nombre de la categoría')}
+ function validateSelection(){
+  if(!selected||!dirty)return;
+  if([...attachments].some(item=>!item.files))throw Error('Espera a que se recuperen los archivos de la ficha.');
+  if(olderRevision!==null){
+   if(!confirm('La tienda cambió desde que editaste esta ficha. ¿Quieres conservar tus cambios sobre la versión actual?'))throw Error('La ficha sigue en el borrador local.');
+   olderRevision=null;
+  }
+  if(type==='product')normalize(selected,draft.products||[]);else if(!String(selected.name||'').trim())throw Error(type==='family'?'Escribe el nombre del grupo':'Escribe el nombre de la categoría')}
  async function saveDraft(token){validateSelection();await uploadPendingImages(token);if(token!==session||!allowed())return;commit();render();tell('Guardado en el borrador. Pulsa Guardar y publicar para mostrarlo en la página.')}
  function mayReplace(){
   return allowed()&&!busy&&(!dirty||confirm('¿Descartar los cambios de esta ficha que aún no has guardado en el borrador?'));
  }
- function clearSelection(){
-  clearPendingImages();selected=null;dirty=false;liveCard=null;
+ function clearSelection(discard=true){
+  clearPendingImages(discard);selected=null;dirty=false;liveCard=null;
   feedback.clear();saveButtons.clear();editor.replaceChildren();
  }
  function actionBar(){const box=make('div');box.className='mp-catalog-actions';const local=make('p');local.className='mp-catalog-action-status';local.setAttribute('role','status');local.setAttribute('aria-live','polite');feedback.add(local);for(const [label,fn]of [['Guardar en el borrador',saveDraft],['Guardar y publicar',publishAll]]){const b=button(label,guarded(fn));saveButtons.add(b);box.append(b)}box.append(button('Cerrar edición',()=>{if(mayReplace())clearSelection()}),local);return box}
@@ -157,7 +281,7 @@
    if(currentDoc?.url){docs.append(make('h3','Documento exclusivo de este producto'));const link=make('a','Abrir ficha exclusiva ↗');link.href=currentDoc.url;link.target='_blank';link.rel='noopener noreferrer';docs.append(link,make('p','Esta ficha solo se aplica a este producto y prevalece sobre la compartida.'));}
    if(!sharedDoc?.url){docs.append(make('p','Si todos los modelos y colores comparten las mismas características, utiliza la ficha compartida del grupo para evitar cargar el mismo PDF repetidamente.'));}
    if(!familyRecord)docs.append(make('p','No existe un grupo configurado para esta subcategoría. Crea o administra el grupo antes de asignar una ficha compartida.'));
-   if(currentDoc?.url)docs.append(button('Retirar ficha exclusiva',()=>{if(!confirm('¿Retirar la ficha exclusiva? El producto volverá a utilizar la ficha compartida del grupo, si existe.'))return;selected.technicalSheet=null;dirty=true;drawEditor()}));   if(!currentDoc?.url){const unique=make('details');unique.append(make('summary','Ficha exclusiva de este producto (solo si sus especificaciones son diferentes)'));const file=make('input');file.type='file';file.accept='application/pdf,.pdf';const status=make('p');status.setAttribute('role','status');const upload=button('Cargar ficha exclusiva',guarded(async()=>{const chosen=file.files?.[0];if(!chosen)throw Error('Selecciona un PDF.');if(chosen.type!=='application/pdf'||!chosen.name.toLowerCase().endsWith('.pdf'))throw Error('Solo se admiten archivos PDF.');if(chosen.size<=0||chosen.size>10*1024*1024)throw Error('El PDF debe pesar entre 1 byte y 10 MB.');if(!selected.id){validateSelection();commit()}if(!Number.isInteger(Number(selected.id)))throw Error('Guarda primero el producto para asignarle un identificador.');status.textContent='Subiendo PDF exclusivo…';const saved=await MP.uploadTechnicalDocument(chosen,'products/'+selected.id+'.pdf');selected.technicalSheet=saved;dirty=true;status.textContent='Ficha exclusiva cargada. Guarda y publica para mostrarla.';drawEditor()}));unique.append(make('p','Utiliza esta opción únicamente cuando el producto tenga medidas o composición diferentes a la ficha compartida del grupo.'),file,upload,status);docs.append(unique)}
+   if(currentDoc?.url)docs.append(button('Retirar ficha exclusiva',()=>{if(!confirm('¿Retirar la ficha exclusiva? El producto volverá a utilizar la ficha compartida del grupo, si existe.'))return;selected.technicalSheet=null;dirty=true;drawEditor()}));   if(!currentDoc?.url){const unique=make('details');unique.append(make('summary','Ficha exclusiva de este producto (solo si sus especificaciones son diferentes)'));const file=make('input');file.type='file';file.accept='application/pdf,.pdf';bindFiles(file,selected,'pdf');const status=make('p');status.setAttribute('role','status');const upload=button('Cargar ficha exclusiva',guarded(async()=>{const chosen=file.files?.[0];if(!chosen)throw Error('Selecciona un PDF.');if(chosen.type!=='application/pdf'||!chosen.name.toLowerCase().endsWith('.pdf'))throw Error('Solo se admiten archivos PDF.');if(chosen.size<=0||chosen.size>10*1024*1024)throw Error('El PDF debe pesar entre 1 byte y 10 MB.');if(!selected.id){validateSelection();commit()}if(!Number.isInteger(Number(selected.id)))throw Error('Guarda primero el producto para asignarle un identificador.');status.textContent='Subiendo PDF exclusivo…';const saved=await MP.uploadTechnicalDocument(chosen,'products/'+selected.id+'.pdf');selected.technicalSheet=saved;removeAttachment(selected,'pdf');dirty=true;status.textContent='Ficha exclusiva cargada. Guarda y publica para mostrarla.';drawEditor()}));unique.append(make('p','Utiliza esta opción únicamente cuando el producto tenga medidas o composición diferentes a la ficha compartida del grupo.'),file,upload,status);docs.append(unique)}
    form.append(docs);
   }
   if(type==='family'){
@@ -167,7 +291,7 @@
    const groupProducts=(draft.products||[]).filter(p=>p.category===selected.category&&p.subcategory===(selected.key||slug(selected.name)));
    if(currentDoc?.url){const link=make('a','Abrir ficha técnica publicada ↗');link.href=currentDoc.url;link.target='_blank';link.rel='noopener noreferrer';docs.append(link,make('p',(currentDoc.name||'Ficha PDF')+' · Compartida con '+groupProducts.length+' productos.'));}
    else docs.append(make('p','Todavía no hay ficha compartida. Puedes cargarla una sola vez para todo el grupo.'));
-   const file=make('input');file.type='file';file.accept='application/pdf,.pdf';file.setAttribute('aria-label','Seleccionar ficha técnica PDF del grupo');const status=make('p');status.setAttribute('role','status');
+   const file=make('input');file.type='file';file.accept='application/pdf,.pdf';bindFiles(file,selected,'pdf');file.setAttribute('aria-label','Seleccionar ficha técnica PDF del grupo');const status=make('p');status.setAttribute('role','status');
    const upload=button(currentDoc?'Reemplazar ficha compartida':'Cargar ficha técnica compartida',guarded(async()=>{
     const chosen=file.files?.[0];if(!chosen)throw Error('Selecciona un archivo PDF.');
     if(chosen.type!=='application/pdf'||!chosen.name.toLowerCase().endsWith('.pdf'))throw Error('Solo se admiten archivos PDF.');
@@ -176,7 +300,7 @@
     const stableKey=String(selected.category)+'::'+String(selected.key||slug(selected.name));let hash=2166136261;for(const ch of stableKey){hash^=ch.codePointAt(0);hash=Math.imul(hash,16777619)}const anchorId=1000000000+(hash>>>0)%900000000;
     status.textContent='Subiendo la ficha compartida…';
     const saved=await MP.uploadTechnicalDocument(chosen,'products/'+anchorId+'.pdf');
-    selected.technicalSheet=saved;dirty=true;status.textContent='Ficha compartida cargada para este grupo. Se reutilizará para todos sus productos, modelos y colores. Guarda y publica el catálogo para aplicarla.';
+    selected.technicalSheet=saved;removeAttachment(selected,'pdf');dirty=true;status.textContent='Ficha compartida cargada para este grupo. Se reutilizará para todos sus productos, modelos y colores. Guarda y publica el catálogo para aplicarla.';
     tell('Ficha técnica compartida cargada. Guarda y publica el catálogo para que todos los modelos y colores la utilicen.');
     drawEditor();
    }));
@@ -189,7 +313,10 @@
   layout.append(form,aside);const top=actionBar();top.className+=' mp-catalog-actions-sticky';editor.append(top,publishedContext(),layout);updateCard();
 
  }
- function commit(){if(pendingImages.size)throw Error('Guarda las imágenes seleccionadas antes de continuar');if(!selected||!dirty)return;draft.products||=[];draft.categories||=[];if(type==='family'){draft.catalogFamilies||=[];const label=String(selected.name||'').trim();if(!label)throw Error('Escribe el nombre del grupo');const key=selected._originalKey||slug(selected.key||label);const i=draft.catalogFamilies.findIndex(f=>f.category===(selected._originalCategory||selected.category)&&f.key===key);const item={...(i>=0?draft.catalogFamilies[i]:{}),category:selected.category,key,label,description:selected.description||'',image:selected.image||'',technicalSheet:selected.technicalSheet||null};if(i<0)draft.catalogFamilies.push(item);else draft.catalogFamilies[i]=item;if(selected._originalCategory&&selected._originalCategory!==selected.category)draft.products=draft.products.map(p=>p.category===selected._originalCategory&&p.subcategory===key?{...p,category:selected.category}:p);selected.key=key;selected._originalKey=key;selected._originalCategory=selected.category;}else if(type==='product'){const p=normalize(selected,draft.products);if(!draft.categories.some(c=>c.name===p.category))throw Error('La categoría no existe');const i=draft.products.findIndex(x=>x.id===p.id);if(i<0){if(draft.products.length>=500)throw Error('El catálogo admite hasta 500 productos.');draft.products.push(p);}else draft.products[i]=p;selected.id=p.id;selected.name=p.name;selected.subcategory=p.subcategory;selected.price=p.price}else{const name=String(selected.name||'').trim();if(!name)throw Error('Escribe el nombre de la categoría');const index=draft.categories.findIndex(c=>c.name===selected._originalName);if(draft.categories.some((c,i)=>c.name===name&&i!==index))throw Error('Ya existe una categoría con ese nombre');const old=selected._originalName;if(index>=0&&name!==old&&member?.role!=='owner')throw Error('Solo el administrador puede renombrar una categoría existente');const item={...selected,name};delete item._originalName;if(index<0){if(draft.categories.length>=80)throw Error('El catálogo admite hasta 80 categorías.');draft.categories.push({...item,visible:true});}else{draft.categories[index]=item;if(name!==old){draft.products=draft.products.map(p=>p.category===old?{...p,category:name}:p);for(const n of draft.header?.nav||[])if(n.action==='category'&&n.target===old){n.target=name;n.label=name.toUpperCase()}}}selected={...item,_originalName:name}}dirty=false;remember()}
+ function commit(){if(pendingImages.size)throw Error('Guarda las imágenes seleccionadas antes de continuar');if(!selected||!dirty)return;draft.products||=[];draft.categories||=[];if(type==='family'){draft.catalogFamilies||=[];const label=String(selected.name||'').trim();if(!label)throw Error('Escribe el nombre del grupo');const key=selected._originalKey||slug(selected.key||label);const i=draft.catalogFamilies.findIndex(f=>f.category===(selected._originalCategory||selected.category)&&f.key===key);const item={...(i>=0?draft.catalogFamilies[i]:{}),category:selected.category,key,label,description:selected.description||'',image:selected.image||'',technicalSheet:selected.technicalSheet||null};if(i<0)draft.catalogFamilies.push(item);else draft.catalogFamilies[i]=item;if(selected._originalCategory&&selected._originalCategory!==selected.category)draft.products=draft.products.map(p=>p.category===selected._originalCategory&&p.subcategory===key?{...p,category:selected.category}:p);selected.key=key;selected._originalKey=key;selected._originalCategory=selected.category;}else if(type==='product'){const p=normalize(selected,draft.products);if(!draft.categories.some(c=>c.name===p.category))throw Error('La categoría no existe');const i=draft.products.findIndex(x=>x.id===p.id);if(i<0){if(draft.products.length>=500)throw Error('El catálogo admite hasta 500 productos.');draft.products.push(p);}else draft.products[i]=p;selected.id=p.id;selected.name=p.name;selected.subcategory=p.subcategory;selected.price=p.price}else{const name=String(selected.name||'').trim();if(!name)throw Error('Escribe el nombre de la categoría');const index=draft.categories.findIndex(c=>c.name===selected._originalName);if(draft.categories.some((c,i)=>c.name===name&&i!==index))throw Error('Ya existe una categoría con ese nombre');const old=selected._originalName;if(index>=0&&name!==old&&member?.role!=='owner')throw Error('Solo el administrador puede renombrar una categoría existente');const item={...selected,name};delete item._originalName;if(index<0){if(draft.categories.length>=80)throw Error('El catálogo admite hasta 80 categorías.');draft.categories.push({...item,visible:true});}else{draft.categories[index]=item;if(name!==old){draft.products=draft.products.map(p=>p.category===old?{...p,category:name}:p);for(const n of draft.header?.nav||[])if(n.action==='category'&&n.target===old){n.target=name;n.label=name.toUpperCase()}}}selected={...item,_originalName:name}}dirty=false;remember();
+  if(attachments.size){dirty=true;storeSelection()}
+  else window.MPDrafts?.clear('catalog');
+ }
  function collectMediaPaths(config){
   const paths=new Set(),seen=new Set(),visit=value=>{
    if(!value||typeof value!=='object'){if(typeof value==='string'&&value.includes('/storage/v1/object/public/media/')){try{const u=new URL(value),marker='/storage/v1/object/public/media/',i=u.pathname.indexOf(marker);if(i>=0){const path=decodeURIComponent(u.pathname.slice(i+marker.length));if(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:webp|jpe?g|png|mp4|webm|mp3|m4a|ogg|wav)$/i.test(path))paths.add(path)}}catch{}}return}
@@ -215,7 +342,7 @@
   if(!Number.isInteger(next))throw Error('El servidor no confirmó la publicación');
   const newDocuments=collectTechnicalDocPaths(payload),newMedia=collectMediaPaths(payload);
   // Quien publica puede haber seguido escribiendo en otra sección durante el envío.
-  draft=mergePublishedDraft(submitted,draft,payload);current=structuredClone(payload);revision=next;
+  draft=mergePublishedDraft(submitted,draft,payload);current=structuredClone(payload);revision=next;remember();
   render();if(selected)drawEditor();
   let cleanupFailures=0,mediaCleanupFailures=0;
   for(const path of oldDocuments){if(newDocuments.has(path))continue;try{await MP.removeTechnicalDocument(path)}catch(e){cleanupFailures++;console.warn('No se pudo retirar el PDF reemplazado',path,e)}}
@@ -282,13 +409,13 @@
 
  mode.onchange=()=>{groupFilter.value='';render()};groupFilter.onchange=search.oninput=render;filter.onchange=()=>{groupFilter.value='';render()};publish.onclick=guarded(publishAll);reload.onclick=guarded(async()=>{if(!confirm('¿Cargar el catálogo publicado? Se reemplaza el borrador actual.'))return;await load();clearSelection();render()});
  function closeCatalog(){
-  ++session;tab.hidden=true;nav.hidden=true;clearSelection();
+  ++session;tab.hidden=true;nav.hidden=true;clearSelection(false);
   search.value='';mode.value='products';filter.replaceChildren();groupFilter.replaceChildren();
   palette.open=false;paletteContent.replaceChildren();gallery.replaceChildren();auditPanel.replaceChildren();message.textContent='';
  }
  window.addEventListener('mp:permissions',()=>{if(!allowed())closeCatalog();else nav.hidden=false});
  window.addEventListener('mp:session-locked',closeCatalog);
  window.addEventListener('beforeunload',event=>{
-  if(dirty&&allowed()&&MP.session){event.preventDefault();event.returnValue=''}
+  if(dirty&&allowed()&&MP.session&&!window.MPDrafts?.safe('catalog')){event.preventDefault();event.returnValue=''}
  });
 })();

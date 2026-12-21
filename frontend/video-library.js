@@ -153,7 +153,15 @@
  moreEntry.dataset.videoView='more';
  let id=null,offset=0,uploadedFile=null,schemaReady=false,view='all',loadToken=0;
  $('videoPublished').checked=true;
- const editor=window.MP_mediaDraft?.(tab,'la publicación');
+ const editor=window.MP_mediaDraft?.(tab,'la publicación',{
+  scope:'videos',permission:'manage_videos',preview:'mp:video-preview',
+  context:()=>({id}),uploaded:f=>f===uploadedFile,
+  restore:record=>{
+   id=record.id;uploadedFile=null;
+   syncType();
+   $('videoStatus').textContent=id?'Cambios recuperados. Al guardar se actualizará esta publicación.':'Se recuperó tu publicación sin guardar.';
+  }
+ });
  async function openAdmin(mode){
   if(window.MP_can&&!MP_can('manage_videos')){say('No tienes permiso para gestionar videos.');return}
   // Las tres vistas filtran la misma biblioteca. Cambiar de lista nunca
@@ -196,12 +204,13 @@
   checkSelection();
   $('videoURL').value=uploaded;uploadedFile=file;
   $('videoKind').value=file.type.startsWith('image/')?'image':'video';$('videoSource').value='upload';syncType();
+  editor?.persist();
   const quality=report?'Resolución '+report.width+' × '+report.height+' px. Recomendado: MP4 H.264/AAC, 1280 × 720, 24–30 fps y máximo 12 MB; límite absoluto 20 MB. '+(report.warnings.join(' ')||'Resolución y duración dentro de los parámetros recomendados.'):'Imagen optimizada automáticamente cuando conviene.';
   status('Archivo subido al borrador. '+quality+' Pulsa Guardar publicación para aplicarlo.',!!report?.warnings.length);
  }
  function syncType(){const photo=$('videoKind').value==='image';const external=$('videoSource').querySelector('[value=external]');external.disabled=photo;if(photo&&$('videoSource').value==='external')$('videoSource').value='upload';$('videoPoster').closest('label').hidden=photo;}
  $('videoKind').onchange=syncType;
- $('videoFile').onchange=async()=>{uploadedFile=null;const f=$('videoFile').files[0];if(!f)return;if(!types.includes(f.type)){status('Formato no admitido. Usa JPG, PNG, WEBP, MP4 o WEBM.',true);return}if(f.type.startsWith('video/')){try{const report=await MP.inspectVideoUpload(f);if($('videoFile').files[0]!==f)return;$('videoKind').value='video';$('videoSource').value='upload';syncType();const quality=report.width?report.width+' × '+report.height+' px':'resolución no disponible';status('Video compatible: '+f.name+' · '+quality+' · '+(f.size/1048576).toFixed(1)+' MB. '+(report.warnings.join(' ')||'Calidad dentro de los parámetros recomendados.'),report.warnings.length>0)}catch(e){status(e.message,true);return}}else{$('videoKind').value='image';$('videoSource').value='upload';syncType();status('Imagen seleccionada: '+f.name+'. Se optimizará automáticamente si conviene.')} };
+ $('videoFile').onchange=async()=>{uploadedFile=null;const f=$('videoFile').files[0];if(!f)return;if(!types.includes(f.type)){status('Formato no admitido. Usa JPG, PNG, WEBP, MP4 o WEBM.',true);return}if(f.type.startsWith('video/')){try{const report=await MP.inspectVideoUpload(f);if($('videoFile').files[0]!==f)return;$('videoKind').value='video';$('videoSource').value='upload';syncType();editor?.persist();const quality=report.width?report.width+' × '+report.height+' px':'resolución no disponible';status('Video compatible: '+f.name+' · '+quality+' · '+(f.size/1048576).toFixed(1)+' MB. '+(report.warnings.join(' ')||'Calidad dentro de los parámetros recomendados.'),report.warnings.length>0)}catch(e){status(e.message,true);return}}else{$('videoKind').value='image';$('videoSource').value='upload';syncType();status('Imagen seleccionada: '+f.name+'. Se optimizará automáticamente si conviene.')} };
  const data=()=>{const title=$('videoTitle').value.trim();if(!title)throw Error('Escribe el título de la foto o video.');if(!$('videoURL').value.trim())throw Error('Selecciona un archivo o introduce un enlace HTTPS.');return {title,description:$('videoDescription').value,url:url($('videoURL').value),poster:$('videoKind').value==='video'&&$('videoPoster').value?url($('videoPoster').value):null,source:$('videoSource').value,media_kind:$('videoKind').value,sheet_url:$('videoSheet').value.trim()?url($('videoSheet').value.trim()):null,published:$('videoPublished').checked,sort_order:Number($('videoOrder').value)||0,group_name:$('videoGroup').value.trim()||'Novedades',subgroup_name:$('videoSubgroup').value.trim(),featured:$('videoFeatured').checked}};
  function clear(){id=null;$('videoRows').querySelector('.mp-media-selected')?.classList.remove('mp-media-selected');$('videoSubgroup').value='';$('videoFeatured').checked=view==='main';for(const name of ['videoTitle','videoDescription','videoURL','videoPoster','videoSheet'])$(name).value='';$('videoPublished').checked=true;$('videoKind').value='video';$('videoSource').value='upload';$('videoOrder').value='0';syncType();$('videoFile').value='';window.MP_resetVideo?.($('videoFile'));uploadedFile=null;$('videoPreviewArea').replaceChildren();editor?.markSaved();window.dispatchEvent(new Event('mp:video-preview'))}
  function editVideo(v){
@@ -224,10 +233,16 @@
  });
  $('videoUpload').onclick=action(uploadSelected);
  $('videoSave').onclick=action(async()=>{
+  const account=MP.session?.user?.id;
+  editor?.checkFiles();
   if(!$('videoTitle').value.trim())throw Error('Escribe el título de la foto o video.');await ensureGroups();
+  if(!account||account!==MP.session?.user?.id)return;
   if($('videoFile').files[0]&&$('videoSource').value==='upload')await uploadSelected();
+  if(account!==MP.session?.user?.id)return;
   const v=data(),sent=editor?.snapshot();status('Guardando publicación…');
-  if(id)await MP.update('videos',id,v);else{const rows=await MP.insert('videos',v);if(rows?.[0]?.id)id=rows[0].id;}
+  const rows=id?await MP.update('videos',id,v):await MP.insert('videos',v);
+  if(account!==MP.session?.user?.id)return;
+  if(!id)id=rows?.[0]?.id||null;
   editor?.markSaved(sent);
   notifyVideoChange();
   status(editor?.changed()?'Publicación guardada. Hay cambios posteriores sin guardar.':v.published?'Publicación guardada y visible en '+(v.featured?'Página principal':'Más videos')+'. Los otros videos conservan su destino. Recarga la página para ver el cambio de inmediato.':'Publicación guardada como borrador. Marca Publicado en la página y guarda para mostrarlo.');

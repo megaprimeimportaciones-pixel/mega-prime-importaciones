@@ -2335,6 +2335,8 @@ function renumber(){results.querySelectorAll('.mpi-ai-row').forEach((row,i)=>{ro
 <p id="mpiServiceStatus" role="status" hidden></p>
 <main id="mpiManager" hidden>
 <h1>Administrar calculadora</h1><p id="mpiMode"></p>
+<p id="mpiDraftNotice" role="status" hidden></p>
+<button type="button" id="mpiDiscardDraft" hidden>Descartar borrador y cargar lo publicado</button>
 <nav aria-label="Secciones de administración" id="mpiNav"></nav><form id="mpiEditor"><div id="mpiFields"></div>
 <div class="actions"><button type="submit" id="mpiPublish">Guardar cambios</button><a id="mpiBack">Abrir calculadora</a></div></form>
 <p role="status" aria-live="polite" id="mpiMessage"></p></main>
@@ -2359,6 +2361,40 @@ const defaultProductNames=()=>Object.fromEntries([...codigosMPI].map(([sku,code]
 const fresh=()=>({params:{...mpiDefaults},profiles:structuredClone(models),recipes:[],rules:[],formats:[],accessories:structuredClone(window.MPI_CAT_ACCESSORIES||[]).map(a=>({...a,active:true})),familyAccessories:[],outputNames:{},productNames:defaultProductNames(),pricing:{enabled:false,vatRate:15,items:{}}});
 let draft, section='Medidas y formatos', version=0, connection, busy=false;
 const calc=document.querySelector('.container'), form=$('mpiEditor'), fields=$('mpiFields');
+const sections=['Medidas y formatos','Precios','Cubiertas','Sistemas nuevos','Reglas de materiales','Accesorios y reservas','Accesorios por familia','Nombres de resultados'];
+const draftNotice=$('mpiDraftNotice'),discard=$('mpiDiscardDraft');
+let localEditor=null, edits=0, conflict=false;
+function draftStatus(text){
+ draftNotice.hidden=!text;
+ draftNotice.textContent=text+(conflict?' Hay una versión más reciente. Copia los cambios que necesites antes de descartar este borrador.':'');
+ discard.hidden=!text||!localEditor;
+}
+function saveMaterialDraft(){
+ if(!admin||!web)return;
+ ++edits;
+ const saved=localEditor?.save({version,section,draft});
+ draftStatus(saved?'Borrador guardado en este dispositivo.':'No se pudo guardar en este dispositivo. Mantén la ventana abierta.');
+}
+function restoreMaterials(){
+ localEditor=window.parent.mpiBorradorMateriales?.(window);
+ const pending=localEditor?.data;
+ if(pending?.draft&&Number.isInteger(pending.version)){
+   // Admitir campos incompletos. La validación se hace al publicar.
+   conflict=pending.version!==version;
+   version=pending.version;
+   draft=pending.draft;
+   if(sections.includes(pending.section))section=pending.section;
+   edits=1;
+   $('mpiPublish').disabled=conflict;
+   draftStatus('Borrador recuperado en este dispositivo.');
+ }
+ fields.addEventListener('input',saveMaterialDraft);
+ discard.onclick=()=>{
+   if(busy||!confirm('¿Descartar los cambios locales de la calculadora y cargar su versión publicada?'))return;
+   if(localEditor?.clear())location.reload();
+   else draftStatus('No se pudo descartar el borrador local.');
+ };
+}
 const safeID=id=>/^[a-z][a-z0-9_]{1,39}$/.test(id)&&!['constructor','prototype','tostring','valueof'].includes(id);
 const positive=(n,min=0.000001,max=1000000)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
 function check(condition,message){if(!condition)throw Error(message)}
@@ -2474,10 +2510,10 @@ function input(parent,title,obj,key,type='text',options){
 function remove(parent,list,obj){button(parent,'Quitar',()=>{list.splice(list.indexOf(obj),1);render()})}
 function nextCode(){const codes=[...codigosMPI.values(),...draft.formats.map(f=>f.code),...draft.recipes.flatMap(r=>r.rows.map(x=>x.code)),...(draft.accessories||[]).map(a=>a.code),...(draft.familyAccessories||[]).map(a=>a.code)];draft.lastCode=Math.max(Number(draft.lastCode)||0,...codes.map(x=>Number(String(x).slice(3))||0))+1;return 'MPI'+String(draft.lastCode).padStart(5,'0')}
 function preview(parent,text,fn){button(parent,'Probar con 20 m²',()=>{try{text.textContent='Cantidad calculada: '+fn()}catch(e){text.textContent=e.message}});parent.append(text)}
-function render(){
+function render(changed=true){
  fields.replaceChildren();$('mpiNav').replaceChildren();
- for(const name of ['Medidas y formatos','Precios','Cubiertas','Sistemas nuevos','Reglas de materiales','Accesorios y reservas','Accesorios por familia','Nombres de resultados']){
-   button($('mpiNav'),name,()=>{section=name;render()}).setAttribute('aria-pressed',String(name===section));
+ for(const name of sections){
+   button($('mpiNav'),name,()=>{section=name;render(edits>0&&!busy)}).setAttribute('aria-pressed',String(name===section));
  }
  fields.append(node('h2',section));
  if(section==='Medidas y formatos'){
@@ -2584,6 +2620,8 @@ function render(){
    }
    button(fields,'Añadir regla',()=>{draft.rules.push({system:'cielo_pvc',variant:'',code:'MPI00042',name:'',formula:'original'});render()});
  }
+ // Añadir o quitar registros vuelve a dibujar el editor sin generar input.
+ if(changed)saveMaterialDraft();
 }
 function message(t){$('mpiMessage').textContent=t}
 async function api(path,opt={}){
@@ -2598,9 +2636,9 @@ async function token(){
  return jwt;
 }
 form.onsubmit=async ev=>{
- ev.preventDefault();if(!admin||busy)return;busy=true;$('mpiPublish').disabled=true;
+ ev.preventDefault();if(!admin||busy||conflict)return;busy=true;$('mpiPublish').disabled=discard.disabled=true;
  try{
-   const config=validate(draft);
+   const submitted=edits,config=validate(draft);
    if(web){
      const jwt=await token();
      const publicConfig=structuredClone(config);delete publicConfig.pricing;
@@ -2614,9 +2652,16 @@ form.onsubmit=async ev=>{
      window.MPI_PRICE_CATALOG=structuredClone(config.pricing.items||{});
      window.MPI_SHOW_PRICES=!!config.pricing.enabled;
      window.MPI_PRICE_VAT_RATE=Number(config.pricing.vatRate);
+     if(edits!==submitted){
+       saveMaterialDraft();
+       message('Configuración publicada. Quedan cambios posteriores en el borrador.');
+       return;
+     }
+     edits=0;
+     draftStatus(localEditor?.clear()===false?'No se pudo retirar la copia local de lo publicado.':'');
    }else localStorage.setItem(localKey,JSON.stringify(config));
-   draft=config;message(web?'Configuración y precios publicados en una sola operación.':'Cambios guardados en este navegador.');
- }catch(e){message(e.message)}finally{busy=false;$('mpiPublish').disabled=false}
+   draft=config;render(false);message(web?'Configuración y precios publicados en una sola operación.':'Cambios guardados en este navegador.');
+ }catch(e){message(e.message)}finally{busy=false;$('mpiPublish').disabled=discard.disabled=false}
 };
 
  let publishedPhone='',publicDetailsRequest;
@@ -2720,7 +2765,8 @@ async function init(){
    }
    if(admin){
      $('mpiMode').textContent=web?'Configuración compartida de la web. Publica para aplicar los cambios.':'Modo local. Los cambios se guardan en este navegador.';
-     $('mpiPublish').textContent=web?'Publicar en la web':'Guardar en este navegador';form.hidden=false;render();
+     if(web)restoreMaterials();
+     $('mpiPublish').textContent=web?'Publicar en la web':'Guardar en este navegador';form.hidden=false;render(false);
    }else{apply(draft);if(web)void loadQuotePhone()}
    calc.inert=false;$('mpiServiceStatus').hidden=true;
  }catch(e){$('mpiServiceStatus').hidden=false;$('mpiServiceStatus').textContent=e.message+' Revisa la configuración y vuelve a cargar la página.';calc.inert=true}

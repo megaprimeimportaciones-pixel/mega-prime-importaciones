@@ -11,6 +11,12 @@
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n};
   let fallback, initial, model, source, loadedRevision, dirty=false, busy=false, ticket=0, started=false;
+  let recovered=null;
+  window.MPDrafts?.register('seo',{
+    allowed,
+    // La plantilla de la página se carga al entrar en esta sección.
+    restore(data){if(data?.initial?.page&&Array.isArray(data.model?.page?.faq))recovered=data}
+  });
   window.MP_pendingContent?.add(()=>dirty||busy);
   const message=(value,err=false)=>{status.textContent=value;status.classList.toggle('rt-error',err)};
   const state=config=>({
@@ -34,6 +40,8 @@
   }
   function changed(){
     dirty=!equal(model,initial);
+    if(dirty)window.MPDrafts?.save('seo',{initial,model});
+    else window.MPDrafts?.clear('seo');
     controls();
     message(dirty?'Cambios sin publicar':'Sin cambios pendientes');
     showPreview();
@@ -74,8 +82,23 @@
     };
     paint();box.append(list,add);
   }
-  function draw(config){
+  function draw(config,saved=null){
     source=config;initial=state(config);model=structuredClone(initial);dirty=false;
+    if(saved){
+      // Conservar la base de cada edición para detectar conflictos al publicar.
+      // Las partes que no tocó el editor se leen de la versión más reciente.
+      function recover(base,target,before,after,keys){
+        for(const key of keys){
+          if(!Object.hasOwn(before,key)||!Object.hasOwn(after,key)||
+             equal(before[key],after[key])||equal(target[key],after[key]))continue;
+          base[key]=before[key];
+          target[key]=after[key];
+          dirty=true;
+        }
+      }
+      recover(initial.page,model.page,saved.initial.page,saved.model.page,Object.keys(initial.page));
+      recover(initial,model,saved.initial,saved.model,['homeTitle','homeDesc','productText']);
+    }
     form.replaceChildren(el('legend','Contenido de la página'));
     for(const [name,rows] of api.groups){
       const key=rows[0][0],box=group(name,key==='title'||key==='crumb');
@@ -154,8 +177,10 @@
       }
       if(!fallback && !(await previewReady))throw Error('No se pudo abrir la plantilla. Vuelve a cargar la sección.');
       if(token!==ticket||!allowed())return;
-      draw(row.config);loadedRevision=row.revision;
-      message('Tienda publicada y actualizada');
+      draw(row.config,reload?null:recovered);loadedRevision=row.revision;
+      if(reload||(recovered&&!dirty))window.MPDrafts?.clear('seo');
+      recovered=null;
+      message(dirty?'Borrador de Tejas y SEO recuperado en este dispositivo.':'Tienda publicada y actualizada');
     }catch(e){if(token===ticket)message(e.message,true)}
     finally{if(token===ticket){busy=false;controls()}}
   }
@@ -219,6 +244,7 @@
           try{localStorage.setItem('mp_catalog_published',JSON.stringify({revision:saved,time:Date.now()}))}catch{}
         }
       }
+      window.MPDrafts?.clear('seo');
       draw(payload);loadedRevision=equal(payload,current)?revision:null;message('Tienda publicada y actualizada');
     }catch(e){
       if(token!==ticket)return;
@@ -233,7 +259,7 @@
   button.addEventListener('click',()=>{if(!allowed()){tab.hidden=true;return}open();scroll(tab)});
   const close=()=>{
     ++ticket;button.hidden=true;tab.hidden=true;form.replaceChildren();
-    initial=model=source=null;loadedRevision=null;busy=dirty=started=false;status.textContent='';
+    initial=model=source=recovered=null;loadedRevision=null;busy=dirty=started=false;status.textContent='';
     frame.removeAttribute('src');fallback=null;
   };
   window.addEventListener('mp:session-locked',close);
@@ -246,6 +272,6 @@
       setTimeout(()=>{if(!window.MP_adminNavigated&&allowed())button.click()},0);
   });
   window.addEventListener('beforeunload',event=>{
-    if(dirty&&MP.session&&allowed()){event.preventDefault();event.returnValue=''}
+    if(dirty&&MP.session&&allowed()&&(busy||!window.MPDrafts?.safe('seo'))){event.preventDefault();event.returnValue=''}
   });
 })();

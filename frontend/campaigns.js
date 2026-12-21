@@ -19,7 +19,23 @@ file.onchange=run(async()=>{
 });
 const exportX=button('Exportar Excel',async()=>{const XLSX=await window.MP_loadXlsx();const {valid}=normalize();const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,XLSX.utils.aoa_to_sheet([['telefono'],...valid.map(n=>[n])]),'Contactos');XLSX.writeFile(b,'contactos.xlsx')});host.append(exportX);
 const section=document.createElement('div');section.innerHTML='<h2>Mensajería por WhatsApp Business</h2><p>Requiere proveedor configurado y plantilla aprobada por Meta con un parámetro de texto. El envío se ejecuta en el servidor, mediante cola persistente.</p><label>Nombre de campaña<input id="campaignName"></label><label>Plantilla aprobada<input id="campaignTemplate"></label><label>Código de idioma<input id="campaignLanguage" value="es"></label><label>Mensaje para el parámetro de la plantilla<textarea id="campaignMessage"></textarea></label><label>Imagen HTTPS (solo plantilla con cabecera de imagen)<input id="campaignImage" type="url"></label><div id="campaigns"></div>';host.append(section);
-section.insertBefore(button('Confirmar autorización y poner en cola',async()=>{const {valid,invalid}=normalize();if(!valid.length||invalid.length||!$('consent').checked)throw Error('Revisa números y autorización');for(const id of ['campaignName','campaignTemplate','campaignMessage'])if(!$(id).value.trim())throw Error('Completa campaña, plantilla y mensaje');if(!confirm('¿Confirmas la autorización y el envío a '+valid.length+' contactos?'))return;const image=$('campaignImage').value;if(image&&!/^https:\/\//.test(image))throw Error('La imagen debe usar HTTPS');const [campaign]=await MP.insert('campaigns',{name:$('campaignName').value,template:$('campaignTemplate').value,language:$('campaignLanguage').value,message:$('campaignMessage').value,image:image||null,consent_at:new Date().toISOString()});await MP.request('/rest/v1/rpc/enqueue_campaign',{method:'POST',body:{campaign:campaign.id,phones:valid}});await campaigns();say('Campaña en cola. El servidor procesará los envíos si está configurado y en ejecución.')}),$('campaigns'));
+// Nunca recordar una autorización, el archivo importado ni los destinatarios.
+const campaignFields=['campaignName','campaignTemplate','campaignMessage','campaignImage','campaignLanguage'];
+const campaignValues=()=>Object.fromEntries(campaignFields.map(id=>[id,$(id).value]));
+const original=JSON.stringify(campaignValues());
+window.MPDrafts?.register('campaign',{allowed:canReadCampaigns,restore(data){
+ for(const id of campaignFields)if(typeof data[id]==='string')$(id).value=data[id];
+}});
+window.MPDrafts?.register('list',{allowed:canReadCampaigns,restore(data){
+ if(typeof data.name==='string')$('listName').value=data.name;
+}});
+$('listName').oninput=()=>$('listName').value?window.MPDrafts?.save('list',{name:$('listName').value}):window.MPDrafts?.clear('list');
+section.addEventListener('input',()=>{
+ const values=campaignValues();
+ if(JSON.stringify(values)===original)window.MPDrafts?.clear('campaign');
+ else window.MPDrafts?.save('campaign',values);
+});
+section.insertBefore(button('Confirmar autorización y poner en cola',async()=>{const {valid,invalid}=normalize();if(!valid.length||invalid.length||!$('consent').checked)throw Error('Revisa números y autorización');for(const id of ['campaignName','campaignTemplate','campaignMessage'])if(!$(id).value.trim())throw Error('Completa campaña, plantilla y mensaje');if(!confirm('¿Confirmas la autorización y el envío a '+valid.length+' contactos?'))return;const image=$('campaignImage').value;if(image&&!/^https:\/\//.test(image))throw Error('La imagen debe usar HTTPS');const submitted=JSON.stringify(campaignValues());const [campaign]=await MP.insert('campaigns',{name:$('campaignName').value,template:$('campaignTemplate').value,language:$('campaignLanguage').value,message:$('campaignMessage').value,image:image||null,consent_at:new Date().toISOString()});await MP.request('/rest/v1/rpc/enqueue_campaign',{method:'POST',body:{campaign:campaign.id,phones:valid}});if(submitted===JSON.stringify(campaignValues()))window.MPDrafts?.clear('campaign');await campaigns();say('Campaña en cola. El servidor procesará los envíos si está configurado y en ejecución.')}),$('campaigns'));
 let generation=0,loading=false;
 function canReadCampaigns(){
  return !!MP.session&&member?.role==='owner'&&!$('workspace').hidden;

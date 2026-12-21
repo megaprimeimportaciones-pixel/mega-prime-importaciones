@@ -82,7 +82,7 @@
  const shortcuts=el('div');shortcuts.className='mp-content-shortcuts';shortcuts.dataset.permission='edit_content';holder.children[0].textContent='Editar textos, fotos y apartados de la página';holder.children[0].after(shortcuts);const guidance=el('p','Elige abajo qué parte de la página quieres editar. Los cambios quedan en borrador hasta pulsar Guardar y publicar.');shortcuts.append(guidance);
  const quickGroups=[['roofingPage','Tejas españolas y SEO'],['branding','Nombre Mega Prime Importaciones y logotipos'],['header','Menú: Inicio, Cubiertas, Acabados y demás enlaces'],['hero','Portada: Ideas para construir, cubiertas y acabados'],['__heroPhotos','Fotos que cambian en la portada'],['categorySection','Texto: Explora las categorías'],['categories','Fotos y descripciones de categorías'],['catalog','Texto: Materiales para tu proyecto'],['products','Productos: nombres, fotos, descripciones y colores'],['company','Empresa, misión y visión'],['footer','Textos e imágenes del pie de página'],['design','Colores y efectos'],['videoLibrary','Videos: encabezados, tarjeta Nuestros videos y guía'],['distributors','Distribuidores y soluciones para constructores'],['reviews','Opiniones, valoraciones y promedio general'],['indicators','Indicadores y gráficos'],['benefits','Asesoría y beneficios'],['technicalBenefits','Beneficios técnicos y asesorías'],['contactSection','Contacto, correo y teléfonos'],['location','Ubicación y mapa'],['social','Redes sociales: enlaces e imágenes'],['whatsapp','WhatsApp y números de atención'],['quoteUI','Carrito y solicitud de cotización'],['quotePrint','Textos de cotización y documento PDF'],['catalogPrint','Catálogo digital y documento descargable'],['updates','Estados: título y textos de la sección']];
  quickGroups.splice(quickGroups.findIndex(([key])=>key==='company')+1,0,['supplier','Materiales y respaldo técnico: foto y ficha']);
- for(const [key,text]of quickGroups){const b=el('button',text);b.type='button';b.onclick=()=>{if(key==='roofingPage'){document.getElementById('roofingButton').click();return}if(key==='location'&&window.MP_openLocationEditor){MP_openLocationEditor();return}if(key==='whatsapp'&&window.MP_openContacts){MP_openContacts();return}if(key==='social'&&window.MP_openSocialEditor){MP_openSocialEditor();return}if(['products','categories'].includes(key)&&window.MP_openCatalog){MP_openCatalog(key);return}select.value=key;render();for(const details of form.querySelectorAll(':scope > details')){details.open=true;details.ontoggle?.()}form.scrollIntoView?.({behavior:'smooth',block:'start'})};shortcuts.append(b)}
+ for(const [key,text]of quickGroups){const b=el('button',text);b.type='button';b.onclick=()=>{if(key==='roofingPage'){document.getElementById('roofingButton').click();return}if(key==='location'&&window.MP_openLocationEditor){MP_openLocationEditor();return}if(key==='whatsapp'&&window.MP_openContacts){MP_openContacts();return}if(key==='social'&&window.MP_openSocialEditor){MP_openSocialEditor();return}if(['products','categories'].includes(key)&&window.MP_openCatalog){MP_openCatalog(key);return}chooseSection(key);for(const details of form.querySelectorAll(':scope > details')){details.open=true;details.ontoggle?.()}form.scrollIntoView?.({behavior:'smooth',block:'start'})};shortcuts.append(b)}
  let updating=false;
  const canOrder=()=>window.MP_can?.('manage_visibility')&&window.MP_can?.('edit_content');
  const orderButton=el('button','Orden de los apartados');
@@ -95,8 +95,7 @@
  orderButton.onclick=()=>{
   if(!canOrder())return;
   contentButton?.click();
-  select.value='sections';
-  render();
+  chooseSection('sections');
   form.scrollIntoView({block:'start'});
  };
  let openOrder=new URLSearchParams(location.search).get('seccion')==='orden';
@@ -202,28 +201,79 @@
  function assign(path,v){let o=draft;for(const k of path.slice(0,-1))o=o[k];o[path.at(-1)]=v;updating=true;try{remember()}finally{updating=false}}
  function title(k){return labels[k]||groups[k]||String(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ')}
  function normalizeContentKey(k){return String(k||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()}
- // Reutilizar el control de archivo de una misma ficha al volver, sin guardar
- // el archivo en el navegador ni asociarlo a otro producto si cambia la lista.
+ // Mantener el archivo en el dispositivo y vincularlo al elemento que se editó.
  const picks=new Map();
  window.MP_pendingContent?.add(()=>picks.size>0);
+ const canEdit=()=>!!window.MP_can?.('edit_content');
+ const fileOwner=path=>{
+  const i=path.findLastIndex(k=>typeof k==='number');
+  return i<0?null:at(draft,path.slice(0,i+1));
+ };
+ // Una publicación puede sustituir las referencias por copias de las fichas.
+ const sameOwner=(a,b)=>a===b||(a?.id!=null&&a.id===b?.id)||
+  (a!=null&&b!=null&&JSON.stringify(a)===JSON.stringify(b));
+ function savePicks(){
+  if(!picks.size){window.MPDrafts?.clear('content-files');return}
+  const files=[];
+  for(const [key,{owner}] of picks){
+   const path=JSON.parse(key);
+   if(sameOwner(fileOwner(path),owner))files.push({path,id:owner?.id??null});
+  }
+  window.MPDrafts?.save('content-files',{revision,files});
+ }
+ function removePick(key){
+  if(!picks.delete(key))return;
+  window.MPDrafts?.file('content-files',key,null);
+  savePicks();
+ }
  function fileField(path){
   const key=JSON.stringify(path);
-  const item=path.findLastIndex(k=>typeof k==='number');
-  const owner=item<0?null:at(draft,path.slice(0,item+1));
+  const owner=fileOwner(path);
   const previous=picks.get(key);
-  if(previous&&previous.owner===owner)return previous.input;
-  picks.delete(key);
+  if(previous&&sameOwner(previous.owner,owner))return previous.input;
+  removePick(key);
   const input=el('input');input.type='file';
   input.onchange=()=>{
-   if(input.files?.length)picks.set(key,{input,owner});
-   else picks.delete(key);
+   if(!canEdit()||!sameOwner(owner,fileOwner(path)))return;
+   if(!input.files?.length){removePick(key);return}
+   picks.set(key,{input,owner});
+   window.MPDrafts?.file('content-files',key,input.files[0]);
+   savePicks();
   };
   return input;
  }
  function uploaded(path,file,chosen){
-  if(chosen!==file.files[0])throw Error('Cambiaste el archivo durante la subida. Revisa tu selección antes de guardar.');
-  picks.delete(JSON.stringify(path));file.value='';
+  const key=JSON.stringify(path);
+  if(chosen!==file.files[0]||picks.get(key)?.input!==file||!sameOwner(picks.get(key).owner,fileOwner(path)))throw Error('Cambiaste el archivo durante la subida. Revisa tu selección antes de guardar.');
+  removePick(key);file.value='';
  }
+ window.MPDrafts?.register('content-files',{allowed:canEdit,restore(data){
+  for(const {path,id} of data.files){
+   if(!Array.isArray(path)||typeof at(draft,path)!=='string')continue;
+   const key=JSON.stringify(path),owner=fileOwner(path);
+   if(picks.has(key)||(owner?.id??null)!==id)continue;
+   if(owner!==null&&id===null&&data.revision!==revision){
+    say('La lista publicada cambió. Vuelve a seleccionar el archivo para la ficha correcta.');
+    continue;
+   }
+   const input=fileField(path),pick={input,owner};
+   picks.set(key,pick);
+   window.MPDrafts.readFile('content-files',key).then(file=>{
+    if(picks.get(key)!==pick||!canEdit()||!sameOwner(fileOwner(path),owner))return;
+    if(!file)throw Error();
+    const files=new DataTransfer();files.items.add(file);input.files=files.files;
+   }).catch(()=>{
+    if(picks.get(key)!==pick)return;
+    picks.delete(key);
+    say('Vuelve a seleccionar el archivo que quedó pendiente en el editor de contenido.');
+   });
+  }
+  render();
+ }});
+ window.MPDrafts?.register('content-view',{allowed:canEdit,restore({section}){
+  if(![...select.options].some(o=>o.value===section))return;
+  select.value=section;render();
+ }});
  function draw(value,path,host){
   if(Array.isArray(value)){
    const list=el('div');host.append(list);value.forEach((v,i)=>{const item=el('details'),summary=el('summary',(v&&typeof v==='object'?(v.name||v.title||v.label||v.question):v)||'Elemento '+(i+1));item.append(summary);let built=false;item.ontoggle=()=>{if(item.open&&!built){built=true;draw(v,[...path,i],item)}};
@@ -269,6 +319,7 @@
   const add=el('button','Añadir foto de este producto a la portada');add.type='button';add.onclick=()=>{if(ids.length>=24){say('La portada admite hasta 24 imágenes.');return}const p=products.find(p=>String(p.id)===picker.value);if(!p)return;ids.push(p.id);assign(['hero','featuredIds'],ids);render()};form.append(picker,add)
  }
  function fill(def,actual){if(actual===undefined)return structuredClone(def);if(def&&actual&&typeof def==='object'&&typeof actual==='object'&&!Array.isArray(def)&&!Array.isArray(actual)){const result={...actual};for(const k of Object.keys(def))result[k]=fill(def[k],actual[k]);return result}return actual}
+ window.MP_contentDefaults=source=>fill(MPI_CMS_DEFAULTS,source);
  function applyAdminTypography(t){
   const value=(key,fallback,min,max)=>Math.max(min,Math.min(max,Number(t?.[key])||fallback));
   const body=value('bodyPx',14,12,20),small=value('smallPx',12,10,16),button=value('buttonPx',14,12,18),section=value('sectionTitlePx',25,18,42),card=value('cardTitlePx',16,13,26);
@@ -299,7 +350,12 @@
    fields.forEach(field=>form.append(field));
   }
   const apply=el('button','Aplicar y ver el borrador');apply.type='button';apply.onclick=()=>{updating=true;try{fields();preview();say('Borrador actualizado. Pulsa Guardar y publicar para mostrarlo en la página.')}finally{updating=false}};form.append(apply)}
- select.onchange=()=>{render();if(select.value==='whatsapp')window.MP_openContacts?.()};
+ function chooseSection(key){
+  select.value=key;
+  render();
+  if(canEdit())window.MPDrafts?.save('content-view',{section:select.value});
+ }
+ select.onchange=()=>{chooseSection(select.value);if(select.value==='whatsapp')window.MP_openContacts?.()};
  // No sustituir los controles ni los archivos seleccionados al refrescar otro apartado.
  const accessKey=()=>['edit_content','manage_visibility','manage_chatbot'].map(key=>!!window.MP_can?.(key)).join(',');
  function formKey(){
@@ -320,6 +376,8 @@
  });
  window.addEventListener('mp:draft-changed',()=>{
   const next=formKey();
+  for(const [key,{owner}] of picks)if(!sameOwner(fileOwner(JSON.parse(key)),owner))removePick(key);
+  if(picks.size)savePicks();
   if(updating)lastForm=next;
   else if(lastAccess!==accessKey()||lastForm!==next)render();
  });
