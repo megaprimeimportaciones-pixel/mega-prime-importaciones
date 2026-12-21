@@ -18,10 +18,13 @@ grant usage on schema public,auth,storage to anon,authenticated,service_role;
 grant select,insert,update,delete on storage.objects to anon,authenticated;`);
 for(const f of readdirSync(new URL('../migraciones/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort()){try{await db.exec(readFileSync(new URL('../migraciones/'+f,import.meta.url),'utf8'))}catch(error){console.error('Migration failed:',f);throw error}}
 const migrations=new URL('../supabase/migrations/',import.meta.url);
-for (const suffix of ['_owner_chat_alert_delivery.sql','_guard_owner_chat_alerts.sql','_owner_mobile_alerts.sql']) {
+function migrationSQL(suffix) {
   const files=readdirSync(migrations).filter(f=>f.endsWith(suffix));
   assert.equal(files.length,1,'Se requiere una sola migración '+suffix);
-  await db.exec(readFileSync(new URL(files[0],migrations),'utf8'));
+  return readFileSync(new URL(files[0],migrations),'utf8');
+}
+for (const suffix of ['_publication_backup_and_30_version_retention.sql','_owner_chat_alert_delivery.sql','_guard_owner_chat_alerts.sql','_owner_mobile_alerts.sql']) {
+  await db.exec(migrationSQL(suffix));
 }
 const owner='10000000-0000-4000-8000-000000000001',editor='10000000-0000-4000-8000-000000000002';
 const os='20000000-0000-4000-8000-000000000001',es='20000000-0000-4000-8000-000000000002';
@@ -30,6 +33,35 @@ await db.exec(`insert into public.mpi_materiales_admin(user_id) values('${owner}
 async function as(id,session){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(id?{sub:id,session_id:session}:{})]);await db.exec('set role '+(id?'authenticated':'anon'))}
 async function denied(sql,args=[]){let failed=false;try{await db.query(sql,args)}catch{failed=true}assert(failed,'Se esperaba rechazo: '+sql)}
 await as(owner,os);assert.equal((await db.query('select public.staff_role() r')).rows[0].r,'owner');
+const retentionSQL=readFileSync(new URL('single_publication_backup.sql',import.meta.url),'utf8');
+const snapshot=async()=> (await db.query(`select
+  (select count(*)::int from public.content) as live,
+  (select revision from public.content where id=1) as active,
+  (select count(*)::int from public.versions) as backups,
+  (select max(revision) from public.versions) as previous,
+  (select count(*)::int from private.content_publication_backups) as duplicates`)).rows[0];
+// Reproducir en una base efímera el historial antiguo y la rotación que lo sustituye.
+await db.exec('begin');
+for(let i=0;i<31;i++){
+  await db.query('select public.publish_content($1::jsonb,$2)',[JSON.stringify({title:'Portada '+(i+1)}),i]);
+}
+await db.exec('reset role');
+assert.deepEqual(await snapshot(),{live:1,active:31,backups:30,previous:30,duplicates:30});
+const before=(await db.query('select * from public.content')).rows;
+const previous=(await db.query('select * from public.versions order by id desc limit 1')).rows;
+await db.exec(retentionSQL);
+assert.deepEqual((await db.query('select * from public.content')).rows,before);
+assert.deepEqual((await db.query('select * from public.versions')).rows,previous);
+assert.deepEqual(await snapshot(),{live:1,active:31,backups:1,previous:30,duplicates:0});
+for(let i=31;i<66;i++){
+  await as(owner,os);
+  await db.query('select public.publish_content($1::jsonb,$2)',[JSON.stringify({title:'Portada '+(i+1)}),i]);
+  await db.exec('reset role');
+  assert.deepEqual(await snapshot(),{live:1,active:i+1,backups:1,previous:i,duplicates:0});
+}
+await db.exec('rollback; reset role');
+await db.exec(retentionSQL);
+await as(owner,os);
 assert.equal((await db.query('select count(*)::int n from public.module_registry')).rows[0].n,8);
 const materialRevisionBeforeOwner=(await db.query('select revision from public.mpi_materiales_config where id=1')).rows[0].revision;await db.query('update public.mpi_materiales_config set config=config where id=1');assert.equal((await db.query('select revision from public.mpi_materiales_config where id=1')).rows[0].revision,materialRevisionBeforeOwner+1,'El propietario puede actualizar la configuración de materiales.');
 const config={schema:43,sections:['resenas','catalogo','videos','inicio'].map(key=>({key,visible:true})),categories:[{name:'A',visible:true},{name:'B',visible:false}],products:[{id:1,category:'A',published:true},{id:2,category:'A',published:false},{id:3,category:'B',published:true}],reviews:{items:[]},customBlocks:[{visible:false,title:'oculto'}]};
@@ -42,7 +74,16 @@ const projection=(await db.query('select public.public_content() c')).rows[0].c;
 assert.deepEqual(projection.config.sections,config.sections,'La tienda recibe los apartados en el orden publicado.');
 await denied('select public.publish_content($1::jsonb,1)',[JSON.stringify(config)]);
 await as(editor,es);assert.equal((await db.query('select public.staff_role() r')).rows[0].r,'editor');await denied("update members set role='owner'");try{await db.query("update public.module_registry set enabled=false where module_key='catalog'")}catch{}assert.equal((await db.query("select enabled from public.module_registry where module_key='catalog'")).rows[0].enabled,true,'Editor no puede cambiar módulos reservados al propietario.');assert.equal((await db.query('select * from versions')).rows.length,0);
-await db.query('select public.publish_content($1::jsonb,1)',[JSON.stringify(config)]);await denied('select public.publish_content($1::jsonb,1)',[JSON.stringify(config)]);await denied("select public.publish_content('{}',2,'restauración',1)");
+const edited={...config,branding:{tagline:'Cambio de prueba'}};
+await db.query('select public.publish_content($1::jsonb,1)',[JSON.stringify(edited)]);
+await denied('select public.publish_content($1::jsonb,1)',[JSON.stringify(config)]);
+assert.equal((await db.query('select * from public.versions')).rows.length,0);
+await as(owner,os);
+const emergency=(await db.query('select id, revision, config from public.versions')).rows[0];
+assert.equal(emergency.revision,1);
+assert.deepEqual(emergency.config,config);
+await as(editor,es);
+await denied("select public.publish_content('{}',2,'restauración',$1)",[emergency.id]);
 await db.exec("insert into posts(title,published,expires_at) values('Visible',true,now()+interval '1 hour'),('Vencido',true,now()-interval '1 hour'),('Borrador',false,null)");
 await db.exec(`insert into storage.objects(bucket_id,name,owner_id) values('media','${editor}/file.png','${editor}')`);
 await db.exec(`insert into storage.objects(bucket_id,name,owner_id) values('product-documents','products/100.pdf','${editor}')`);
@@ -56,7 +97,18 @@ await db.exec('reset role');await db.exec(`update members set active=true,revoke
 await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:editor,session_id:es,iat:9999999999})]);assert.equal((await db.query('select public.staff_role() r')).rows[0].r,null);
 await as(owner,os);await db.exec('reset role');await db.exec(`insert into blocked_sessions values('${os}','${owner}')`);await as(owner,os);assert.equal((await db.query('select public.staff_role() r')).rows[0].r,null);
 await db.exec('reset role');await db.exec(`delete from blocked_sessions where id='${os}'`);await as(owner,os);
-await db.query("select public.publish_content('{}',2,'restaurar',(select min(id) from versions))");assert.equal((await db.query('select count(*)::int n from versions')).rows[0].n,2);
+assert.equal((await db.query("select public.publish_content($1::jsonb,2,'Copia manual') as rev",[JSON.stringify(edited)])).rows[0].rev,2);
+await denied('select public.publish_content($1::jsonb,null)',[JSON.stringify(config)]);
+await denied('select public.publish_content($1::jsonb,2)',[JSON.stringify(invalidConfig)]);
+assert.deepEqual((await db.query('select id, revision, config from public.versions')).rows,[emergency]);
+await db.query("select public.publish_content('{}',2,'restaurar',$1)",[emergency.id]);
+assert.deepEqual((await db.query('select config, revision from public.content')).rows,[{config,revision:3}]);
+assert.deepEqual((await db.query('select config, revision from public.versions')).rows,[{config:edited,revision:2}]);
+await denied("select public.publish_content('{}',3,'restaurar',$1)",[emergency.id]);
+await db.query("select public.publish_content('{}',3,'deshacer restauración',(select id from public.versions))");
+assert.deepEqual((await db.query('select config, revision from public.content')).rows,[{config:edited,revision:4}]);
+assert.deepEqual((await db.query('select config, revision from public.versions')).rows,[{config,revision:3}]);
+console.log('PASS respaldo único, 30+30 copias antiguas, 35 cambios, permisos, conflictos y restauración reversible.');
 const campaign=(await db.query("insert into campaigns(name,template,message,consent_at) values('Prueba','plantilla','Hola',now()) returning id")).rows[0].id;
 assert.equal((await db.query('select public.enqueue_campaign($1,$2) n',[campaign,JSON.stringify(['+593987654321','+593987654321'])])).rows[0].n,1);
 await db.exec('reset role; set role service_role');const job=(await db.query('select public.claim_message() c')).rows[0].c;assert(job.job.id);
