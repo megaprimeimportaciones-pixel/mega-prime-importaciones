@@ -580,7 +580,7 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
     background:var(--mp-navy)!important; color:white!important; padding:18px 0 12px!important; border:0!important;
   }
   html.mp-store #pieCorporativo.corp-footer .corp-columns {
-    grid-template-columns:minmax(0,1fr) minmax(0,.94fr) minmax(0,1.48fr) minmax(0,1.12fr)!important;
+    grid-template-columns:minmax(0,.98fr) minmax(0,1fr) minmax(0,1.45fr) minmax(0,1.12fr)!important;
     background:none!important; border:0!important; gap:var(--footer-gap)!important; padding:0!important;
   }
   html.mp-store #pieCorporativo .corp-columns >div {background:none!important;box-shadow:none!important;border-color:#284453!important}
@@ -588,7 +588,7 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
     color:var(--mp-gold)!important; font:700 13px/1.24 var(--mp-font)!important;letter-spacing:.09em!important;
   }
   html.mp-store #pieCorporativo.corp-footer .corp-list li,html.mp-store #pieCorporativo.corp-footer .corp-list a,
-  html.mp-store #pieCorporativo.corp-footer .corp-body {font:400 14px/1.5 var(--mp-font)!important;color:#d2dfe4!important}
+  html.mp-store #pieCorporativo.corp-footer .corp-body {font:400 14px/1.38 var(--mp-font)!important;color:#d2dfe4!important}
   html.mp-store #pieCorporativo .corp-list a:hover {text-decoration:underline}
   html.mp-store #pieCorporativo .mpi-footer-social-links {gap:0!important}
   html.mp-store #pieCorporativo .mpi-footer-social-links a {margin-inline:5px!important}
@@ -614,7 +614,7 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
     flex:1 1 auto!important; height:auto!important; min-height:116px!important; max-height:185px!important;
     border:1px solid #507080; border-radius:10px;
   }
-  html.mp-store #pieCorporativo .mpi-location-right {grid-column:2!important; gap:6px!important}
+  html.mp-store #pieCorporativo .mpi-location-right {grid-column:2!important; gap:6px!important; overflow-wrap:anywhere}
   html.mp-store #pieCorporativo .mpi-location-subtitle,html.mp-store #pieCorporativo .mpi-location-address,
   html.mp-store #pieCorporativo .mpi-location-hours,html.mp-store #pieCorporativo .mpi-location-arrival {
     font-size:13px!important;line-height:1.36!important; color:#d2dfe4!important;
@@ -628,7 +628,6 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
     text-decoration:underline; text-underline-offset:3px;
   }
   html.mp-store #pieCorporativo .mpi-location-subtitle svg {width:15px; height:15px; flex:none}
-  html.mp-store #pieCorporativo .mpi-location-right {overflow-wrap:anywhere}
   html.mp-store #pieCorporativo .corp-columns>div:nth-child(4) .corp-list li:before {display:none!important}
   html.mp-store #pieCorporativo .corp-columns>div:nth-child(4) .corp-list li {padding-left:0!important}
   html.mp-store #pieCorporativo .mpi-footer-social-links a {width:40px!important;height:40px!important}
@@ -695,7 +694,8 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
   html.mp-store.mp-assistant-active #pieCorporativo.corp-footer {
     --footer-clearance:max(0px,104px - max(3.5vw,(100vw - 1440px) / 2));
   }
-  html.mp-store.mp-assistant-active #pieCorporativo.corp-footer .corp-columns>div:last-child,
+  /* Reservar el espacio del asistente una sola vez para las cuatro columnas. */
+  html.mp-store.mp-assistant-active #pieCorporativo.corp-footer .corp-columns,
   html.mp-store.mp-assistant-active #pieCorporativo .corp-footnote {padding-right:var(--footer-clearance)!important}
   html.mp-store #mpi85StickyHeader .head .wrap > .mpi-header-brand {grid-column:1;grid-row:1}
   html.mp-store #mpi85StickyHeader .head .wrap > .mp-home-tools {grid-column:2;grid-row:1}
@@ -709,10 +709,23 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
   html.mp-store #pieCorporativo.corp-footer .corp-columns>div:nth-child(3) {border-left:0!important; padding:0!important}
 }
 @media screen and (max-width:600px) {
-  html.mp-store #pieCorporativo.corp-footer .corp-columns {grid-template-columns:1fr!important; gap:12px!important}
-  html.mp-store #pieCorporativo.corp-footer .corp-columns>div+div {padding:12px 0 0!important; border-left:0!important}
+  /* La marca y la ubicación disponen de toda la fila. Las dos listas comparten otra. */
+  html.mp-store #pieCorporativo.corp-footer .corp-columns {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:12px 14px!important;
+  }
+  html.mp-store #pieCorporativo.corp-footer .corp-columns>div:first-child,
+  html.mp-store #pieCorporativo.corp-footer .corp-columns>div:nth-child(3) {grid-column:1/-1}
+  html.mp-store #pieCorporativo.corp-footer .corp-columns>div:nth-child(3) {order:1}
+  html.mp-store #pieCorporativo.corp-footer .corp-columns>div+div {padding:10px 0 0!important; border-left:0!important}
+  html.mp-store #pieCorporativo.corp-footer .corp-columns .corp-heading {letter-spacing:.035em!important}
+  html.mp-store #pieCorporativo.corp-footer .corp-list li {overflow-wrap:anywhere}
+  html.mp-store #pieCorporativo.corp-footer .corp-list a {display:block; min-height:26px}
   html.mp-store #pieCorporativo .corp-footnote {display:grid!important; justify-content:center; text-align:center;gap:5px}
   html.mp-store #pieCorporativo .mpi-location-reference {grid-template-columns:clamp(90px,34%,160px) minmax(0,1fr)!important; gap:7px 10px!important}
+}
+@media screen and (max-width:319px) {
+  html.mp-store #pieCorporativo.corp-footer .corp-columns {grid-template-columns:1fr!important}
+  html.mp-store #pieCorporativo.corp-footer .corp-columns>div:nth-child(3) {order:0}
 }
 @media screen and (max-width:359px) {
   html.mp-store #mpi85StickyHeader #mpiHeaderName {font-size:10px!important}

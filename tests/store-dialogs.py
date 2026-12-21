@@ -345,6 +345,9 @@ def check_dialogs(browser, base, route, config):
                adjacent:['.mpi-location-address','.mpi-location-arrival','.mpi-location-hours'].every(s=>
                  rect(s).left>map.right&&rect(s).width>0&&rect(s).height>0) && hours.top>=map.top-1,
                row:columns.every(r=>Math.abs(r.top-columns[0].top)<1),
+               paired:Math.abs(columns[1].top-columns[3].top)<1 && columns[1].right<=columns[3].left,
+               text:Math.max(...[...f.querySelectorAll('.corp-columns>div')].map(n=>
+                   Math.round(n.lastElementChild.getBoundingClientRect().bottom-n.getBoundingClientRect().top))),
                fit:box.bottom<=innerHeight && link.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))};
         }""")
         print('Pie de tienda',width,sizes,flush=True)
@@ -353,6 +356,8 @@ def check_dialogs(browser, base, route, config):
             assert sizes['row']
         if width>=1366:
             assert sizes['height']<325
+        if 320<=width<=600:
+            assert sizes['paired']
     print('PASS mapa a la izquierda, dirección, llegada y horarios completos a la derecha.',flush=True)
 
     def check_return(bar, button):
