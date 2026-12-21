@@ -304,7 +304,7 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
   html.mp-store #mpi85StickyHeader .head .wrap>#searchForm {grid-area:buscar;min-width:0!important;width:100%!important;max-width:none!important}
   html.mp-store #mpi85StickyHeader #searchInput::placeholder {font-size:14px}
   html.mp-store #mpi85StickyHeader .head .wrap>.mpi93-cart-button {
-    grid-area:carrito;justify-self:end;display:flex!important;border:0!important;width:44px!important;padding:0!important;
+    grid-area:carrito;justify-self:end;display:flex!important;border:0!important;min-width:0!important;width:44px!important;padding:0!important;
   }
   html.mp-store #mpi85StickyHeader .mpi93-cart-button #count {
     position:absolute;top:0;right:-5px;min-width:18px;font-size:11px;line-height:18px;padding:0 5px;
@@ -375,6 +375,15 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
 @media screen {
   html.mp-store #mpi85StickyHeader .head .wrap > :is([hidden],[data-mp-hidden=true],[data-mp-module-hidden=true]),
   html.mp-store #mpi85StickyHeader .mp-home-tools > [hidden],
+  html.mp-store #mpi85StickyHeader .head .wrap>.mpi-header-brand[data-mp-module-hidden=true],
+  html.mp-store #mpi85StickyHeader .head .wrap>#searchForm:is([hidden],[data-mp-hidden=true],[data-mp-module-hidden=true]),
+  html.mp-store #mpi85StickyHeader .head .wrap>.mpi93-cart-button:is([hidden],[data-mp-hidden=true],[data-mp-module-hidden=true]),
+  html.mp-store #mpi85StickyHeader #mp-home-menu > [data-mp-module-hidden=true],
+  html.mp-store #inicio .mp-feature-button[data-mp-module-hidden=true],
+  html.mp-store #inicio #mp-home-feature[data-mp-module-hidden=true],
+  html.mp-store #inicio #mp-home-feature[hidden],
+  html.mp-store main #inicio.hero-carousel.mpi-cms-hidden,html.mp-store main #inicio.hero-carousel[data-mp-hidden=true],
+  html.mp-store main #materiales-y-respaldo.mpi-cms-hidden,html.mp-store #pieCorporativo.corp-footer.mpi-cms-hidden,
   html.mp-store #mp-premium-mobile > [hidden],
   html.mp-store #inicio .hero-copy .hero-actions :is([hidden],[data-mp-hidden=true],[data-mp-module-hidden=true]),
   html.mp-store #inicio > [hidden],html.mp-store #inicio .mp-feature-button[hidden],
@@ -506,7 +515,7 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
     margin:0 0 20px!important;
   }
   html.mp-store .mp-partner-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
-  html.mp-store .mp-partner-actions .mp-home-help {color:white;display:inline-flex;align-items:center;min-height:44px;font:700 16px/1.2 var(--mp-font)}
+  html.mp-store .mp-partner-actions .mp-home-help:not([hidden]) {color:white;display:inline-flex;align-items:center;min-height:44px;font:700 16px/1.2 var(--mp-font)}
   html.mp-store .mp-home-help .mp-home-icon {margin-right:9px;color:var(--mp-gold)}
   html.mp-store .mp-partner-actions .mp-home-help:hover {color:var(--mp-gold)}
   html.mp-store main #materiales-y-respaldo,html.mp-store main #mpi-overview,html.mp-store main #mision-vision {
@@ -530,6 +539,11 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
   html.mp-store #materiales-y-respaldo .mp-split {gap:16px!important}
   html.mp-store #materiales-y-respaldo .mp-eyebrow {margin:16px 0 7px}
   html.mp-store #materiales-y-respaldo a:not(.btn) {color:var(--mp-bronze)!important}
+  html.mp-store main #mpi-overview .mpi-six-card-grid {
+    grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))!important; gap:16px!important;
+  }
+  html.mp-store main #mpi-overview .mp-card p {display:block!important;overflow:visible!important}
+  html.mp-store main #mpi-overview .mpi-overview-note {margin-top:12px!important}
   html.mp-store main #mpi-overview .mp-card strong {color:var(--mp-ink)!important}
   html.mp-store main #mpi-overview .mp-card p,html.mp-store main #mision-vision .mp-card p {margin:0!important}
   html.mp-store #resenas.reviews-section {
@@ -563,6 +577,9 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
   html.mp-store #pieCorporativo.corp-footer .corp-list li,html.mp-store #pieCorporativo.corp-footer .corp-list a,
   html.mp-store #pieCorporativo.corp-footer .corp-body {font:400 14px/1.5 var(--mp-font)!important;color:#d2dfe4!important}
   html.mp-store #pieCorporativo .corp-list a:hover {text-decoration:underline}
+  html.mp-store #pieCorporativo .mpi-footer-social-links {gap:0!important}
+  html.mp-store #pieCorporativo .mpi-footer-social-links a {margin-inline:5px!important}
+  html.mp-store #pieCorporativo .mpi-footer-social-heading:has(+ .mpi-footer-social-links:empty) {display:none!important}
   html.mp-store #pieCorporativo.corp-footer:before {display:none!important}
   html.mp-store #pieCorporativo.corp-footer>.wrap,html.mp-store #resenas>.wrap {padding:0!important}
   html.mp-store #pieCorporativo.corp-footer .corp-columns>div+div {padding:0 0 0 18px!important}
@@ -662,7 +679,7 @@ html.mp-store .mp-home-categories.mp-empty {display:none!important}
   html.mp-store #mpi85StickyHeader #mpiHeaderName {font-size:10px!important}
   html.mp-store #mpi85StickyHeader #mpiHeaderTagline:not([hidden]) {font-size:5.5px!important}
   html.mp-store #mpi85StickyHeader .mpi-header-brand .mpi-brand-emblem {width:27px!important}
-  html.mp-store #mpi85StickyHeader .head>.wrap {grid-template-columns:35px minmax(0,1fr) 35px!important}
+  html.mp-store #mpi85StickyHeader .head>.wrap {grid-template-columns:38px minmax(0,1fr) 38px!important}
   html.mp-store #categories .category .info strong {font-size:14px!important}
 }
 

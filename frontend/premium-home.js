@@ -158,8 +158,9 @@
         const panel = $('.mpi-more-panel:not([hidden])');
         if (!panel) return;
         const rect = toggle.getBoundingClientRect();
+        panel.style.width = Math.min(360, document.documentElement.clientWidth - 24) + 'px';
         panel.style.top = (rect.bottom + 8) + 'px';
-        panel.style.left = Math.max(12, Math.min(rect.left, window.innerWidth - panel.offsetWidth - 12)) + 'px';
+        panel.style.left = Math.max(12, Math.min(rect.left, document.documentElement.clientWidth - panel.offsetWidth - 12)) + 'px';
         panel.style.maxHeight = 'calc(100vh - ' + (rect.bottom + 20) + 'px)';
         panel.querySelector('a')?.focus();
       });
@@ -398,8 +399,9 @@
     }
     const title = $('#distribuidores .project h2');
     if (cfg.distributors?.title) {
-      title.replaceChildren(toSentence(cfg.distributors.title), ' ', create('span','gold',cfg.distributors.accent || ''));
-      if (cfg.distributors.accent === cfg.distributors.accent?.toUpperCase()) title.lastChild.textContent = cfg.distributors.accent?.toLocaleLowerCase('es') || '';
+      const accent = cfg.distributors.accent || '';
+      const label = accent === accent.toUpperCase() ? accent.toLocaleLowerCase('es') : accent;
+      title.replaceChildren(toSentence(cfg.distributors.title), ' ', create('span','gold',label));
     }
     partnerCart.hidden = !enabled('cart');
     partnerCart.textContent = toSentence(cfg.distributors?.button) || 'Preparar cotización →';

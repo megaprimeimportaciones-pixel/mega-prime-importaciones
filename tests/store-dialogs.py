@@ -174,7 +174,12 @@ def check_dialogs(browser, base, route, config):
     page.locator('#cartModal .mpi78-cart-close-icon').click()
     page.locator('#mp-assistant-dock').wait_for(state='visible')
     page.locator('#mp-chat-toggle').click()
-    page.locator('#mp-chat .mp-chat-close').click()
+    prime = page.locator('#mp-chat')
+    assert prime.locator('.mp-prime-topics').is_visible()
+    prime.locator('.mp-prime-topics button').filter(has_text='Cómo cotizar').click()
+    prime.locator('.mp-prime-thread').wait_for(state='visible')
+    assert prime.locator('#mp-chat-answer').inner_text().strip()
+    prime.locator('.mp-chat-close').click()
     # El visor de una sola foto se abre encima de la biblioteca. Cerrar la foto
     # conserva el filtro y mantiene el fondo inmóvil hasta salir del grupo.
     view(1366,620)
@@ -199,7 +204,13 @@ def check_dialogs(browser, base, route, config):
     print('PASS galería de fotos y videos, filtros y retorno al grupo.')
     page.goto(base+'/catalogo-digital.html',wait_until='domcontentloaded')
     page.wait_for_function("window.MP_PUBLIC_CATALOG?.products?.some(p=>p.id===100)")
-    page.evaluate("openProduct(100)")
+    for width,height in [(360,780),(1366,860)]:
+        view(width,height)
+        page.locator('#projectTabs button').filter(has_text='Cubiertas').click()
+        assert page.locator('#projectTabs [aria-pressed="true"]').inner_text()=='Cubiertas'
+        assert page.locator('#proyectos').evaluate('n=>n.scrollWidth<=n.clientWidth+1')
+    page.locator('#projectPhoto .look-pin').first.click()
+    assert 'teja' in group.locator('#mp-family-heading').inner_text().lower()
     group.locator('.mp-family-actions button').click()
     for w,h in [(390,780),(1366,620)]:
         view(w,h)
