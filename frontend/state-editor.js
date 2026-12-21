@@ -40,6 +40,7 @@
  const safe=u=>{if(!u)return null;const v=new URL(u);if(v.protocol!=='https:'||v.username||v.password)throw Error('Los enlaces deben usar HTTPS');return v.href};
  async function mediaUpload(){window.MP_checkVideo(file);const f=file.files[0];if(f&&f!==uploadedFile){if(!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(f.type))throw Error('Selecciona una foto JPG, PNG, WEBP o video MP4, WEBM');sayLocal('Subiendo archivo… Espera sin cerrar esta pestaña.');const link=controls.postMedia.value,type=controls.postKind.value;
   const uploaded=await MP.upload(f);
+  window.MPPremiumMedia?.resetUsage();
   if(f!==file.files[0]||link!==controls.postMedia.value||type!==controls.postKind.value)throw Error('Cambiaste la foto, el video o el enlace. Revisa la selección antes de guardar.');
   controls.postMedia.value=uploaded;uploadedFile=f;controls.postKind.value=f.type.startsWith('video/')?'video':'image';kind();editor?.persist()}preview.replaceChildren();if(controls.postMedia.value){const m=make(controls.postKind.value==='video'?'video':'img');m.src=safe(controls.postMedia.value);if(m.tagName==='VIDEO')m.controls=true;else m.alt=controls.postTitle.value;preview.append(m)}}
  const action=fn=>async()=>{if(busy)return;busy=true;controls.savePost.disabled=upload.disabled=true;try{await fn()}catch(e){sayLocal(e.message,true)}finally{busy=false;controls.savePost.disabled=upload.disabled=false}};
@@ -66,6 +67,7 @@
   const rows=id?await MP.update('posts',id,data):await MP.insert('posts',data);
   if(account!==MP.session?.user?.id)return;
   if(!id)id=rows?.[0]?.id||null;
+  window.MPPremiumMedia?.notifyStories();
   originalExpiry=expiration;editor?.markSaved(sent);
   if(!editor?.changed()){duration.value='keep';editor?.markSaved()}
   timing();sayLocal(editor?.changed()?'Estado guardado. Hay cambios posteriores sin guardar.':data.published?'Estado publicado. '+expires.textContent:'Estado guardado como borrador.');await window.MP_renderStates();
@@ -75,7 +77,7 @@
   if(id===p.id&&editor?.changed())return true;
   if(editor&&!editor.canReplace())return false;
   id=p.id;originalExpiry=p.expires_at;uploadedFile=uploadedAudio=null;file.value=audioFile.value='';window.MP_resetVideo?.(file);controls.postTitle.value=p.title;controls.postBody.value=p.body||'';controls.postMedia.value=p.media||'';controls.postKind.value=p.kind||'image';controls.postPublished.checked=p.published;controls.postPinned.checked=p.pinned;controls.postPlatform.value=p.platform||'web';controls.postExternal.value=p.external_url||'';audioURL.value=p.audio_url||'';sheet.value=p.sheet_url||'';duration.value='keep';kind();timing();editor?.markSaved();sayLocal('Editando estado guardado: '+p.title+'. Guarda para aplicar los cambios.');window.dispatchEvent(new Event('mp:state-preview'))}
- async function deleteState(p){if(!busy&&confirm('¿Eliminar este estado y sus comentarios?')){await MP.remove('posts',p.id);if(id===p.id)reset();await MP_renderStates()}}
+ async function deleteState(p){if(!busy&&confirm('¿Eliminar este estado y sus comentarios?')){await MP.remove('posts',p.id);window.MPPremiumMedia?.notifyStories();if(id===p.id)reset();await MP_renderStates()}}
  window.MP_renderStates=async()=>{
   const token=++loadToken;
   const rows=await MP.table('posts','?order=pinned.desc,created_at.desc');

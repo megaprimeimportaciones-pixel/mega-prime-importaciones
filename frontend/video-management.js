@@ -17,7 +17,7 @@
  const nav=document.querySelector('#workspace nav');
  const managerButton=nav?.querySelector('[data-tab="videoManagementTab"]');managerButton?.addEventListener('click',()=>{if(window.MP_can&&!MP_can('manage_videos'))return;for(const t of document.querySelectorAll('#workspace .tab'))t.hidden=t.id!=='videoManagementTab';window.MP_videoManagementLoad?.()});
  const setStatus=(s,bad=false)=>{status.textContent=s;status.style.color=bad?'#ff9b91':''};
- const pathFrom=url=>{try{const u=new URL(url);const marker='/storage/v1/object/public/media/';const i=u.pathname.indexOf(marker);return i<0?'':decodeURIComponent(u.pathname.slice(i+marker.length))}catch{return ''}};
+ const pathFrom=url=>{try{const u=new URL(url);if(u.origin!==new URL(window.MP_CONFIG.url).origin)return '';const marker='/storage/v1/object/public/media/';const i=u.pathname.indexOf(marker);return i!==0||!/(?:\.mp4|\.webm)$/i.test(u.pathname)?'':decodeURIComponent(u.pathname.slice(marker.length))}catch{return ''}};
  const add=(type,row,url,title,when)=>{if(!url||!/^https:\/\//i.test(url))return;state.rows.push({key:type+':'+row.id,type,id:row.id,url,title:title||'Video sin título',when:when||'',path:pathFrom(url)})};
  function updateSelection(){
   summary.textContent=state.rows.length+' registros de video detectados · '+state.selected.size+' seleccionados.';
@@ -47,55 +47,77 @@
   if(window.matchMedia('(max-width:760px)').matches)list.style.gridTemplateColumns='minmax(0,1fr)';
  }
  async function load(){
-  if(state.busy)return;state.busy=true;setStatus('Consultando videos…');
+  if(state.busy||!window.MP_can?.('manage_videos'))return;const owner=MP.session?.user?.id;if(!owner)return;state.busy=true;setStatus('Consultando videos…');
   try{
    const [videos,posts,content]=await Promise.all([
     MP.table('videos','?select=id,title,url,created_at,media_kind&media_kind=eq.video&order=created_at.desc&limit=500'),
-    MP.table('posts','?select=id,title,media,kind,created_at&kind=eq.video&order=created_at.desc&limit=500'),
-    MP.table('content','?id=eq.1&select=config')
+    window.MP_can('manage_posts')?MP.table('posts','?select=id,title,media,kind,created_at&kind=eq.video&order=created_at.desc&limit=500'):[],
+    window.MP_can('edit_content')?MP.table('content','?id=eq.1&select=config'):[]
    ]);
+   if(owner!==MP.session?.user?.id||!window.MP_can?.('manage_videos'))return;
    // No dar por seleccionado un archivo distinto que reemplazó al anterior.
    const selected=new Map(state.rows.filter(row=>state.selected.has(row.key)).map(row=>[row.key,row.url]));
    state.rows=[];
    for(const r of videos)add('videos',r,r.url,r.title,r.created_at);
-   for(const r of posts)add('posts',r,r.media,r.title,r.created_at);
+   if(window.MP_can?.('manage_posts'))for(const r of posts)add('posts',r,r.media,r.title,r.created_at);
    const cfg=content?.[0]?.config||{},guide=cfg.videoLibrary||{};
-   if(guide.guideUrl)add('guide',{id:'guide'},guide.guideUrl,guide.guideTitle||'Video tutorial','Configuración de la tienda');
+   if(window.MP_can?.('edit_content')&&guide.guideUrl)add('guide',{id:'guide'},guide.guideUrl,guide.guideTitle||'Video tutorial','Configuración de la tienda');
    state.selected=new Set(state.rows.filter(row=>selected.get(row.key)===row.url).map(row=>row.key));
    draw();setStatus('Lista actualizada. La eliminación de registros y archivos se procesa por separado para evitar borrar documentos ajenos.');return true;
   }catch(e){setStatus('No se pudo cargar la administración de videos: '+e.message,true)}
   finally{state.busy=false}
  }
  async function deleteRows(rows){
+  const account=MP.session?.user?.id;
   for(const r of rows){
+   const permission=r.type==='guide'?'edit_content':r.type==='posts'?'manage_posts':'manage_videos';
+   if(!account||account!==MP.session?.user?.id||!window.MP_can?.(permission))throw Error('Cambió la sesión o el permiso de edición.');
    if(r.type==='videos'||r.type==='posts'){
-    await MP.remove(r.type,r.id);
+    const field=r.type==='videos'?'url':'media';
+    const kind=r.type==='videos'?'media_kind':'kind';
+    const endpoint='/rest/v1/'+r.type+'?id=eq.'+encodeURIComponent(r.id)+'&'+kind+'=eq.video&'+field+'=eq.'+encodeURIComponent(r.url);
+    const deleted=await MP.request(endpoint,{method:'DELETE',headers:{Prefer:'return=representation'}});
+    if(!Array.isArray(deleted)||deleted.length!==1)throw Error('La publicación cambió. Actualiza la lista antes de eliminar.');
     if(r.type==='videos')state.changedVideos=true;
+    else state.changedPosts=true;
    }
    else if(r.type==='guide'){
     const rows=await MP.table('content','?id=eq.1&select=config,revision');
     const current=rows[0];if(!current)throw Error('No se encontró la configuración publicada.');
+    if(account!==MP.session?.user?.id||r.url!==current.config?.videoLibrary?.guideUrl)throw Error('La guía cambió. Actualiza la lista antes de eliminar.');
     const config=structuredClone(current.config);config.videoLibrary={...(config.videoLibrary||{}),guideEnabled:false,guideUrl:''};
     await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{payload:config,expected_revision:current.revision,description:'Retirar video tutorial desde administración multimedia'}});
    }
-   if(r.path){try{await MP.removeMediaObject(r.path)}catch(e){r.cleanupError=e.message}}
   }
+  // Se evalúan todos los usos tras el último cambio. Nunca borrar un objeto si
+  // sigue en otra publicación, en la guía o si no se pudieron leer las referencias.
+  const candidates=new Set(rows.map(r=>r.path).filter(Boolean));
+  if(!candidates.size)return 0;
+  const safe=await window.MP_unusedMedia?.(candidates);
+  let kept=candidates.size;
+  for(const path of safe||[]){
+   if(account!==MP.session?.user?.id||!window.MP_can?.('upload_media'))break;
+   try{await MP.removeMediaObject(path);kept--}catch{}
+  }
+  window.MPPremiumMedia?.resetUsage();
+  return kept;
  }
  async function removeBatch(rows,all=false){
   if(state.busy||!rows.length)return;
   const label=all?'todos los videos detectados':rows.length+' videos seleccionados';
   if(!confirm('¿Eliminar '+label+'? Esta acción retira las publicaciones y puede eliminar los archivos multimedia asociados. No afecta fotografías ni fichas PDF.'))return;
   state.busy=true;setStatus('Eliminando videos…');
-  let error;
-  try{await deleteRows(rows)}catch(e){error=e}
+  let error,kept;
+  try{kept=await deleteRows(rows)}catch(e){error=e}
   finally{
    state.busy=false;
+   if(state.changedPosts){state.changedPosts=false;window.MPPremiumMedia?.notifyStories()}
    if(state.changedVideos){state.changedVideos=false;window.MP_notifyVideoChange?.()}
   }
   // Volver a consultar después de soltar el bloqueo, incluso si hubo un fallo parcial.
   const updated=await load();
   if(error)setStatus('La operación se detuvo. '+error.message,true);
-  else if(updated)setStatus('Proceso terminado. Revisa los elementos que pudieran conservar el archivo por permisos de almacenamiento.');
+  else if(updated)setStatus('Publicaciones retiradas.'+(kept?' Archivos conservados por referencias compartidas o permisos de acceso: '+kept+'.':''));
  }
  refresh.onclick=()=>load();selectAll.onclick=()=>{state.selected=new Set(state.rows.map(r=>r.key));draw()};
  removeSelected.onclick=()=>removeBatch(state.rows.filter(r=>state.selected.has(r.key)));

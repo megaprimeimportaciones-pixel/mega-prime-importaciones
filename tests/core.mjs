@@ -499,3 +499,4 @@ console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, 
 
 await import('./panel-draft-files.mjs');
 await import('./panel-draft-cleanup.mjs');
+await import('./store-premium.mjs');

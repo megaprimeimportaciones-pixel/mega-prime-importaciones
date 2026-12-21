@@ -8,6 +8,15 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
 
+def open_navigation(page):
+    """En móvil comprobar el menú que se usa en producción, incluida su apertura táctil."""
+    if page.viewport_size['width'] <= 900:
+        opener = page.locator('header > .pa-open')
+        if opener.get_attribute('aria-expanded') != 'true':
+            opener.tap()
+        page.locator('#workspace > nav').wait_for(state='visible')
+
+
 def check_panel_navigation(browser, web):
     html = re.sub(r'<script\b[^>]*>.*?</script>', '',
                   (web / 'panel.html').read_text(encoding='utf-8'), flags=re.I | re.S)
@@ -33,7 +42,8 @@ def check_panel_navigation(browser, web):
             page.reload()
         else:
             page.goto(url)
-        for css in ['panel.css', 'admin-panel-polish.css', 'workspace-features.css']:
+        styles = re.findall(r'<link[^>]*href="([a-zA-Z0-9_-]+[.]css)', (web / 'panel.html').read_text())
+        for css in styles:
             page.add_style_tag(path=str(web / css))
         page.add_script_tag(content="""
           const registry = 'brand_content catalog quotes_sales calculators communication custom_sections team_access history_backups'.split(' ');
@@ -51,6 +61,10 @@ def check_panel_navigation(browser, web):
             session:null,
             request:async (path,params)=>{
               if(path==='/rest/v1/rpc/staff_role'){checks++;return account.role}
+              if(path==='/storage/v1/object/list/media' && params?.method==='POST' &&
+                params.body?.prefix === account.id+'/' && params.body?.limit===100) {
+                return [{name:'prueba.mp4',metadata:{size:1048576,mimetype:'video/mp4'}}];
+              }
               if(path.startsWith('/functions/v1/')&&params?.body?.action==='status')return {};
               unexpected.push(path);
               throw Error('Petición inesperada: '+path)
@@ -95,7 +109,7 @@ def check_panel_navigation(browser, web):
               };
             }''')
         # Montar los editores en el mismo orden que en el panel distribuido.
-        scripts = re.findall(r'<script src="([a-z0-9_-]+[.]js)',(web / 'panel.html').read_text())
+        scripts = re.findall(r'<script(?: defer)? src="([a-z0-9_-]+[.]js)',(web / 'panel.html').read_text())
         for file in scripts:
             if resume and file=='admin-panel-polish.js':
                 page.evaluate("MP.session={user:{id:account.id},expires_at:Date.now()/1000+3600}")
@@ -109,7 +123,16 @@ def check_panel_navigation(browser, web):
         page = context.new_page()
         mount(page, url)
         def click(key):
+            open_navigation(page)
             page.locator(f'#workspace nav button[data-tab="{key}"]').click()
+
+        def nav(label):
+            open_navigation(page)
+            button = page.locator('#workspace nav button').filter(has_text=label)
+            if width == 390:
+                button.tap()
+            else:
+                button.click()
 
         def verify(key, selected=None):
             state = page.evaluate("""() => ({
@@ -172,7 +195,7 @@ def check_panel_navigation(browser, web):
         verify('postsTab')
         assert page.locator('#postTitle').input_value() == 'Borrador de prueba'
         assert page.locator('#postTitle').evaluate('n=>document.activeElement===n')
-        page.locator('#workspace nav button').filter(has_text='Editar chatbot').click()
+        nav('Editar chatbot')
         refresh()
         verify('faqTab', 'Editar chatbot')
         click('contentTab')
@@ -182,14 +205,6 @@ def check_panel_navigation(browser, web):
         refresh()
         assert page.evaluate('focusedBefore.isConnected && document.activeElement===focusedBefore')
         verify('contentTab')
-        # El mismo panel toca el servidor de pruebas tanto en pantalla táctil como con ratón.
-        def nav(label):
-            button = page.locator('#workspace nav button').filter(has_text=label)
-            if width == 390:
-                button.tap()
-            else:
-                button.click()
-
         def check_draft(key, label, selector, value='En edición'):
             def visit():
                 if label:
@@ -199,6 +214,8 @@ def check_panel_navigation(browser, web):
             print('Verificando',width,key,selector)
             visit()
             target = page.locator(selector).first
+            if key == 'inquiriesTab' and width == 390 and not target.is_visible():
+                page.locator('.pa-thread').first.tap()
             target.fill(value)
             target.evaluate('n=>{n.focus();window.control=n;if(n.selectionStart!=null)n.setSelectionRange(1,3)}')
             page.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
@@ -222,7 +239,7 @@ def check_panel_navigation(browser, web):
           window.readInFlight=load(false,true);
           MP.table=table;
         }''')
-        page.locator('#workspace nav button').filter(has_text='Editar chatbot').click()
+        nav('Editar chatbot')
         page.fill('#faqName','Nombre en curso')
         page.evaluate('finishRead();readInFlight')
         assert page.evaluate('revision===7') and page.input_value('#faqName')=='Nombre en curso'
@@ -321,6 +338,7 @@ def check_panel_navigation(browser, web):
         page.locator('#mpi-material-admin-modal button').filter(has_text='Cerrar').click()
         verify('historyTab')
         assert page.evaluate('history.state.mpSection.key')=='historyTab'
+        open_navigation(page)
         page.click('#changePassword')
         page.fill('#newPassword','prueba-solo-en-memoria')
         page.evaluate('tickPanel()')
@@ -332,13 +350,21 @@ def check_panel_navigation(browser, web):
         assert page.input_value('#mpLocationHours')=='En edición'
         assert page.evaluate("![sessionStorage,localStorage].some(store=>JSON.stringify(store).includes('prueba-solo-en-memoria'))")
         assert page.evaluate('unexpected')==[]
+        open_navigation(page)
+        page.locator('#paHomeButton').click()
+        page.locator('#paHome .pa-gold').wait_for(state='visible')
+        assert page.locator('#paHome .pa-gold').inner_text() == 'Retomar borrador'
+        assert page.locator('#paHome').evaluate('n=>n.scrollWidth<=n.clientWidth+1')
+        if width == 390:
+            assert page.locator('#workspace > nav').is_hidden()
+            assert page.locator('.pa-bottom').is_visible()
         print('PASS edición, permisos, archivos, notas y navegación en todos los apartados a',width,'px.')
         # Si la sección pierde acceso, cerrarla sin abrir todos los demás módulos.
         click('historyTab')
         page.evaluate("disabled.add('history_backups');undefined")
         refresh()
         verify('contentTab')
-        assert page.locator('[data-tab="historyTab"]').is_hidden()
+        assert page.locator('[data-tab="historyTab"]').evaluate('n => n.hidden')
         page.evaluate("disabled.clear()")
         refresh()
         verify('contentTab')
@@ -347,7 +373,7 @@ def check_panel_navigation(browser, web):
         refresh()
         verify('contentTab')
         for key in ['historyTab','postsTab','contactsTab','usersTab']:
-            assert page.locator(f'[data-tab="{key}"]').is_hidden(), key
+            assert page.locator(f'[data-tab="{key}"]').evaluate('n => n.hidden'), key
         print('PASS navegación estable, respaldo, permisos, foco y respuestas demoradas en',width,'px.')
 
         # Una pestaña nueva conserva el origen y el almacenamiento local, pero carece
@@ -599,6 +625,7 @@ def check_cross_device_sync(make_context, mount):
         page.wait_for_function('MPDrafts.ready')
         assert not failures, failures
         if not page.is_visible('#postsTab'):
+            open_navigation(page)
             page.locator('#workspace nav button[data-tab="postsTab"]').click()
         return page
 

@@ -1,0 +1,460 @@
+/* Vista del cliente y marco del administrador. El diálogo conserva su cierre
+   y su iframe originales, incluso al volver desde una cotización. */
+@media screen {
+  html.mp-premium #mp-client-calculator,
+  html.mp-premium #mpi-material-admin-modal > section {
+    border: 1px solid #31434c !important;
+    border-radius: 16px !important;
+    background: #f6f5f0 !important;
+    box-shadow: 0 18px 72px #0310184d;
+  }
+  html.mp-premium #mp-client-calculator { margin: auto; width: min(96vw, 1536px) !important; }
+  html.mp-premium #mp-client-calculator::backdrop { background: #031018b8; }
+  html.mp-premium #mp-client-calculator > div,
+  html.mp-premium #mpi-material-admin-modal > section > header {
+    position: static;
+    background: #0b1b25 !important;
+    color: white;
+    flex-shrink: 0;
+  }
+  html.mp-premium #mp-client-calculator > div::before {
+    content: 'Mega Prime';
+    margin-right: auto;
+    padding-left: 6px;
+    font-weight: 750;
+    color: #f3ca70;
+  }
+  html.mp-premium #mp-client-calculator > div button,
+  html.mp-premium #mpi-material-admin-modal > section > header button {
+    border-radius: 8px !important;
+    background: #f3ca70 !important;
+    color: #0b1b25 !important;
+    min-height: 38px;
+    cursor: pointer;
+  }
+  html.mp-premium :is(#mp-client-calculator, #mpi-material-admin-modal) iframe {
+    display: block;
+    min-height: 0;
+    background: #f6f5f0;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  html.mp-premium #mpi-material-admin-modal { padding: 0 !important; }
+  html.mp-premium #mp-client-calculator,
+  html.mp-premium #mpi-material-admin-modal > section {
+    width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  html.mp-premium #mp-client-calculator > div::before { content: none; }
+  html.mp-premium #mpi-material-admin-modal > section > header { gap: 6px !important; padding: 6px 10px !important; }
+  html.mp-premium #mpi-material-admin-modal > section > header > span { font-size: .82rem; }
+  html.mp-premium #mpi-material-admin-modal > section > header button { padding: 6px 10px !important; font-size: .8rem; }
+}
+
+/* Contenido de la calculadora unificada. Los formatos de impresión originales
+   y las preferencias tipográficas del panel permanecen independientes. */
+@media screen {
+  html.mp-premium.mp-materials {
+    --bg: #f6f5f0;
+    --text: #0b1b25;
+    --text-muted: #435966;
+    --accent: #845711;
+    --gold: #f3ca70;
+    --border: #d9e0df;
+    --surface2: #f5f8f8;
+    --pad: clamp(16px, 2vw, 28px);
+    --lift: 0 4px 12px #0b1b2505;
+    background: var(--bg);
+    color-scheme: light;
+    scroll-padding-block: 12px;
+    overscroll-behavior-y: contain;
+  }
+  .mp-materials body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mp-font, system-ui, sans-serif);
+    line-height: 1.45;
+    padding: 0 0 calc(24px + env(safe-area-inset-bottom));
+  }
+  .mp-materials body > .container, .mp-materials #mpiManager {
+    width: min(100%, 1390px);
+    max-width: none;
+    margin: 0 auto;
+    padding: var(--pad);
+  }
+  .mp-materials :is(button, a, h1, .brand-tag, .section-label, .tipo-name, .results-title, .qty-cell) {
+    font-family: var(--mp-font, system-ui, sans-serif);
+    overflow-wrap: anywhere;
+  }
+  .mp-materials :is(h1, h2, h3, .results-title) { font-family: var(--mp-display, system-ui, sans-serif); letter-spacing: -.035em; line-height: 1.15; color: var(--text); }
+  .mp-materials body > .container > header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px 20px;
+    text-align: left;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    border-radius: 0;
+    margin-bottom: var(--pad);
+    overflow: visible;
+  }
+  .mp-materials body > .container > header::after { display: none; }
+  .mp-materials body > .container > header .brand-tag {
+    margin: 0;
+    justify-content: start;
+    color: var(--accent);
+    font-weight: 750;
+    letter-spacing: .12em;
+  }
+  .mp-materials .brand-tag::before { background: #cc922f; }
+  .mp-materials header h1 {
+    grid-column: 1;
+    color: var(--text);
+    font-size: clamp(28px, 3.1vw, 44px);
+    text-align: left;
+    letter-spacing: -.046em;
+  }
+  .mp-materials header h1 span { color: inherit; }
+  .mp-materials body > .container > header .subtitle {
+    grid-column: 1;
+    margin: 0;
+    text-align: left;
+    color: var(--text-muted);
+    font-weight: 400;
+    font-size: .9rem;
+  }
+  .mp-materials body > .container > header #nuevoCalculo {
+    grid-area: 1 / 2 / 4 / 3;
+    min-width: 0;
+    margin: 0;
+    align-self: center;
+  }
+  .mp-materials body > .container > header #mpiAdminReturn:not([hidden]) { margin: 0 !important; justify-self: start; }
+  .mp-materials .workspace { gap: 16px; }
+  .mp-materials .workspace > .panel, .mp-materials #results,
+  .mp-materials #calcModal .mpi45-card, .mp-materials #mpiManager fieldset,
+  .mp-materials #mpiFields > .fields, .mp-materials .mp-profiles {
+    min-width: 0;
+    padding: var(--pad);
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    box-shadow: var(--lift);
+    overflow-wrap: anywhere;
+  }
+  .mp-materials .workspace .section-label {
+    margin: 0 0 14px;
+    font-size: clamp(18px, 1.5vw, 22px);
+    letter-spacing: -.025em;
+    color: var(--text);
+    font-weight: 750;
+  }
+  .mp-materials .tipos-grid { gap: 10px; }
+  .mp-materials .tipo-card {
+    min-width: 0;
+    padding: 13px;
+    border-radius: 11px;
+    background: white;
+    color: var(--text);
+    transition: border-color .16s, background-color .16s;
+  }
+  .mp-materials .tipo-card::before { display: none; }
+  .mp-materials .tipo-card .tipo-icon { color: #425f6d; }
+  .mp-materials .tipo-card .tipo-name { font-size: .9rem; line-height: 1.3; font-weight: 650; }
+  .mp-materials .tipo-card:hover { transform: none; border-color: #c58925; background: #fffaf0; }
+  .mp-materials .tipo-card.active { background: var(--text); border-color: var(--text); }
+  .mp-materials .tipo-card.active .tipo-icon { color: var(--gold); }
+  .mp-materials .tipo-card.active .tipo-name { color: white; }
+  .mp-materials .mp-type-switch {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: 10px;
+    text-align: left;
+  }
+  .mp-materials .mp-type-switch > span { color: var(--accent); text-align: right; font-weight: 650; }
+  .mp-materials .mp-type-switch[aria-expanded=true] { margin-bottom: 14px; }
+  .mp-materials .variante-title, .mp-materials .input-group label {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text);
+    font-size: .9rem;
+    line-height: 1.35;
+  }
+  .mp-materials .room { border-color: var(--border); padding: 12px 15px; margin: 12px 0; }
+  .mp-materials .room legend { padding: 0 6px; font-size: .9rem; font-weight: 700; }
+  .mp-materials .room label, .mp-materials #mpiManager label,
+  .mp-materials #calcModal .mpi45-field {
+    min-width: 0;
+    font-size: .85rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .mp-materials :is(.panel, #mpiManager, #calcModal .mpi46-roof-panel .mpi45-field) :is(input:not([type=checkbox]), select, textarea) {
+    border-radius: 8px;
+    border: 1px solid #bccbcf;
+    background: white;
+    color: var(--text);
+    box-shadow: 0 1px 3px #0b1b2507;
+    padding: 9px;
+    font-weight: 450;
+    line-height: 1.3;
+    font-family: var(--mp-font, system-ui, sans-serif);
+    font-size: 1rem;
+    min-height: 44px;
+    min-width: 0;
+    max-width: 100%;
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mp-materials input[type=checkbox] { display: inline-block; width: 18px; height: 18px; accent-color: #12644f; vertical-align: middle; }
+  .mp-materials :is(.panel, #mpiManager, #calcModal .mpi46-roof-panel .mpi45-field) input:is([readonly], :disabled) {
+    background: var(--surface2);
+    color: var(--text-muted);
+    border-color: var(--border);
+    box-shadow: none;
+  }
+  .mp-materials :is(input, select, button, summary, a):focus-visible {
+    outline: 3px solid #aa7217;
+    outline-offset: 2px;
+  }
+  .mp-materials :is(.v-btn, .print-btn, .calc-btn), .mp-materials #mpiManager button,
+  .mp-materials #calcModal .mpi46-roof-panel .mpi45-btn {
+    max-width: 100%;
+    min-height: 44px;
+    background: white;
+    color: var(--text);
+    border: 1px solid #c7d1d3;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font: 650 .885rem/1.35 var(--mp-font, system-ui, sans-serif);
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: normal;
+    box-shadow: none;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .mp-materials :is(.print-btn, .v-btn):not(:disabled):hover,
+  .mp-materials #mpiManager button:not(:disabled):hover,
+  .mp-materials #calcModal .mpi46-roof-panel .mpi45-btn:not(:disabled):hover {
+    border-color: #b77a10;
+    filter: none;
+  }
+  .mp-materials #mpiManager #mpiNav button[aria-pressed=true],
+  .mp-materials .v-btn.active, .mp-materials #r45Templates .mpi45-btn.active {
+    background: var(--text) !important;
+    color: white !important;
+    border-color: var(--text);
+  }
+  .mp-materials .calc-btn, .mp-materials #calcModal .mpi46-roof-panel .mpi45-btn.primary:not(:disabled),
+  .mp-materials #mpiManager #mpiPublish:not(:disabled) {
+    min-height: 48px;
+    background: var(--gold) !important;
+    border-color: #e7b752;
+    color: var(--text) !important;
+    font-weight: 750;
+  }
+  .mp-materials .calc-btn:hover { transform: none; box-shadow: none; border-color: var(--accent); }
+  .mp-materials #mpiManager button:disabled,
+  .mp-materials #calcModal .mpi46-roof-panel .mpi45-btn:disabled, .mp-materials .v-btn:disabled {
+    cursor: not-allowed;
+    background: #edf0f0;
+    color: #536773;
+    border-style: dashed;
+  }
+  .mp-materials .results-header { margin-bottom: 16px; }
+  .mp-materials .results-meta { border-radius: 8px; padding: 9px 12px; color: var(--text); background: #fcf3dc; }
+  .mp-materials .results-table thead tr, .mp-materials #calcModal :is(.mpi47-table, .mpi45-table) th { background: var(--text); color: white; }
+  .mp-materials .results-table th { color: white; font-family: var(--mp-font, system-ui, sans-serif); letter-spacing: 0; text-transform: none; }
+  .mp-materials #results .qty-cell { color: var(--text); font-weight: 750; white-space: normal; }
+  .mp-materials #calcModal .mpi45-card h3 { font-size: 1.15rem; letter-spacing: -.025em; }
+  .mp-materials #calcModal .mpi45-intro, .mp-materials #calcModal .mpi45-spec,
+  .mp-materials #calcModal .mpi45-quote-foot, .mp-materials #mpiDraftNotice {
+    background: #fff7e5;
+    color: #634714;
+    border: 1px solid #ead8b6;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: .9rem;
+  }
+  .mp-materials #calcModal .mpi45-card :is(p, .mpi45-check, .mpi45-collapse summary, .mpi45-item-head strong, .mpi45-status, .mpi47-access-summary) {
+    font-size: .895rem;
+    line-height: 1.5;
+  }
+  .mp-materials #calcModal .mpi45-item { padding: 14px; border-color: var(--border); background: var(--surface2); margin: 0 0 10px; }
+  .mp-materials #calcModal .mpi45-item:focus-within { border-color: #d8ae53; }
+  .mp-materials #calcModal #r45Planes .mpi45-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mp-materials #calcModal #r45Planes .mpi45-field:last-child { grid-column: 1/-1; }
+  .mp-materials #calcModal #r45Status.error { color: #942d21; border-left: 3px solid; background: #fff3ed; padding: 12px; }
+  .mp-materials #calcModal .mpi45-kpi { border-color: #e4d1aa; background: #fff9ec; padding: 14px; }
+  .mp-materials #calcModal .mpi45-kpi strong { color: var(--text); letter-spacing: -.035em; }
+  .mp-materials #calcModal .mpi45-table { font-size: .87rem; }
+  .mp-materials #calcModal .mpi45-table caption {
+    color: var(--text);
+    font-family: var(--mp-display, system-ui, sans-serif);
+    font-size: clamp(1.12rem, 1.9vw, 1.6rem);
+    letter-spacing: -.025em;
+    font-weight: 700;
+    text-align: left;
+    line-height: 1.4;
+    background: #fff9ec;
+    border: 1px solid #eed9af;
+    padding: 16px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  .mp-materials .mp-roof-view {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin: 0 0 12px;
+    background: var(--text);
+    color: white;
+    padding: clamp(12px, 2vw, 24px);
+    border-radius: 12px;
+  }
+  .mp-materials .mp-roof-view figcaption { width: 100%; display: flex; gap: 6px; justify-content: space-between; flex-wrap: wrap; color: var(--gold); font-size: .88rem; }
+  .mp-materials .mp-roof-view figcaption span { color: #d9e7eb; }
+  .mp-materials .mp-roof-view svg { display: block; width: min(100%, 490px); height: auto; }
+  .mp-materials .mp-roof-view small { color: #d9e7eb; text-align: center; }
+
+  /* Administración */
+  .mp-materials #mpiManager { background: transparent; border: 0; color: var(--text); }
+  .mp-materials #mpiManager h1 { font-size: clamp(25px, 3vw, 36px); font-weight: 750; }
+  .mp-materials #mpiManager h2 { font-size: 1.35rem; margin: 20px 0 14px; }
+  .mp-materials #mpiManager h3 { margin: 22px 0 10px; }
+  .mp-materials #mpiManager p { color: var(--text-muted); line-height: 1.5; overflow-wrap: anywhere; }
+  .mp-materials #mpiManager #mpiNav { gap: 7px; margin: 18px 0 10px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .mp-materials #mpiManager #mpiNav button { margin: 0; }
+  .mp-materials #mpiManager .fields { gap: 12px 18px; align-items: end; }
+  .mp-materials #mpiManager fieldset { margin-top: 16px; }
+  .mp-materials #mpiManager fieldset legend { max-width: 100%; font-weight: 750; padding: 0 8px; line-height: 1.4; }
+  .mp-materials #mpiManager :is(input, select) { margin-top: 0; }
+  .mp-materials #mpiManager [data-roof-profile] legend { float: left; width: 100%; font-size: 1.2rem; padding: 0 0 12px; margin: 0 0 14px; border-bottom: 1px solid var(--border); }
+  .mp-materials #mpiManager [data-roof-profile] > label { clear: both; margin-bottom: 14px; }
+  .mp-materials #mpiManager [data-roof-profile] .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; }
+  .mp-materials #mpiManager [data-roof-profile] [role=status] { padding: 12px; background: #fff7e2; color: #75470e; border-radius: 8px; }
+  .mp-materials #mpiManager [data-roof-profile].mp-verified [role=status] { color: #09654c; background: #e7f6ef; }
+  .mp-materials #mpiManager .mp-verify-option { display: flex; gap: 8px; align-items: center; }
+  .mp-materials #mpiManager .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: end; }
+  .mp-materials #mpiManager #mpiBack { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; color: var(--text); font-weight: 600; }
+  .mp-materials #mpiMessage:not(:empty) { font-weight: 650; background: white; padding: 14px; border-left: 4px solid var(--gold); }
+  .mp-materials #mpiManager .mp-profiles { padding: 12px; align-self: start; }
+  .mp-materials #mpiManager .mp-profiles button {
+    display: flex;
+    width: 100%;
+    margin: 0;
+    text-align: left;
+    gap: 3px;
+    flex-direction: column;
+    align-items: start;
+    border-color: transparent;
+  }
+  .mp-materials #mpiManager .mp-profiles > button { display: none; }
+  .mp-materials #mpiManager .mp-profiles #mp-profile-list { position: relative; max-height: 62vh; overflow-y: auto; padding: 5px; }
+  .mp-materials #mpiManager #mp-profile-list button[aria-pressed=true] { background: #fff6df; border-color: #daab48; }
+  .mp-materials #mpiManager #mp-profile-list button span { color: #8e490d; font-size: .82rem; font-weight: 500; }
+  .mp-materials #mpiManager #mp-profile-list button span::before { content: '●'; font-size: .68rem; margin-right: 6px; }
+  .mp-materials #mpiManager #mp-profile-list button .mp-confirmed { color: #0d6b51; }
+}
+@media screen and (min-width: 801px) {
+  .mp-materials #mpiFields.mp-has-profiles {
+    display: grid;
+    grid-template-columns: minmax(220px, .8fr) minmax(0, 2.15fr);
+    gap: 12px 16px;
+  }
+  .mp-materials #mpiFields.mp-has-profiles > :is(h2,p) { grid-column: 1/-1; margin: 0; }
+  .mp-materials #mpiFields.mp-has-profiles > button { grid-area: 1/2; justify-self: end; margin: 0; }
+  .mp-materials #mpiFields.mp-has-profiles > h2 { grid-area: 1/1; align-self: center; }
+  .mp-materials #mpiFields.mp-has-profiles > fieldset { margin: 0; }
+}
+@media screen and (min-width: 931px) {
+  .mp-materials #calcModal .mp-geometry { display: grid; grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); column-gap: 24px; }
+  .mp-materials #calcModal .mp-geometry > * { grid-column: 1/-1; min-width: 0; }
+  .mp-materials #calcModal .mp-geometry .mp-roof-view {
+    position: sticky;
+    align-self: start;
+    grid-column: 1;
+    grid-row: auto/span 2;
+    top: 12px;
+    min-height: min(410px, 65vh);
+  }
+  .mp-materials #calcModal .mp-geometry > :is(#r45Planes, .mpi45-actions) { grid-column: 2; }
+  .mp-materials .workspace:not(.roof-selected) .mp-type-switch[aria-expanded=true] { display: none; }
+}
+@media screen and (max-width: 800px) {
+  .mp-materials #mpiManager .mp-profiles { padding: 0; margin-top: 10px; }
+  .mp-materials #mpiManager .mp-profiles > button {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--text);
+    color: white;
+  }
+  .mp-materials #mpiManager .mp-profiles > button::after { content: '⌄'; color: var(--gold); }
+  .mp-materials #mpiManager .mp-profiles > button[aria-expanded=false] + #mp-profile-list { display: none; }
+  .mp-materials #mpiManager #mpiNav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mp-materials #mpiManager #mpiNav button { padding: 8px 6px; }
+  .mp-materials #mpiManager .actions { justify-content: center; }
+  .mp-materials #mpiManager #mpiPublish { width: 100%; margin: 0; }
+}
+@media screen and (max-width: 760px) {
+  html.mp-premium.mp-materials { --pad: 14px; }
+  .mp-materials body > .container > header { grid-template-columns: 1fr; gap: 6px; }
+  .mp-materials body > .container > header #nuevoCalculo { grid-area: auto; justify-self: start; margin-top: 6px; }
+  .mp-materials .workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .mp-materials .tipos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mp-materials .tipo-card { padding: 10px; min-height: 94px; }
+  .mp-materials .tipo-card .tipo-name { font-size: .82rem; }
+  .mp-materials #roofVariants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mp-materials #roofVariants .v-btn { padding: 9px 6px; }
+  .mp-materials #results .results-table .qty-cell { font-size: 1rem; }
+  .mp-materials #results .results-table th:last-child { width: 30%; }
+  .mp-materials #results .results-table th:first-child { width: max(26%, 70px); }
+  .mp-materials #results .code-cell { font-size: .72rem; letter-spacing: -.03em; }
+  .mp-materials #results .mpi-action-row > :is(.mpi-print-action, .mpi-material-wa) span { white-space: normal; }
+  .mp-materials #calcModal .mpi45-quote-foot .mpi45-actions > * { min-width: 0; max-width: 100%; text-align: center; white-space: normal; }
+  .mp-materials #calcModal .mpi45-quote-foot { padding: 10px; }
+  .mp-materials #calcModal .mpi45-actions > *, .mp-materials #results .mpi-action-row > * { flex: 1 1 auto !important; justify-content: center; }
+  .mp-materials #calcModal .mpi45-item { padding: 10px; }
+  .mp-materials #calcModal .mpi45-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mp-materials #calcModal .mpi45-table { font-size: .8rem; }
+  .mp-materials #calcModal .mpi47-table :is(input:not([type=checkbox]), select) { font-size: 1rem; min-height: 44px; }
+}
+@media screen and (max-width: 450px) {
+  .mp-materials #mpiManager [data-roof-profile] .fields { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .mp-materials #calcModal .mpi45-card:first-child .mpi45-grid { grid-template-columns: minmax(0, 1fr); }
+  .mp-materials #calcModal .mpi45-card:first-child .mpi45-grid:not(.two) .mpi45-field {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, 40%); align-items: center;
+  }
+}
+@media screen and (max-width: 360px) {
+  .mp-materials #calcModal #r45Planes .mpi45-grid, .mp-materials #roofVariants { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-materials #results.show { animation: none; }
+  .mp-materials .tipo-card { transition: none; }
+}
+@media print {
+  .mp-materials :is(.mp-roof-view, .mp-type-switch, .mp-profiles) { display: none !important; }
+}

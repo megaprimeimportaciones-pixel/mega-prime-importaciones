@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html class="mp-premium mp-book" lang="es">
 <head><script src="config.js?v=2026.12.17-integral-2"></script><script src="connection.js?v=95"></script><script src="client.js?v=127.1"></script><script src="public-bridge.js?v=118"></script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
@@ -398,35 +398,47 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f0c4
 @media print{.mpi-book-bar{display:none!important}.mpi-book-cover-photo{object-fit:contain!important}}
 </style>
 
+<link rel="stylesheet" href="premium-base.css?v=20261221-visual-1">
+<link rel="stylesheet" href="premium-catalog.css?v=20261221-visual-1">
 </head>
 <body>
 <header class="topbar">
   <div class="wrap">
-    <div class="brand">
-      <img src="/assets/mpi_asset_4a30875b035db75e.png" alt="Mega Prime Importaciones"/>
-    </div>
+    <a class="brand" href="index.html" target="_top" aria-label="Mega Prime Importaciones · Ir a la tienda">
+      <img src="assets/mpi-emblem.webp" alt="" width="56" height="56">
+      <span>Mega Prime <b>Importaciones</b></span>
+    </a>
     <div class="top-actions no-print">
       
-      <button type="button" class="mini-btn gold" onclick="scrollToCatalog()" aria-label="Explorar las fichas de productos del catálogo">Explorar productos ↓</button>
+      <button type="button" class="mini-btn gold" onclick="scrollToCatalog()" aria-label="Explorar las fichas de productos del catálogo">Productos ↓</button>
     </div>
   </div>
 </header>
 
+<section id="proyectos" class="wrap no-print" aria-labelledby="projectTitle" hidden>
+  <div class="look-head">
+    <div><span class="look-kicker">Catálogo digital</span><h1 id="projectTitle">Ideas para tu proyecto</h1></div>
+    <div id="projectTabs" role="group" aria-label="Elegir ambiente"></div>
+  </div>
+  <div class="look-layout">
+    <div class="look-photo" id="projectPhoto"></div>
+    <div class="look-list">
+      <div aria-live="polite" aria-atomic="true"><span class="look-kicker" id="projectCount"></span><h2 id="projectName"></h2></div>
+      <div id="projectMaterials"></div>
+      <a class="look-all" href="#catalogo">Ver todos los productos <span aria-hidden="true">↓</span></a>
+    </div>
+  </div>
+</section>
 <section class="hero wrap">
   <div class="hero-grid">
     <div class="hero-copy">
-      <span class="badge">Catálogo digital 2026</span>
-      <h1>Nuestro <span>Catálogo</span><br>de Productos</h1>
-      <p>Explora cubiertas, acabados, herramientas y maquinarias con una presentación elegante, técnica y comercial. Diseñado para mostrar especificaciones, colores, variantes y una ruta rápida para cotizar por WhatsApp.</p>
+      <span class="badge">Mega Prime Importaciones</span>
+      <h1>Catálogo <span>digital</span></h1>
+      <p>Compara materiales, revisa las medidas y guarda las fichas para tu obra.</p>
       <div class="hero-actions no-print">
-        <button class="btn gold" onclick="openBookPreview()">👁 Vista previa para imprimir</button>
-        <button class="btn red" onclick="printBooklet()">📄 Imprimir / guardar PDF</button>
-        <a class="btn green" id="heroWhatsapp" href="#">🟢 Pedir cotización</a>
-      </div>
-      <div class="hero-stats">
-        <div class="stat"><strong>20+</strong><span>Productos y familias organizadas por categorías comerciales.</span></div>
-        <div class="stat"><strong>4</strong><span>Líneas principales: cubiertas, acabados, herramientas y maquinarias.</span></div>
-        <div class="stat"><strong>PC · Móvil</strong><span>Diseño adaptado a distintas pantallas.</span></div>
+        <button class="btn gold" onclick="openBookPreview()">Vista previa</button>
+        <button class="btn red" onclick="printBooklet()">Imprimir o guardar PDF</button>
+        <a class="btn green" id="heroWhatsapp" href="#">Cotizar destacado</a>
       </div>
     </div>
     <div class="hero-panel">
@@ -452,8 +464,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f0c4
 <section class="wrap" id="catalogo">
   <div class="catalog-tools">
     <div class="heading">
-      <h2>Catálogo comercial premium</h2>
-      <p>Filtra por categoría, revisa variantes y abre la ficha del producto. Este catálogo está pensado para presentar mejor tu negocio y servir también como base para una versión descargable o imprimible.</p>
+      <h2>Productos por categoría</h2>
+      <p>Elige una categoría o busca el material que necesitas.</p>
     </div>
     <label class="search-box no-print">
       <span>🔎</span>
@@ -486,7 +498,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f0c4
       </div>
     </div>
   </div>
-</section>>
+</section>
 
 <footer class="footer">
   <div class="wrap">
@@ -625,7 +637,7 @@ function renderHero(){
   document.getElementById('heroCategory').textContent=p.category;
   document.getElementById('heroWhatsapp').href=whatsMessage(p);
 }
-function stepHero(dir){heroIndex=(heroIndex+dir+heroProducts.length)%heroProducts.length;renderHero()}
+function stepHero(dir){if(!heroProducts.length)return;heroIndex=(heroIndex+dir+heroProducts.length)%heroProducts.length;renderHero()}
 function renderCategoryFilters(){
   const box=document.getElementById('categoryFilters');
   // Eventos y textContent: los nombres creados en administración no se insertan como HTML.
@@ -690,7 +702,10 @@ document.getElementById('searchInput').addEventListener('input',e=>{search=e.tar
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.getElementById('ctaWhatsapp').href='#solicitar-cotizacion-catalogo';
 renderHero();renderProducts();
-setInterval(()=>{heroIndex=(heroIndex+1)%heroProducts.length;renderHero()},6000);
+setInterval(()=>{
+ if(!heroProducts.length || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.hero-grid:hover, .hero-grid:focus-within'))return;
+ stepHero(1);
+},7500);
 
 // V53: entrada desde el catálogo incrustado a las fichas y cotizaciones de la tienda.
 window.addEventListener('message',function(event){
@@ -717,7 +732,10 @@ window.addEventListener('message',function(event){
   MPI_BOOK_SETTINGS={...(data.printConfig||{})};products=clean;heroProducts=clean.slice(0,Math.min(6,clean.length));heroIndex=0;currentCategory='Todos';currentSub='Todos';
  if(Array.isArray(data.categories))applyPublishedCategories(data.categories);
   document.getElementById('heroImage').removeAttribute('src');
+  document.querySelector('.hero-panel').hidden=!heroProducts.length;
+  document.getElementById('heroWhatsapp').hidden=!heroProducts.length;
   if(heroProducts.length)renderHero();renderProducts();
+  window.dispatchEvent(new Event('mp:catalog-ready'));
   if(document.getElementById('mpiBookPreview')?.classList.contains('open'))buildBooklet();
 });
 document.addEventListener('click',async function(event){
@@ -1045,6 +1063,7 @@ if(window.parent===window && location.protocol.startsWith('http')){
 <script src="story-reactions.js?v=97"></script><script src="product-family-browser.js?v=20261221-1"></script>
 <link rel="stylesheet" href="store-dialogs.css?v=20261221-1">
 <link rel="stylesheet" href="detail-layout.css?v=20261221-1">
-<script src="detail-layout.js?v=20261221-1" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Catálogo digital Mega Prime Importaciones","url":"https://megaprimeimportaciones.com/catalogo-digital.html","description":"Catálogo de tejas, cubiertas, policarbonato, acabados, herramientas y maquinaria de Mega Prime Importaciones en Ecuador.","isPartOf":{"@type":"WebSite","name":"Mega Prime Importaciones","url":"https://megaprimeimportaciones.com/"}}</script></body>
+<script src="detail-layout.js?v=20261221-1&premium=20261221-1" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Catálogo digital Mega Prime Importaciones","url":"https://megaprimeimportaciones.com/catalogo-digital.html","description":"Catálogo de tejas, cubiertas, policarbonato, acabados, herramientas y maquinaria de Mega Prime Importaciones en Ecuador.","isPartOf":{"@type":"WebSite","name":"Mega Prime Importaciones","url":"https://megaprimeimportaciones.com/"}}</script><script defer src="premium-catalog.js?v=20261221-visual-1"></script>
+</body>
 </html>

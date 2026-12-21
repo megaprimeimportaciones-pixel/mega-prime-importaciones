@@ -339,6 +339,12 @@ with sync_playwright() as pw:
             quoteRequests.push(options.body);return {ok:true};
         };
     }""")
+    assert not page.locator('#quoteInboxSend').is_visible()
+    page.locator('#cartModal .pq-next').click()
+    assert page.locator('#cartModal .pq-channel input[value=store]').is_checked()
+    page.locator('#cartModal .pq-next').click()
+    assert not page.locator('#quoteIdentification').is_visible()
+    assert page.evaluate("quoteRequests.length===0")
     page.locator('#quoteInboxSend').click()
     page.wait_for_function("document.querySelector('#quoteInboxStatus').innerText.includes('Cotización recibida')")
     assert page.evaluate("quoteRequests.length===1 && quoteRequests[0].kind==='cotizacion' && quoteRequests[0].quote.items[0].quantity===1")

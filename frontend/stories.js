@@ -27,12 +27,35 @@
     return control;
   }
 
+  // Si se deja la tienda abierta, retirar el estado al vencer sin volver a
+  // consultar el servidor. Verificar de nuevo al volver de una pestaña inactiva.
+  let expiryTimer;
+  function prune() {
+    clearTimeout(expiryTimer);
+    const now = Date.now();
+    const current = items[index];
+    items = items.filter(post => !post.expires_at || Date.parse(post.expires_at) > now);
+    if (dialog?.open && current) {
+      index = items.indexOf(current);
+      if (index < 0) dialog.close();
+      else {
+        status.textContent = (index + 1) + ' / ' + items.length;
+        dialog.querySelector('.mp-story-previous').disabled = index === 0;
+      }
+    }
+    const nextTime = Math.min(...items.filter(post => post.expires_at).map(post => Date.parse(post.expires_at)));
+    if (Number.isFinite(nextTime)) expiryTimer = setTimeout(renderGrid, Math.min(2147483647, nextTime - now + 1));
+  }
+
   function renderGrid() {
+    prune();
+    window.MPPremiumMedia?.storyBar(items, open);
     const badge = document.querySelector('.mp-story-count');
     if (badge) badge.textContent = items.length ? String(items.length) : '+';
     document.querySelector('.mp-story-circle')?.classList.toggle('has-stories', items.length > 0);
     const host = document.getElementById('novedades');
     if (!host) return;
+    host.setAttribute('data-mpi-module', 'communication');
     host.hidden = !items.length && !failed;
     const lastPage = Math.max(0, Math.ceil(items.length / pageSize) - 1);
     listPage = Math.min(listPage, lastPage);
@@ -74,6 +97,7 @@
       if (post.pinned) title.prepend('📌 ');
       card.append(tile, title);
       if (post.body) card.append(make('span', post.body, 'mp-story-excerpt'));
+      window.MPPremiumMedia?.storyCard(card, post);
       grid.append(card);
     }
     if (lastPage > 0) {
@@ -105,7 +129,7 @@
     }
     loadPromise = (async () => {
       try {
-        const rows = await MP.publicTable('posts', '?published=eq.true&order=pinned.desc,created_at.desc,id.asc&limit=40');
+        const rows = await MP.publicTable('posts', '?published=eq.true&or=(expires_at.is.null,expires_at.gt.now)&order=pinned.desc,created_at.desc,id.asc&limit=40');
         items = rows.filter(post => !post.expires_at || Date.parse(post.expires_at) > Date.now());
         failed = false;
         loadedAt = Date.now();
@@ -164,7 +188,7 @@
       } else media.alt = post.title;
       stage.append(media);
     }
-    const source = url(post.external_url);
+    const source = window.MPPremiumMedia?.storeLink(post.external_url) ? '' : url(post.external_url);
     if (source) {
       const link = make('a', 'Ver publicación original ↗', 'mp-story-sheet');
       link.href = source;
@@ -195,6 +219,7 @@
       details.append(link);
     }
     body.classList.toggle('mp-story-text-only', !stage.childElementCount);
+    window.MPPremiumMedia?.actions(details, post, true);
     window.MP_storyReactions?.(details, post.id);
     window.MP_storyComments?.(details, post.id);
     player.start(playback, source ? 15000 : 12000);
@@ -239,7 +264,8 @@
       clearInterval(timer);
       stage.replaceChildren();
       details.replaceChildren();
-      returnFocus?.focus({preventScroll:true});
+      if (!dialog.dataset.navigating) returnFocus?.focus({preventScroll:true});
+      delete dialog.dataset.navigating;
       refresh();
     });
     document.body.append(dialog);
@@ -247,7 +273,7 @@
 
   async function open(id) {
     await refresh();
-    if (dialog?.open) return;
+    if (dialog?.open || !items.length) return;
     returnFocus = document.activeElement;
     createDialog();
     index = Math.max(0, items.findIndex(post => post.id === id));
@@ -267,6 +293,12 @@
     if (previousHeading && host) {
       previousHeading.classList.remove('mp-home-stories-heading');
       host.insertBefore(previousHeading, previousRow);
+    }
+    if (window.MPPremiumMedia && document.getElementById('inicio')) {
+      previousRow?.remove();
+      renderGrid();
+      refresh();
+      return;
     }
     previousRow?.remove();
     if (!host || config.updates?.showStories === false) return;
@@ -295,7 +327,18 @@
     refresh();
   }
 
-  document.addEventListener('visibilitychange', () => { if (document.hidden && dialog?.open) player.pause(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && dialog?.open) player.pause();
+    if (!document.hidden && document.getElementById('inicio')) {
+      if (dialog?.open) renderGrid();
+      else refresh();
+    }
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== 'mp_stories_published') return;
+    loadedAt = 0;
+    refresh(true);
+  });
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', mount); else mount();
   window.addEventListener('mpi:cms-updated', mount);
   if (document.getElementById('postsTab')) {
