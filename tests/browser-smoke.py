@@ -176,6 +176,47 @@ with sync_playwright() as pw:
         assert not errors,errors
         print('PASS',width,'px, borrador y envío durante actualización del CMS, única pregunta y respuesta, reintento, confirmación y borrado del estado local.')
         page.close()
+    # El panel se monta sin iniciar sesión real y solo puede consultar el estado simulado.
+    for width in (390, 1366):
+        page = browser.new_page(viewport={'width': width, 'height': 900})
+        page.set_default_timeout(5000)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.route('**/*', lambda r: r.abort())
+        page.set_content("""<main id="workspace">
+        <nav><button data-tab="inquiriesTab"></button></nav>
+        <section id="contentTab" hidden><div class="editor"></div></section>
+        <section id="inquiriesTab" class="tab"><div id="inquiries"></div></section>
+        </main><script>
+        const $ = id => document.getElementById(id);
+        const member = {role:'owner'}, MP_CONFIG = {turnstileSiteKey:'test'}, calls = [];
+        const button = (text, action) => {
+          const b = document.createElement('button'); b.textContent = text; b.onclick = action; return b;
+        };
+        window.MP_can = () => true;
+        const MP = {session:{user:{id:'demo'}}, request:async (path,opts) => {
+          calls.push(opts.body.action);
+          return {enabled:true,configured:false,automatic:false,canSend:false,last4:'0123',
+            latest:{status:'pendiente'},diagnostics:{mode:'off',pendingCount:1,destination:'match',
+              sender:true,webhook:true,token:false,template:false,errorCode:null}};
+        }};
+        </script>""")
+        for css in ['panel.css', 'admin-panel-polish.css', 'workspace-features.css']:
+            page.add_style_tag(path=str(web / css))
+        page.add_script_tag(path=str(web / 'chat-workspace.js'))
+        notices = page.locator('#inquiriesTab > details').first
+        notices.locator('summary').first.click()
+        page.locator('.mp-notice-checks').wait_for(state='visible')
+        assert 'Envíos en pausa' in notices.inner_text() and '1 aviso pendiente.' in notices.inner_text()
+        assert notices.get_by_text('Enviar último aviso pendiente').is_hidden()
+        assert notices.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
+        notices.get_by_text('Actualizar', exact=True).click()
+        assert page.evaluate('calls') == ['status','status']
+        page.evaluate("member.role='editor';dispatchEvent(new Event('mp:permissions'))")
+        assert notices.is_hidden() and page.locator('.mp-notice-checks').text_content() == ''
+        assert not errors, errors
+        print('PASS', width, 'px, configuración privada de avisos, pausa y cambio de permisos.')
+        page.close()
     browser.close()
 server.shutdown()
 print("PASS navegador: tienda, WPC, catálogo, panel, seis redirecciones y una sola calculadora de preliquidación.")

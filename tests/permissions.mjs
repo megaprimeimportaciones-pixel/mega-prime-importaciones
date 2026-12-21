@@ -18,9 +18,11 @@ grant usage on schema public,auth,storage to anon,authenticated,service_role;
 grant select,insert,update,delete on storage.objects to anon,authenticated;`);
 for(const f of readdirSync(new URL('../migraciones/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort()){try{await db.exec(readFileSync(new URL('../migraciones/'+f,import.meta.url),'utf8'))}catch(error){console.error('Migration failed:',f);throw error}}
 const migrations=new URL('../supabase/migrations/',import.meta.url);
-const alertMigration=readdirSync(migrations).filter(f=>f.endsWith('_owner_chat_alert_delivery.sql'));
-assert.equal(alertMigration.length,1);
-await db.exec(readFileSync(new URL(alertMigration[0],migrations),'utf8'));
+for (const suffix of ['_owner_chat_alert_delivery.sql','_guard_owner_chat_alerts.sql']) {
+  const files=readdirSync(migrations).filter(f=>f.endsWith(suffix));
+  assert.equal(files.length,1,'Se requiere una sola migración '+suffix);
+  await db.exec(readFileSync(new URL(files[0],migrations),'utf8'));
+}
 const owner='10000000-0000-4000-8000-000000000001',editor='10000000-0000-4000-8000-000000000002';
 const os='20000000-0000-4000-8000-000000000001',es='20000000-0000-4000-8000-000000000002';
 await db.exec(`insert into auth.users values('${owner}'),('${editor}');insert into auth.sessions(id,user_id) values('${os}','${owner}'),('${es}','${editor}');insert into public.members(id,email,role) values('${owner}','owner@example.test','owner'),('${editor}','editor@example.test','editor');`);
@@ -93,6 +95,66 @@ assert.equal(await claim(...params),null);
 await db.exec("reset role; update public.notification_targets set enabled=true; set role service_role");
 assert.equal(await claim(alertPhone,null,a1.id,owner),a1.id);
 assert.equal(await claim(...params),null);
+// El alta y el cierre se prueban en PostgreSQL sin invocar funciones Edge.
+await db.exec('reset role');
+for (const role of ['anon','authenticated','service_role']) {
+  const privilege=await db.query("select has_function_privilege($1, 'public.queue_chat_notifications()', 'execute') as allowed",[role]);
+  assert.equal(privilege.rows[0].allowed,false,'El disparador no debe exponerse a '+role);
+}
+await db.query("insert into public.notification_targets(user_id,phone,enabled,consent_at) values($1,'+15550100001',true,now())",[editor]);
+async function openInquiry(kind='chat',status='pendiente'){
+  const result=await db.query(`insert into public.inquiries(name,contact,question,consent,kind,status,quote)
+    values('QA','qa@example.test','Prueba de bandeja',true,$1,$2,
+      case when $1='cotizacion' then '{}'::jsonb end) returning id`,[kind,status]);
+  return result.rows[0].id;
+}
+const notificationsFor=async id=>(await db.query('select * from public.chat_notifications where inquiry_id=$1',[id])).rows;
+const setInquiryStatus=async (id,status)=>{
+  const changed=await db.query('update public.inquiries set status=$2 where id=$1 returning status',[id,status]);
+  assert.deepEqual(changed.rows,[{status}],'La consulta debe conservarse con el estado solicitado.');
+};
+await db.query('update public.members set active=false where id=$1',[owner]);
+assert.deepEqual(await notificationsFor(await openInquiry()),[],'Un propietario inactivo no recibe avisos.');
+await db.query('update public.members set active=true where id=$1',[owner]);
+await db.query('update public.notification_targets set enabled=false where user_id=$1',[owner]);
+assert.deepEqual(await notificationsFor(await openInquiry('cotizacion')),[],'Un editor habilitado no sustituye al propietario.');
+await db.query('update public.notification_targets set enabled=true where user_id=$1',[owner]);
+await denied('update public.notification_targets set consent_at=null where user_id=$1',[owner]);
+assert.deepEqual(await notificationsFor(await openInquiry('chat','resuelta')),[],'Las altas cerradas no generan avisos.');
+const chatId=await openInquiry(),quoteId=await openInquiry('cotizacion','en proceso');
+for (const id of [chatId,quoteId]) {
+  const notices=await notificationsFor(id);
+  assert.deepEqual(notices.map(n=>[n.user_id,n.phone,n.status]),[[owner,alertPhone,'pendiente']]);
+}
+const [unclaimed]=await notificationsFor(chatId);
+await as(owner,os);
+await denied("update public.chat_notifications set status='cancelado' where inquiry_id=$1",[chatId]);
+await setInquiryStatus(chatId,'en proceso');
+assert.deepEqual(await notificationsFor(chatId),[unclaimed]);
+await setInquiryStatus(chatId,'resuelta');
+assert.deepEqual(await notificationsFor(chatId),[{...unclaimed,status:'cancelado'}]);
+assert.equal((await notificationsFor(quoteId))[0].status,'pendiente','Solo se cancela el aviso de la consulta resuelta.');
+await setInquiryStatus(chatId,'pendiente');
+assert.deepEqual(await notificationsFor(chatId),[{...unclaimed,status:'cancelado'}],'Reabrir no debe reenviar el aviso.');
+await setInquiryStatus(quoteId,'resuelta');
+assert.equal((await notificationsFor(quoteId))[0].status,'cancelado');
+await db.exec('reset role; set role service_role');
+assert.equal(await claim(alertPhone,quoteId,null,null),null,'El servicio no puede reservar el aviso cancelado.');
+await db.exec('reset role');
+// Cada evidencia de envío basta para conservar la fila completa, incluso con un estado pendiente.
+for (const [status,claimed,provider,delivered] of [
+  ['pendiente',true,null,false],['pendiente',false,'wamid.prueba1',false],['pendiente',false,null,true],
+  ['procesando',true,null,false],['incierto',false,null,false],['fallido',false,null,false],
+  ['enviado',true,'wamid.prueba2',true],['cancelado',false,null,false]
+]) {
+  const id=await openInquiry();
+  await db.query(`update public.chat_notifications set status=$2,claimed_at=case when $3 then now() end,
+    provider_id=$4,delivered_at=case when $5 then now() end where inquiry_id=$1`,[id,status,claimed,provider,delivered]);
+  const before=await notificationsFor(id);
+  assert.equal(before.length,1);
+  await setInquiryStatus(id,'resuelta');
+  assert.deepEqual(await notificationsFor(id),before,'El cierre alteró un aviso protegido en estado '+status);
+}
 await as(owner,os);
 await db.query("insert into public.mpi_material_prices(code,price,unit,public_visible) values('MPI00001',10,'unidad',true),('MPI00002',20,'unidad',false)");
 assert.equal((await db.query('select count(*)::int n from public.mpi_material_prices')).rows[0].n,2,'El propietario debe ver todos los precios, aunque estén ocultos al público.');

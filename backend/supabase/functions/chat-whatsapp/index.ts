@@ -44,11 +44,14 @@ async function recordEvent(db:SupabaseClient, event:any) {
       !['delivered','read','sent','failed'].includes(event.status)) return;
   const delivered = event.status === 'delivered' || event.status === 'read';
   const failed = event.status === 'failed';
+  const code = event.errors?.[0]?.code;
   const callback = String(event.biz_opaque_callback_data || '');
   const notice = callback.startsWith('mp-chat:') ? callback.slice(8) : null;
   const update = {
     provider_id:event.id, status:failed ? 'fallido' : 'enviado',
-    error:failed ? 'Meta no pudo entregar el aviso' : null,
+    // Nunca copiar al historial el texto libre ni los datos del destinatario de Meta.
+    error:failed ? (Number.isInteger(code) && code > 0 && code <= 99999999
+      ? 'Meta '+code : 'Meta no pudo entregar el aviso') : null,
     ...(delivered ? {delivered_at:new Date().toISOString()} : {})
   };
   // No retroceder al recibir eventos duplicados o en desorden.
@@ -107,14 +110,18 @@ async function dashboard(req:Request) {
   if (target.error) return reply(503,{error:'No se pudo consultar el destino.'});
   const cfg = settings(), phone = target.data?.phone;
   const enabled = !!(target.data?.enabled && target.data.consent_at);
-  const configured = cfg.configured && role.data === 'owner' && phone === cfg.phone;
+  const owner = role.data === 'owner';
+  const matches = !!phone && phone === cfg.phone;
+  const configured = cfg.configured && owner && matches;
   const automatic = configured && enabled && cfg.mode === 'automatic';
   const canDispatch = enabled && configured && (cfg.mode === 'manual' || automatic);
-  const recent = () => client.from('chat_notifications').select('id,created_at,status,claimed_at,delivered_at')
+  const recent = (countPending = false) => client.from('chat_notifications')
+    .select('id,created_at,status,claimed_at,delivered_at,error', countPending ? {count:'exact'} : {})
     .eq('user_id',uid).eq('phone',phone).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1);
   const [jobs,pending] = await Promise.all([
     phone ? recent().maybeSingle() : null,
-    canDispatch ? recent().eq('status','pendiente').is('claimed_at',null).is('provider_id',null)
+    (canDispatch || (owner && phone && input.action === 'status')) ? recent(input.action === 'status')
+      .eq('status','pendiente').is('claimed_at',null).is('provider_id',null)
       .is('delivered_at',null).maybeSingle() : null
   ]);
   if (jobs?.error || pending?.error) return reply(503,{error:'No se pudo consultar el estado.'});
@@ -127,9 +134,20 @@ async function dashboard(req:Request) {
     return reply(result === 'enviado' ? 200 : 409,{status:result});
   }
   const stale = last?.status === 'procesando' && Date.parse(last.claimed_at) < Date.now()-300000;
+  const code = last?.status === 'fallido' && /^Meta [1-9]\d{0,7}$/.test(last.error)
+    ? Number(last.error.slice(5)) : null;
+  // Solo se comprueba la configuración local. Nunca se consulta a Meta desde el panel.
+  const diagnostics = owner ? {
+    mode:cfg.mode === 'automatic' || cfg.mode === 'manual' ? cfg.mode : 'off',
+    pendingCount:phone ? pending?.count ?? null : null,
+    destination:!cfg.phone ? 'missing' : matches ? 'match' : 'mismatch',
+    sender:!!cfg.sender, token:!!cfg.token, template:!!cfg.name,
+    webhook:!!(cfg.appSecret && cfg.verifyToken && cfg.appSecret !== cfg.verifyToken),
+    errorCode:code
+  } : undefined;
   return reply(200,{
-    enabled, last4:phone?.slice(-4) || null, configured, automatic, canSend,
-    pending:ready ? {id:ready.id,created_at:ready.created_at} : null,
+    enabled, last4:phone?.slice(-4) || null, configured, automatic, canSend, diagnostics,
+    pending:canSend ? {id:ready.id,created_at:ready.created_at} : null,
     latest:last ? {id:last.id, created_at:last.created_at, status:stale?'incierto':last.status,
       delivered_at:last.delivered_at} : null
   });

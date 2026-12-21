@@ -873,3 +873,29 @@ body > main {
 #publicVisibilityTab .mp-visibility-heading{grid-column:1/-1;margin:12px 0 2px;color:#f0d18a;font-size:17px}
 @media(max-width:1050px){#publicVisibilityTab .mp-visibility-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){#publicVisibilityTab .mp-visibility-grid{grid-template-columns:minmax(0,1fr)}#publicVisibilityTab .mp-visibility-switch{grid-template-columns:20px minmax(0,1fr) minmax(108px,auto);gap:8px;padding:10px}}
+
+/* Estado de los avisos privados del propietario. */
+#inquiriesTab .mp-notice-checks {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: var(--mpi-admin-bg);
+}
+#inquiriesTab .mp-notice-checks dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 0 24px;
+  margin: 6px 0;
+}
+#inquiriesTab .mp-notice-checks dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  border-top: 1px solid var(--mpi-admin-border-soft);
+  padding: 6px 0;
+}
+#inquiriesTab .mp-notice-checks dd { margin: 0; font-weight: 600; }
+#inquiriesTab .mp-notice-checks .is-ready { color: #88ddbd; }
+#inquiriesTab .mp-notice-checks .is-pending { color: var(--mpi-admin-gold-bright); }
+#inquiriesTab .mp-notice-checks small { color: var(--mpi-admin-muted); }
