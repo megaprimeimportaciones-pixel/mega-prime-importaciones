@@ -1,6 +1,7 @@
 // Campos adicionales del CMS. Los datos comerciales se completan antes de publicar.
-Object.assign(window.MPI_CMS_DEFAULTS.whatsapp,{number:'593963796222',visible:true,welcome:'Hola, quisiera información de Mega Prime Importaciones.',primaryId:'ventas-principal',numbers:[{id:'ventas-principal',label:'Ventas principal',number:'+593963796222',enabled:true}]});
-Object.assign(window.MPI_CMS_DEFAULTS.footer,{email:'megaprimeimportaciones@gmail.com',phone:'+593 96 379 6222'});
+// El contacto se habilita cuando llega la configuración publicada.
+Object.assign(window.MPI_CMS_DEFAULTS.whatsapp,{number:'',visible:false,welcome:'Hola, quisiera información de Mega Prime Importaciones.',primaryId:'',numbers:[]});
+Object.assign(window.MPI_CMS_DEFAULTS.footer,{email:'megaprimeimportaciones@gmail.com',phone:''});
 Object.assign(window.MPI_CMS_DEFAULTS.design,{effectsEnabled:true,motionDuration:850});
 Object.assign(window.MPI_CMS_DEFAULTS.social,{visible:true,title:'Síguenos en nuestras redes',description:'Conoce nuestras novedades, ideas y materiales para tu próximo proyecto.',note:'',items:['YouTube','Facebook','TikTok','X','Instagram','Threads','LinkedIn','Pinterest','Telegram'].map(name=>({name,url:'',visible:false}))});
 Object.assign(window.MPI_CMS_DEFAULTS,{

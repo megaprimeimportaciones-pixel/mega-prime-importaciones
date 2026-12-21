@@ -51,6 +51,26 @@ function mergePublishedDraft(base,local,published){
  for(const key of Object.keys(local))next[key]=mergePublishedDraft(base?.[key],local[key],published?.[key]);
  return next;
 }
+// PostgreSQL puede devolver las propiedades de un objeto en otro orden.
+function configSignature(value){
+ return JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+  ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v);
+}
+function restorePanelDraft(saved){
+ if(!saved?.draft)return;
+ if(saved.revision!==revision){
+  // Un borrador antiguo nunca debe volver a poner el teléfono de otra publicación.
+  const restored=structuredClone(saved.draft);
+  restored.whatsapp=structuredClone(current.whatsapp);
+  if(restored.footer&&current.footer)restored.footer.phone=current.footer.phone;
+  if(configSignature(restored)===configSignature(draft))return;
+  draft=restored;
+  // Mantener el control de conflictos si hay cambios en otros apartados.
+  revision=saved.revision;
+ }else draft=saved.draft;
+ fields();
+ preview();
+}
 async function publishConfig(payload,description,expectedRevision=revision){
  const nextRevision=await MP.request('/rest/v1/rpc/publish_content',{method:'POST',body:{payload,expected_revision:expectedRevision,description}});
  if(!Number.isInteger(nextRevision))throw Error('El servidor no confirmó la publicación.');
@@ -60,6 +80,8 @@ async function publishConfig(payload,description,expectedRevision=revision){
  try{localStorage.setItem('mp_catalog_published',JSON.stringify({revision,time:Date.now()}))}catch{}
 }
 $('publish').onclick=run(async()=>{
+ const contacts=window.MP_publishPendingContacts?.();
+ if(contacts){await contacts;return}
  draft=MPI_cleanConfig(draft);
  await publishConfig(draft);
  remember();
@@ -99,7 +121,7 @@ $('recover').onclick=run(async()=>{if($('entry').value!=='owner')throw Error('So
 $('changePassword').onclick=()=>{if(member?.role!=='owner'){say('Solo el administrador principal puede cambiar esta contraseña.');return}$('workspace').hidden=true;$('recovery').hidden=false;$('recovery').querySelector('h2').textContent='Cambiar contraseña';$('setPassword').textContent='Guardar nueva contraseña';$('newPassword').value='';$('newPassword').focus();};
 $('setPassword').onclick=run(async()=>{const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(role!=='owner')throw Error('Solo el administrador puede cambiar contraseñas desde el panel');const password=$('newPassword').value;if(password.length<16)throw Error('Usa al menos 16 caracteres');await MP.request('/auth/v1/user',{method:'PUT',body:{password}});await MP.logout()});
 $('logout').onclick=run(()=>MP.logout());
-async function enter(){const rows=await MP.table('members','?id=eq.'+MP.session.user.id);member=rows[0];const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(!member||!role)throw Error('Tu cuenta está suspendida o tu acceso fue revocado');$('login').hidden=true;$('workspace').hidden=false;$('headerLogout').hidden=false;for(const el of document.querySelectorAll('.owner'))el.hidden=role!=='owner';await load();window.dispatchEvent(new Event('mp:permissions'));const saved=JSON.parse(sessionStorage.getItem('mp_draft_restore')||'null');if(saved){draft=saved.draft;revision=saved.revision;fields();preview();}say('');
+async function enter(){const rows=await MP.table('members','?id=eq.'+MP.session.user.id);member=rows[0];const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(!member||!role)throw Error('Tu cuenta está suspendida o tu acceso fue revocado');$('login').hidden=true;$('workspace').hidden=false;$('headerLogout').hidden=false;for(const el of document.querySelectorAll('.owner'))el.hidden=role!=='owner';await load();window.dispatchEvent(new Event('mp:permissions'));const saved=JSON.parse(sessionStorage.getItem('mp_draft_restore')||'null');restorePanelDraft(saved);sessionStorage.removeItem('mp_draft_restore');say('');
 }
 (async()=>{try{const saved=sessionStorage.getItem('mp_draft');if(saved)sessionStorage.setItem('mp_draft_restore',saved);const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('access_token')){const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');MP.acceptRecovery({access_token,refresh_token});const user=await MP.request('/auth/v1/user');MP.store({access_token,refresh_token,user});window.history.replaceState(null,'',location.pathname);const recoveryRole=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});$('recovery').hidden=recoveryRole!=='owner';if(recoveryRole!=='owner')say('Solicita al administrador que cambie tu contraseña')}
 if(MP.session){try{await MP.refresh();await enter()}catch(sessionError){MP.store(null);$('workspace').hidden=true;$('login').hidden=false;$('headerLogout').hidden=true;say('Tu sesión anterior venció. Ingresa nuevamente para continuar.')}}
