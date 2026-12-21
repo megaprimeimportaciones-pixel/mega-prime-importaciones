@@ -31,13 +31,14 @@ html.mp-premium :is([data-mp-prime-icon],.mp-prime-preview .mp-prime-face):not([
 
 /* Se mantiene el botón original del asistente y su posición si el visitante lo mueve. */
 html.mp-premium #mp-assistant-dock {
-  flex-direction:row; justify-content:flex-end; align-items:center; gap:13px;
+  display:grid; grid-template-columns:auto; justify-items:center; align-items:center; gap:7px;
   width:max-content; right:24px; bottom:26px; z-index:1000;
 }
 html.mp-premium #mp-assistant-dock.mp-prime-welcome {
   top:var(--prime-y,auto); right:var(--prime-x,24px); bottom:auto;
 }
 html.mp-premium #mp-assistant-dock.mp-prime-welcome .mp-assistant-greeting {
+  grid-column:1; grid-row:1 / -1;
   width:auto; max-width:225px; padding:13px 18px; border:0; border-radius:16px;
   color:var(--prime-ink); background:white; font:inherit; font-size:14px; line-height:1.35;
   box-shadow:0 4px 18px #0b1b2526; text-align:left;
@@ -47,8 +48,18 @@ html.mp-premium #mp-assistant-dock .mp-assistant-greeting span {margin-top:4px; 
 html.mp-premium #mp-assistant-dock .mp-assistant-greeting::after,
 html.mp-premium #mp-assistant-dock .mp-assistant-greeting small[hidden],
 html.mp-premium #mp-assistant-dock:not(.mp-prime-welcome) .mp-assistant-greeting,
-html.mp-premium #mp-assistant-dock .mp-assistant-whatsapp,
+html.mp-premium #mp-assistant-dock .mp-assistant-whatsapp[hidden],
+html.mp-premium #mp-assistant-dock:not([data-prime-ready]) .mp-assistant-whatsapp,
 html.mp-premium #mp-assistant-dock .mp-prime-label {display:none!important}
+html.mp-premium #mp-assistant-dock .mp-assistant-whatsapp {
+  grid-row:2; display:grid; place-items:center; width:48px; height:48px; padding:0;
+  border-radius:50%; color:white!important; background:#078847; border:2px solid white;
+  box-shadow:0 3px 12px #081a2540; touch-action:manipulation;
+}
+html.mp-premium #mp-assistant-dock .mp-assistant-whatsapp svg {
+  display:block; width:32px; height:32px; fill:currentColor; pointer-events:none;
+}
+html.mp-premium #mp-assistant-dock .mp-assistant-whatsapp:hover {background:#066d3d}
 html.mp-premium #mp-assistant-dock #mp-chat-toggle.mp-avatar-button {
   display:grid; place-items:center; flex:none; padding:0; width:70px; height:70px; min-height:0;
   border-radius:50%; margin:0; color:var(--prime-ink); background:var(--prime-avatar,var(--prime-gold));
@@ -70,7 +81,8 @@ html.mp-premium #mp-mobile-prime[hidden] {display:none!important}
   html.mp-premium #mp-assistant-dock .mp-assistant-greeting {display:none!important}
   html.mp-premium #mp-mobile-prime #mp-assistant-dock {
     position:static!important; inset:auto!important; justify-content:center;
-    width:100%!important; max-width:none!important; height:64px; padding:0; margin:0;
+    grid-template-columns:100%; gap:0!important;
+    width:100%!important; max-width:none!important; height:var(--mp-bar-height,64px); padding:0; margin:0;
   }
   html.mp-premium #mp-mobile-prime #mp-assistant-dock #mp-chat-toggle.mp-avatar-button {
     display:flex; position:static; flex-direction:column; justify-content:center; gap:2px;
@@ -83,6 +95,20 @@ html.mp-premium #mp-mobile-prime[hidden] {display:none!important}
   }
   html.mp-premium #mp-mobile-prime #mp-assistant-dock .mp-prime-label {
     display:block!important; color:inherit; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  html.mp-premium.mp-prime-wa #mp-mobile-prime #mp-assistant-dock #mp-chat-toggle.mp-avatar-button {
+    height:44px!important; gap:1px;
+  }
+  html.mp-premium.mp-prime-wa #mp-mobile-prime #mp-assistant-dock #mp-chat-toggle.mp-avatar-button :is(svg,img) {
+    width:27px!important; height:27px!important;
+  }
+  html.mp-premium #mp-mobile-prime #mp-assistant-dock .mp-assistant-whatsapp {
+    width:100%!important; height:44px; padding:0!important; border:0; transform:none;
+    background:none; box-shadow:none; justify-content:center;
+  }
+  html.mp-premium #mp-mobile-prime #mp-assistant-dock .mp-assistant-whatsapp svg {
+    width:36px; height:36px; padding:4px; border-radius:50%; background:#078847;
+    box-sizing:border-box; border:1px solid #bdebd4;
   }
 }
 
@@ -395,7 +421,11 @@ html.mp-premium.mp-overlay-open body .mp-prime-shade {display:none!important}
   html.mp-premium #mp-assistant-dock.mp-prime-welcome .mp-assistant-greeting {
     margin-right:12px; max-height:112px; overflow:auto;
   }
-  html.mp-premium #mp-assistant-dock.mp-prime-welcome {gap:0}
+  html.mp-premium #mp-assistant-dock.mp-prime-welcome {
+    grid-template-columns:auto auto; grid-template-rows:auto; column-gap:0;
+  }
+  html.mp-premium.mp-prime-wa #mp-assistant-dock.mp-prime-welcome {grid-template-rows:auto auto}
+  html.mp-premium #mp-assistant-dock.mp-prime-welcome :is(.mp-avatar-button,.mp-assistant-whatsapp) {grid-column:2}
 }
 
 /* Mantener la respuesta y el producto juntos, incluso con el teclado abierto. */
