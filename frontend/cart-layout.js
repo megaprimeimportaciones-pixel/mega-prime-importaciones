@@ -52,6 +52,43 @@
     feedback.append(get('#quoteSendStatus'), get('#quoteInboxStatus'));
     actions.before(feedback);
 
+    // En pantallas pequeñas se alternan las dos secciones sin desmontar
+    // el formulario, sus datos ni el widget de verificación.
+    const compact = matchMedia('(max-width: 700px), (max-width: 919px) and (max-height: 820px)');
+    const tabs = document.createElement('div');
+    tabs.className = 'mp-cart-tabs';
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', 'Secciones de la cotización');
+    body.before(tabs);
+    function showSection(key) {
+      modal.dataset.cartSection = key;
+      for (const button of tabs.children) {
+        button.setAttribute('aria-pressed', String(button.dataset.section === key));
+      }
+      body.scrollTop = 0;
+    }
+    for (const [key, label, panel] of [['items', 'Productos', summary], ['contact', 'Contacto', form]]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.section = key;
+      button.textContent = label;
+      panel.id ||= 'mp-cart-' + key;
+      button.setAttribute('aria-controls', panel.id);
+      button.addEventListener('click', () => showSection(key));
+      tabs.append(button);
+    }
+    function selectForScreen() {
+      if (!compact.matches) modal.removeAttribute('data-cart-section');
+      else showSection(form.contains(document.activeElement) ? 'contact' : 'items');
+    }
+    selectForScreen();
+    compact.addEventListener('change', selectForScreen);
+    // El campo que requiere corrección debe estar visible antes de validarlo.
+    actions.addEventListener('click', event => {
+      if (!compact.matches || !event.target.closest('#quoteInboxSend,#quoteWhatsAppLink')) return;
+      if (list.querySelector('.cart-item') && modal.dataset.cartSection !== 'contact') showSection('contact');
+    }, true);
+
     // Los productos se vuelven a dibujar al cambiar una cantidad. Cada ficha
     // sigue mostrando sus datos originales y se expande con teclado o al tocar.
     function groupSpecs() {
@@ -70,7 +107,10 @@
     let wasOpen = modal.classList.contains('open');
     new MutationObserver(() => {
       const open = modal.classList.contains('open');
-      if (open && !wasOpen) body.scrollTop = 0;
+      if (open && !wasOpen) {
+        if (compact.matches) showSection('items');
+        else body.scrollTop = 0;
+      }
       wasOpen = open;
     }).observe(modal, { attributes: true, attributeFilter: ['class'] });
     modal.classList.add('mp-cart-ready');

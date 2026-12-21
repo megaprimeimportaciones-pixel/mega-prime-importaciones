@@ -340,3 +340,51 @@
   #cartModal.mp-cart-ready .mpi69-cart-header { padding-block: 6px !important; }
   #cartModal.mp-cart-ready .mpi78-modal-actions { padding-block: 6px; }
 }
+
+#cartModal .mp-cart-tabs { display: none; }
+#cartModal.mp-cart-ready .mp-cart-feedback { max-height: 22dvh; overflow: auto; }
+#cartModal.mp-cart-ready .cart-item { overflow-wrap: anywhere; }
+#cartModal.mp-cart-ready .mpi78-modal-actions { padding-bottom: max(10px,env(safe-area-inset-bottom)); }
+#cartModal.mp-cart-ready .mpi80-summary:has(.empty) :is(.mpi78-total-card,.mp-cart-document) { display: none; }
+@media (max-width: 700px), (max-width: 919px) and (max-height: 820px) {
+  #cartModal.mp-cart-ready[data-cart-section] .mp-cart-tabs {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px;
+    padding: 8px var(--cart-gap) 0;
+  }
+  #cartModal .mp-cart-tabs button {
+    min-height: 44px;
+    border-radius: 9px;
+    color: #ebf3f7;
+    background: #142b37;
+    border: 1px solid #425f6c;
+    font: 700 14px/1.25 Inter,Segoe UI,Arial,sans-serif;
+  }
+  #cartModal .mp-cart-tabs button[aria-pressed=true] {
+    color: #10202a;
+    background: var(--cart-accent);
+    border-color: var(--cart-accent);
+  }
+  #cartModal[data-cart-section=items] .mp-quote-contact,
+  #cartModal[data-cart-section=contact] :is(.mpi80-summary,.mpi78-quote-note) {
+    display: none !important;
+  }
+  #cartModal.mp-cart-ready.open > .dialog.mpi78-cart-dialog {
+    height: min(770px,calc(100dvh - var(--cart-top) - var(--cart-bottom))) !important;
+  }
+  #cartModal.mp-cart-ready .mpi80-content-grid { flex: 1; align-content: start; }
+  #cartModal.mp-cart-ready :is(.mpi80-summary,.mp-quote-contact) { gap: 10px; }
+  #cartModal.mp-cart-ready .mp-quote-help { font-size: 12px; }
+  #cartModal.mp-cart-ready .mp-quote-fields { gap: 9px; }
+  #cartModal.mp-cart-ready .cart-item .cart-remove { min-height: 36px; }
+}
+@media (max-width: 919px) and (max-height: 460px) {
+  #cartModal.mp-cart-ready .mpi78-modal-actions { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #cartModal.mp-cart-ready .mpi78-modal-actions > :is(button,a) { font-size: 12px; padding-inline: 3px; }
+  #cartModal.mp-cart-ready .mpi78-modal-actions > .mpi78-action-main svg { display: none; }
+  #cartModal.mp-cart-ready .mpi78-modal-actions:has(#quoteWhatsAppLink[hidden]) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #cartModal.mp-cart-ready .mpi78-modal-actions:has(#quoteWhatsAppLink[hidden]) #quoteInboxSend { grid-column: auto; }
+  #cartModal.mp-cart-ready .mpi78-modal-actions > #quoteWhatsAppLink[hidden] + .mpi78-action-secondary { grid-row: auto; }
+}

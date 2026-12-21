@@ -9,12 +9,18 @@ def check_dialogs(browser, base, route, config):
     page.on('pageerror', lambda e: (print('Error de página',e), errors.append(str(e))))
     sample = deepcopy(config)
     sample['chatbot'] = {'visible':True, 'name':'PRIME', 'greeting':'Hola', 'faq':[]}
+    sample['videoLibrary'] = {'visible': True,'title':'Galería de prueba','guideEnabled': False}
+    media=[{'id':'1','source':'upload','title':'Acabado terracota','description':'Teja',
+            'url':'https://example.test/material.webp','media_kind':'image','published':True},
+           {'id':'2','source':'upload','title':'Video','description':'Presentación',
+            'url':'uploads/videos/local.mp4','media_kind':'video','published':True}]
     tile = next(p for p in sample['products'] if p['id'] == 100)
     tile['description'] = 'Teja de PVC / ASA de 2,5 mm. Consulta los largos disponibles en cada presentación.'
     tile['presets'][0]['length'] = '7.21, 6.13, 5.41, 4.60, 4.16, 3.79, 3.68, 3.27, 2.41'
     tile['gallery'] = [f'https://example.test/{i}.webp' for i in range(8)]
     page.route("**/*", route)
     page.route("**/rpc/public_content*", lambda r: r.fulfill(json={'config':sample, 'revision':46}))
+    page.route("**/rest/v1/videos*", lambda r:r.fulfill(json=media))
     image = """<svg xmlns="http://www.w3.org/2000/svg" width="560" height="370">
         <rect width="560" height="370" fill="#e5ebed"/>
         <path d="M30 310L155 60H530L400 310Z" fill="#be5429"/>
@@ -107,23 +113,56 @@ def check_dialogs(browser, base, route, config):
     fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Carrito vacío')
     page.evaluate("""() => {cart.push({name:'Teja española PVC / ASA',unit:'plancha',qty:2,price:0,
          configuration:{format:'PVC / ASA',length:'6.13',thickness:'2.5',color:'Terracota'}});renderCart()}""")
-    for w,h in [(1366,620),(1280,600),(1024,640),(768,1024),(390,780),(320,568)]:
+    for w,h in [(1366,620),(1280,600),(1024,640),(768,1024),(820,400),(390,780),(320,568)]:
         view(w,h)
+        tabs=page.locator('#cartModal .mp-cart-tabs')
+        if tabs.is_visible():
+            tabs.locator('[data-section=items]').click()
         if w in [1366,390]: snapshot('cart'+str(w))
         stats=fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Carrito')
         if w>=1024:
             left=page.locator('.mpi80-summary').bounding_box()
             right=page.locator('.mp-quote-contact').bounding_box()
             assert right['x']>=left['x']+left['width'] and abs(left['y']-right['y'])<=2
+        if tabs.is_visible():
+            tabs.locator('[data-section=contact]').click()
+            if w==390: snapshot('contact390')
+            fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Contacto')
         page.locator('#quoteSender').fill('Prueba local')
+    tabs.locator('[data-section=items]').click()
+    page.locator('#quoteInboxSend').click()
+    assert page.locator('#quoteContact').is_visible()
+    assert page.locator('#quoteSender').input_value()=='Prueba local'
+    tabs.locator('[data-section=items]').click()
     page.evaluate('''() => {for(let i=0;i<10;i++)cart.push({...cart[0]});renderCart()}''')
     page.locator('#cartList details summary').first.click()
-    page.locator('#quoteEmail').fill('prueba@example.invalid')
     fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Carrito extenso')
     page.locator('#cartModal .mpi78-cart-close-icon').click()
     page.locator('#mp-assistant-dock').wait_for(state='visible')
     page.locator('#mp-chat-toggle').click()
     page.locator('#mp-chat .mp-chat-close').click()
+    # El visor de una sola foto se abre encima de la biblioteca. Cerrar la foto
+    # conserva el filtro y mantiene el fondo inmóvil hasta salir del grupo.
+    view(1366,620)
+    page.locator('#videos .mp-video-more').click()
+    library = page.locator('.mp-video-group-dialog[open]')
+    for w,h in [(1366,620),(390,780),(320,568)]:
+        view(w,h)
+        library.locator('input[type=search]').fill('Acabado')
+        library.locator('.mp-library-photo').wait_for()
+        assert library.locator('.mp-video-card').count()==1
+        assert library.evaluate('n=>n.scrollWidth<=n.clientWidth+1')
+        assert library.locator('.mp-video-card').bounding_box()['width']>library.bounding_box()['width']*.70
+        library.locator('.mp-library-photo').click()
+        photo=page.locator('.mp-material-dialog[open]')
+        assert photo.evaluate('n=>n.scrollWidth<=n.clientWidth+1')
+        assert not page.locator('#mp-assistant-dock').is_visible()
+        photo.locator('.mp-material-close').click()
+        assert library.is_visible() and library.locator('input').input_value()=='Acabado'
+        library.locator('input').fill('')
+    library.locator('button').first.click()
+    page.locator('#mp-assistant-dock').wait_for(state='visible')
+    print('PASS galería de fotos y videos, filtros y retorno al grupo.')
     page.goto(base+'/catalogo-digital.html',wait_until='domcontentloaded')
     page.wait_for_function("window.MP_PUBLIC_CATALOG?.products?.some(p=>p.id===100)")
     page.evaluate("openProduct(100)")
