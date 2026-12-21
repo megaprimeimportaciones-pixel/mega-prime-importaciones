@@ -11,14 +11,15 @@ def check_section_order(browser, web):
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('dialog', lambda dialog: dialog.accept())
     page.route('**/*', lambda request: request.abort())
-    page.route(url, lambda request: request.fulfill(content_type='text/html', body="""
+    markup = """
       <!doctype html><html lang="es"><meta charset="utf-8">
-      <main id="workspace"><nav></nav><p id="message"></p><section id="contentTab">
+      <main id="workspace"><nav><button data-tab="contentTab">Contenido</button></nav><p id="message"></p><section id="contentTab">
         <p id="revision"></p><button id="publish">Guardar y publicar</button>
         <div class="editor"></div>
-      </section></main></html>"""))
+      </section></main></html>"""
+    page.route(url,lambda r:r.fulfill(content_type='text/html',body=markup))
 
-    def mount():
+    def mount(direct=False):
         for filename in ['calc-rules.js', 'cms_shared.js', 'integrations-defaults.js']:
             page.add_script_tag(path=str(web / filename))
         page.add_script_tag(content="""
@@ -59,7 +60,8 @@ def check_section_order(browser, web):
             page.add_script_tag(path=str(web / filename))
         page.evaluate("dispatchEvent(new Event('mp:permissions'))")
         assert not errors, errors
-        page.locator('#mp-open-section-order').click()
+        if not direct:
+            page.locator('#mp-open-section-order').click()
         page.locator('#mp-section-order').wait_for(state='visible')
 
     def order():
@@ -103,12 +105,16 @@ def check_section_order(browser, web):
     assert page.evaluate('draft.branding.tagline') == 'Cambio pendiente del editor'
 
     page.set_viewport_size({'width': 1366, 'height': 900})
+    page.evaluate("history.replaceState(null,'','?entry=owner&seccion=orden')")
+    page.route(url+'?entry=owner&seccion=orden',lambda r:r.fulfill(content_type='text/html',body=markup))
     page.reload()
-    mount()
+    mount(direct=True)
     assert order() == expected, 'Al reabrir el editor debe mantenerse el orden publicado.'
     page.evaluate("member.role='editor'; dispatchEvent(new Event('mp:permissions'))")
     shortcut = page.locator('#mp-open-section-order')
-    assert shortcut.is_hidden() or shortcut.is_disabled(), 'Un editor sin permiso no puede cambiar el orden.'
+    assert page.evaluate("MP_can('manage_visibility') === false")
+    assert page.locator('#mp-section-order').count() == 0, errors
+    assert shortcut.is_hidden() and shortcut.is_disabled(), 'Un editor sin permiso no puede cambiar el orden.'
     assert page.evaluate('attempts===0 && published().revision===42')
     assert not errors, errors
     page.close()
