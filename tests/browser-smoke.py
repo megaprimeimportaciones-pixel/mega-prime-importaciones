@@ -392,6 +392,7 @@ with sync_playwright() as pw:
     check_contact_publishing(browser)
     runpy.run_path(str(root / "tests/section-order-admin.py"))["check_section_order"](browser, web)
     runpy.run_path(str(root / "tests/panel-navigation.py"))["check_panel_navigation"](browser, web)
+    runpy.run_path(str(root / "tests/material-drafts.py"))["check_material_drafts"](browser, web)
     # Prueba aislada del chat. Ninguna solicitud llega a Turnstile ni a la tienda.
     for width in (390,1366):
         page=browser.new_page(viewport={'width':width,'height':820})

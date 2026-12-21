@@ -31,6 +31,12 @@ async function checkPage(file, scripts) {
     const deployed = await request(new URL(panelScript,site),'GET');
     assert.equal(deployed.status,200);
     assert.equal((await deployed.text()).trim(),read('panel.js').trim());
+    const draftScript=html.match(/src="(panel-drafts[.]js[?][^"]+)"/)[1];
+    const drafts=await request(new URL(draftScript,site),'GET');
+    assert.equal(drafts.status,200);
+    assert.equal((await drafts.text()).trim(),read('panel-drafts.js').trim());
+    assert(html.includes('id="mpDraftStatus"'));
+    console.log('PASS autoguardado local del panel disponible en producción.');
     assert(html.includes('Respaldo de emergencia') && !html.includes('id="backup"'));
     const modulesSrc=html.match(/src="(module-registry[.]js[?][^"]+)"/)[1];
     const modules=await request(new URL(modulesSrc,site),'GET');
@@ -115,7 +121,7 @@ async function checkMobile() {
 
 const results = await Promise.allSettled([
   checkPage('index.html', ['section-order.js','public-home-layout.js','public-integrations.js','animated-chatbot.js','chat-workspace.js','quote-messages.js']),
-  checkPage('panel.html', ['panel.js','module-registry.js','member-permissions.js','admin-trade-agreements.js','catalog-manager.js','tejas-editor.js','visibility-controls.js','section-order.js','cms_shared.js','content-forms.js','chat-workspace.js','mobile-alerts.js','admin-calculator.js','admin-panel-polish.js','campaigns.js','contact-settings.js','social-settings.js','location-settings.js','media-gallery.js','state-editor.js','stories.js','video-library.js','video-management.js']),
+  checkPage('panel.html', ['panel.js','panel-drafts.js','module-registry.js','member-permissions.js','admin-trade-agreements.js','catalog-manager.js','tejas-editor.js','visibility-controls.js','section-order.js','cms_shared.js','content-forms.js','chat-workspace.js','mobile-alerts.js','admin-calculator.js','admin-panel-polish.js','campaigns.js','contact-settings.js','social-settings.js','location-settings.js','media-gallery.js','state-editor.js','stories.js','video-library.js','video-management.js']),
   checkConnection(),
   checkAlerts(),
   checkMobile(),

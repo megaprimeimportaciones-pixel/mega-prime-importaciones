@@ -28,14 +28,50 @@ function download(name,data,type='application/json'){const url=URL.createObjectU
 function leaves(obj,prefix='',out=[]){for(const [k,v]of Object.entries(obj)){const path=prefix?prefix+'.'+k:k;if(v!==null&&typeof v==='object')leaves(v,path,out);else out.push(path)}return out}
 function value(obj,path){return path.split('.').reduce((a,k)=>a?.[k],obj)}
 function set(obj,path,v){const a=path.split('.'),last=a.pop();a.reduce((o,k)=>o[k],obj)[last]=v}
-function remember(){
- const account=MP.session?.user?.id;
- if(account){
-  try{
-   if(JSON.stringify(current)===JSON.stringify(draft))sessionStorage.removeItem('mp_draft');
-   else sessionStorage.setItem('mp_draft',JSON.stringify({account,draft,revision}));
-  }catch{say('El navegador no pudo almacenar el borrador. Guarda tus cambios antes de salir.')}
+// Conservar solo los apartados que difieren de lo publicado. Las plantillas
+// añaden valores predeterminados que por sí solos no son ediciones.
+const editableConfig=()=>!!window.MP_can?.('edit_content');
+const withDefaults=data=>window.MP_contentDefaults?.(data)??data;
+let contentBase,baseSignatures;
+// Una recarga repetida no implica que el editor haya revisado una publicación ajena.
+const conflictingBases=new Map();
+function storeContent(){
+ if(!window.MPDrafts?.ready||!editableConfig())return;
+ if(contentBase!==current){
+  contentBase=current;
+  baseSignatures=new Map(Object.entries(withDefaults(current)).map(([k,v])=>[k,configSignature(v)]));
  }
+ const changes=[];
+ for(const [key,v] of Object.entries(draft)){
+  const base=baseSignatures.get(key);
+  if(configSignature(v)===base){conflictingBases.delete(key);continue}
+  changes.push({key,base:conflictingBases.has(key)?conflictingBases.get(key):base,value:v});
+ }
+ if(changes.length)window.MPDrafts.save('content',{revision,changes});
+ else window.MPDrafts.clear('content');
+}
+window.MPDrafts?.register('content',{allowed:editableConfig,restore(saved){
+ if(!Array.isArray(saved?.changes)||!Number.isSafeInteger(saved.revision))return;
+ const next=withDefaults(structuredClone(current));
+ let conflict=false,changed=false;
+ for(const {key,base,value} of saved.changes){
+  if(!Object.hasOwn(next,key)&&!['catalogFamilies','catalogColors'].includes(key))continue;
+  if(['__proto__','constructor','prototype'].includes(key))continue;
+  if((key==='visibility'||key==='sections')&&!MP_can('manage_visibility'))continue;
+  if(key==='chatbot'&&!MP_can('manage_chatbot'))continue;
+  const live=configSignature(next[key]);
+  if(live===configSignature(value))continue;
+  if(revision!==saved.revision&&live!==base){
+   conflict=true;conflictingBases.set(key,base);
+  }
+  next[key]=value;changed=true;
+ }
+ if(!changed){window.MPDrafts.clear('content');return}
+ restorePanelDraft({draft:next,revision:conflict?saved.revision:revision});
+ if(conflict)$('revision').textContent='Otra sesión publicó cambios en el mismo apartado. Revisa tu borrador antes de publicar.';
+}});
+function remember(){
+ storeContent();
  $('json').value=JSON.stringify(draft,null,2);
  window.dispatchEvent(new Event('mp:draft-changed'));
 }
@@ -57,10 +93,10 @@ const hasPendingContent=()=>[...window.MP_pendingContent].some(check=>check());
 for(const type of ['input','change'])$('workspace').addEventListener(type,()=>{window.MP_adminNavigated=true},true);
 function canRefreshContent(){
  return !document.activeElement?.closest('#workspace input,#workspace textarea,#workspace select,[contenteditable=true]')
-  &&!hasPendingContent()&&configSignature(draft)===configSignature(current);
+  &&!hasPendingContent()&&configSignature(draft)===configSignature(withDefaults(current));
 }
 window.addEventListener('beforeunload',event=>{
- if(MP.session&&!$('workspace').hidden&&hasPendingContent()){
+ if(MP.session&&!$('workspace').hidden&&hasPendingContent()&&!window.MPDrafts?.safe()){
   event.preventDefault();event.returnValue='';
  }
 });
@@ -72,7 +108,7 @@ async function load(keep=false,background=false){
  if(background&&(revision!==base||!canRefreshContent()))return;
  current=rows[0]?.config||MPI_CMS_DEFAULTS;
  revision=rows[0]?.revision||0;
- if(!keep)draft=structuredClone(current);
+ if(!keep){conflictingBases.clear();draft=structuredClone(current)}
  $('revision').textContent='Tienda publicada y actualizada';
  fields();preview();
 }
@@ -199,8 +235,8 @@ async function lists(){
  if(request!==listRequest||!account||account!==MP.session?.user?.id||member?.role!=='owner')return;
  $('lists').replaceChildren();for(const l of rows){const a=card('lists',l.name,l.contacts.length+' contactos');a.append(button('Cargar',()=>{
  if(($('phones').value.trim()||$('listName').value.trim())&&!confirm('¿Reemplazar los datos del formulario por esta lista?'))return;
- $('phones').value=l.contacts.join('\n');$('listName').value=l.name}),button('Eliminar',async()=>{if(confirm('¿Eliminar lista?')){await MP.remove('contact_lists',l.id);await lists()}}))}}
-$('saveContacts').onclick=run(async()=>{const {valid,invalid}=normalize();if(invalid.length||!valid.length||!$('consent').checked||!$('listName').value)throw Error('Revisa lista, nombre y autorización');await MP.insert('contact_lists',{name:$('listName').value,contacts:valid,consent_at:new Date().toISOString()});await lists()});
+ $('phones').value=l.contacts.join('\n');$('listName').value=l.name;window.MPDrafts?.clear('list')}),button('Eliminar',async()=>{if(confirm('¿Eliminar lista?')){await MP.remove('contact_lists',l.id);await lists()}}))}}
+$('saveContacts').onclick=run(async()=>{const {valid,invalid}=normalize();if(invalid.length||!valid.length||!$('consent').checked||!$('listName').value)throw Error('Revisa lista, nombre y autorización');const name=$('listName').value;await MP.insert('contact_lists',{name,contacts:valid,consent_at:new Date().toISOString()});if(name===$('listName').value)window.MPDrafts?.clear('list');await lists()});
 $('exportContacts').onclick=()=>{const {valid}=normalize();download('contactos.csv','telefono\r\n'+valid.join('\r\n'),'text/csv')};
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=run(async()=>{for(const t of document.querySelectorAll('.tab'))t.hidden=t.id!==b.dataset.tab;const fn={postsTab:posts,inquiriesTab:inquiries,usersTab:users,historyTab:loadHistory,contactsTab:lists}[b.dataset.tab];if(fn)await fn()});
 $('loginForm').onsubmit=async e=>{e.preventDefault();const password=$('password').value;$('password').value='';$('password').type='password';window.dispatchEvent(new Event('mp:login-password-captured'));await run(async()=>{await MP.login($('email').value,password);await enter();if(member.role!==$('entry').value&&$('entry').value==='owner'){await MP.logout();throw Error('Esta cuenta no es administradora')}})()};
@@ -220,16 +256,41 @@ $('cancelPassword').onclick=run(async()=>{
 });
 $('setPassword').onclick=run(async()=>{const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(role!=='owner')throw Error('Solo el administrador puede cambiar contraseñas desde el panel');const password=$('newPassword').value;if(password.length<16)throw Error('Usa al menos 16 caracteres');await MP.request('/auth/v1/user',{method:'PUT',body:{password}});await MP.logout()});
 $('logout').onclick=run(()=>MP.logout());
-async function enter(){const rows=await MP.table('members','?id=eq.'+MP.session.user.id);member=rows[0];const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});if(!member||!role)throw Error('Tu cuenta está suspendida o tu acceso fue revocado');$('login').hidden=true;$('workspace').hidden=false;$('headerLogout').hidden=false;for(const el of document.querySelectorAll('.owner'))el.hidden=role!=='owner';
+async function enter(){
+ const account=MP.session.user.id;
+ const rows=await MP.table('members','?id=eq.'+account);
+ const role=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});
+ if(!rows[0]||rows[0].id!==account||!role||role!==rows[0].role||MP.session?.user?.id!==account)
+  throw Error('Tu cuenta está suspendida o tu acceso fue revocado');
+ // Esperar a los scripts del final de la página cuando la sesión sigue abierta.
+ if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+ if(MP.session?.user?.id!==account)return;
+ member=rows[0];
+ window.MPDrafts?.pause();
+ $('login').hidden=true;$('workspace').hidden=false;$('headerLogout').hidden=false;
+ for(const el of document.querySelectorAll('.owner'))el.hidden=role!=='owner';
  $('workspace').inert=true;
- try{await load()}finally{$('workspace').inert=false}
- window.dispatchEvent(new Event('mp:permissions'));
- let saved;
- try{saved=JSON.parse(sessionStorage.getItem('mp_draft_restore')||'null');sessionStorage.removeItem('mp_draft_restore')}catch{}
- if(saved?.account===MP.session?.user?.id)restorePanelDraft(saved);
- say('');
+ try{
+  await load();
+  if(MP.session?.user?.id!==account)return;
+  say('');
+  window.dispatchEvent(new Event('mp:permissions'));
+  if(window.MPDrafts)window.MPDrafts.start();
+  else say('No se cargó el autoguardado. Recarga el panel antes de editar.');
+  // Migrar una sola vez el borrador de la versión anterior de esta pestaña.
+  let saved;
+  try{
+   saved=JSON.parse(sessionStorage.getItem('mp_draft_restore')||sessionStorage.getItem('mp_draft')||'null');
+   if(saved?.account===account&&editableConfig()&&!window.MPDrafts?.safe('content')){
+    restorePanelDraft(saved);
+   }
+   if(!saved||saved.account!==account||window.MPDrafts?.safe('content')||configSignature(draft)===configSignature(withDefaults(current))){
+    sessionStorage.removeItem('mp_draft_restore');sessionStorage.removeItem('mp_draft');
+   }
+  }catch{say('No se pudo recuperar el borrador anterior de esta pestaña.')}
+ }finally{$('workspace').inert=false}
 }
-(async()=>{try{const saved=sessionStorage.getItem('mp_draft');if(saved)sessionStorage.setItem('mp_draft_restore',saved);const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('access_token')){const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');MP.acceptRecovery({access_token,refresh_token});const user=await MP.request('/auth/v1/user');MP.store({access_token,refresh_token,user});window.history.replaceState(null,'',location.pathname);const recoveryRole=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});$('recovery').hidden=recoveryRole!=='owner';if(recoveryRole!=='owner')say('Solicita al administrador que cambie tu contraseña')}
+(async()=>{try{const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('access_token')){const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');MP.acceptRecovery({access_token,refresh_token});const user=await MP.request('/auth/v1/user');MP.store({access_token,refresh_token,user});window.history.replaceState(null,'',location.pathname);const recoveryRole=await MP.request('/rest/v1/rpc/staff_role',{method:'POST',body:{}});$('recovery').hidden=recoveryRole!=='owner';if(recoveryRole!=='owner')say('Solicita al administrador que cambie tu contraseña')}
 if(MP.session){try{await MP.refresh();await enter()}catch(sessionError){MP.store(null);$('workspace').hidden=true;$('login').hidden=false;$('headerLogout').hidden=true;say('Tu sesión anterior venció. Ingresa nuevamente para continuar.')}}
  // El permiso se comprueba en el servidor aunque el token aún sea válido.
  let checking=false,lastCheck=0;

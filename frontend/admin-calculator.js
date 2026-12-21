@@ -5,6 +5,32 @@
  const candidate=()=>window.MP_can?.('manage_visibility')?MP.session?.user?.id:null;
  const isAdmin=()=>authorizedRole==='owner'&&authorizedAccount===candidate();
  const enabled=()=>window.MP_enabledModules?.has('calculators')!==false;
+ // El iframe vuelve a crearse al cerrar el editor. El panel conserva el
+ // borrador de esta cuenta, sin incluir credenciales ni la conexión.
+ let materials=null;
+ window.MPDrafts?.register('materials',{
+  allowed:()=>!!candidate()&&enabled(),
+  restore(data){materials={account:candidate(),data}}
+ });
+ window.mpiBorradorMateriales=child=>{
+  const account=authorizedAccount;
+  const active=()=>account&&account===authorizedAccount&&isAdmin()&&enabled()&&
+   document.querySelector('#mpi-material-admin-modal iframe')?.contentWindow===child;
+  if(!window.MPDrafts||!active())return null;
+  return {
+   data:materials?.account===account?structuredClone(materials.data):null,
+   save(data){
+    if(!active())return false;
+    materials={account,data:structuredClone(data)};
+    return window.MPDrafts.save('materials',materials.data);
+   },
+   clear(){
+    if(!active())return false;
+    materials=null;
+    return window.MPDrafts.clear('materials')!==false;
+   }
+  };
+ };
  // Puente autenticado para el administrador de la calculadora de materiales de la tienda.
  window.mpiCalculadoraSesion=async()=>{
   const account=authorizedAccount;
@@ -23,7 +49,7 @@
    const bar=document.createElement('header');bar.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#142b38;color:#fff;font-weight:800';
    const title=document.createElement('span');title.textContent='Administración · Calculadora de materiales';
    const close=document.createElement('button');close.type='button';close.textContent='Cerrar';close.style.cssText='padding:8px 16px;border:1px solid #d4ae55;border-radius:8px;background:#e6bf5d;color:#14202a;font-weight:800;cursor:pointer';
-   const frame=document.createElement('iframe');frame.title='Administrar calculadora de materiales';frame.src='/calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261218-layoutfix-2&materials=1';frame.style.cssText='width:100%;height:100%;flex:1;border:0;background:#faf8f2';
+   const frame=document.createElement('iframe');frame.title='Administrar calculadora de materiales';frame.src='/calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261218-layoutfix-2&materials=1&draft=1';frame.style.cssText='width:100%;height:100%;flex:1;border:0;background:#faf8f2';
    const previousOverflow=document.body.style.overflow;
    const onEscape=event=>{if(event.key==='Escape')dismiss()};
    const dismiss=()=>{document.removeEventListener('keydown',onEscape);modal.remove();document.body.style.overflow=previousOverflow;dismissModal=paintModal=null};
@@ -65,7 +91,7 @@
   materialControl.hidden=role!=='owner'||!enabled();
   paintModal?.(role==='owner'&&enabled());
  }
- function stop(){authorizedAccount=authorizedRole=pending=null;paint();dismissModal?.()}
+ function stop(){authorizedAccount=authorizedRole=pending=null;materials=null;paint();dismissModal?.()}
  async function sync(event){
   const account=candidate();
   if(!account||!enabled()){stop();return}

@@ -66,8 +66,13 @@ if(document.getElementById('contentTab')){
  panel.insertBefore(details,panel.querySelector('.editor'));
  const host=$('contactRows'), email=$('businessEmail'), welcome=$('whatsappWelcome'),quoteSelect=$('quoteContactRoute'),advisorySelect=$('advisoryContactRoute'),salesSelect=$('salesContactRoute'),distributorsSelect=$('distributorsContactRoute'),generalSelect=$('generalContactRoute');
  const save=details.querySelector(':scope > button'),status=details.querySelector('.mp-contact-status');
+ const discard=document.createElement('button');
+ discard.type='button';
+ discard.textContent='Descartar cambios de contacto';
+ discard.hidden=true;
+ save.after(discard);
  const routeFields={quoteId:quoteSelect,advisoryId:advisorySelect,salesId:salesSelect,distributorsId:distributorsSelect,generalId:generalSelect};
- const controls=[save,host,email,welcome,...Object.values(routeFields),$('publish')].filter(Boolean);
+ const controls=[save,discard,host,email,welcome,...Object.values(routeFields),$('publish')].filter(Boolean);
  const signature=config=>configSignature({whatsapp:config?.whatsapp,email:config?.footer?.email});
  let rows=[],primary='',routes={},source='',dirty=false,busy=false;
  window.MP_pendingContent?.add(()=>dirty||busy);
@@ -78,6 +83,8 @@ if(document.getElementById('contentTab')){
  }
  function changed(){
   dirty=true;
+  discard.hidden=false;
+  window.MPDrafts?.save('contact',{source,rows,primary,routes,email:email.value,welcome:welcome.value});
   tell('Hay cambios sin publicar.');
  }
  function input(label,value,type,onchange){
@@ -149,8 +156,30 @@ if(document.getElementById('contentTab')){
   welcome.value=current.whatsapp?.welcome||'';
   source=signature(current);
   dirty=false;
+  discard.hidden=true;
   draw();
  }
+ window.MPDrafts?.register('contact',{
+  allowed:()=>MP_can('edit_content'),
+  restore(data){
+   if(!data?.source||!Array.isArray(data.rows)||!data.routes||dirty||busy)return;
+   ({source,rows,primary,routes}=data);
+   email.value=data.email;
+   welcome.value=data.welcome;
+   dirty=true;
+   discard.hidden=false;
+   draw();
+   details.open=true;
+   const conflict=source!==signature(current);
+   tell(conflict?'Los contactos publicados cambiaron. Copia tus cambios y descarta este borrador para revisar los datos actuales.':'Borrador de contactos recuperado en este dispositivo.',conflict);
+  }
+ });
+ discard.onclick=()=>{
+  if(busy||!MP_can('edit_content')||!confirm('¿Descartar los cambios de contacto y recuperar lo publicado?'))return;
+  window.MPDrafts?.clear('contact');
+  loadContacts();
+  tell('Se cargaron los contactos publicados.');
+ };
  function sync(){
   if(details.open&&!dirty&&!busy&&MP_can('edit_content')&&source!==signature(current))loadContacts();
  }
@@ -181,7 +210,7 @@ if(document.getElementById('contentTab')){
    const latest=(await MP.table('content','?id=eq.1'))[0];
    if(account!==MP.session?.user?.id)return;
    if(!latest?.config||!Number.isInteger(latest.revision))throw Error('No se encontró la versión publicada.');
-   if(source!==signature(latest.config))throw Error('Los contactos cambiaron en otra sesión. Recarga el panel para revisar la versión publicada.');
+   if(source!==signature(latest.config))throw Error('Los contactos cambiaron en otra sesión. Copia tus cambios antes de descartar el borrador y recargar el panel.');
    if(includeDraft&&latest.revision!==revision)throw Error('Hay una publicación más reciente. Usa «Guardar y publicar contactos» para guardar solo los números sin sobrescribir otros cambios.');
    const payload=MP_CONTACTS.apply({...latest.config,...pending},contacts,primary);
    // Un destino vacío sigue al principal, incluso después de cambiarlo.
@@ -200,6 +229,7 @@ if(document.getElementById('contentTab')){
     const rebased=mergePublishedDraft(previous,draft,payload);
     draft={...rebased,whatsapp:structuredClone(payload.whatsapp),footer:{...rebased.footer,phone:payload.footer.phone,email:address}};
    }
+   window.MPDrafts?.clear('contact');
    loadContacts();
    fields();
    preview();
