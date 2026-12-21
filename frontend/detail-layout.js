@@ -33,7 +33,7 @@
       // elegibles y los avisos pendientes siempre a la vista.
       const fields = panel.querySelector('.config-fields');
       if (fields && !fields.querySelector('select,.pending,.config-hint-lock')) {
-        const fixed = [...fields.querySelectorAll('.config-field:has(.config-static)')];
+        const fixed = [...fields.querySelectorAll('.config-field')].filter(field => field.querySelector('.config-static'));
         if (fixed.length) {
           const details = document.createElement('details');
           details.className = 'mp-fixed-specs';

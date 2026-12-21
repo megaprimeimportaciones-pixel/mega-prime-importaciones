@@ -76,52 +76,100 @@ def check_dialogs(browser, base, route, config):
             assert group.locator('article img').bounding_box()['width']>row['width']*.35
     group.locator('.mp-family-actions button').click()
     page.locator('#detailModal.open').wait_for()
+    detail = page.locator('#detailModal')
     for w,h in [(1366,620),(1024,600),(820,400),(390,780),(320,568)]:
         view(w,h)
-        if w<960:
-            for tab in ('gallery','details','quote'):
-                page.locator(f'.detail-mobile-tabs [data-panel="{tab}"]').click()
-                assert page.locator('#detailContent .detail-panel:visible').count()==1
         fit('#detailModal .detail-dialog','#detailContent','.detail-action','Ficha')
-        assert page.locator('#detailModal .detail-action').count()==1
-        if page.locator('#detailModal .detail-action button').count()!=3:
-            errors.append('Botones de la teja en '+str(w))
-        page.locator('#dNotes').fill('Observaciones de prueba')
-        page.locator('#dQty').fill('2')
-        page.evaluate("renderDetail()")
-        page.locator('#detailModal .detail-dialog > .detail-action').wait_for()
-    page.locator('#detailModal .mp-fixed-specs summary').click()
-    assert page.locator('#detailModal .mp-fixed-specs .config-static').first.is_visible()
-    page.locator('#detailModal .detail-close').click()
+        assert detail.locator('.detail-action').count()==1
+        assert detail.locator('#detailMainPhoto').is_visible()
+        assert detail.locator('.swatches').is_visible()
+        assert detail.locator('#pq-length option').count()==9
+        detail.locator('#pq-length').select_option('6.13')
+        assert page.evaluate('getDetailRequest().length')=='6.13'
+        assert detail.locator('.pq-calculator, .detail-calc-link').count() >= 1
+        if w < 960:
+            assert not detail.locator('#dQty').is_visible()
+            assert not detail.locator('.detail-action .btn').is_visible()
+            detail.locator('.pq-next').click()
+            fit('#detailModal .detail-dialog','#detailContent','.detail-action','Cantidad')
+            detail.locator('#dQty').fill('0')
+            detail.locator('.pq-next').click()
+            assert detail.locator('#detailError').inner_text()
+            assert detail.locator('#dQty').is_visible()
+        else:
+            assert detail.locator('.detail-action .btn').is_visible()
+            assert detail.locator('.detail-action .outline').is_visible()
+        detail.locator('#dNotes').fill('Observaciones de prueba')
+        detail.locator('#dQty').fill('2')
+        page.evaluate('renderDetail()')
+        detail.locator('.detail-dialog > .detail-action').wait_for()
+        assert detail.locator('#dQty').input_value() == '2'
+        assert detail.locator('#pq-length').input_value() == '6.13'
+        assert detail.locator('#dNotes').input_value() == 'Observaciones de prueba'
+        if w < 960:
+            detail.locator('.pq-next').click()
+            fit('#detailModal .detail-dialog','#detailContent','.detail-action','Resumen')
+            assert detail.locator('.detail-action .btn').is_visible()
+            assert 'Observaciones de prueba' in detail.locator('#detailPreview').inner_text()
+            detail.locator('.pq-back').click()
+            detail.locator('.pq-back').click()
+            assert detail.locator('#detailMainPhoto').is_visible()
+    detail.locator('.mp-fixed-specs summary').click()
+    assert detail.locator('.mp-fixed-specs .config-static').first.is_visible()
+    detail.locator('.pq-next').click()
+    detail.locator('.pq-next').click()
+    detail.locator('.detail-action .btn').click()
+    assert page.locator('#cartModal.open .cart-item').count()==1
+    assert page.evaluate("cart[0].configuration.length==='6.13' && cart[0].qty===2")
+    page.locator('#cartModal .cart-item .cart-remove').click()
+    assert page.locator('#cartModal .empty').is_visible()
+    page.locator('#cartModal .mpi78-cart-close-icon').click()
     page.locator('#mp-assistant-dock').wait_for(state='visible')
-    page.evaluate("openCart()")
-    page.locator('#cartModal.mp-cart-ready.open').wait_for()
-    assert page.locator('#cartModal .mp-cart-document #mpi85QuotePaper').count()==1
+    page.evaluate('openCart()')
+    drawer=page.locator('#cartModal.mp-cart-ready.open')
+    drawer.wait_for()
+    assert drawer.locator('.mp-cart-document #mpi85QuotePaper').count()==1
     fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Carrito vacío')
-    page.evaluate("""() => {cart.push({name:'Teja española PVC / ASA',unit:'plancha',qty:2,price:0,
-         configuration:{format:'PVC / ASA',length:'6.13',thickness:'2.5',color:'Terracota'}});renderCart()}""")
+    assert not drawer.locator('.mpi78-action-secondary').is_visible()
+    page.evaluate('''() => {cart.push({name:'Teja española PVC / ASA',unit:'plancha',qty:2,price:0,
+         configuration:{format:'PVC / ASA',length:'6.13',thickness:'2.5',color:'Terracota'}});renderCart()}''')
     for w,h in [(1366,620),(1280,600),(1024,640),(768,1024),(820,400),(390,780),(320,568)]:
         view(w,h)
-        tabs=page.locator('#cartModal .mp-cart-tabs')
-        if tabs.is_visible():
-            tabs.locator('[data-section=items]').click()
-        stats=fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Carrito')
-        if w>=1024:
-            assert stats['excess']<=1,stats
-            left=page.locator('.mpi80-summary').bounding_box()
-            right=page.locator('.mp-quote-contact').bounding_box()
-            assert right['x']>=left['x']+left['width'] and abs(left['y']-right['y'])<=2
-        if tabs.is_visible():
-            tabs.locator('[data-section=contact]').click()
-            fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Contacto')
-        page.locator('#quoteSender').fill('Prueba local')
-    tabs.locator('[data-section=items]').click()
-    page.locator('#quoteInboxSend').click()
-    assert page.locator('#quoteContact').is_visible()
-    assert page.locator('#quoteSender').input_value()=='Prueba local'
-    tabs.locator('[data-section=items]').click()
+        fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Carrito')
+        assert drawer.locator('.mpi80-summary').is_visible()
+        assert drawer.locator('.mpi78-action-secondary').is_visible()
+        assert not drawer.locator('#quoteSender').is_visible()
+        if w >= 1024:
+            box=drawer.locator('.dialog').bounding_box()
+            assert box['width']<w*.60 and abs(box['x']+box['width']-w)<=1
+        drawer.locator('.pq-next').click()
+        fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Canal')
+        assert drawer.locator('.pq-channels').is_visible()
+        assert not drawer.locator('#quoteSender').is_visible()
+        drawer.locator('.pq-next').click()
+        fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Contacto')
+        assert drawer.locator('#quoteInboxSend').is_visible()
+        assert not drawer.locator('#quoteIdentification').is_visible()
+        assert not drawer.locator('#quoteWhatsAppLink').is_visible()
+        drawer.locator('#quoteSender').fill('Prueba local')
+        drawer.locator('.pq-back').click()
+        drawer.locator('.pq-back').click()
+    drawer.locator('.pq-next').click()
+    drawer.locator('.pq-next').click()
+    drawer.locator('#quoteInboxSend').click()
+    assert drawer.locator('#quoteContact').is_visible()
+    assert drawer.locator('#quoteSender').input_value()=='Prueba local'
+    assert drawer.locator('#quoteInboxStatus').inner_text()
+    drawer.locator('.pq-back').click()
+    drawer.locator('.pq-channel input[value=wa]').check()
+    drawer.locator('.pq-next').click()
+    assert drawer.locator('#quoteWhatsAppLink').is_visible()
+    assert drawer.locator('#quoteIdentification').is_visible()
+    assert not drawer.locator('#quoteInboxSend').is_visible()
+    drawer.locator('.pq-back').click()
+    drawer.locator('.pq-back').click()
     page.evaluate('''() => {for(let i=0;i<10;i++)cart.push({...cart[0]});renderCart()}''')
-    page.locator('#cartList details summary').first.click()
+    drawer.locator('#cartList details summary').first.click()
     fit('#cartModal .dialog','.mpi80-content-grid','.mpi78-modal-actions','Carrito extenso')
     page.locator('#cartModal .mpi78-cart-close-icon').click()
     page.locator('#mp-assistant-dock').wait_for(state='visible')

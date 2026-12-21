@@ -319,7 +319,7 @@
  }
  function collectMediaPaths(config){
   const paths=new Set(),seen=new Set(),visit=value=>{
-   if(!value||typeof value!=='object'){if(typeof value==='string'&&value.includes('/storage/v1/object/public/media/')){try{const u=new URL(value),marker='/storage/v1/object/public/media/',i=u.pathname.indexOf(marker);if(i>=0){const path=decodeURIComponent(u.pathname.slice(i+marker.length));if(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:webp|jpe?g|png|mp4|webm|mp3|m4a|ogg|wav)$/i.test(path))paths.add(path)}}catch{}}return}
+   if(!value||typeof value!=='object'){if(typeof value==='string'&&value.includes('/storage/v1/object/public/media/')){try{const u=new URL(value),marker='/storage/v1/object/public/media/',i=u.pathname.indexOf(marker);if(i===0&&u.origin===new URL(window.MP_CONFIG.url).origin){const path=decodeURIComponent(u.pathname.slice(i+marker.length));if(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:webp|jpe?g|png|mp4|webm|mp3|m4a|ogg|wav)$/i.test(path))paths.add(path)}}catch{}}return}
    if(seen.has(value))return;seen.add(value);
    if(Array.isArray(value)){for(const item of value)visit(item)}else for(const item of Object.values(value))visit(item);
   };visit(config);return paths;
@@ -346,7 +346,17 @@
   render();if(selected)drawEditor();
   let cleanupFailures=0,mediaCleanupFailures=0;
   for(const path of oldDocuments){if(newDocuments.has(path))continue;try{await MP.removeTechnicalDocument(path)}catch(e){cleanupFailures++;console.warn('No se pudo retirar el PDF reemplazado',path,e)}}
-  for(const path of oldMedia){if(newMedia.has(path))continue;try{await MP.removeMediaObject(path)}catch(e){mediaCleanupFailures++;console.warn('No se pudo retirar el archivo multimedia sin referencias o no pertenece al usuario actual',path,e)}}
+  const candidates=[...oldMedia].filter(path=>!newMedia.has(path));
+  if(candidates.length){
+   // Una foto retirada del catálogo aún puede estar en un estado o ser portada de un video.
+   try{
+    const safe=await window.MP_unusedMedia(candidates);
+    for(const path of safe){
+     if(token!==session||!allowed())return;
+     try{await MP.removeMediaObject(path)}catch(e){mediaCleanupFailures++;console.warn('No se pudo retirar el archivo multimedia',path,e)}
+    }
+   }catch(e){mediaCleanupFailures+=candidates.length;console.warn('Se conservan los archivos porque no se pudieron verificar las referencias',e)}
+  }
   if(token!==session||!allowed())return;
   tell('Tienda publicada y actualizada. '+(cleanupFailures?'PDF pendientes de limpieza: '+cleanupFailures+'.':'PDF sin referencias retirados.')+' '+(mediaCleanupFailures?'Archivos multimedia pendientes de limpieza: '+mediaCleanupFailures+'.':'Fotos y archivos multimedia reemplazados sin referencias retirados.')+' La tienda y el catálogo digital ya pueden cargar los cambios.');
   try{fields();preview()}catch(e){tell('Tienda publicada y actualizada. Recarga el panel para actualizar su previsualización.')}

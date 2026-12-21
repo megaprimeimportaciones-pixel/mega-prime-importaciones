@@ -1,0 +1,19 @@
+/* Tipografías locales. Las licencias se incluyen en premium-fonts-OFL.txt. */
+@font-face{font-family:"DM Sans";src:url("premium-DMSans_400Regular.woff2") format("woff2");font-weight:100 499;font-style:normal;font-display:swap}
+@font-face{font-family:"DM Sans";src:url("premium-DMSans_700Bold.woff2") format("woff2");font-weight:500 1000;font-style:normal;font-display:swap}
+@font-face{font-family:Manrope;src:url("premium-Manrope_700Bold.woff2") format("woff2");font-weight:500 1000;font-style:normal;font-display:swap}
+@media screen {
+ html.mp-premium{
+ --mp-navy:#0b1b25;--mp-ink:#112936;--mp-gold:#f3ca70;--mp-paper:#f6f5f0;
+ --mp-line:#dedfd9;--mp-muted:#566671;--mp-bronze:#845913;
+ --mp-font:"DM Sans",system-ui,sans-serif;--mp-display:Manrope,"DM Sans",system-ui,sans-serif;
+ scroll-padding-top:72px;
+ }
+ html.mp-premium body,html.mp-premium button,html.mp-premium input,html.mp-premium textarea,html.mp-premium select{font-family:var(--mp-font)}
+ html.mp-premium h1,html.mp-premium h2,html.mp-premium h3 {font-family:var(--mp-display);letter-spacing:-.027em}
+ html.mp-premium :focus-visible{outline:3px solid #2765b0;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+ html.mp-premium ::selection{background:#f3ca70;color:#0b1b25}
+}
+@media screen and (prefers-reduced-motion:reduce){
+ html.mp-premium,html.mp-premium *,html.mp-premium *::after,html.mp-premium *::before{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}

@@ -14,6 +14,22 @@ const request = (url, method, headers, body) => fetch(url, {
   method, headers, body, signal: AbortSignal.timeout(15000), redirect: 'error', credentials: 'omit'
 });
 
+const checked=new Map();
+async function checkDesign(file, local, html) {
+  const assets=[...local.matchAll(/(?:src|href)="(premium-[a-z-]+\.(?:js|css)\?[^"]+)"/g)].map(m=>m[1]);
+  assert.ok(assets.length && html.includes('class="mp-premium '), 'Falta el diseño en '+file);
+  for(const src of assets) {
+    assert.ok(html.includes('"'+src+'"'), 'Falta la referencia a '+src+' en '+file);
+    if(!checked.has(src)) checked.set(src,(async()=>{
+      const res=await request(new URL(src,site),'GET');
+      assert.equal(res.status,200,src);
+      assert.ok((await res.text()).trim()===read(src.split('?')[0]).trim(),'Revisar recurso '+src);
+    })());
+    await checked.get(src);
+  }
+  console.log('PASS diseño de', file, assets.length, 'recursos verificados.');
+}
+
 async function checkPage(file, scripts) {
   const local = read(file);
   const page = new URL(file === 'index.html' ? '/' : '/' + file, site);
@@ -21,6 +37,7 @@ async function checkPage(file, scripts) {
   const result = await request(page, 'GET');
   assert.equal(result.status, 200, file);
   const html = await result.text();
+  await checkDesign(file,local,html);
   for (const name of scripts) {
     const src = local.split('src="').slice(1).map(item => item.split('"')[0])
       .find(path => path.startsWith(name + '?'));
@@ -161,10 +178,12 @@ const results = await Promise.allSettled([
   checkAlerts(),
   checkMobile(),
   checkOrder(),
-  checkPage('catalogo-digital.html', [])
+  checkPage('catalogo-digital.html', []),
+  checkPage('fichas-tecnicas.html', []),
+  checkPage('tejas-y-cubiertas-ecuador.html', [])
 ]);
 for (const [i, r] of results.entries()) {
   if (r.status === 'fulfilled') continue;
   process.exitCode = 1;
-  console.error('Revisar', ['tienda','panel','conexión','avisos','celular','orden de apartados','catálogo digital'][i], r.reason?.message, r.reason?.cause?.code || '');
+  console.error('Revisar', ['tienda','panel','conexión','avisos','celular','orden de apartados','catálogo digital','fichas técnicas','tejas'][i], r.reason?.message, r.reason?.cause?.code || '');
 }

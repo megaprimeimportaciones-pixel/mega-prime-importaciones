@@ -40,16 +40,24 @@
   photoDialog.showModal();
  }
  function media(container,v){
-  if(v.source==='external'){const embedded=make('div');window.MP_SOCIAL?.renderEmbed(embedded,v.url);container.append(embedded,externalLink('Abrir video original ↗',v.url))}
-  else if(v.media_kind==='image'){
+  if(v.media_kind==='image'&&v.source!=='external'){
    const open=make('button',null,'mp-library-photo');open.type='button';open.setAttribute('aria-label','Ver foto: '+v.title);open.setAttribute('aria-haspopup','dialog');
    const img=make('img');img.src=url(v.url);img.alt='';img.loading='lazy';open.append(img);open.onclick=()=>photoPreview(v);container.append(open);
   }else{
    const launch=make('button',undefined,'mp-video-deferred');launch.type='button';launch.setAttribute('aria-label','Cargar video: '+v.title);
-   if(v.poster){const poster=make('img');poster.src=url(v.poster);poster.alt='';poster.loading='lazy';launch.append(poster)}
-   const play=make('span','▶','mp-video-deferred-play'),label=make('span','CARGAR VIDEO');launch.append(play,label);
-   launch.addEventListener('click',()=>{const player=make('video');player.src=url(v.url);player.controls=true;player.playsInline=true;player.disablePictureInPicture=true;player.preload='none';if(v.poster)player.poster=url(v.poster);player.setAttribute('aria-label',v.title);container.replaceChild(player,launch);player.load();const attempt=player.play();if(attempt?.catch)attempt.catch(()=>{player.controls=true})},{once:true});
+   const preview=v.poster||window.MPPremiumMedia?.cover(v);
+   if(preview)try{const poster=make('img');poster.src=url(preview);poster.alt='';poster.loading='lazy';poster.onerror=()=>poster.remove();launch.append(poster)}catch{}
+   const play=make('span','▶︎','mp-video-deferred-play'),label=make('span','CARGAR VIDEO');launch.append(play,label);
+   launch.addEventListener('click',()=>{
+    if(v.source==='external'){
+     const embedded=make('div',null,'mp-media-embed');
+     if(window.MP_SOCIAL?.renderEmbed(embedded,v.url)){launch.replaceWith(embedded);embedded.querySelector('button')?.focus()}
+     else {container.querySelector('.mp-library-sheet')?.focus();launch.remove()}
+     return;
+    }
+    const player=make('video');player.preload='none';player.src=url(v.url);player.controls=true;player.playsInline=true;player.disablePictureInPicture=true;if(v.poster)try{player.poster=url(v.poster)}catch{}player.setAttribute('aria-label',v.title);container.replaceChild(player,launch);player.load();const attempt=player.play();if(attempt?.catch)attempt.catch(()=>{player.controls=true})},{once:true});
    container.append(launch);
+   if(v.source==='external')container.append(externalLink('Abrir video original ↗',v.url,'mp-library-sheet'));
   }
  }
  const caption=value=>{const p=make('p');const text=String(value??'').trim();p.textContent=/^(?:Novedades, llegadas de materiales y proyectos en video\. Esta biblioteca es independiente de los estados\.|Explora nuestros videos por categor\u00eda y subcategor\u00eda\.)$/.test(text)?'':text;p.hidden=!p.textContent;return p};
@@ -123,7 +131,10 @@
     stage.append(actions);
    }
    host.hidden=!stage.childElementCount;
-   if(!host.hidden)grid.append(stage);
+   if(!host.hidden){
+    grid.append(stage);
+    window.MPPremiumMedia?.videoSection(host);
+   }
 
 
   }catch{if(target===host&&generation===videoGeneration){signature='';host.hidden=false;grid.replaceChildren(make('p','No se pudo actualizar la videoteca. Recarga para volver a intentarlo.','mp-video-empty'))}}finally{refreshing=false;if((target!==host||generation!==videoGeneration)&&host)Promise.resolve().then(refresh)}}
@@ -132,12 +143,13 @@
   media(card,v);
   card.append(make('h3',v.title),caption(v.description));
   const sheet=sheetLink(v);if(sheet)card.append(sheet);
+  window.MPPremiumMedia?.videoCard(card,v);
   return card;
  }
  function mount(){if(!document.getElementById('catalogo'))return;const c=window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS,a=c.videoLibrary||MPI_CMS_DEFAULTS.videoLibrary;const key=JSON.stringify(settings());
   if(host?.isConnected&&key===layoutKey){refresh();return}
   layoutKey=key;
-  pause(host);host?.remove();host=null;if(a?.visible===false){dialog?.close();return}signature='';host=make('section',undefined,'mp-section mp-video-library');host.id='videos';host.append(make('span',a?.eyebrow??'CONOCE NUESTRO TRABAJO','mp-eyebrow'),make('h2',a?.title??'Videos de cargas, estructuras y materiales'),caption(a?.description??''));grid=make('div',undefined,'mp-video-grouped');host.append(grid);document.getElementById('catalogo').after(host);refresh()}
+  pause(host);host?.remove();host=null;if(a?.visible===false){dialog?.close();return}signature='';host=make('section',undefined,'mp-section mp-video-library');host.id='videos';host.append(make('span',a?.eyebrow??'CONOCE NUESTRO TRABAJO','mp-eyebrow'),make('h2',a?.title??'Videos de cargas, estructuras y materiales'),caption(a?.description??''));grid=make('div',undefined,'mp-video-grouped');host.append(grid);host.hidden=true;document.getElementById('catalogo').after(host);window.MPSections?.apply(c);refresh()}
  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',mount);else mount();window.addEventListener('mpi:cms-updated',mount);setInterval(refresh,900000);window.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  window.addEventListener('storage',event=>{
   if(event.key!=='mp_videos_published')return;
@@ -201,6 +213,7 @@
   if(file===uploadedFile&&$('videoURL').value)return;
   status('Subiendo '+file.name+' ('+(file.size/1048576).toFixed(1)+' MB). Espera y no cierres esta pestaña…');
   const uploaded=await MP.upload(file);
+  window.MPPremiumMedia?.resetUsage();
   checkSelection();
   $('videoURL').value=uploaded;uploadedFile=file;
   $('videoKind').value=file.type.startsWith('image/')?'image':'video';$('videoSource').value='upload';syncType();
@@ -221,6 +234,7 @@
  async function deleteVideo(v){if(confirm('¿Retirar este video de la biblioteca?')){await MP.remove('videos',v.id);notifyVideoChange();if(id===v.id)clear();await list()}}
  async function list(){const token=++loadToken;let query='?order=sort_order.asc,created_at.desc,id.asc&limit=50&offset='+offset;if(view==='main')query+='&featured=eq.true';if(view==='more')query+='&featured=eq.false';const state=$('videoSavedState').value;if(state==='published'||state==='draft')query+='&published=eq.'+(state==='published');const group=$('videoSavedGroup').value.trim();if(group)query+='&group_name=eq.'+encodeURIComponent(group);const name=$('videoSavedSearch').value.trim().replace(/[%*(),]/g,' ');if(name)query+='&title=ilike.'+encodeURIComponent('*'+name+'*');const rows=await MP.table('videos',query);if(token!==loadToken)return;$('videoRows').replaceChildren();$('videosPrevious').disabled=offset===0;$('videosNext').disabled=rows.length<50;$('videoPageSummary').textContent=(view==='more'?'Más videos':view==='main'?'Videos principales':'Toda la videoteca')+' · Página '+(Math.floor(offset/50)+1)+' · '+rows.length+' registros. Puedes seguir añadiendo videos; usa Anterior / Más videos para revisar todas las páginas.';
  if(window.MP_renderMediaGallery){MP_renderMediaGallery({host:$('videoRows'),rows,selectedId:id,headingText:view==='more'?'Más videos: publicados y borradores':view==='main'?'Principales: publicados y borradores':'Todos los videos guardados',edit:editVideo,remove:v=>run(()=>deleteVideo(v))(),refresh:run(list)});
+  window.MPPremiumMedia?.decorate($('videoRows'),rows);
  }else for(const v of rows){const a=card('videoRows',v.title,(v.published?'Publicado':'Borrador')+' · '+groupKey(v)+' › '+(v.subgroup_name||'General')+' · '+v.description);a.append(button('Editar / reemplazar',()=>editVideo(v)),button('Eliminar video',()=>deleteVideo(v)))}}
  $('videoViewMain').onclick=run(()=>openAdmin('main'));$('videoViewMore').onclick=run(()=>openAdmin('more'));$('videoViewAll').onclick=run(()=>openAdmin('all'));$('videoSavedRefresh').onclick=run(async()=>{offset=0;await list()});$('videoSavedState').onchange=$('videoSavedRefresh').onclick;
  window.addEventListener('mp:permissions',()=>{if(window.MP_can&&!MP_can('manage_videos')){tab.hidden=true;pause(tab)}});
