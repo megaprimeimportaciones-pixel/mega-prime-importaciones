@@ -523,6 +523,9 @@ assert(!materialCalcHtml.includes("wpcIntOmegaSep:['")&&!materialCalcHtml.includ
 assert(!materialCalcHtml.includes("separacionClips=mp('wpcIntSep')")&&!materialCalcHtml.includes("separacionClips=mp('wpcExtSep')")&&materialCalcHtml.includes('clips=tacos'),'WPC interior y exterior deben calcular un clip por cada taco Fisher, sin separación independiente.');
 assert(materialCalcHtml.includes('La cantidad de clips coincide con la cantidad de tacos Fisher')&&!materialCalcHtml.includes('líneas de omega/soporte'),'La fórmula WPC debe excluir omegas y calcular clips 1:1 con tacos Fisher.');
 assert(materialCalcHtml.includes("section==='Nombres de resultados'"),'Debe existir administración de nombres comerciales de resultados.');
+assert(materialCalcHtml.includes("const target=draft.productNames;target[code]??=defaultName"),'Los nombres editables de resultados y del catálogo deben compartir una sola fuente de verdad.');
+assert(materialCalcHtml.includes("mpiConfig.productNames?.[item.code]||mpiConfig.outputNames?.[item.code]"),'Los nombres comerciales editados deben reflejarse en todas las familias al calcular.');
+assert(materialCalcHtml.includes('Verifica familia, nombre y código MPI.'),'La validación debe identificar el accesorio por familia que impide publicar.');
 assert(materialCalcHtml.includes("outputGrid.className='mpi-output-grid'"),'Los nombres de resultados deben mostrarse en una cuadrícula dedicada.');
 assert(materialCalcHtml.includes('grid-template-columns:repeat(3,minmax(0,1fr))'),'La administración de nombres debe usar tres columnas en escritorio.');
 assert(materialCalcHtml.includes('@media(max-width:600px)'),'La cuadrícula debe adaptarse a móviles.');
