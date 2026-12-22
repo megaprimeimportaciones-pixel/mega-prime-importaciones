@@ -2,7 +2,7 @@
 const {readFileSync}=require('node:fs');
 const html=readFileSync(require('node:path').join(__dirname,'../frontend/calculadora-mpi/Calculadora_Mega_Prime_Unificada.html'),'utf8');
 const assert=require('node:assert/strict'),vm=require('node:vm');
-for(const [,src] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))new vm.Script(src);
+for(const [,attrs,src] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(/type=["']application\/ld\+json["']/i.test(attrs))continue;new vm.Script(src);}
 const take=(a,b)=>{ const i=html.indexOf(a),j=html.indexOf(b,i+1);assert(i>=0&&j>i,a);return html.slice(i,j); };
 
 {
