@@ -18,11 +18,11 @@ for(const stem of ['tejas-y-cubiertas-ecuador','paneles-wpc-ecuador','pisos-spc-
 for(const [file,modules] of Object.entries(pages)){
  const html=read(file);
  assert.match(html,/<html[^>]*\bclass="mp-premium /,file);
- const entries=[...html.matchAll(/(?:src|href)="((?:\.\.\/)?premium-[a-z-]+\.(?:js|css))\?[^"]+"/g)].map(m=>m[1]);
+ const entries=[...html.matchAll(/(?:src|href)="((?:\.\.\/|\/)?premium-[a-z-]+\.(?:js|css))\?[^"]+"/g)].map(m=>m[1]);
  const expected=['base.css',...modules.flatMap(m=>m==='landing'?['landing.css']:[m+'.css',m+'.js'])];
  assert.deepEqual(entries.map(src=>src.split('premium-').pop()).sort(),expected.sort(),file);
  for(const src of entries){
-  const url=new URL(src,new URL(file,base));
+  const url=src.startsWith('/')?new URL(src.slice(1),base):new URL(src,new URL(file,base));
   const source=readFileSync(url,'utf8');
   assert.ok(source.trim(),file+' requiere '+src);
   if(!src.endsWith('.css'))continue;
