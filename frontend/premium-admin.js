@@ -446,6 +446,75 @@
       backupLayout.append(backupMain,backupSide);
       historyTab.append(backupLayout);
     }
+    // Una sola tarjeta para Inicio y Respaldo. No sondea en segundo plano
+    // ni guarda mediciones en el borrador o en el almacenamiento del navegador.
+    const usageCard = el('div','pa-card pa-usage');
+    const meters = el('div'), measured = el('small');
+    const refreshUsage = button('Actualizar',loadUsage);
+    refreshUsage.setAttribute('aria-label','Actualizar el espacio utilizado en Supabase');
+    const usageFooter = el('div','pa-usage-footer');
+    measured.setAttribute('role','status');
+    usageFooter.append(measured,refreshUsage);
+    usageCard.append(el('h3','','Espacio en Supabase'),el('small','','Este proyecto · Plan gratuito'),meters,usageFooter);
+    let usageRequest = 0, usageOwner = '';
+    function clearUsage() {
+      ++usageRequest;
+      usageOwner = '';
+      usageCard.remove();
+      meters.replaceChildren();
+      measured.textContent = '';
+    }
+    function showUsage(user,host) {
+      if (usageOwner && (user?.role !== 'owner' || user.id !== usageOwner || !host)) clearUsage();
+      if (!host || user?.role !== 'owner' || usageCard.parentElement === host) return;
+      if (host === aside) host.append(usageCard);
+      else host.prepend(usageCard);
+      if (!usageOwner) {
+        usageOwner = user.id;
+        loadUsage();
+      }
+    }
+    function usageMeter(label,bytes,limit,capacity) {
+      if (!Number.isFinite(bytes) || bytes < 0) throw Error('Medición incompleta');
+      const format = value => value.toLocaleString('es-EC',{maximumFractionDigits:1});
+      const percent = 100 * bytes / limit;
+      const amount = bytes > 0 && bytes < 100000 ? '<0,1' : format(bytes / 1e6);
+      const value = percent > 0 && percent < 0.1 ? '<0,1' : format(percent);
+      const row = el('div','pa-usage-row');
+      const line = el('div'), bar = el('progress');
+      line.append(el('strong','',label),el('span','',value+' %'));
+      bar.max = limit;
+      bar.value = Math.min(limit,bytes);
+      bar.setAttribute('aria-label',label);
+      bar.setAttribute('aria-valuetext',amount+' MB de '+capacity);
+      if (percent >= 80) row.classList.add('pa-usage-high');
+      row.append(line,bar,el('small','',amount+' MB de '+capacity));
+      return row;
+    }
+    async function loadUsage() {
+      const user = account();
+      if (user?.role !== 'owner' || user.id !== usageOwner) return;
+      const request = ++usageRequest;
+      refreshUsage.disabled = true;
+      measured.textContent = 'Consultando el uso…';
+      try {
+        const data = await MP.request('/rest/v1/rpc/owner_project_usage',{method:'POST',body:{}});
+        if (request !== usageRequest || user.id !== account()?.id || account()?.role !== 'owner') return;
+        const time = new Date(data.measured_at);
+        if (!Number.isFinite(time.getTime())) throw Error('Fecha inválida');
+        meters.replaceChildren(
+          usageMeter('Base de datos',data.database_bytes,500e6,'500 MB'),
+          usageMeter('Archivos',data.storage_bytes,1e9,'1 GB')
+        );
+        measured.textContent = 'Actualizado a las '+time.toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit',hour12:false});
+      } catch {
+        if (request !== usageRequest) return;
+        meters.replaceChildren();
+        measured.textContent = 'No se pudo consultar el uso. Intenta de nuevo.';
+      } finally {
+        if (request === usageRequest) refreshUsage.disabled = false;
+      }
+    }
     let storageRequest = 0;
     function checkStorage() {
       const user = account(), request = ++storageRequest;
@@ -552,7 +621,7 @@
     if (inbox && inquiriesTab) {
       const title = one('h1',inquiriesTab);
       title.textContent = 'Consultas';
-      const help = el('p','pa-lede','Revisa las consultas y cotizaciones con autorización de contacto.');
+      const help = el('p','pa-lede','Las consultas y cotizaciones se eliminan después de 90 días seguidos como resueltas. Las pendientes y en proceso se conservan.');
       inquiriesTab.prepend(title,help,inboxLayout);
       details.append(back,inbox);
       inboxLayout.append(sidebar,details);
@@ -588,6 +657,7 @@
       const user = account();
       document.documentElement.classList.toggle('pa-active',!!user);
       if (!user) {
+        if (usageOwner) clearUsage();
         toggleMenu(false);
         profile.open = false;
         person.textContent = role.textContent = '';
@@ -643,6 +713,7 @@
         if (historyOpen) checkStorage();
       }
       if (historyOpen && (!available('videos') || !window.MP_can?.('upload_media'))) storage.hidden = true;
+      showUsage(user,isHome ? aside : historyOpen ? backupSide : null);
       if (!isHome && !historyOpen) {signature = '';return;}
       const records = getDrafts();
       const next = JSON.stringify([isHome,historyOpen,pending,records,historyOpen && text,
@@ -664,6 +735,7 @@
     for (const type of ['mp:permissions','mp:draft-changed','mpi:admin-modules-updated','mp:video-view','pageshow']) window.addEventListener(type,schedule);
     window.addEventListener('mp:session-locked',() => {
       opened = signature = selectedId = lastScope = '';
+      clearUsage();
       ++storageRequest;
       historyOpen = false;
       main.replaceChildren();

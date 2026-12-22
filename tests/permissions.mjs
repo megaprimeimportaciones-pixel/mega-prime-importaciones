@@ -296,6 +296,50 @@ const setInquiryStatus=async (id,status)=>{
   const changed=await db.query('update public.inquiries set status=$2 where id=$1 returning status',[id,status]);
   assert.deepEqual(changed.rows,[{status}],'La consulta debe conservarse con el estado solicitado.');
 };
+// PGlite no incluye pg_cron. Capturar y ejecutar la misma orden que se programa en producción.
+{
+  await db.exec(`reset role; begin;
+    alter table storage.objects add column if not exists metadata jsonb;
+    create schema if not exists cron;
+    create table cron.qa_jobs(name text, schedule text, command text);
+    create function cron.schedule(text,text,text) returns bigint language sql as $$
+      insert into cron.qa_jobs values ($1,$2,$3) returning 1::bigint;
+    $$;`);
+  const prior=await openInquiry('chat','resuelta');
+  await db.exec(migrationSQL('_inbox_retention_and_owner_usage.sql'));
+  const [job]=(await db.query("select * from cron.qa_jobs where name='mpi-inbox-retention-daily'")).rows;
+  assert.equal(job.schedule,'15 8 * * *');
+  assert.equal((await db.query("select has_function_privilege('anon','public.owner_project_usage()','execute') as allowed")).rows[0].allowed,false);
+  const pending=await openInquiry(), working=await openInquiry('cotizacion','en proceso');
+  const chat=await openInquiry(), quote=await openInquiry('cotizacion'), recent=await openInquiry('chat','resuelta');
+  const reopened=await openInquiry(), closedAgain=await openInquiry('cotizacion');
+  await db.query('insert into public.inquiry_messages(inquiry_id,actor,body) values($1,$2,$3)',[chat,owner,'Nota interna']);
+  assert.equal((await notificationsFor(chat)).length,1);
+  for(const id of [chat,quote,reopened,closedAgain]) await setInquiryStatus(id,'resuelta');
+  // Simular cierres históricos únicamente en la base efímera. now() es constante en esta transacción.
+  await db.exec(`update public.inquiries set created_at=now()-interval '200 days';
+    alter table public.inquiries disable trigger track_inquiry_resolution;`);
+  await db.query(`update public.inquiries set resolved_at=now()-interval '90 days' +
+    case when id=$1 then interval '1 second' when id=$2 then interval '0 seconds' else interval '-1 day' end
+    where id in ($1,$2,$3,$4,$5)`,[recent,chat,quote,reopened,closedAgain]);
+  await db.exec('alter table public.inquiries enable trigger track_inquiry_resolution');
+  await setInquiryStatus(chat,'resuelta');
+  await setInquiryStatus(reopened,'pendiente');
+  await setInquiryStatus(closedAgain,'en proceso');
+  await setInquiryStatus(closedAgain,'resuelta');
+  await db.exec(job.command);
+  const state=async id=>(await db.query('select status, resolved_at is not null as closed from public.inquiries where id=$1',[id])).rows;
+  for(const id of [chat,quote]) {
+    assert.deepEqual(await state(id),[]);
+    assert.deepEqual(await notificationsFor(id),[]);
+  }
+  assert.deepEqual((await db.query('select id from public.inquiry_messages where inquiry_id=$1',[chat])).rows,[]);
+  for(const id of [prior,recent,closedAgain]) assert.deepEqual(await state(id),[{status:'resuelta',closed:true}]);
+  for(const id of [pending,reopened]) assert.deepEqual(await state(id),[{status:'pendiente',closed:false}]);
+  assert.deepEqual(await state(working),[{status:'en proceso',closed:false}]);
+  await db.exec('rollback; reset role');
+  console.log('PASS limpieza a los 90 días del cierre, reaperturas y conservación de solicitudes abiertas.');
+}
 await db.query('update public.members set active=false where id=$1',[owner]);
 assert.deepEqual(await notificationsFor(await openInquiry()),[],'Un propietario inactivo no recibe avisos.');
 await db.query('update public.members set active=true where id=$1',[owner]);

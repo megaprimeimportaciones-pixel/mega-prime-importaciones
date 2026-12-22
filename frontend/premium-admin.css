@@ -177,6 +177,19 @@ html.pa-ready #workspace #historyTab .pa-saved .pa-gold {margin-top:16px;width:1
 html.pa-ready #workspace #historyTab .pa-saved .pa-gold svg,html.pa-ready #workspace #historyTab .pa-storage button svg {margin-right:10px}
 html.pa-ready #workspace #historyTab .pa-storage > strong{font:700 32px/1.2 var(--mp-display)}
 html.pa-ready #workspace #historyTab .pa-storage p {margin:4px 0 18px}
+html.pa-ready #workspace :is(#paHome,#historyTab) .pa-usage h3 {margin:0 0 3px;font:700 20px/1.3 var(--mp-display)!important;letter-spacing:-.035em}
+html.pa-ready #workspace .pa-usage small {display:block;font-size:14px;line-height:1.4;color:var(--pa-dim);font-variant-numeric:tabular-nums}
+html.pa-ready #workspace .pa-usage-row {margin-top:17px;--fill:var(--pa-green)}
+html.pa-ready #workspace .pa-usage-high {--fill:#a04b12}
+html.pa-ready #workspace .pa-usage-row>div,html.pa-ready #workspace .pa-usage-footer {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
+html.pa-ready #workspace .pa-usage-row span {color:var(--fill);font-weight:700;font-variant-numeric:tabular-nums}
+html.pa-ready #workspace .pa-usage progress {appearance:none;display:block;width:100%;height:9px;margin:7px 0 6px;border:0;border-radius:9px;overflow:hidden;background:#e6efec;accent-color:var(--fill)}
+html.pa-ready #workspace .pa-usage progress::-webkit-progress-bar {background:#e6efec}
+html.pa-ready #workspace .pa-usage progress::-webkit-progress-value {background:var(--fill);border-radius:9px}
+html.pa-ready #workspace .pa-usage progress::-moz-progress-bar {background:var(--fill);border-radius:9px}
+html.pa-ready #workspace .pa-usage-footer {border-top:1px solid var(--pa-edge);margin-top:16px;padding-top:6px}
+html.pa-ready #workspace :is(#paHome,#historyTab) .pa-usage-footer button {background:none;border:0;min-height:42px;margin:0;padding:6px 0;color:var(--pa-green);font-size:14px!important}
+html.pa-ready #workspace .pa-usage-footer button:hover {text-decoration:underline}
 html.pa-ready #workspace #historyTab .pa-backup-main>p {margin:12px 0 2px;font-size:14px}
 html.pa-ready #workspace #historyTab #history article{margin:16px 0;background:#f8faf8;padding:18px}
 html.pa-ready #workspace #historyTab #history button{color:#883b19}
