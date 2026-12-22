@@ -514,8 +514,8 @@ assert(materialCalcHtml.includes("Math.ceil(largoPlancha/separacionClips-1e-10)-
 assert(materialCalcHtml.includes("separacionOmega=mp('pvcOmegaSep'),separacionClips=mp('pvcClipSep')"),'Cielo PVC debe leer por separado omegas y clips.');
 assert(materialCalcHtml.includes("CLIPS DE INSTALACIÓN CIELO PVC",'CLIPS DE INSTALACIÓN CIELO PVC'),'El clip debe tener producto y código comercial.');
 assert(materialCalcHtml.includes("clipsInstalacion=cielo*clipsPorPanel"),'Los clips deben multiplicarse por cada panel PVC calculado.');
-assert(materialCalcHtml.includes("wpcIntSep:['WPC interior · separación entre clips de fijación (m)',0.70]"),'WPC interior debe conservar su separación de clips configurable e independiente.');
-assert(materialCalcHtml.includes("wpcExtSep:['WPC exterior · separación entre clips de fijación (m)',0.40]"),'WPC exterior debe conservar su separación de clips configurable e independiente.');
+assert(!materialCalcHtml.includes("wpcIntSep:")&&!materialCalcHtml.includes("wpcExtSep:"),'WPC no debe configurar separación de clips; estos igualan la cantidad de tacos Fisher.');
+assert(materialCalcHtml.includes("clips=tacos"),'Los clips WPC deben ser exactamente uno por cada taco Fisher.');
 assert(materialCalcHtml.includes("wpcIntScrews:['WPC interior · tornillos por tira/panel (unidades)',3]")&&materialCalcHtml.includes("wpcIntAnchors:['WPC interior · tacos Fisher por tira/panel (unidades)',3]"),'WPC interior debe permitir configurar tornillos y tacos Fisher desde el administrador.');
 assert(materialCalcHtml.includes("wpcExtScrews:['WPC exterior · tornillos por tira/panel (unidades)',3]")&&materialCalcHtml.includes("wpcExtAnchors:['WPC exterior · tacos Fisher por tira/panel (unidades)',3]"),'WPC exterior debe permitir configurar tornillos y tacos Fisher desde el administrador.');
 assert(materialCalcHtml.includes("tornillosPorTira=mp('wpcIntScrews'),tacosPorTira=mp('wpcIntAnchors')")&&materialCalcHtml.includes("tornillosPorTira=mp('wpcExtScrews'),tacosPorTira=mp('wpcExtAnchors')"),'Los cálculos mecánicos WPC deben utilizar los parámetros de fijación por familia.');
