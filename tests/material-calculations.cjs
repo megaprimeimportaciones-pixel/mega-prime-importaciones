@@ -262,6 +262,8 @@ ctx.formats.push({system:'cielo_pvc',id:'fmt_cielo',code:'MPI10001',name:'Prueba
 assert.equal(get(pvc(4,4,'fmt_cielo'),10001),20);
 assert.equal(ctx.params.wpcIntSep,.7,'WPC interior debe conservar la separación de clips guardada.');
 assert.equal(ctx.params.wpcExtSep,.4,'WPC exterior debe conservar la separación de clips guardada.');
+assert.equal(ctx.params.wpcIntScrews,3);assert.equal(ctx.params.wpcIntAnchors,3);
+assert.equal(ctx.params.wpcExtScrews,3);assert.equal(ctx.params.wpcExtAnchors,3);
 assert.equal(ctx.params.wpcIntOmegaSep,undefined,'WPC interior no debe configurar omegas.');
 assert.equal(ctx.params.wpcExtOmegaSep,undefined,'WPC exterior no debe configurar omegas.');
 for(const [variant,code,qty] of [['16_mecanica',45,27],['195_mecanica',46,22],['mecanica',50,20]]){
@@ -285,6 +287,13 @@ assert.equal(get(wpc('16_mecanica',4,2.5),48),150,'Cambiar la separación de cli
 const independent=wpc('16_mecanica',4,2.5);
 assert.equal(get(independent,48),150);
 assert.doesNotMatch(independent.items[0].desglose,/omega|soporte/i);
+ctx.params.wpcIntScrews=2;ctx.params.wpcIntAnchors=4;
+const customInterior=wpc('16_mecanica',4,2.9);
+assert.equal(get(customInterior,13),54);assert.equal(get(customInterior,47),108,'Tornillos y tacos Fisher deben poder configurarse por separado.');
+ctx.params.wpcExtScrews=5;ctx.params.wpcExtAnchors=1;
+const customExterior=wpc('mecanica',4,2.9);
+assert.equal(get(customExterior,13),100);assert.equal(get(customExterior,47),20,'WPC exterior debe usar sus propios valores de fijación.');
+ctx.params.wpcIntScrews=3;ctx.params.wpcIntAnchors=3;ctx.params.wpcExtScrews=3;ctx.params.wpcExtAnchors=3;
 ctx.params.wpcIntSep=.4;
 for(const [v,c,l] of [['2.44',51,2.44],['2.9',52,2.9]]){
   elem.marmolMerma=0;
