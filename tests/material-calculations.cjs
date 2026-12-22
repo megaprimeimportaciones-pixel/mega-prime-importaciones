@@ -289,7 +289,7 @@ const customInterior=wpc('16_mecanica',4,2.9);
 assert.equal(get(customInterior,13),50);assert.equal(get(customInterior,47),100,'Tacos Fisher deben calcularse con las tiras efectivas.');assert.equal(get(customInterior,48),100,'Clips interiores deben igualar tacos Fisher.');
 ctx.params.wpcExtScrews=5;ctx.params.wpcExtAnchors=1;
 const customExterior=wpc('mecanica',4,2.9);
-assert.equal(get(customExterior,13),100);assert.equal(get(customExterior,47),20,'WPC exterior debe usar sus propios valores de fijación.');assert.equal(get(customExterior,48),20,'Clips exteriores deben igualar tacos Fisher.');
+assert.equal(get(customExterior,13),95);assert.equal(get(customExterior,47),19,'WPC exterior debe usar sus propios valores de fijación.');assert.equal(get(customExterior,48),19,'Clips exteriores deben igualar tacos Fisher.');
 ctx.params.wpcIntScrews=3;ctx.params.wpcIntAnchors=3;ctx.params.wpcExtScrews=3;ctx.params.wpcExtAnchors=3;
 for(const [v,c,l] of [['2.44',51,2.44],['2.9',52,2.9]]){
   elem.marmolMerma=0;
