@@ -221,3 +221,30 @@ for (const [i, r] of results.entries()) {
   process.exitCode = 1;
   console.error('Revisar', ['tienda','panel','conexión','avisos','celular','orden de apartados','catálogo digital','fichas técnicas','tejas'][i], r.reason?.message, r.reason?.cause?.code || '');
 }
+
+// El subdominio se publica de forma independiente. Consultar únicamente sus dos
+// recursos públicos y distinguir la espera de Cloudflare de un fallo en la tienda.
+async function checkEstimatePublication(){
+  const siteEstimate='https://preliquidacion.megaprimeimportaciones.com/';
+  const file=read('preliquidacion-site/index.html');
+  const src=file.match(/from ['"](\.\/calculator\.mjs\?[^'"]+)['"]/)[1];
+  const expected=read('preliquidacion-site/calculator.mjs').trim().replaceAll('\r\n','\n');
+  const url=new URL(siteEstimate);
+  url.searchParams.set('revision',process.env.GITHUB_SHA?.slice(0,12)||'actual');
+  let reason;
+  for (let attempt=0;attempt<3;attempt++) {
+    try{
+      const [home,module]=await Promise.all([request(url,'GET'),request(new URL(src,url),'GET')]);
+      assert.equal(home.status,200,'Estado HTTP del inicio '+home.status);
+      assert.equal(module.status,200,'Estado HTTP del módulo '+module.status);
+      const [markup,code]=await Promise.all([home.text(),module.text()]);
+      assert.ok(markup.includes(src) && markup.includes('Se guardó la versión anterior.'),'Falta la nueva versión en la página');
+      assert.ok(code.trim().replaceAll('\r\n','\n')===expected,'El módulo de cálculo publicado es diferente');
+      console.log('PASS preliquidación publicada en el subdominio. Página actual y módulo de cálculo verificado.',src);
+      return;
+    }catch(error){reason=error.message}
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,6000));
+  }
+  console.warn('::warning::Revisar publicación independiente de preliquidación. '+reason);
+}
+await checkEstimatePublication();

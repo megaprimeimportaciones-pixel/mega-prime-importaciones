@@ -2,22 +2,55 @@
 (()=>{
  const config=()=>window.MP_PUBLIC_CATALOG||window.MPI_CMS_ACTIVE;
  const colorNames=['Terracota','Negro','Verde','Azul','Rojo','Café','Blanco','Gris','Madera','Beige','Marfil','Transparente'];
- const detectedColors=value=>{const t=String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();return colorNames.filter(c=>t.includes(c.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()))};
+ const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const detectedColors=value=>{const t=normalize(value);return colorNames.filter(c=>t.includes(normalize(c)))};
+ // Buscar solo en textos comerciales. Los nombres de archivo y los campos internos no son productos.
+ const words=value=>(normalize(value).replace(/(\d),(?=\d)/g,'$1.').match(/[a-z]+|\d+(?:\.\d+)?/g)||[])
+  .map(w=>/^\d/.test(w)?String(Number(w)):w);
+ const connectors=new Set(['de','del','la','las','los','el','en','para','con','y']);
+ function matching(query){
+  const thicknesses=[...normalize(query).matchAll(/(\d+(?:[.,]\d+)?)\s*mm\b/g)].map(m=>Number(m[1].replace(',','.')));
+  const terms=words(query).filter(w=>!connectors.has(w)).map(w=>{
+   if(/^\d/.test(w))return token=>token===w;
+   const stem=w.length>=5?w.replace(/([lnr])es$/,'$1').replace(/([aeiou])s$/,'$1'):w;
+   return token=>token.startsWith(stem);
+  });
+  if(!terms.length)return ()=>true;
+  return (family,p)=>{
+   const common=[family?.label,family?.description,p.category,p.name,p.subtitle,p.description,p.desc,
+    p.catalogDescription,...(p.catalogBenefits||[]),...(p.colors||[])];
+   // Todas las medidas solicitadas deben coincidir en una misma presentación.
+   const variants=p.presets?.length?p.presets:[{}];
+   return variants.some(v=>{
+    if(v.published===false)return false;
+    if(thicknesses.length){
+     const sizes=[...[v.label,v.model,v.format,v.description,p.name,v.thickness&&v.thickness+' mm'].join(' ').matchAll(/(\d+(?:[.,]\d+)?)\s*mm\b/gi)].map(m=>Number(m[1].replace(',','.')));
+     if(!thicknesses.every(n=>sizes.includes(n)))return false;
+    }
+    const values=words([...common,v.label,v.model,v.format,v.description,v.unit,v.yield,
+     v.thickness,v.thickness&&'mm',v.width,v.usefulWidth,v.length,(v.width||v.usefulWidth||v.length)&&'m',
+     ...(v.benefits||[]),...(v.colors||[])].join(' '));
+    return terms.every(test=>values.some(test));
+   });
+  };
+ }
  const models=(c,id)=>{
   const original=(c.products||[]).find(p=>p.id===id);if(!original||original.published===false)return [];
   const siblings=(c.products||[]).filter(p=>p.published!==false&&p.category===original.category&&p.subcategory===original.subcategory);
   const primary=siblings.find(p=>Array.isArray(p.presets)&&p.presets.length)||original;
   const merged={...primary,colors:[...(primary.colors||[])],gallery:[...(primary.gallery||[])],imageSets:Object.fromEntries(Object.entries(primary.imageSets||{}).map(([k,v])=>[k,[...(v||[])]])),colorDescriptions:{...(primary.colorDescriptions||{})},presets:(primary.presets||[]).map(v=>({...v,colors:[...(v.colors||[])],gallery:[...(v.gallery||[])],imageSets:Object.fromEntries(Object.entries(v.imageSets||{}).map(([k,a])=>[k,[...(a||[])]]))}))};
-  const signature=v=>String(v.thickness||v.label?.match(/\\d+(?:[.,]\\d+)?\\s*mm/i)?.[0]||v.name?.match(/\\d+(?:[.,]\\d+)?\\s*mm/i)?.[0]||'').replace(/\\s/g,'').replace(',','.').toLowerCase();
+  const thickness=v=>String(v.thickness||v.label?.match(/\d+(?:[.,]\d+)?\s*mm/i)?.[0]||v.name?.match(/\d+(?:[.,]\d+)?\s*mm/i)?.[0]||'').replace(/\s/g,'').replace(',','.').toLowerCase().replace(/mm$/,'');
+  // Dos versiones del mismo espesor pueden tener distintos modelos y largos.
+  const signature=v=>JSON.stringify([thickness(v)||normalize(v.label||v.name),v.model,v.width,v.usefulWidth,v.length,v.format].map(x=>normalize(x).trim().replace(/(\d),(?=\d)/g,'$1.')));
   for(const sibling of siblings){
    if(sibling.id===primary.id)continue;
    const colors=detectedColors([sibling.name,sibling.description].join(' '));
    merged.colors=[...new Set([...merged.colors,...(sibling.colors||[]),...colors])];
    merged.gallery=[...new Set([...merged.gallery,...(sibling.gallery||[])])];
    for(const [color,photos]of Object.entries(sibling.imageSets||{}))merged.imageSets[color]=[...new Set([...(merged.imageSets[color]||[]),...(photos||[])])];
-   const incoming=sibling.presets?.length?sibling.presets:[{label:sibling.name,model:sibling.name,format:sibling.name,thickness:sibling.name?.match(/\\d+(?:[.,]\\d+)?\\s*mm/i)?.[0]?.replace(/\\s*mm/i,'').trim()||'',image:sibling.image||'',description:sibling.description||'',colors,technicalSheet:sibling.technicalSheet||null,gallery:[]}];
+   const incoming=sibling.presets?.length?sibling.presets:[{label:sibling.name,model:sibling.name,format:sibling.name,thickness:sibling.name?.match(/\d+(?:[.,]\d+)?\s*mm/i)?.[0]?.replace(/\s*mm/i,'').trim()||'',image:sibling.image||'',description:sibling.description||'',colors,technicalSheet:sibling.technicalSheet||null,gallery:[]}];
    for(const candidate of incoming){
-    const key=signature(candidate),existing=key?merged.presets.find(v=>signature(v)===key):null;
+    const key=signature(candidate),existing=merged.presets.find(v=>signature(v)===key);
     if(existing){
      existing.colors=[...new Set([...(existing.colors||[]),...(candidate.colors||[])])];
      existing.gallery=[...new Set([...(existing.gallery||[]),...(candidate.gallery||[])])];
@@ -35,7 +68,21 @@
   return [{product:primary,model:merged.presets?.[0]||{},index:0,image:merged.image||merged.presets?.[0]?.image,title:primary.name}];
  };
  window.MP_FAMILY_MODELS=models;
- const families=(c,category)=>{const result=new Map();for(const p of c.products||[]){if(p.published===false||category&&p.category!==category)continue;const key=p.category+'::'+p.subcategory;if(!result.has(key))result.set(key,{category:p.category,key:p.subcategory,label:p.name,image:p.image,description:'',products:[]});result.get(key).products.push(p)}for(const f of c.catalogFamilies||[]){const key=f.category+'::'+f.key;if(result.has(key))result.set(key,{...result.get(key),...f})}return [...result.values()]};
+ const families=(c,category,q='')=>{
+  const result=new Map(),hidden=new Set((c.categories||[]).filter(cat=>cat.visible===false).map(cat=>cat.name));
+  for(const p of c.products||[]){
+   if(p.published===false||hidden.has(p.category)||category&&p.category!==category)continue;
+   const key=p.category+'::'+p.subcategory;
+   if(!result.has(key))result.set(key,{category:p.category,key:p.subcategory,label:p.name,image:p.image,description:'',products:[]});
+   result.get(key).products.push(p);
+  }
+  for(const f of c.catalogFamilies||[]){
+   const key=f.category+'::'+f.key;
+   if(result.has(key))result.set(key,{...result.get(key),...f});
+  }
+  const match=matching(q);
+  return [...result.values()].filter(f=>f.products.some(p=>match(f,p)));
+ };
  window.MP_PUBLIC_FAMILIES=families;
  const isBook=Boolean(document.getElementById('heroImage')),name=isBook?'openProduct':'openDetail',original=window[name];if(typeof original!=='function')return;
  const make=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
@@ -156,7 +203,8 @@
   if(rows.length>1)header.append(searchBox);
   const draw=()=>{
    const term=searchBox.value.trim().toLowerCase();
-   const matches=rows.filter(row=>!term||JSON.stringify([row.product.name,row.model]).toLowerCase().includes(term));
+   const match=matching(term);
+   const matches=rows.filter(row=>match(family,row.product));
    const totalPages=Math.max(1,Math.ceil(matches.length/12));
    page=Math.min(page,totalPages-1);
    const single=matches.length===1;
@@ -190,8 +238,8 @@
  document.head.append(css);
  function renderDirectory(){const c=config();if(!c)return;const current=isBook?(typeof currentCategory!=='undefined'?currentCategory:'Todos'):(typeof category!=='undefined'?category:'Todos');const selected=isBook?(typeof currentSub!=='undefined'?currentSub:'Todos'):(typeof subcategory!=='undefined'?subcategory:'Todos');const q=(isBook?(typeof search!=='undefined'?search:''):(typeof query!=='undefined'?query:'')).trim().toLowerCase();
  document.getElementById('catalogo')?.classList.add('mp-family-only');directory.hidden=false;directory.replaceChildren(make('h3','Explora los grupos de '+(current==='Todos'?'nuestro catálogo':current)));const cards=make('div');cards.className='mp-family-directory-grid';cards.tabIndex=0;cards.setAttribute('aria-label','Grupos de productos: desplaza hacia izquierda o derecha');const controls=make('div');controls.className='mp-family-directory-controls';const move=direction=>cards.scrollBy({left:direction*cards.clientWidth,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});for(const [label,direction]of [['\u2190 Anterior',-1],['Siguiente \u2192',1]]){const b=make('button',label);b.type='button';b.onclick=()=>move(direction);controls.append(b)}cards.onkeydown=e=>{if(e.target===cards&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}};
- let entries=families(c,current==='Todos'?null:current).filter(f=>(selected==='Todos'||selected===f.key)&&(!q||JSON.stringify([f.label,f.description,...f.products.map(p=>[p.name,p.description,p.presets])]).toLowerCase().includes(q)));
+ const entries=families(c,current==='Todos'?null:current,q).filter(f=>selected==='Todos'||selected===f.key);
  if(typeof document.getElementById('sort')?.value==='string'){const order=document.getElementById('sort').value;if(order==='asc')entries.sort((a,b)=>a.label.localeCompare(b.label,'es'));if(order==='desc')entries.sort((a,b)=>b.label.localeCompare(a.label,'es'))}
- for(const family of entries){const card=make('article'),img=make('img');img.src=src(family.image);img.alt=family.label;img.loading='lazy';const body=make('div');body.append(make('h3',family.label));if(family.description)body.append(make('p',family.description));body.append(make('p','Modelos, medidas, colores y fotografías disponibles'));const open=make('button','Ver productos →');open.type='button';open.onclick=()=>window[name](family.products[0].id);body.append(open);card.append(img,body);cards.append(card)}if(!entries.length)cards.append(make('p','No hay grupos publicados que coincidan con este filtro.'));controls.hidden=entries.length<2;directory.append(controls,cards)}
+ for(const family of entries){const card=make('article'),img=make('img');img.src=src(family.image);img.alt=family.label;img.loading='lazy';const body=make('div');body.append(make('h3',family.label));if(family.description)body.append(make('p',family.description));body.append(make('p','Modelos, medidas, colores y fotografías disponibles'));const open=make('button','Ver productos →');open.type='button';open.onclick=()=>window[name](family.products[0].id);body.append(open);card.append(img,body);cards.append(card)}if(!entries.length){const empty=make('p','No encontramos productos. Prueba con otro nombre, medida o categoría.');empty.setAttribute('role','status');cards.append(empty)}controls.hidden=entries.length<2;directory.append(controls,cards)}
  if(typeof window.renderProducts==='function'){const baseRender=window.renderProducts;window.renderProducts=function(...args){const result=baseRender.apply(this,args);renderDirectory();return result}}window.addEventListener('mpi:cms-updated',renderDirectory);window.addEventListener('mpi:catalog-sync',renderDirectory);renderDirectory();
 })();

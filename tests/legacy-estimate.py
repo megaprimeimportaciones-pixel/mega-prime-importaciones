@@ -51,7 +51,7 @@ export function createClient(){
        select(){return this},order(){return this},
        limit:()=>({data:structuredClone([...db.values()])}),
        eq:(key,id)=>({single:()=>({data:structuredClone(db.get(id))})}),
-       update:data=>({eq:(key,id)=>save(id,data)}),
+       update:data=>({eq:(key,id)=>({select:()=>({single:()=>save(id,data)})})}),
        insert:data=>({select:()=>({single:()=>save('nuevo',data)})})
      };
    }
@@ -118,8 +118,15 @@ def run(server):
             print("Al recuperar el historial simulado:", page.locator("#msg").text_content(), errors)
             raise
         assert page.evaluate("window.writes") == [], "Abrir un expediente no debe guardarlo."
+        for width in (320, 390):
+            page.set_viewport_size({"width": width, "height": 840})
+            assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), (
+                f"El expediente desborda la pantalla de {width} px"
+            )
+        page.set_viewport_size({"width": 1280, "height": 800})
         page.locator("#save").click()
         page.wait_for_function("window.writes.length===1")
+        expect(page.locator("#backupStatus")).to_contain_text("Expediente guardado en Supabase")
         page.locator("#newEstimate").click()
         expect(page.locator("#insuranceMode")).to_have_value("presumptive")
         open_record(page, "previo")
@@ -132,6 +139,7 @@ def run(server):
         assert page.evaluate("window.writes") == ["previo"]
         page.locator("#save").click()
         page.wait_for_function("window.writes.length===2")
+        expect(page.locator("#backupStatus")).to_contain_text("Expediente guardado en Supabase")
         assert page.evaluate("window.writes") == ["previo", "nuevo"]
         page.locator("#newEstimate").click()
         open_record(page, "nuevo")

@@ -12,6 +12,43 @@ const inquiry = stripTypeScriptTypes(read('backend/supabase/functions/inquiry/in
 const fakeId = '0000000000001';
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
+// Usar las funciones de la tienda para simular varias adiciones de la misma presentación.
+{
+  const page=read('frontend/index.html');
+  const block=(start,end)=>page.slice(page.indexOf(start),page.indexOf(end,page.indexOf(start)));
+  const qty={value:'0.1'}, error={scrollIntoView(){}};
+  const env={
+    document:{getElementById:id=>id==='dQty'?qty:error},
+    detailId:1, products:[{id:1,name:'Panel'}], cart:[], detailFormState:{preset:0},
+    getDetailPresets:()=>[{}], defaultUnit:()=>'m²',
+    getDetailRequest:()=>({qty:Number(qty.value),unit:'m²',preset:0}),
+    requestValidation:()=>'', updateDetailPreview(){}, updateCount(){}, toast(){}
+  };
+  runInNewContext([
+    block('function allowsFractionalQty(', 'function getDetailPresets('),
+    block('function adjustDetailQty(', 'function requestSummary('),
+    block('function detailCartSignature(', "document.getElementById('searchForm')")
+  ].join('\n'),env);
+  assert.equal(env.validQuoteQty(1.001,'m²'),true);
+  assert.equal(env.validQuoteQty(1.001,'metro lineal'),true);
+  assert.equal(env.validQuoteQty(1.001,'unidad'),false);
+  assert.equal(env.validQuoteQty(1.0001,'m²'),false);
+  env.addDetailToCart();
+  qty.value='0.2';
+  env.addDetailToCart();
+  assert.equal(env.cart[0].qty,0.3);
+  qty.value='99999.7';
+  env.addDetailToCart();
+  assert.equal(env.cart[0].qty,100000);
+  qty.value='0.1';
+  env.addDetailToCart();
+  assert.equal(env.cart.length,1);
+  assert.equal(env.cart[0].qty,100000);
+  assert.match(error.textContent,/100\.000/);
+  env.adjustDetailQty(-1);
+  assert.equal(Number(qty.value),0.001);
+}
+
 function shop() {
   const nodes = new Map(), sent = [], opened = [], widgets = [], removed = [];
   class Node {
@@ -144,6 +181,37 @@ assert.equal(retry.sent.length,1);
 retry.env.cart[0].qty=3;
 await retry.send();
 assert.equal(retry.sent[1].body.quote.items[0].quantity,3);
+
+const invalid=shop();
+invalid.get('quoteContact').value='09a00000000';
+invalid.consent();
+await invalid.send();
+invalid.whatsapp();
+assert.equal(invalid.sent.length+invalid.opened.length,0);
+assert.match(invalid.get('quoteSendStatus').textContent,/móvil/);
+invalid.get('quoteContact').value='+593 (90) 000-0000';
+invalid.get('quoteIdentification').value='01234567a89';
+invalid.whatsapp();
+assert.equal(invalid.opened.length,0);
+assert.match(invalid.get('quoteSendStatus').textContent,/cédula/);
+await invalid.send();
+assert.equal(invalid.sent[0].body.contact,'+593900000000');
+
+const updated=shop();
+updated.consent();
+const save=updated.env.MP.request;
+updated.env.MP.request=(...args)=>{
+  updated.get('quoteSender').value='Otro cliente';
+  return save(...args);
+};
+await updated.send();
+assert.match(updated.status(),/cambios.*no se enviaron/i);
+assert.equal(updated.sent[0].body.name,'Prueba');
+await updated.send();
+assert.match(updated.status(),/Cotización recibida/);
+assert.equal(updated.sent[1].body.name,'Otro cliente');
+updated.get('cartModal').oninput({target:{matches:()=>true}});
+assert.equal(updated.status(),'');
 
 const delayed=shop();
 let release;

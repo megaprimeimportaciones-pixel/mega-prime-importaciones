@@ -1,9 +1,87 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {calculateEstimate,resolveAppliedDuty,resolveInsuranceCost,formatMoney} from '../frontend/preliquidacion-site/calculator.mjs';
 import {mapProductRows,parseImportNumber,createProductSku} from '../frontend/preliquidacion-site/product-importer.mjs';
 
 const near=(actual,expected,label='')=>assert.ok(Math.abs(actual-expected)<1e-8,(label?label+': ':'')+actual+' != '+expected);
 const margins={wholesale:20,occasional:30,retail:40};
+const app=readFileSync(new URL('../frontend/preliquidacion-site/index.html',import.meta.url),'utf8');
+for(const mode of ['compra_local','importacion']){
+ for(const qty of [3,50000])for(const vatCredit of [true,false]){
+  const r=calculateEstimate({mode,items:[{qty,unit:1,duty:0,vat:15}],logistics:[{amount:1}],vatCredit,margins});
+  const expected=qty+1+(vatCredit?0:qty*0.15);
+  near(r.base,expected,'El redondeo de costos unitarios debe conservar el gasto del lote');
+  near(r.results[0].lineCost,expected,'El costo de línea debe cuadrar con el total');
+  for(const price of r.results[0].prices)near(price.profitTotal,price.net*qty-expected,'Utilidad de todo el lote');
+ }
+ for(const lines of [3,1000]){
+  const r=calculateEstimate({mode,items:Array.from({length:lines},()=>({qty:1,unit:1,duty:0,vat:0})),logistics:[{amount:1,treatment:'mas',rate:15,proration:'equal'}],margins});
+  near(r.base,lines+1,'Prorrateo sin pérdidas');
+  near(r.cash,lines+1.15,'Desembolso con gasto e IVA');
+  near(r.vatPaid,0.15,'IVA de gastos prorrateados');
+ }
+ assert.throws(()=>calculateEstimate({mode,items:[{qty:1,unit:0.00001,duty:0}]}),/costo unitario/);
+}
+assert.doesNotMatch(app,/\.(?:cost|profit)\s*\*\s*p\.qty/,'Los reportes deben usar totales sin reconstruirlos desde valores unitarios.');
+{
+ const product={qty:1,unit:100,vat:0,duty:12,subpartida:'1234567890',certificate:true,originRequirementsConfirmed:true,preferenceVerified:true,tariffReferenceStatus:'verified',tariffVerifiedCode:'1234567890',tariffOriginCountry:'China',tariffOperationDate:'2026-12-20',tariffAgreementCode:'EC-CHINA'};
+ for(const preferential of [null,undefined,'',' ',0]){
+  const r=calculateEstimate({mode:'importacion',originCountry:'China',operationDate:'2026-12-20',items:[{...product,preferential}]});
+  assert.equal(r.results[0].usedPreferential,preferential===0);
+  near(r.results[0].duty,preferential===0?0:12,'Una tarifa vacía no equivale a cero');
+ }
+}
+{
+ // Cambiar la subpartida debe limpiar también los componentes específicos anteriores.
+ const handler=app.split('\n').find(line=>line.startsWith("$('products').addEventListener('input'"));
+ const product={duty:10,tariffBaseComponents:{specificAmount:2,specificUnit:'kg'},preferential:5,tariffPreferentialComponents:{specificAmount:1,specificUnit:'kg'}};
+ let edit;
+ runInNewContext(handler,{items:[product],tariffLookupTimer:null,tariffLookupGeneration:0,clearTimeout,normalizeTariffCode:x=>x,$:()=>({addEventListener:(type,fn)=>{edit=fn;}})});
+ edit({target:{dataset:{i:'0',k:'subpartida'},value:'123456'}});
+ assert.equal(product.tariffBaseComponents,null);
+ assert.equal(product.tariffPreferentialComponents,null);
+ assert.equal(product.preferential,null);
+}
+{
+ // Simula una edición, un cambio de expediente o de modalidad mientras responde la red.
+ const handler=app.slice(app.indexOf("$('save').onclick=async"),app.indexOf("$('history').onclick"));
+ const controls={save:{textContent:'Guardar'},backupStatus:{},caseName:{value:'Prueba'}};
+ const records=[],messages=[];
+ const table={
+  insert(record){records.push(record);return this;},
+  update(record){records.push(record);return this;},
+  eq(key,value){this.target=value;return this;},
+  select(){return this;},
+  async single(){return this.target?{error:{message:'Fila no disponible'}}:{data:{id:'guardado'}};}
+ };
+ const draft={items:[{qty:2}]};
+ const ctx={structuredClone,mode:'compra_local',currentId:null,modeDrafts:{},$:id=>controls[id],currentPayload:()=>draft,calculate:()=>({base:draft.items[0].qty}),db:{auth:{getUser:async()=>({data:{user:{id:'demo'}}})},from:()=>table},show:m=>messages.push(m)};
+ runInNewContext(handler,ctx);
+ const first=controls.save.onclick();
+ draft.items[0].qty=25;
+ await first;
+ assert.equal(records[0].payload.items[0].qty,2);
+ assert.equal(records[0].totals.base,2);
+ assert.match(controls.backupStatus.textContent,/cambios nuevos/);
+ assert.equal(ctx.currentId,'guardado');
+ const second=controls.save.onclick();
+ ctx.currentId='otro';
+ ctx.modeDrafts={};
+ await second;
+ assert.equal(table.target,'guardado');
+ assert.equal(ctx.currentId,'otro');
+ assert.match(messages.at(-1),/Fila no disponible/);
+ delete table.target;
+ ctx.currentId=null;
+ const third=controls.save.onclick();
+ ctx.modeDrafts.compra_local={currentId:null};
+ ctx.mode='importacion';
+ await third;
+ assert.equal(ctx.currentId,null);
+ assert.equal(ctx.modeDrafts.compra_local.currentId,'guardado');
+ assert.equal(controls.save.disabled,false);
+}
 {
  const r=calculateEstimate({mode:'importacion',items:[{name:'Importación con gasto local',qty:1,unit:1000,duty:0,vat:0}],costs:{freight:0,insurance:0,fodinfa:0,bankFees:10},logistics:[{name:'Transporte local',amount:100,treatment:'mas',rate:15,proration:'fob'},{name:'IVA local ingresado separado',amount:15,treatment:'iva',rate:0,proration:'fob'}],margins,vatCredit:true});
  near(r.results[0].localNet,110,'Gastos netos locales incluyen gasto logístico y cargos bancarios sin duplicar IVA.');

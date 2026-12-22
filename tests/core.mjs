@@ -391,6 +391,37 @@ assert(!catalogHTML.includes('class="mpi-seo-directory"'),'El catálogo no debe 
  assert(publicHomeHtml.includes('document.body.append(panel)')&&publicHomeHtml.includes('function positionMorePanel(panel,button)'),'El desplegable MÁS debe salir del contenedor desplazable para mostrarse completo sobre el contenido.');
  assert(publicHomeHtml.includes("e.target.closest('.mpi-more-panel')")&&publicHomeHtml.includes('::-webkit-scrollbar{display:none!important}'),'El desplegable debe permanecer abierto al interactuar y ocultar la barra horizontal de desplazamiento.');
 const familyBrowserJs=readFileSync(new URL('product-family-browser.js',base),'utf8');
+// El directorio compartido busca campos visibles y conserva las presentaciones del mismo espesor.
+{
+ const catalog={window:{},document:{getElementById:()=>null}};
+ vm.runInNewContext(familyBrowserJs,catalog);
+ const fixture={categories:[{name:'Oculta',visible:false}],products:[
+  {id:1,category:'Cubiertas',subcategory:'teja',name:'Teja española',colors:['Café'],presets:[{label:'ASA',image:'foto.webp',thickness:'2.5',length:'7.23, 6.00, 2.41'}]},
+  {id:2,category:'Cubiertas',subcategory:'poli',name:'Policarbonato',presets:[{model:'A',thickness:'8',length:'6'},{model:'B',thickness:'4',length:'11'}]},
+  {id:3,category:'Maquinarias',subcategory:'corte',name:'Cortadoras'},
+  {id:4,category:'Oculta',subcategory:'prueba',name:'Oculto'},
+  {id:5,category:'Otros',subcategory:'otro',name:'Inédito',published:false}
+ ]};
+ const find=(q,category=null)=>catalog.window.MP_PUBLIC_FAMILIES(fixture,category,q);
+ assert.equal(find('').length,3);
+ for(const q of ['tejas españolas','TEJA espanola','cafe','tejas de 2,5mm','teja 2.50 mm','2.41 m','asa']){
+  assert.equal(find(q)[0]?.key,'teja',q);
+ }
+ assert.equal(find('cubiertas').length,2);
+ assert.equal(find('maquinaria')[0]?.key,'corte');
+ assert.equal(find('cortadoras','Cubiertas').length,0);
+ for(const q of ['webp','inédito','oculto','teja 2 mm','policarbonato 6mm','policarbonato 4mm 6m']){
+  assert.equal(find(q).length,0,q);
+ }
+ assert.equal(find('policarbonato 8 mm 6m').length,1);
+ fixture.products.push({id:6,category:'Cubiertas',subcategory:'poli',name:'Policarbonato café',presets:[{model:'A',thickness:'8',length:'12'}]});
+ for(let i=0;i<2;i++){
+  const row=catalog.window.MP_FAMILY_MODELS(fixture,2)[0];
+  assert.equal(row.product.presets.length,3);
+  assert.ok(row.product.colors.includes('Café'));
+ }
+ console.log('PASS búsqueda pública por nombres, medidas, categorías y colores, y variantes sin duplicados.');
+}
 assert.ok(familyBrowserJs.includes('Ver producto, modelos y fotos')&&!familyBrowserJs.includes('Ver ficha y fotografías'),'La tarjeta de cada presentación no debe sugerir que vuelve a cargar o duplica la ficha PDF.');
 assert.ok(familyBrowserJs.includes('Cada producto puede incluir varios modelos, medidas y colores'),'La navegación de la familia debe explicar dónde se consulta la ficha técnica compartida.');
 assert.ok(familyBrowserJs.includes('const siblings=(c.products||[]).filter')&&familyBrowserJs.includes('return [{product:primary,model:merged.presets?.[0]||{},index:0'),'La vista pública debe consolidar los registros de la misma familia en una sola ficha con modelos y colores.');

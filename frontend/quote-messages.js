@@ -6,7 +6,7 @@
   <p class="mp-quote-help">Puedes enviar tu solicitud a la tienda o compartirla por WhatsApp. Elige un solo canal para evitar duplicados.</p>
   <div class="mp-quote-fields">
    <label>Nombre completo o razón social <span>*</span><input id="quoteSender" maxlength="190" autocomplete="name" required></label>
-   <label>WhatsApp de contacto <span>*</span><input id="quoteContact" maxlength="16" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXX o +5939XXXXXXXX" required></label>
+   <label>WhatsApp de contacto <span>*</span><input id="quoteContact" maxlength="24" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXX o +5939XXXXXXXX" required></label>
    <label>Correo electrónico <small>(opcional)</small><input id="quoteEmail" maxlength="190" type="email" autocomplete="email" placeholder="nombre@correo.com"></label>
    <label>Cédula o RUC <small>(solo para WhatsApp)</small><input id="quoteIdentification" maxlength="13" inputmode="numeric" autocomplete="off" placeholder="10 o 13 dígitos"></label>
   </div>
@@ -55,10 +55,10 @@
  `;document.head.append(style);
  const byId=id=>document.getElementById(id);
  const phone=()=>{const config=window.MPI_CMS_ACTIVE||MPI_CMS_DEFAULTS,w=config.whatsapp||{},route=window.MP_CONTACTS?.route(config,'quote');return String(route?.number||w.number||'').replace(/\D/g,'')};
- const digits=value=>String(value||'').replace(/\D/g,'');
  function customer(show=true,inbox=false){
-  const data={name:byId('quoteSender').value.trim(),contact:digits(byId('quoteContact').value),email:byId('quoteEmail').value.trim()};
-  if(!inbox)data.identification=digits(byId('quoteIdentification').value);
+  const contact=byId('quoteContact').value.replace(/[\s().-]/g,'').replace(/^\+(?=593)/,'');
+  const data={name:byId('quoteSender').value.trim(),contact,email:byId('quoteEmail').value.trim()};
+  if(!inbox)data.identification=byId('quoteIdentification').value.trim();
   let error='',focus=null;
   if(!data.name){error='Escribe tu nombre completo o razón social.';focus=byId('quoteSender')}
   else if(!inbox&&!/^(\d{10}|\d{13})$/.test(data.identification)){error='Para WhatsApp, ingresa una cédula de 10 dígitos o un RUC de 13 dígitos.';focus=byId('quoteIdentification')}
@@ -89,9 +89,9 @@
  const consent=byId('quoteConsent'),captcha=byId('quoteInboxCaptcha');
  const unavailable='No se pudo verificar la solicitud. Intenta de nuevo o usa WhatsApp.';
  let widget,loading,previousSubmission='',consentVersion=0;
- function inboxBody(){
+ function inboxBody(show=true){
   if(!cart.length){inboxStatus.textContent='Agrega al menos un producto a la cotización.';return}
-  const data=customer(true,true);
+  const data=customer(show,true);
   if(!data)return;
   if(cart.length>100){inboxStatus.textContent='La tienda admite hasta 100 líneas por solicitud. Divide el carrito o usa WhatsApp.';return}
   const items=cart.map(item=>({
@@ -168,7 +168,9 @@
    const saved=await MP.request('/functions/v1/inquiry',{method:'POST',auth:false,body:{...body,token}});
    if(saved?.ok!==true)throw Error();
    previousSubmission=signature;
-   inboxStatus.textContent='Cotización recibida. El equipo revisará tu solicitud y te contactará.';
+   inboxStatus.textContent=signature===JSON.stringify(inboxBody(false))
+    ?'Cotización recibida. El equipo revisará tu solicitud y te contactará.'
+    :'Se recibió la cotización anterior. Los cambios posteriores no se enviaron.';
   }catch{
    inboxStatus.textContent=token?'No pudimos confirmar el registro. Conservamos tu carrito. Puedes consultar por WhatsApp.':unavailable;
   }finally{
@@ -188,6 +190,11 @@
  });
  window.addEventListener('mpi:cms-updated',syncLink);
  const oldOpen=window.openCart;window.openCart=function(){oldOpen();syncLink()};
- document.addEventListener('input',event=>{if(section.contains(event.target))syncLink()});
+ root.addEventListener('input',event=>{
+  if(!event.target.matches('.mp-quote-fields input,.cart-qty,#projectName,#mpi85QuotePaper,#quoteConsent,[name="pq-channel"]'))return;
+  byId('quoteSendStatus').textContent='';
+  if(!inboxButton.disabled&&!loading)inboxStatus.textContent='';
+  syncLink();
+ });
  document.addEventListener('change',event=>{if(section.contains(event.target))syncLink()});
 })();

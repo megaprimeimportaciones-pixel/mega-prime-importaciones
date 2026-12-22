@@ -58,7 +58,7 @@ export function resolveAppliedDuty(product,{originCountry='',operationDate=''}={
     &&String(product?.tariffOriginCountry||'').trim().toUpperCase()===String(originCountry||'').trim().toUpperCase()
     &&product?.tariffOperationDate===operationDate
     &&Boolean(product?.tariffAgreementCode)
-    &&product?.preferential!==null&&product?.preferential!==undefined
+    &&String(product?.preferential??'').trim()!==''
     &&Number.isFinite(Number(product?.preferential));
   if(usePreferential)return {source:'preferential',sourceLabel:'Preferencial TLC',rate:Number(product.preferential),components:product.tariffPreferentialComponents||{adValoremRate:Number(product.preferential),specificAmount:0,specificUnit:null},reason:'Preferencia verificada para esta subpartida, origen y fecha.'};
   if(product?.duty!==null&&product?.duty!==undefined&&product?.duty!==''){
@@ -77,15 +77,15 @@ export function calculateEstimate({mode,items,preservePrecision=false,logistics=
   const roundMoney = preservePrecision===true ? value => value : roundFourDecimals;
   const safeItems=items.map((p,i)=>{
     const qty=finiteNonNegative(p.qty,'La cantidad del producto '+(i+1));
-    const unit=finiteNonNegative(p.unit,'El costo unitario del producto '+(i+1));
+    const unit=roundMoney(finiteNonNegative(p.unit,'El costo unitario del producto '+(i+1)));
     if(qty<=0) throw new Error('La cantidad del producto '+(i+1)+' debe ser mayor que cero');
     if(unit<=0) throw new Error('El costo unitario del producto '+(i+1)+' debe ser mayor que cero');
     return {
-      ...p,qty,unit:roundMoney(unit),
+      ...p,qty,unit,
       weight:finiteNonNegative(p.weight,'El peso total del producto '+(i+1)),
       volume:finiteNonNegative(p.volume,'El volumen total del producto '+(i+1)),
-      duty:p.duty===null||p.duty===undefined||p.duty===''?null:percentage(p.duty,'El arancel normal del producto '+(i+1)),
-      preferential:percentage(p.preferential,'El arancel preferencial del producto '+(i+1)),
+      duty:String(p.duty??'').trim()===''?null:percentage(p.duty,'El arancel normal del producto '+(i+1)),
+      preferential:String(p.preferential??'').trim()===''?null:percentage(p.preferential,'El arancel preferencial del producto '+(i+1)),
       vat:percentage(p.vat??15,'El IVA del producto '+(i+1)),
       ice:roundMoney(finiteNonNegative(p.ice,'El ICE del producto '+(i+1))),
       other:roundMoney(finiteNonNegative(p.other,'Los otros tributos del producto '+(i+1)))
@@ -224,7 +224,24 @@ export function calculateEstimate({mode,items,preservePrecision=false,logistics=
   }
 
   const monetaryKeys=['unit','cif','duty','adValoremDuty','specificDuty','fod','special','additionalCustomSurcharges','ice','other','importVatBase','impVat','localNet','localTax','cash','cost','additionalTaxes'];
-  products=products.map(product=>{const rounded={...product};for(const key of monetaryKeys)if(rounded[key]!==undefined&&rounded[key]!==null)rounded[key]=roundMoney(rounded[key]);return rounded;});
+  // Reparte los residuos de prorrateo entre líneas. Así la suma del desembolso
+  // y del IVA conserva el importe original incluso al repartirlo en mil filas.
+  const accumulated={cash:0,impVat:0,localTax:0};
+  products=products.map(product=>{
+    const rounded={...product};
+    for(const key of monetaryKeys){
+      const value=product[key];
+      if(value===undefined||value===null)continue;
+      if(!preservePrecision&&Object.hasOwn(accumulated,key)){
+        const previous=roundMoney(accumulated[key]);
+        accumulated[key]+=value;
+        rounded[key]=roundMoney(roundMoney(accumulated[key])-previous);
+      }else rounded[key]=roundMoney(value);
+    }
+    // El costo unitario mostrado puede perder fracciones al redondearse.
+    rounded.lineCost=roundMoney(rounded.cash-(vatCredit?rounded.impVat+rounded.localTax:0));
+    return rounded;
+  });
   if(mode==='importacion'){
     taxes=roundMoney(products.reduce((sum,p)=>sum+p.duty+p.fod+(p.additionalCustomSurcharges||0)+p.ice+p.other+p.impVat+p.localTax,0));
     vatPaid=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax,0));
@@ -233,12 +250,12 @@ export function calculateEstimate({mode,items,preservePrecision=false,logistics=
     vatPaid=roundMoney(products.reduce((sum,p)=>sum+p.impVat+p.localTax,0));
   }
   cash=roundMoney(products.reduce((sum,p)=>sum+p.cash,0));
-  const base=roundMoney(products.reduce((sum,p)=>sum+p.cost*p.qty,0));
+  const base=roundMoney(products.reduce((sum,p)=>sum+p.lineCost,0));
   const results=products.map(p=>({...p,prices:['wholesale','occasional','retail'].map(key=>{
     const rate=cleanMargins[key];
     const net=roundMoney(method==='markup'?p.cost*(1+rate/100):p.cost/(1-rate/100));
     const vatAmount=roundMoney(net*rateSale/100),otherTaxAmount=roundMoney(net*rateOther/100);
-    return {label:key,net,vat:vatAmount,otherTax:otherTaxAmount,gross:roundMoney(net+vatAmount+otherTaxAmount),profit:roundMoney(net-p.cost),actualMargin:net>0?roundMoney(100*(net-p.cost)/net):0};
+    return {label:key,net,vat:vatAmount,otherTax:otherTaxAmount,gross:roundMoney(net+vatAmount+otherTaxAmount),profit:roundMoney(net-p.cost),profitTotal:roundMoney(net*p.qty-p.lineCost),actualMargin:net>0?roundMoney(100*(net-p.cost)/net):0};
   })}));
   const saleTaxes=roundMoney(results.reduce((sum,p)=>sum+p.prices.reduce((a,x)=>a+x.vat+x.otherTax,0)*p.qty,0));
   return {mode,base,taxes,vatPaid,cash,results,vatCredit,specialInVatBase,method,saleTaxes};

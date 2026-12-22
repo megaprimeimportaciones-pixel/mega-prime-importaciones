@@ -68,12 +68,14 @@ console.log('PASS: videoteca, cierre de sesión revocada, vigencia del token y p
  const source=read('public-integrations.js');
  const code=source.slice(source.indexOf(' let turnstileReady'),source.indexOf(" window.addEventListener('mpi:cms-updated'"));
  let scripts=0,resets=0,clears=0,submitted=0,reply=null;
+ let contact='qa@example.invalid',question='¿Tienen tejas?';
  const fields={};
  const doc={getElementById:()=>null,createTextNode:()=>'',body:make(),head:{append(script){scripts++;script.onload()}}};
  const submittedLogs=[];
  const chatEnv={document:doc,TextEncoder,setTimeout,clearTimeout,el:(tag,text)=>{
   const item=make();item.textContent='';item.style={setProperty(){},removeProperty(){}};item.removeAttribute=()=>{};
   if(tag==='form'){fields.form=item;item.reset=()=>clears++}
+  if(tag==='input'){fields.consent=item;item.checked=true}
   if(tag==='p')fields.status=item;
   if(tag==='button'&&text?.includes('¿Te ayudamos?'))fields.open=item;
   return item;
@@ -86,7 +88,7 @@ console.log('PASS: videoteca, cierre de sesión revocada, vigencia del token y p
    if(reply instanceof Error)throw reply;
    return reply;
   }},
- FormData:class extends Map{constructor(){super([['name','QA'],['contact','qa@example.invalid'],['question','¿Tienen tejas?'],['cf-turnstile-response','no-duplicar']])}},window:null};
+ FormData:class extends Map{constructor(){super([['name','QA'],['contact',contact],['question',question],['cf-turnstile-response','no-duplicar']])}},window:null};
  chatEnv.window=chatEnv;
  runInNewContext(code+"\nchat({visible:true,name:'Prime'});",chatEnv);
  assert.equal(scripts,0);
@@ -99,6 +101,19 @@ console.log('PASS: videoteca, cierre de sesión revocada, vigencia del token y p
  fields.open.onclick();await tick();
  assert.equal(scripts,1);
  const event={preventDefault(){}};
+ contact='qa@';
+ await fields.form.onsubmit(event);
+ assert.equal(submitted,0);
+ assert.match(fields.status.textContent,/correo.*teléfono/i);
+ contact='qa@example.invalid';question='    ';
+ await fields.form.onsubmit(event);
+ assert.equal(submitted,0);
+ assert.match(fields.status.textContent,/consulta/i);
+ question='¿Tienen tejas?';fields.consent.checked=false;
+ await fields.form.onsubmit(event);
+ assert.equal(submitted,0);
+ assert.match(fields.status.textContent,/autoriza/i);
+ fields.consent.checked=true;
  chatEnv.MP_CHAT_LOG=Array.from({length:40},(_,i)=>({
   role:i%2?'assistant':'user',text:'🟡'.repeat(965)+i,at:'local'
  }));

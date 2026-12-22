@@ -378,6 +378,20 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 #results .mpi-action-row>.mpi-material-wa{gap:9px!important}
 #results .mpi-action-row>.mpi-material-wa[hidden],#r45WhatsApp[hidden]{display:none!important}
 #materialNotes{font-size:0.9rem;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line;margin:0 0 12px}
+@media screen and (max-width:640px){
+  /* Con cinco columnas los importes se partían a mitad de los centavos. */
+  #results .results-table.con-precios, #results .con-precios tbody {display:block;width:100%}
+  #results .con-precios thead{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
+  #results .con-precios tbody tr{display:block;padding:8px 12px;border-bottom:1px solid var(--border)}
+  #results .con-precios tbody td{display:block;padding:4px 0;border:0;font-size:14px}
+  #results .con-precios tbody td.qty-cell{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;overflow-wrap:normal}
+  #results .con-precios td.qty-cell::before{font-size:13px;font-weight:500;text-align:left}
+  #results .con-precios td:nth-child(3)::before{content:"Cantidad"}
+  #results .con-precios td:nth-child(4)::before{content:"Precio unitario"}
+  #results .con-precios td:nth-child(5)::before{content:"Subtotal"}
+  #results .con-precios td.qty-cell br{display:none}
+  #results .con-precios td.qty-cell small{grid-column:1/-1}
+}
 #results .mpi-action-row .mpi-print-icon,
 #results .mpi-action-row .mpi-material-wa svg{display:block!important;position:static!important;flex:0 0 20px!important;width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;margin:0!important;padding:0!important;align-self:center!important;transform:none!important;vertical-align:middle!important}
 #results .mpi-action-row .mpi-print-icon path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -1228,9 +1242,11 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       // Los accesorios se cuentan por tira, con la reserva ya aplicada.
       const lineasSoporte=unidadesPanel(altura/separacion)+1;
       const torn=3*tiras,clips=tiras*lineasSoporte;
+      // Cada ambiente puede tener otra altura aunque comparta el mismo código de clips.
+      items[0].desglose+=' Se consideran '+lineasSoporte+' líneas de soporte.';
       items.push({code:codigoMPI('ANTO0025'),name:'TORNILLO PA GYPSUM ST 6X1PG',qty:torn},
         {code:codigoMPI('ANAC0004'),name:'TACO MPI N6',qty:torn},
-        {code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC · '+lineasSoporte+' LÍNEAS DE SOPORTE',qty:clips});
+        {code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC',qty:clips});
     }else items.push({code:codigoMPI('PEGANTE'),name:'PEGANTE',qty:a/8.93});
     return items;
   }
@@ -1331,8 +1347,16 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     room.querySelector('.modo').hidden=!spc;
     room.querySelector('.dim').hidden=!spc||(!dim&&campo(room,'bordes').value!=='auto');
     room.querySelector('.wpc-modo-label').hidden=!wpc;
-    campo(room,'area').parentElement.hidden=spc&&dim;
-    campo(room,'area').parentElement.firstChild.textContent=wpc&&campo(room,'wpcModo').value==='ml'?'Longitud de pared (m)':'Área a instalar (m²)';
+    const medida=campo(room,'area'), unidad=wpc?campo(room,'wpcModo').value:'m2';
+    // El mismo campo representa longitud o superficie. Conserva la pared al cambiar de unidad.
+    if(medida.dataset.unidad && medida.dataset.unidad!==unidad){
+      const altura=campo(room,'altura').valueAsNumber, valor=medida.valueAsNumber;
+      const convertido=unidad==='ml'?valor/altura:valor*altura;
+      medida.value=altura>0&&valor>=0&&Number.isFinite(convertido)?String(Number(convertido.toPrecision(15))):'';
+    }
+    medida.dataset.unidad=unidad;
+    medida.parentElement.hidden=spc&&dim;
+    medida.parentElement.firstChild.textContent=unidad==='ml'?'Longitud de pared (m)':'Área a instalar (m²)';
     campo(room,'altura').parentElement.hidden=!esPared()&&!wpc;
     const usarLargo=campo(room,'usarLargoPVC');
     usarLargo.parentElement.hidden=tipoActivo!=='cielo_pvc';
@@ -1635,10 +1659,13 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     document.getElementById('metaArea').textContent = area.toLocaleString('es-EC');
 
     const notas=get('materialNotes'),unicas=new Set(detalles.map(d=>d.note).filter(Boolean));
-    notas.textContent=unicas.size<=1?[...unicas].join(''):detalles.filter(d=>d.note).map(d=>d.nombre+' · '+d.note).join('\n');
+    const porAmbiente=detalles.length>1&&unicas.size===1&&detalles.every(d=>d.note);
+    notas.textContent=porAmbiente?'Por ambiente · '+detalles[0].note:
+      detalles.filter(d=>d.note).map(d=>detalles.length===1?d.note:d.nombre+' · '+d.note).join('\n');
     notas.hidden=!notas.textContent;
     items.sort((a,b)=>Number(a.code.slice(3))-Number(b.code.slice(3)));
     const resultHead=document.querySelector('.results-table thead tr');resultHead.querySelectorAll('[data-price-column]').forEach(e=>e.remove());
+    resultHead.closest('table').classList.toggle('con-precios',!!mpiConfig.pricing?.enabled);
     if(mpiConfig.pricing?.enabled){for(const label of ['P. unitario','Subtotal']){const th=document.createElement('th');th.dataset.priceColumn='1';th.style.textAlign='right';th.textContent=label;resultHead.append(th);}}
     document.getElementById('resBody').innerHTML = items.map(it => {
       const isNa  = typeof it.qty === 'string' && it.qty !== '—';
@@ -2154,7 +2181,7 @@ function buildHip(){
 }
 function planeState(){return [...el('r45Planes').children].map(r=>currentPlaneData(r));}
 function accessories(){return [...el('r45AccRows').children].map(r=>Object.fromEntries(['name','length','useful'].map(k=>[k,r.querySelector('[data-a="'+k+'"]').value])));}
-function state(){const m=model(),id=el('r45Model').value;const lengths=m.lengths.slice(),lap=m.lap;return {version:48,catalogAccessories:catalogRowData(),project:el('r45Project').value.trim(),model:id,totalWidth:m.totalWidth,width:m.width,lap:lap===null?'':lap,lengths,joints:el('r45Joints').checked,density:el('r45Density').value==='0'?'':el('r45Density').value, reserve:el('r45Reserve').value,planes:planeState(),accessories:accessories(),hipDraft:Object.fromEntries(['Length','Width','Ridge','Rise','Measured'].map(k=>[k.toLowerCase(),el('r45Hip'+k).value])),hipConfirmed:el('r45HipConfirm').checked};}
+function state(){const m=model(),id=el('r45Model').value;const lengths=m.lengths.slice(),lap=m.lap;return {version:48,catalogAccessories:catalogRowData(),project:el('r45Project').value.trim(),model:id,totalWidth:m.totalWidth,width:m.width,lap:lap===null?'':lap,lengths,joints:el('r45Joints').checked,density:Number(el('r45Density').value)===0?'':el('r45Density').value, reserve:el('r45Reserve').value,planes:planeState(),accessories:accessories(),hipDraft:Object.fromEntries(['Length','Width','Ridge','Rise','Measured'].map(k=>[k.toLowerCase(),el('r45Hip'+k).value])),hipConfirmed:el('r45HipConfirm').checked};}
 function render(r,s,totals){
  const modelCode=ROOF_MODEL_CODES[s.model]||engine.MODELS[s.model]?.code;
  const materials=Object.keys(totals).sort((a,b)=>Number(b)-Number(a)).map(length=>({

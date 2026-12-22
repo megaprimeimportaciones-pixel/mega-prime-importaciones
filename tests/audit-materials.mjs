@@ -46,6 +46,21 @@ for (const model of [roof.MPIRoof.MODELS.espanola, roof.MPIRoof.MODELS.roma1050,
 }
 console.log('Cubiertas: '+checked+' franjas verificadas por enumeración exhaustiva.');
 
+const roofForm=find('function planeState()');
+const form={
+  model:()=>roof.MPIRoof.MODELS.espanola,
+  catalogRowData:()=>[],accessories:()=>[],
+  planeState:()=>[{name:'Faldón',shape:'rectangle',base:6,run:4,slope:0,unit:'pct'}],
+  el:id=>({value:id==='r45Density'?form.density:''})
+};
+vm.runInNewContext(roofForm.slice(roofForm.indexOf('function state()'),roofForm.indexOf('function render(r,s,totals)')),form);
+for (const value of ['', '0', '0.0', '0.00', '2.5']) {
+  form.density=value;
+  assert.equal(roof.MPIRoof.calculate(form.state()).screws, value==='2.5'?60:null);
+}
+form.density='-1';
+assert.throws(()=>roof.MPIRoof.calculate(form.state()),/fijaciones/);
+
 // Ejecutamos las funciones reales sin iniciar el editor visual de ambientes.
 const material = find('function calcularAmbiente(');
 const logic = material.slice(0,material.indexOf("  get('agregarAmbiente').onclick")) + material.slice(material.indexOf('  function redondearSPC('));
@@ -64,8 +79,39 @@ for (const [tipo,code,count] of [['wpc_interior','MPI00045',27],['wpc_exterior',
   assert.equal(ml.items.find(i=>i.code===code).qty,count);
   assert.equal(ml.items.find(i=>i.code==='MPI00048').qty,count*8);
   assert.equal(context.calcularAmbiente(room({altura:2})).items.find(i=>i.code===code).qty,count);
+  const otra=context.calcularAmbiente(room({altura:2.9}));
+  const clips=context.consolidar([ml,otra]).find(i=>i.code==='MPI00048');
+  assert.equal(clips.qty,count*(8+9));
+  assert.doesNotMatch(clips.name,/8 líneas de soporte/i);
+  assert.match(ml.note,/8 líneas de soporte/i);
+  assert.match(otra.note,/9 líneas de soporte/i);
 }
 console.log('WPC: equivalencia entre 4 m lineales de altura 2,80 m y 11,20 m².');
+// Reutilizar el mismo formulario al cambiar de unidad y familia, como en la tienda.
+for (const tipo of ['wpc_interior','wpc_exterior']) {
+  vm.runInContext('tipoActivo="'+tipo+'"',context);
+  const area={value:'11.2',get valueAsNumber(){return this.value===''?NaN:Number(this.value)}};
+  const fields={area,altura:{valueAsNumber:2.8},wpcModo:{value:'m2'}};
+  for(const input of Object.values(fields))Object.assign(input,{parentElement:{firstChild:{}},dataset:{}});
+  const current={querySelector:selector=>fields[selector.split('"')[1]]??{parentElement:{}}};
+  context.actualizarRoom(current);
+  const original=context.calcularAmbiente(current);
+  for (const mode of ['ml','m2','ml']){
+    fields.wpcModo.value=mode;
+    context.actualizarRoom(current);
+    context.actualizarRoom(current);
+    assert.equal(area.valueAsNumber,mode==='ml'?4:11.2);
+    assert.deepEqual(context.calcularAmbiente(current),original);
+  }
+  vm.runInContext('tipoActivo="marmoleado"',context);
+  context.actualizarRoom(current);
+  assert.equal(area.valueAsNumber,11.2);
+  fields.altura.valueAsNumber=NaN;
+  vm.runInContext('tipoActivo="'+tipo+'"',context);
+  context.actualizarRoom(current);
+  assert.equal(area.value,'');
+}
+console.log('WPC: al cambiar de unidad o familia se conserva la superficie de la pared.');
 const reserveRule=material.slice(material.indexOf('    const adicionalGeneral='),material.indexOf('    const v=variantes[tipoActivo]',material.indexOf('    const adicionalGeneral=')));
 for (const [percent,expected] of [[0,100],[10,110],[10.01,111]]) {
   const items=[{code:'MPI00001',qty:100}];

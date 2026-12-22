@@ -243,13 +243,23 @@
     try{
       await initCaptcha();
       if(disposed||widget===undefined)return;
+      const data=new FormData(form);
+      const name=data.get('name').trim(),contact=data.get('contact').trim(),question=data.get('question').trim();
+      if(!name||!question||!consent.checked){
+        status.textContent='Escribe tu nombre y tu consulta, y autoriza el envío al equipo.';
+        return;
+      }
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)&&!/^\+?\d{7,15}$/.test(contact.replace(/[\s().-]/g,''))){
+        status.textContent='Ingresa un correo válido o un número de teléfono con 7 a 15 dígitos.';
+        fields[1].focus?.();
+        return;
+      }
       token=window.turnstile?.getResponse(widget);
       if(!token){
         if(!captchaMessage)verificationNotice('Completa la verificación antes de enviar tu consulta. También puedes usar WhatsApp.');
         return;
       }
-      const data=new FormData(form);
-      const body={name:data.get('name'),contact:data.get('contact'),question:data.get('question'),
+      const body={name,contact,question,
        consent:consent.checked,token,transcript:recentTranscript()};
       status.textContent='Enviando consulta…';
       controls.forEach(control=>control.disabled=true);
