@@ -508,8 +508,10 @@ assert(materialCalcHtml.includes("reserva=mp('wpcReserva')"),'La reserva WPC int
 assert(materialCalcHtml.includes("reserva=mp('wpcReserva')") && materialCalcHtml.includes("mp('extReserva')"),'Las reservas de WPC interior y exterior deben ser configurables.');
 assert(materialCalcHtml.includes("mp('yesoReserva')") && materialCalcHtml.includes("mp('fibraReserva')"),'Gypsum y fibrocemento deben usar reservas configurables.');
 assert(materialCalcHtml.includes("mp('vistaReserva')"),'La estructura vista debe usar reserva configurable.');
-assert(materialCalcHtml.includes("pvcOmegaSep:") && materialCalcHtml.includes("separación entre omegas / clips (m)"),'La separación de omegas y clips de PVC debe ser administrable.');
-assert(materialCalcHtml.includes("Math.ceil(largoPlancha/separacionOmega-1e-10)-2"),'Los clips deben contar solo omegas interiores, excluyendo ambos extremos.');
+assert(materialCalcHtml.includes("pvcOmegaSep:['Cielo PVC · separación entre omegas de estructura (m)',0.60]"),'La separación de omegas de cielo PVC debe ser independiente y administrable.');
+assert(materialCalcHtml.includes("pvcClipSep:['Cielo PVC · separación entre clips de fijación (m)',0.60]"),'La separación de clips de cielo PVC debe tener su propio parámetro editable.');
+assert(materialCalcHtml.includes("Math.ceil(largoPlancha/separacionClips-1e-10)-2"),'Los clips de cielo PVC deben calcularse con su separación propia, excluyendo ambos extremos.');
+assert(materialCalcHtml.includes("separacionOmega=mp('pvcOmegaSep'),separacionClips=mp('pvcClipSep')"),'Cielo PVC debe leer por separado omegas y clips.');
 assert(materialCalcHtml.includes("CLIPS DE INSTALACIÓN CIELO PVC",'CLIPS DE INSTALACIÓN CIELO PVC'),'El clip debe tener producto y código comercial.');
 assert(materialCalcHtml.includes("clipsInstalacion=cielo*clipsPorPanel"),'Los clips deben multiplicarse por cada panel PVC calculado.');
 assert(materialCalcHtml.includes("wpcIntSep:['WPC interior · separación entre clips de fijación (m)',0.70]"),'WPC interior debe conservar su separación de clips configurable e independiente.');
