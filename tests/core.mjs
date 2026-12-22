@@ -504,6 +504,7 @@ assert(!materialCalcHtml.includes('CAT_ACCESSORIES=structuredClone(c.accessories
 assert(materialCalcHtml.includes('window.MPI_CAT_ACCESSORIES=structuredClone(c.accessories||window.MPI_CAT_ACCESSORIES||[]).filter(a=>a.active!==false);'),'La carga de configuración debe sincronizar el catálogo global sin referencias fuera de ámbito.');
 assert(materialCalcHtml.includes("section==='Accesorios por familia'"),'Debe existir el editor de accesorios por familia.');
 assert(materialCalcHtml.includes('draft.familyAccessories'),'Los accesorios por familia deben guardarse en el borrador de publicación.');
+assert(materialCalcHtml.includes('const untouched=blank(a.name)&&blank(a.description)&&blank(a.formula)&&blank(a.commercialLength)&&blank(a.useful)&&blank(a.thickness);'),'Las fichas provisionales completamente vacías deben omitirse al publicar y no bloquear otros cambios.');
 assert(materialCalcHtml.includes("reserva=mp('wpcReserva')"),'La reserva WPC interior debe provenir de la configuración.');
 assert(materialCalcHtml.includes("reserva=mp('wpcReserva')") && materialCalcHtml.includes("mp('extReserva')"),'Las reservas de WPC interior y exterior deben ser configurables.');
 assert(materialCalcHtml.includes("mp('yesoReserva')") && materialCalcHtml.includes("mp('fibraReserva')"),'Gypsum y fibrocemento deben usar reservas configurables.');
