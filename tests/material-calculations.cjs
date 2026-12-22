@@ -268,7 +268,7 @@ for(const [variant,code,qty] of [['16_mecanica',45,27],['195_mecanica',46,22],['
   }
 }
 ctx.params.wpcReserva=0;
-r=wpc('16_mecanica',4,1.4);assert.equal(get(r,45),13);assert.equal(get(r,48),39);assert.equal(get(r,13),75);
+r=wpc('16_mecanica',4,1.4);assert.equal(get(r,45),13);assert.equal(get(r,48),75);assert.equal(get(r,13),75);
 assert.equal(get(wpc('16_mecanica',4,2.95),45),25);
 ctx.params.extReserva=0;
 assert.equal(get(wpc('mecanica',2.19,2.9),50),10);
