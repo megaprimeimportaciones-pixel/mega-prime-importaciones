@@ -13,6 +13,7 @@ on:
       - 'frontend/premium-DMSans_700Bold.woff2'
       - 'frontend/premium-Manrope_700Bold.woff2'
       - 'scripts/prepare-materials-pages.py'
+      - 'tests/store-premium.mjs'
       - '.github/workflows/materiales-pages-build.yml'
   workflow_dispatch:
 
