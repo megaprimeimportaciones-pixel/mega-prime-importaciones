@@ -44,6 +44,14 @@ def build(destination: Path) -> None:
     shutil.copy2(SOURCE / "conexion.json", destination / "conexion.json")
     for name in FILES:
         shutil.copy2(SHARED / name, destination / name)
+    # Fuentes locales utilizadas por premium-base.css.
+    for name in ("premium-DMSans_400Regular.woff2",
+                 "premium-DMSans_700Bold.woff2",
+                 "premium-Manrope_700Bold.woff2"):
+        source_font = SHARED / name
+        if not source_font.is_file():
+            raise FileNotFoundError(f"Falta la fuente local {name}.")
+        shutil.copy2(source_font, destination / name)
 
     (destination / "robots.txt").write_text(
         "User-agent: *\nAllow: /\nDisallow: /?admin\n"
