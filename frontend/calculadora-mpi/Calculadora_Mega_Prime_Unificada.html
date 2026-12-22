@@ -696,7 +696,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 <script>
   // ── Estado global ────────────────────────────────────────────────
 const MPI_FIELDS={
- pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],pvcOmegaSep:['Cielo PVC · separación entre omegas / clips (m)',0.60],remate:['PVC · largo del remate (m)',5.95],union:['Cielo PVC · largo comercial del perfil H (m)',5.95],
+ pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],pvcOmegaSep:['Cielo PVC · separación entre omegas de estructura (m)',0.60],pvcClipSep:['Cielo PVC · separación entre clips de fijación (m)',0.60],remate:['PVC · largo del remate (m)',5.95],union:['Cielo PVC · largo comercial del perfil H (m)',5.95],
  caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],wpcIntSep:['WPC interior · separación entre clips de fijación (m)',0.70],wpcExtSep:['WPC exterior · separación entre clips de fijación (m)',0.40],wpcIntOmegaSep:['WPC interior · separación entre omegas / soportes (m)',0.60],wpcExtOmegaSep:['WPC exterior · separación entre omegas / soportes (m)',0.60],merma:['SPC · reserva (%)',0,0],
  marmA:['Marmoleado · ancho (m)',1.22],marmL1:['Marmoleado · largo A (m)',2.44],marmL2:['Marmoleado · largo B (m)',2.90],marmE:['Marmoleado · espesor (mm)',4.8],marmReserva:['Marmoleado · reserva (%)',22,0],
  wpcA:['WPC interior · ancho A (m)',0.16],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],extReserva:['WPC exterior · reserva para cortes (%)',5,0],
@@ -1240,13 +1240,14 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     }
     const tornE=sec*8+cielo*10;
     const cNeg=ang*10;
-    const separacionOmega=mp('pvcOmegaSep');
-    if(!Number.isFinite(separacionOmega)||separacionOmega<=0)throw new Error('La separación de omegas debe ser mayor que cero.');
-    const clipsPorPanel=Math.max(0,Math.ceil(largoPlancha/separacionOmega-1e-10)-2);
+    const separacionOmega=mp('pvcOmegaSep'),separacionClips=mp('pvcClipSep');
+    if(!Number.isFinite(separacionOmega)||separacionOmega<=0)throw new Error('La separación de omegas de cielo PVC debe ser mayor que cero.');
+    if(!Number.isFinite(separacionClips)||separacionClips<=0)throw new Error('La separación de clips de cielo PVC debe ser mayor que cero.');
+    const clipsPorPanel=Math.max(0,Math.ceil(largoPlancha/separacionClips-1e-10)-2);
     const clipsInstalacion=cielo*clipsPorPanel;
     return [
       { code: formato?.code??codigoMPI(key), name: (formato?.name??'Cielo raso PVC')+' · '+mpiNum(largoPlancha)+' × '+mpiNum(ancho)+' m útiles · '+mpiNum(formato?.thickness??mp('pvcE'))+' mm', qty:cielo, desglose },
-      { code: codigoMPI('CLIPS DE INSTALACIÓN CIELO PVC'), name: 'Clips de Instalación · '+clipsPorPanel+' por panel ('+mpiNum(separacionOmega*100)+' cm entre omegas; sin extremos)', qty: clipsInstalacion },
+      { code: codigoMPI('CLIPS DE INSTALACIÓN CIELO PVC'), name: 'Clips de Instalación · '+clipsPorPanel+' por panel ('+mpiNum(separacionClips*100)+' cm entre clips; sin extremos)', qty: clipsInstalacion },
       { code: codigoMPI("PETU0005"), name: 'PRIMARIO 3,66M CAL 0,70MM',                 qty: prim },
       { code: codigoMPI("PETU0006"), name: 'PERFIL SECUNDARIO 0,45MMX3,66M',            qty: sec },
       { code: codigoMPI("PETU0001"), name: 'PERFIL ANGULO GALVANIZADO 0,45 MM X3M',     qty: ang },
@@ -2969,10 +2970,10 @@ function render(changed=true){
    fields.append(node('p','Configura por separado la distancia entre omegas o líneas de soporte. Este valor describe la estructura y no determina la cantidad de clips.'));
    const omegaGrid=node('div');omegaGrid.className='fields';fields.append(omegaGrid);
    for(const key of ['pvcOmegaSep','wpcIntOmegaSep','wpcExtOmegaSep'])input(omegaGrid,MPI_FIELDS[key][0],draft.params,key,'number');
-   fields.append(node('h3','Separación de clips de fijación WPC'));
-   fields.append(node('p','Estos valores controlan exclusivamente la cantidad de clips por tira/panel WPC. Son independientes de la separación de omegas y se pueden ajustar por separado para interior y exterior.'));
+   fields.append(node('h3','Separación de clips de fijación'));
+   fields.append(node('p','Cada familia tiene su propia separación de clips. Los clips de cielo raso PVC usan una fórmula propia y no dependen de las omegas ni de los parámetros WPC.'));
    const clipGrid=node('div');clipGrid.className='fields';fields.append(clipGrid);
-   for(const key of ['wpcIntSep','wpcExtSep'])input(clipGrid,MPI_FIELDS[key][0],draft.params,key,'number');
+   for(const key of ['pvcClipSep','wpcIntSep','wpcExtSep'])input(clipGrid,MPI_FIELDS[key][0],draft.params,key,'number');
    fields.append(node('h3','Otras fijaciones'));
    const otherSpacingGrid=node('div');otherSpacingGrid.className='fields';fields.append(otherSpacingGrid);
    input(otherSpacingGrid,MPI_FIELDS.pasoMetros[0],draft.params,'pasoMetros','number');
