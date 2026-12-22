@@ -256,17 +256,19 @@ assert.equal(get(pvc(4,6),11),400);
 r=run('cielo_pvc','0.25',{area:16});assert.equal(get(r,42),11);assert.match(r.note,/Estimación por superficie/);
 ctx.formats.push({system:'cielo_pvc',id:'fmt_cielo',code:'MPI10001',name:'Prueba',length:4,width:.2,thickness:7});
 assert.equal(get(pvc(4,4,'fmt_cielo'),10001),20);
+assert.equal(ctx.params.wpcIntSep,.725,'WPC interior debe iniciar con 5 líneas de soporte para 2,90 m.');
 for(const [variant,code,qty] of [['16_mecanica',45,27],['195_mecanica',46,22],['mecanica',50,20]]){
   for(const mode of ['ml','m2']){
     const r=wpc(variant,4,2.9,mode);assert.equal(get(r,code),qty);
-    assert.equal(get(r,13),qty*3);assert.equal(get(r,47),qty*3);assert.equal(get(r,48),qty*9);
+    const expectedSupportLines=variant==='mecanica'?9:5;
+    assert.equal(get(r,13),qty*3);assert.equal(get(r,47),qty*3);assert.equal(get(r,48),qty*expectedSupportLines);
     const adh=wpc(variant.replace('mecanica','adhesiva'),4,2.9,mode);
     assert.equal(get(adh,49),2);assert.equal(get(adh,48),undefined);assert.equal(get(adh,code),qty);
     assert.throws(()=>wpc(variant,4,3.5,mode),/empalmes/);
   }
 }
 ctx.params.wpcReserva=0;
-r=wpc('16_mecanica',4,1.4);assert.equal(get(r,45),13);assert.equal(get(r,48),125);assert.equal(get(r,13),75);
+r=wpc('16_mecanica',4,1.4);assert.equal(get(r,45),13);assert.equal(get(r,48),39);assert.equal(get(r,13),75);
 assert.equal(get(wpc('16_mecanica',4,2.95),45),25);
 ctx.params.extReserva=0;
 assert.equal(get(wpc('mecanica',2.19,2.9),50),10);
