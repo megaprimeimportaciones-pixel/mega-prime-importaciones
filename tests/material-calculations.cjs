@@ -238,8 +238,12 @@ const run=(tipo,v,datos)=>{n++;return ctx.run(tipo,v,{querySelector:s=>val(datos
 const get=(r,c)=>{const item=r.items.find(it=>it.code===('MPI'+String(c).padStart(5,'0')));if(item){const l=item.lote||1;return Math.ceil(item.qty/l)*l;}};
 const pvc=(l,b,v='0.25')=>run('cielo_pvc',v,{area:l*b,largoPVC:l,usarLargoPVC:true});
 const wpc=(v,l,h,mode='ml')=>run(v.includes('_')?'wpc_interior':'wpc_exterior',v,{altura:h,area:mode==='ml'?l:l*h,wpcModo:mode});
+assert.equal(ctx.params.pvcClipSep,.6,'Cielo PVC debe tener separación propia de clips.');
 let r=pvc(4,4);
-assert.equal(get(r,42),16);assert.equal(get(r,73),128);assert.equal(get(r,43),3);assert.equal(get(r,44),undefined);assert.match(r.note,/16 tiras/);
+assert.equal(get(r,42),16);assert.equal(get(r,73),128);
+ctx.params.pvcOmegaSep=.3;
+assert.equal(get(pvc(4,4),73),128,'Cambiar omegas no debe alterar clips de cielo PVC.');
+ctx.params.pvcOmegaSep=.6;assert.equal(get(r,43),3);assert.equal(get(r,44),undefined);assert.match(r.note,/16 tiras/);
 assert.equal(get(pvc(4,4,'0.30'),56),14);
 assert.equal(get(pvc(5.95,4),42),16);
 assert.equal(get(pvc(2.7,4),42),8);
