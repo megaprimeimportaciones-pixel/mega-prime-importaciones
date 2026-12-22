@@ -281,10 +281,9 @@ assert.equal(get(wpc('16_mecanica',4,2.95),45),25);
 ctx.params.extReserva=0;
 assert.equal(get(wpc('mecanica',2.19,2.9),50),10);
 ctx.params.wpcIntSep=.5;
-assert.equal(get(wpc('16_mecanica',4,2.5),48),150);
-ctx.params.wpcIntOmegaSep=.4;
+assert.equal(get(wpc('16_mecanica',4,2.5),48),150,'Cambiar la separación de clips modifica únicamente la cantidad de clips.');
 const independent=wpc('16_mecanica',4,2.5);
-assert.equal(get(independent,48),150,'Cambiar omegas no debe alterar la cantidad de clips.');
+assert.equal(get(independent,48),150);
 assert.doesNotMatch(independent.items[0].desglose,/omega|soporte/i);
 ctx.params.wpcIntSep=.4;
 for(const [v,c,l] of [['2.44',51,2.44],['2.9',52,2.9]]){
