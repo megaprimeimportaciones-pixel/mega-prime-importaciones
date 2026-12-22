@@ -130,7 +130,7 @@ assert(configSource.includes("window.location.replace('https://'+canonicalHost+s
 
 assert(readFileSync(new URL('client-calculator.js',base),'utf8').includes('Calculadora_Mega_Prime_Unificada.html?web&v=20261221-variantes-1'),'La calculadora pública debe cargar la versión actual del motor de materiales.');
 assert(readFileSync(new URL('admin-calculator.js',base),'utf8').includes('Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261221-variantes-1'),'La administración debe cargar la misma versión del motor de materiales.');
-assert(materialsCalc.includes('../config.js?v=2026.12.17-integral-2'),'La calculadora debe cargar la versión actual de configuración de Supabase.');
+assert(materialsCalc.includes('../config.js?v=2026.12.17-integral-2')||materialsCalc.includes('src="/config.js?v=2026.12.17-integral-2"'),'La calculadora debe cargar la versión actual de configuración de Supabase, con ruta relativa en tienda o absoluta en el subdominio.');
 assert(digitalCatalog.includes("const published=await window.MP.publicContent();"),'El catálogo independiente debe leer el contacto comercial publicado en Supabase antes de preparar una cotización.');
 assert(digitalCatalog.includes("window.MP_getDepartmentPhone(published?.config,'quote')"),'La cotización independiente debe respetar el número oficial asignado a cotizaciones en el CMS.');
 assert(digitalCatalog.includes("popup.location.href='https://wa.me/'+number+'?text='+encodeURIComponent(message)"),'La ficha del catálogo debe abrir WhatsApp con el producto seleccionado.');
