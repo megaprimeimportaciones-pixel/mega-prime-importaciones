@@ -512,7 +512,7 @@ assert(materialCalcHtml.includes("pvcOmegaSep:") && materialCalcHtml.includes("s
 assert(materialCalcHtml.includes("Math.ceil(largoPlancha/separacionOmega-1e-10)-2"),'Los clips deben contar solo omegas interiores, excluyendo ambos extremos.');
 assert(materialCalcHtml.includes("CLIPS DE INSTALACIÓN CIELO PVC",'CLIPS DE INSTALACIÓN CIELO PVC'),'El clip debe tener producto y código comercial.');
 assert(materialCalcHtml.includes("clipsInstalacion=cielo*clipsPorPanel"),'Los clips deben multiplicarse por cada panel PVC calculado.');
-assert(materialCalcHtml.includes("wpcIntSep:['WPC interior · separación entre omegas / líneas de soporte (m)',0.40]"),'WPC interior debe tener separación de soportes configurable.');
+assert(materialCalcHtml.includes("wpcIntSep:['WPC interior · separación entre omegas / líneas de soporte (m)',0.725]"),'WPC interior debe iniciar con cinco líneas de soporte para una altura de referencia de 2,90 m y conservar su separación configurable.');
 assert(materialCalcHtml.includes("wpcExtSep:['WPC exterior · separación entre omegas / líneas de soporte (m)',0.40]"),'WPC exterior debe tener separación de soportes configurable.');
 assert(materialCalcHtml.includes("separacion=mp('wpcIntSep')"),'El cálculo WPC interior debe usar la separación administrada.');
 assert(materialCalcHtml.includes("separacion=mp('wpcExtSep')"),'El cálculo WPC exterior debe usar la separación administrada.');
