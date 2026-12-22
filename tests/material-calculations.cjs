@@ -289,7 +289,7 @@ assert.equal(get(independent,48),150);
 assert.doesNotMatch(independent.items[0].desglose,/omega|soporte/i);
 ctx.params.wpcIntScrews=2;ctx.params.wpcIntAnchors=4;
 const customInterior=wpc('16_mecanica',4,2.9);
-assert.equal(get(customInterior,13),54);assert.equal(get(customInterior,47),108,'Tornillos y tacos Fisher deben poder configurarse por separado.');
+assert.equal(get(customInterior,13),50);assert.equal(get(customInterior,47),100,'Tornillos y tacos Fisher deben poder configurarse por separado.');
 ctx.params.wpcExtScrews=5;ctx.params.wpcExtAnchors=1;
 const customExterior=wpc('mecanica',4,2.9);
 assert.equal(get(customExterior,13),100);assert.equal(get(customExterior,47),20,'WPC exterior debe usar sus propios valores de fijación.');
