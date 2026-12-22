@@ -256,12 +256,17 @@ assert.equal(get(pvc(4,6),11),400);
 r=run('cielo_pvc','0.25',{area:16});assert.equal(get(r,42),11);assert.match(r.note,/Estimación por superficie/);
 ctx.formats.push({system:'cielo_pvc',id:'fmt_cielo',code:'MPI10001',name:'Prueba',length:4,width:.2,thickness:7});
 assert.equal(get(pvc(4,4,'fmt_cielo'),10001),20);
-assert.equal(ctx.params.wpcIntSep,.725,'WPC interior debe iniciar con 5 líneas de soporte para 2,90 m.');
+assert.equal(ctx.params.wpcIntSep,.7,'WPC interior debe conservar la separación de clips guardada.');
+assert.equal(ctx.params.wpcExtSep,.4,'WPC exterior debe conservar la separación de clips guardada.');
+assert.equal(ctx.params.wpcIntOmegaSep,.6,'WPC interior debe tener separación de omegas independiente.');
+assert.equal(ctx.params.wpcExtOmegaSep,.6,'WPC exterior debe tener separación de omegas independiente.');
 for(const [variant,code,qty] of [['16_mecanica',45,27],['195_mecanica',46,22],['mecanica',50,20]]){
   for(const mode of ['ml','m2']){
     const r=wpc(variant,4,2.9,mode);assert.equal(get(r,code),qty);
-    const expectedSupportLines=variant==='mecanica'?9:5;
-    assert.equal(get(r,13),qty*3);assert.equal(get(r,47),qty*3);assert.equal(get(r,48),qty*expectedSupportLines);
+    const expectedOmegaLines=6;
+    const expectedClipLines=variant==='mecanica'?9:6;
+    assert.equal(get(r,13),qty*3);assert.equal(get(r,47),qty*3);assert.equal(get(r,48),qty*expectedClipLines);
+    assert.match(r.items[0].desglose,/6 líneas de omega\/soporte/);
     const adh=wpc(variant.replace('mecanica','adhesiva'),4,2.9,mode);
     assert.equal(get(adh,49),2);assert.equal(get(adh,48),undefined);assert.equal(get(adh,code),qty);
     assert.throws(()=>wpc(variant,4,3.5,mode),/empalmes/);
@@ -274,6 +279,10 @@ ctx.params.extReserva=0;
 assert.equal(get(wpc('mecanica',2.19,2.9),50),10);
 ctx.params.wpcIntSep=.5;
 assert.equal(get(wpc('16_mecanica',4,2.5),48),150);
+ctx.params.wpcIntOmegaSep=.5;
+const independent=wpc('16_mecanica',4,2.5);
+assert.equal(get(independent,48),150,'Cambiar omegas no debe alterar la cantidad de clips.');
+assert.match(independent.items[0].desglose,/6 líneas de omega\/soporte/);
 ctx.params.wpcIntSep=.4;
 for(const [v,c,l] of [['2.44',51,2.44],['2.9',52,2.9]]){
   elem.marmolMerma=0;
