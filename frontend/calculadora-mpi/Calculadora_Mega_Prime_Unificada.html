@@ -2758,6 +2758,7 @@ function validate(raw){
  check(positive(c.params.adicionalGeneral,0,100),'El adicional general debe estar entre 0 y 100 %.');
  check(positive(c.params.roofReserve,0,50),'La reserva de cubiertas debe estar entre 0 y 50 %.');
  check(Number.isSafeInteger(c.params.tornillos),'La cantidad de tornillos por caja debe ser entera.');
+ for(const key of ['wpcIntScrews','wpcIntAnchors','wpcExtScrews','wpcExtAnchors'])check(Number.isSafeInteger(c.params[key])&&c.params[key]>=0,'Las cantidades de tornillos y tacos Fisher WPC deben ser números enteros iguales o mayores que cero.');
  ensureRoofProfiles(c);
  for(const k of ['formats','recipes','rules','profiles']){
    c[k]??=[];check(Array.isArray(c[k])&&c[k].length<=250,'Revisa la sección '+k+'.');
