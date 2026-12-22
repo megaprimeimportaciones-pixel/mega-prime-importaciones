@@ -1,0 +1,67 @@
+name: Preparar Calculadora de Materiales para Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/calculadora-mpi/**'
+      - 'frontend/config.js'
+      - 'frontend/premium-base.css'
+      - 'frontend/premium-calc.css'
+      - 'frontend/premium-calc.js'
+      - 'frontend/premium-DMSans_400Regular.woff2'
+      - 'frontend/premium-DMSans_700Bold.woff2'
+      - 'frontend/premium-Manrope_700Bold.woff2'
+      - 'scripts/prepare-materials-pages.py'
+      - '.github/workflows/materiales-pages-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: materiales-pages-build
+  cancel-in-progress: false
+
+jobs:
+  build-materiales:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar sitio independiente
+        run: |
+          python3 -m py_compile scripts/prepare-materials-pages.py
+          python3 scripts/prepare-materials-pages.py dist-materiales
+      - name: Verificar contenido y SEO
+        run: |
+          test -s dist-materiales/index.html
+          test -s dist-materiales/conexion.json
+          test -s dist-materiales/config.js
+          test -s dist-materiales/premium-base.css
+          test -s dist-materiales/premium-calc.css
+          test -s dist-materiales/premium-calc.js
+          test -s dist-materiales/robots.txt
+          test -s dist-materiales/sitemap.xml
+          test -s dist-materiales/_headers
+          grep -q 'Calculadora de Materiales | MEGA PRIME IMPORTACIONES' dist-materiales/index.html
+          grep -q 'https://calculadora.megaprimeimportaciones.com/' dist-materiales/index.html
+          grep -q 'application/ld+json' dist-materiales/index.html
+          grep -q 'https://calculadora.megaprimeimportaciones.com/sitemap.xml' dist-materiales/robots.txt
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("dist-materiales")
+          cfg = json.loads((p / "conexion.json").read_text())
+          assert cfg["url"].startswith("https://")
+          assert cfg.get("publishableKey", "").startswith("sb_publishable_") or cfg.get("publishableKey", "").count(".") == 2
+          for name in ("premium-DMSans_400Regular.woff2", "premium-DMSans_700Bold.woff2", "premium-Manrope_700Bold.woff2"):
+              assert (p / name).stat().st_size > 1000
+          print("PASS: paquete independiente, conexión, SEO, sitemap, encabezados y fuentes.")
+          PY
+      - name: Guardar paquete para despliegue manual en Cloudflare Pages
+        uses: actions/upload-artifact@v4
+        with:
+          name: calculadora-materiales-cloudflare
+          path: dist-materiales/
+          if-no-files-found: error
+          retention-days: 14
