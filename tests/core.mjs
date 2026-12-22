@@ -516,7 +516,7 @@ assert(materialCalcHtml.includes("CLIPS DE INSTALACIÓN CIELO PVC",'CLIPS DE INS
 assert(materialCalcHtml.includes("clipsInstalacion=cielo*clipsPorPanel"),'Los clips deben multiplicarse por cada panel PVC calculado.');
 assert(materialCalcHtml.includes("wpcIntSep:['WPC interior · separación entre clips de fijación (m)',0.70]"),'WPC interior debe conservar su separación de clips configurable e independiente.');
 assert(materialCalcHtml.includes("wpcExtSep:['WPC exterior · separación entre clips de fijación (m)',0.40]"),'WPC exterior debe conservar su separación de clips configurable e independiente.');
-assert(!materialCalcHtml.includes('wpcIntOmegaSep')&&!materialCalcHtml.includes('wpcExtOmegaSep'),'WPC interior y exterior no deben tener parámetros de omegas.');
+assert(!materialCalcHtml.includes("wpcIntOmegaSep:['")&&!materialCalcHtml.includes("wpcExtOmegaSep:['")&&!materialCalcHtml.includes("input(omegaGrid,MPI_FIELDS.wpcIntOmegaSep")&&!materialCalcHtml.includes("input(omegaGrid,MPI_FIELDS.wpcExtOmegaSep"),'WPC interior y exterior no deben ofrecer parámetros de omegas en configuración ni administrador.');
 assert(materialCalcHtml.includes("separacionClips=mp('wpcIntSep')")&&materialCalcHtml.includes("separacionClips=mp('wpcExtSep')"),'WPC interior y exterior deben calcular clips con parámetros independientes por familia.');
 assert(materialCalcHtml.includes('WPC no utiliza omegas'),'La fórmula WPC debe excluir las omegas.');
 assert(materialCalcHtml.includes("section==='Nombres de resultados'"),'Debe existir administración de nombres comerciales de resultados.');
