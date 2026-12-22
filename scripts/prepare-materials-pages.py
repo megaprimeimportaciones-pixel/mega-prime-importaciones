@@ -46,27 +46,27 @@ def build(destination: Path) -> None:
         shutil.copy2(SHARED / name, destination / name)
 
     (destination / "robots.txt").write_text(
-        "User-agent: *\\nAllow: /\\nDisallow: /?admin\\n"
-        "Sitemap: https://calculadora.megaprimeimportaciones.com/sitemap.xml\\n",
+        "User-agent: *\nAllow: /\nDisallow: /?admin\n"
+        "Sitemap: https://calculadora.megaprimeimportaciones.com/sitemap.xml\n",
         encoding="utf-8")
     (destination / "sitemap.xml").write_text(
-        '<?xml version="1.0" encoding="UTF-8"?>\\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n'
-        '  <url><loc>https://calculadora.megaprimeimportaciones.com/</loc></url>\\n'
-        '</urlset>\\n', encoding="utf-8")
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        '  <url><loc>https://calculadora.megaprimeimportaciones.com/</loc></url>\n'
+        '</urlset>\n', encoding="utf-8")
     (destination / "_headers").write_text(
-        "/*\\n"
-        "  X-Content-Type-Options: nosniff\\n"
-        "  Referrer-Policy: strict-origin-when-cross-origin\\n"
-        "  Permissions-Policy: camera=(), microphone=(), geolocation=()\\n"
-        "/index.html\\n"
-        "  Cache-Control: public, max-age=0, must-revalidate\\n"
-        "/conexion.json\\n"
-        "  Cache-Control: no-store\\n"
-        "/robots.txt\\n"
-        "  Cache-Control: public, max-age=3600\\n"
-        "/sitemap.xml\\n"
-        "  Cache-Control: public, max-age=3600\\n",
+        "/*\n"
+        "  X-Content-Type-Options: nosniff\n"
+        "  Referrer-Policy: strict-origin-when-cross-origin\n"
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=()\n"
+        "/index.html\n"
+        "  Cache-Control: public, max-age=0, must-revalidate\n"
+        "/conexion.json\n"
+        "  Cache-Control: no-store\n"
+        "/robots.txt\n"
+        "  Cache-Control: public, max-age=3600\n"
+        "/sitemap.xml\n"
+        "  Cache-Control: public, max-age=3600\n",
         encoding="utf-8")
     print(f"Sitio listo para Cloudflare Pages: {destination}")
     print("Incluye index.html, conexión, estilos, configuración, robots.txt, sitemap.xml y encabezados.")
