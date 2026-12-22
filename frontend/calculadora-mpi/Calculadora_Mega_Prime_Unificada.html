@@ -697,7 +697,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
   // ── Estado global ────────────────────────────────────────────────
 const MPI_FIELDS={
  pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],pvcOmegaSep:['Cielo PVC · separación entre omegas / clips (m)',0.60],remate:['PVC · largo del remate (m)',5.95],union:['Cielo PVC · largo comercial del perfil H (m)',5.95],
- caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],wpcIntSep:['WPC interior · separación entre omegas / líneas de soporte (m)',0.725],wpcExtSep:['WPC exterior · separación entre omegas / líneas de soporte (m)',0.40],merma:['SPC · reserva (%)',0,0],
+ caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],wpcIntSep:['WPC interior · separación entre clips de fijación (m)',0.70],wpcExtSep:['WPC exterior · separación entre clips de fijación (m)',0.40],wpcIntOmegaSep:['WPC interior · separación entre omegas / soportes (m)',0.60],wpcExtOmegaSep:['WPC exterior · separación entre omegas / soportes (m)',0.60],merma:['SPC · reserva (%)',0,0],
  marmA:['Marmoleado · ancho (m)',1.22],marmL1:['Marmoleado · largo A (m)',2.44],marmL2:['Marmoleado · largo B (m)',2.90],marmE:['Marmoleado · espesor (mm)',4.8],marmReserva:['Marmoleado · reserva (%)',22,0],
  wpcA:['WPC interior · ancho A (m)',0.16],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],extReserva:['WPC exterior · reserva para cortes (%)',5,0],
  yesoA:['Gypsum · ancho de plancha (m)',1.22],yesoL:['Gypsum · largo de plancha (m)',2.44],yesoReserva:['Gypsum · reserva de planchas (%)',5,0],fibraA:['Fibrocemento · ancho de plancha (m)',1.22],fibraL:['Fibrocemento · largo de plancha (m)',2.44],fibraReserva:['Fibrocemento · reserva de planchas (%)',5,0],vistaA:['Estructura vista · ancho de plancha (m)',0.60],vistaL:['Estructura vista · largo de plancha (m)',1.20],vistaReserva:['Estructura vista · reserva de planchas (%)',2,0],
@@ -1258,7 +1258,7 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   }
 
   // ── 8 y 9. WPC INTERIORES Y EXTERIORES ────────────────────────────
-  function calcPanelWPC(a,altura,{ancho,largo,reserva,separacion,clave,mecanica,nombre}){
+  function calcPanelWPC(a,altura,{ancho,largo,reserva,separacionOmega,separacionClips,clave,mecanica,nombre}){
     if(!Number.isFinite(altura)||altura<=0||!Number.isFinite(a)||a<=0)throw Error('Revisa el área y la altura de la pared.');
     if(redondearPanel(altura/largo)>1)throw Error('La pared mide '+mpiNum(altura)+' m de alto y el panel WPC mide '+mpiNum(largo)+' m. La instalación vertical requiere revisar los empalmes y cortes con un asesor antes de cotizar.');
     const tirasBase=a/altura/ancho;
@@ -1268,12 +1268,14 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     const desglose='Instalación vertical, '+mpiNum(reserva)+' % de reserva para cortes.'+(cortes>1?' Se estiman '+cortes+' tiras de '+mpiNum(altura)+' m por panel, sin descontar el espesor del corte.':'');
     const items=[{code:codigoMPI(clave),name:nombre+' '+mpiNum(ancho*100)+' CM × '+mpiNum(largo)+' M',qty:paneles,desglose}];
     if(mecanica){
-      if(!Number.isFinite(separacion)||separacion<=0)throw Error('La separación de soportes WPC debe ser mayor que cero.');
-      // Los accesorios se cuentan por tira, con la reserva ya aplicada.
-      const lineasSoporte=unidadesPanel(altura/separacion)+1;
-      const torn=3*tiras,clips=tiras*lineasSoporte;
+      if(!Number.isFinite(separacionOmega)||separacionOmega<=0)throw Error('La separación entre omegas WPC debe ser mayor que cero.');
+      if(!Number.isFinite(separacionClips)||separacionClips<=0)throw Error('La separación entre clips WPC debe ser mayor que cero.');
+      // Omegas y clips tienen parámetros independientes. Los accesorios se cuentan por tira instalada.
+      const lineasSoporte=unidadesPanel(altura/separacionOmega)+1;
+      const clipsPorTira=unidadesPanel(altura/separacionClips)+1;
+      const torn=3*tiras,clips=tiras*clipsPorTira;
       // Cada ambiente puede tener otra altura aunque comparta el mismo código de clips.
-      items[0].desglose+=' Se consideran '+lineasSoporte+' líneas de soporte.';
+      items[0].desglose+=' Se consideran '+lineasSoporte+' líneas de omega/soporte; '+clipsPorTira+' clips por tira, calculados con separación independiente.';
       items.push({code:codigoMPI('ANTO0025'),name:'TORNILLO PA GYPSUM ST 6X1PG',qty:torn},
         {code:codigoMPI('ANAC0004'),name:'TACO MPI N6',qty:torn},
         {code:codigoMPI('ACAC0052'),name:'CLIPS / VINCHA UNIÓN WPC',qty:clips});
@@ -1282,13 +1284,13 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   }
   function calcWPCInterior(a, v, altura=2.90) {
     const is16=v.startsWith('16');
-    const ancho=mp(is16?'wpcA':'wpcB'),largo=mp('wpcL'),reserva=mp('wpcReserva'),separacion=mp('wpcIntSep');
-    return calcPanelWPC(a,altura,{ancho,largo,reserva,separacion,mecanica:v.endsWith('mecanica'),nombre:'PANEL WPC',
+    const ancho=mp(is16?'wpcA':'wpcB'),largo=mp('wpcL'),reserva=mp('wpcReserva'),separacionClips=mp('wpcIntSep'),separacionOmega=mp('wpcIntOmegaSep');
+    return calcPanelWPC(a,altura,{ancho,largo,reserva,separacionClips,separacionOmega,mecanica:v.endsWith('mecanica'),nombre:'PANEL WPC',
       clave:is16?'PARED WPC 16CMX2,95M':'PARED WPC 19.5CMX2,95M'});
   }
   function calcWPCExterior(a, v, altura=2.90) {
-    const separacion=mp('wpcExtSep');
-    return calcPanelWPC(a,altura,{ancho:mp('extA'),largo:mp('extL'),reserva:mp('extReserva'),separacion,
+    const separacionClips=mp('wpcExtSep'),separacionOmega=mp('wpcExtOmegaSep');
+    return calcPanelWPC(a,altura,{ancho:mp('extA'),largo:mp('extL'),reserva:mp('extReserva'),separacionClips,separacionOmega,
       mecanica:v==='mecanica',nombre:'PANEL WPC EXTERIOR',clave:'ACWPC0012'});
   }
 
@@ -2963,10 +2965,17 @@ function render(changed=true){
    input(reserveGrid,'Reserva adicional de cubiertas (%)',draft.params,'roofReserve','number');
    input(reserveGrid,'Reserva de cortes SPC (%)',draft.params,'merma','number');
    input(reserveGrid,'Reserva de panel marmoleado (%)',draft.params,'marmReserva','number');
-   fields.append(node('h3','Separaciones de fijación y soportes'));
-   fields.append(node('p','Estas distancias alimentan las fórmulas de clips, omegas y fijaciones. WPC interior inicia en 0,725 m: para una altura de 2,90 m calcula 5 líneas de soporte y 5 clips por panel. Puedes editar esta separación aquí; se aplica a los paneles WPC interiores de 16 cm y 19,5 cm. WPC exterior conserva su parámetro independiente.'));
-   const spacingGrid=node('div');spacingGrid.className='fields';fields.append(spacingGrid);
-   for(const key of ['pvcOmegaSep','wpcIntSep','wpcExtSep','pasoMetros'])input(spacingGrid,MPI_FIELDS[key][0],draft.params,key,'number');
+   fields.append(node('h3','Separación de omegas y estructura'));
+   fields.append(node('p','Configura por separado la distancia entre omegas o líneas de soporte. Este valor describe la estructura y no determina la cantidad de clips.'));
+   const omegaGrid=node('div');omegaGrid.className='fields';fields.append(omegaGrid);
+   for(const key of ['pvcOmegaSep','wpcIntOmegaSep','wpcExtOmegaSep'])input(omegaGrid,MPI_FIELDS[key][0],draft.params,key,'number');
+   fields.append(node('h3','Separación de clips de fijación WPC'));
+   fields.append(node('p','Estos valores controlan exclusivamente la cantidad de clips por tira/panel WPC. Son independientes de la separación de omegas y se pueden ajustar por separado para interior y exterior.'));
+   const clipGrid=node('div');clipGrid.className='fields';fields.append(clipGrid);
+   for(const key of ['wpcIntSep','wpcExtSep'])input(clipGrid,MPI_FIELDS[key][0],draft.params,key,'number');
+   fields.append(node('h3','Otras fijaciones'));
+   const otherSpacingGrid=node('div');otherSpacingGrid.className='fields';fields.append(otherSpacingGrid);
+   input(otherSpacingGrid,MPI_FIELDS.pasoMetros[0],draft.params,'pasoMetros','number');
    fields.append(node('p','Gypsum y fibrocemento utilizan la separación entre perfiles seleccionada en la calculadora (61 cm, 40,7 cm o 30,5 cm). SPC utiliza su separación de clavos configurada arriba.'));
    fields.append(node('h3','Accesorios de tejas y cubiertas'));
    for(const a of draft.accessories){const box=group(fields,a.code+' · '+a.name);input(box,'Nombre comercial',a,'name');input(box,'Descripción / característica',a,'hint');const grid=node('div');grid.className='fields';box.append(grid);input(grid,'Código MPI',a,'code');input(grid,'Largo comercial (m)',a,'length','number');input(grid,'Ancho útil (m)',a,'useful','number');input(grid,'Espesor (mm)',a,'thickness','number');input(grid,'Método de cálculo',a,'method','text',[['manual','Cantidad manual'],['linear','Por longitud'],['area','Por m²']]);input(grid,'Unidad comercial',a,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado']]);input(grid,'Disponible en calculadora',a,'active','checkbox');remove(box,draft.accessories,a);}
