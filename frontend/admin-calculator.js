@@ -49,7 +49,7 @@
    const bar=document.createElement('header');bar.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#142b38;color:#fff;font-weight:800';
    const title=document.createElement('span');title.textContent='Administración · Calculadora de materiales';
    const close=document.createElement('button');close.type='button';close.textContent='Cerrar';close.style.cssText='padding:8px 16px;border:1px solid #d4ae55;border-radius:8px;background:#e6bf5d;color:#14202a;font-weight:800;cursor:pointer';
-   const frame=document.createElement('iframe');frame.title='Administrar calculadora de materiales';frame.src='/calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261221-variantes-1&materials=1&draft=1&premium=20261221-1&medidas=20261221-1';frame.style.cssText='width:100%;height:100%;flex:1;border:0;background:#faf8f2';
+   const frame=document.createElement('iframe');frame.title='Administrar calculadora de materiales';frame.src='/calculadora-mpi/Calculadora_Mega_Prime_Unificada.html?web&admin&v=20261221-variantes-1&materials=1&draft=1&premium=20261221-1&medidas=20261221-1&vista=20261222-1';frame.style.cssText='width:100%;height:100%;flex:1;border:0;background:#faf8f2';
    const previousOverflow=document.body.style.overflow;
    const onEscape=event=>{if(event.key==='Escape')dismiss()};
    const dismiss=()=>{document.removeEventListener('keydown',onEscape);modal.remove();document.body.style.overflow=previousOverflow;dismissModal=paintModal=null};

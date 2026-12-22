@@ -12,7 +12,7 @@ html.mp-landing,html.mp-sheets{color-scheme:light;--bg:var(--mp-paper);--text:va
 .mp-cielo-raso-pvc-ecuador{--mp-scene:url("premium-tumbado.webp")}
 .mp-paneles-wpc-ecuador,.mp-pisos-spc-y-acabados{--mp-scene:url("premium-acabados.webp")}
 .mp-herramientas-y-maquinarias-ecuador{--mp-scene:url("premium-maquinarias.webp")}
-.mp-landing .hero{border:0;border-radius:22px;overflow:hidden;padding:clamp(26px,4vw,58px);color:white;--gold:var(--mp-gold);background:linear-gradient(90deg,#0b1b25 0%,#0b1b25f5 30%,#0b1b25cd 50%,#0b1b2505 91%),var(--mp-scene,url("premium-portada.webp")) right center / 72% auto no-repeat var(--mp-navy)}
+.mp-landing .hero{border:0;border-radius:22px;overflow:hidden;padding:clamp(26px,4vw,58px);color:white;--gold:var(--mp-gold);background:linear-gradient(90deg,#0b1b25 0%,#0b1b25f5 30%,#0b1b25d9 50%,#0b1b25b8 68%,#0b1b251a 94%),var(--mp-scene,url("premium-portada.webp")) right center / 72% auto no-repeat var(--mp-navy)}
 .mp-landing .hero h1{font-size:clamp(34px,4.25vw,58px);line-height:1.09;max-width:17ch;font-weight:700;color:white;text-wrap:balance}
 .mp-landing .hero p{max-width:min(90%,53ch);font-size:17px;line-height:1.46;color:#f4f7f6}
 .mp-landing .hero .actions{gap:10px}
@@ -53,11 +53,17 @@ html.mp-landing,html.mp-sheets{color-scheme:light;--bg:var(--mp-paper);--text:va
 }
 @media screen{
  .mp-landing .top .brand{gap:0}
- .mp-landing .top .brand span{margin-inline:.22em}
+ .mp-landing .top .brand span{margin:0 .22em}
  .mp-landing .top nav{column-gap:0}
  .mp-landing .top nav a+a{margin-left:18px}
  .mp-landing .hero{background-size:cover,cover}
 }
 @media (max-width:600px){
  .mp-landing .hero{background-image:linear-gradient(180deg,transparent 35px,#0b1b25d8 147px,#0b1b25 189px),var(--mp-scene,url("premium-portada.webp"));background-size:cover,100% auto}
+}
+
+@media screen {
+ .mp-landing :is(a,summary,button):focus-visible,.mp-sheets :is(a,summary,button):focus-visible{
+   outline:3px solid #12639f;outline-offset:2px;box-shadow:0 0 0 3px white;
+ }
 }

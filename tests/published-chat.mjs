@@ -16,7 +16,7 @@ const request = (url, method, headers, body) => fetch(url, {
 
 const checked=new Map();
 async function checkDesign(file, local, html) {
-  const assets=[...local.matchAll(/(?:src|href)="((?:premium-[a-z-]+|prime-(?:advisor|control|insights|product|roof))\.(?:js|css)\?[^"]+)"/g)].map(m=>m[1]);
+  const assets=[...local.matchAll(/(?:src|href)="((?:premium-[a-z-]+|admin-panel-polish|prime-(?:advisor|control|insights|product|roof))\.(?:js|css)\?[^"]+)"/g)].map(m=>m[1]);
   assert.ok(assets.length && html.includes('class="mp-premium '), 'Falta el diseño en '+file);
   for(const src of assets) {
     assert.ok(html.includes('"'+src+'"'), 'Falta la referencia a '+src+' en '+file);
@@ -205,6 +205,8 @@ async function checkMobile() {
   console.log('PASS servicio de avisos móviles y worker publicados, sin suscribir ni enviar.');
 }
 
+const productPages = ['tejas-y-cubiertas-ecuador','cielo-raso-pvc-ecuador','herramientas-y-maquinarias-ecuador',
+  'paneles-wpc-ecuador','pisos-spc-y-acabados','policarbonato-ecuador'];
 const results = await Promise.allSettled([
   checkPage('index.html', ['section-order.js','public-home-layout.js','public-integrations.js','animated-chatbot.js','chat-workspace.js','quote-messages.js']),
   checkPage('panel.html', ['panel.js','panel-drafts.js','panel-draft-sync.js','panel-draft-files.js','module-registry.js','member-permissions.js','admin-trade-agreements.js','catalog-manager.js','tejas-editor.js','visibility-controls.js','section-order.js','cms_shared.js','content-forms.js','chat-workspace.js','mobile-alerts.js','admin-calculator.js','admin-panel-polish.js','campaigns.js','contact-settings.js','social-settings.js','location-settings.js','media-gallery.js','state-editor.js','stories.js','video-library.js','video-management.js']),
@@ -214,12 +216,12 @@ const results = await Promise.allSettled([
   checkOrder(),
   checkPage('catalogo-digital.html', []),
   checkPage('fichas-tecnicas.html', ['technical-library.js']),
-  checkPage('tejas-y-cubiertas-ecuador.html', [])
+  ...productPages.map(page=>checkPage(page+'.html', []))
 ]);
 for (const [i, r] of results.entries()) {
   if (r.status === 'fulfilled') continue;
   process.exitCode = 1;
-  console.error('Revisar', ['tienda','panel','conexión','avisos','celular','orden de apartados','catálogo digital','fichas técnicas','tejas'][i], r.reason?.message, r.reason?.cause?.code || '');
+  console.error('Revisar', ['tienda','panel','conexión','avisos','celular','orden de apartados','catálogo digital','fichas técnicas',...productPages][i], r.reason?.message, r.reason?.cause?.code || '');
 }
 
 // El subdominio se publica de forma independiente. Consultar únicamente sus dos
@@ -239,6 +241,10 @@ async function checkEstimatePublication(){
       assert.equal(module.status,200,'Estado HTTP del módulo '+module.status);
       const [markup,code]=await Promise.all([home.text(),module.text()]);
       assert.ok(markup.includes(src) && markup.includes('Se guardó la versión anterior.'),'Falta la nueva versión en la página');
+      for (const section of ['documents','operationSummary']) {
+        assert.ok(markup.includes('href="#'+section+'"') && markup.includes('id="'+section+'"'),
+          'Revisar destino de navegación en preliquidación: '+section);
+      }
       assert.ok(code.trim().replaceAll('\r\n','\n')===expected,'El módulo de cálculo publicado es diferente');
       console.log('PASS preliquidación publicada en el subdominio. Página actual y módulo de cálculo verificado.',src);
       return;

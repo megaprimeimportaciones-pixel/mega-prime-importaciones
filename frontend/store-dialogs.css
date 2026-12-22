@@ -10,6 +10,11 @@
     display:none!important;
   }
 
+  /* El visor del catálogo también debe cubrir la pantalla en navegadores sin inset. */
+  @supports not (inset:0) {
+    .mp-book #modal.modal {top:0;right:0;bottom:0;left:0}
+  }
+
   /* Encabezado y cierre de PRIME siempre accesibles, incluso con preguntas largas. */
   #mp-chat:not([hidden],[data-mp-module-hidden=true],[data-mp-hidden=true]) {
     display:flex!important;
@@ -52,7 +57,15 @@
     overflow-wrap:anywhere;
     text-align:left;
   }
-  .mp-family-dialog[open] {display:flex;flex-direction:column}
+  /* Mantener las acciones dentro de la pantalla al abrir desde el final del catálogo. */
+  .mp-family-dialog[open] {
+    position:fixed;
+    top:0;right:0;bottom:0;left:0;
+    height:fit-content;
+    max-width:calc(100% - 16px);
+    display:flex;
+    flex-direction:column;
+  }
   .mp-family-dialog::backdrop {
     background:rgb(3 10 15 / 80%);
     backdrop-filter:blur(6px);
@@ -103,7 +116,13 @@
     white-space:normal;
     touch-action:manipulation;
   }
-  .mp-family-dialog button:disabled {opacity:.5;cursor:default}
+  .mp-family-dialog button:disabled {
+    opacity:1;
+    background:#20323c;
+    color:#bdcbd2;
+    border-color:#6b818a;
+    cursor:default;
+  }
   .mp-family-head input {
     grid-column:1/-1;
     padding:10px;

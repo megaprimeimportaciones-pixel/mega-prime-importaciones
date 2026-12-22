@@ -71,6 +71,17 @@ def check_dialogs(browser, base, route, config):
     page.goto(base+'/',wait_until="domcontentloaded")
     page.wait_for_function("window.MPI_CMS_ACTIVE?.products?.some(p=>p.id===100) && !!window.MP_FAMILY_MODELS")
     page.locator('#mp-assistant-dock').wait_for(state='visible')
+    # La flecha derecha debe seguir accesible incluso cuando coincide en altura con Prime.
+    for w,h in [(821,680),(1180,700),(1366,820)]:
+        view(w,h)
+        assert page.locator('#mpi77CatNext').evaluate("""next => {
+            const arrow=next.getBoundingClientRect();
+            const rail=document.querySelector('#mp-assistant-dock').getBoundingClientRect();
+            const cards=document.querySelector('#categories').getBoundingClientRect();
+            return cards.width>0 && cards.right<=rail.left &&
+                (!arrow.width || (cards.right<=arrow.left+1 && arrow.right<=rail.left));
+        }"""), f"Las categorías o la flecha invaden el espacio de Prime a {w} px"
+    view(1366,620)
     page.evaluate("openDetail(100)")
     group = page.locator('.mp-family-dialog[open]')
     group.wait_for()

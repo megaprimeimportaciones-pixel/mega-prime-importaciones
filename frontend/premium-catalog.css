@@ -122,7 +122,13 @@ html.mp-book{--gold:var(--mp-gold);--muted:#b8c8d3;--line:var(--mp-line);scroll-
  .mp-book .mp-family-directory article p{color:var(--mp-muted)}
  .mp-book .mp-family-directory button{background:var(--mp-gold);color:var(--mp-ink);border-radius:10px;min-height:42px}
  .mp-book .mp-family-directory-controls button{background:var(--mp-navy);color:white}
- .mp-book .mp-family-directory-controls button:disabled{opacity:.45;cursor:default}
+ .mp-book .mp-family-directory-controls button:disabled{background:#e5eaea;color:#405965;opacity:1;cursor:default}
+ .mp-book .search-box,.mp-book .filter-btn:not(.active),.mp-book .subfilter-btn:not(.active){border-color:#718490}
+ .mp-book .search-box input::placeholder{color:#465f6b;opacity:1}
+ .mp-book .search-box input{text-overflow:ellipsis}
+ .mp-book .search-box:focus-within,.mp-book :is(button,a,select):focus-visible{
+   outline:3px solid #12639f;outline-offset:2px;box-shadow:0 0 0 3px white;
+ }
  .mp-book .mp-family-directory-grid article>div{gap:8px}
  .mp-book .mp-family-directory-grid article>div button{margin-top:auto}
  .mp-book .mp-family-dialog{background:var(--mp-navy);border-color:#435762}

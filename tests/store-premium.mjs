@@ -130,3 +130,23 @@ const roof=quote.buildWhatsAppQuoteText(['3.73','4.16'].map((length,i)=>({...til
 assert.equal(roof.match(/3,73 m/g)?.length,1);
 assert.match(roof,/Total · 4 planchas/);
 console.log('PASS cotización breve con variantes, medidas exactas, notas, cantidades fraccionarias y precios parciales.');
+
+// El relleno de Chrome se pinta sobre el fondo del campo mediante una sombra interior.
+const adminCSS=read('premium-admin.css');
+const ink=read('premium-base.css').match(/--mp-ink:(#[a-f0-9]{6})/i)[1];
+const autofill=adminCSS.match(/#login input:-webkit-autofill[^{]*\{([^}]+)\}/)[1];
+const alerts=adminCSS.match(/#mpMobileAlerts #mpMobileDisableAll\s*\{([^}]+)\}/)[1];
+const lightness=hex=>hex.slice(1).match(/../g).reduce((sum,channel,i)=>{
+ const x=parseInt(channel,16)/255;
+ return sum+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+},0);
+function checkContrast(label,foreground,background){
+ const [dark,light]=[foreground,background].map(lightness).sort((a,b)=>a-b);
+ const value=(light+.05)/(dark+.05);
+ assert.ok(value>=4.5,label+' tiene contraste insuficiente');
+ console.log('PASS contraste de '+label+' '+value.toFixed(2));
+}
+assert.match(autofill,/-webkit-text-fill-color:\s*var\(--mp-ink\)/);
+checkContrast('contraseña autocompletada',ink,autofill.match(/(#[a-f0-9]{6})\s+inset/i)[1]);
+checkContrast('desactivación de avisos',alerts.match(/;\s*color:\s*(#[a-f0-9]{6})/i)[1],
+ alerts.match(/background:\s*(#[a-f0-9]{6})/i)[1]);

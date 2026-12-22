@@ -162,13 +162,15 @@
     border-radius: 11px;
     background: white;
     color: var(--text);
-    transition: border-color .16s, background-color .16s;
+    /* El color de fondo y el nombre cambian a la vez al seleccionar. */
+    transition: border-color .16s;
   }
   .mp-materials .tipo-card::before { display: none; }
   .mp-materials .tipo-card .tipo-icon { color: #425f6d; }
   .mp-materials .tipo-card .tipo-name { font-size: .9rem; line-height: 1.3; font-weight: 650; }
   .mp-materials .tipo-card:hover { transform: none; border-color: #c58925; background: #fffaf0; }
-  .mp-materials .tipo-card.active { background: var(--text); border-color: var(--text); }
+  .mp-materials .tipo-card.active { background: var(--text); border-color: var(--text); color: white; }
+  .mp-materials .tipo-card .tipo-check { transition: none; }
   .mp-materials .tipo-card.active .tipo-icon { color: var(--gold); }
   .mp-materials .tipo-card.active .tipo-name { color: white; }
   .mp-materials .mp-type-switch {
@@ -206,9 +208,11 @@
     letter-spacing: 0;
     text-transform: none;
   }
-  .mp-materials :is(.panel, #mpiManager, #calcModal .mpi46-roof-panel .mpi45-field) :is(input:not([type=checkbox]), select, textarea) {
+  .mp-materials .panel :is(input:not([type=checkbox]), select, textarea),
+  .mp-materials #mpiManager :is(input:not([type=checkbox]), select, textarea),
+  .mp-materials #calcModal .mpi46-roof-panel .mpi45-field :is(input:not([type=checkbox]), select, textarea) {
     border-radius: 8px;
-    border: 1px solid #bccbcf;
+    border: 1px solid #677e89;
     background: white;
     color: var(--text);
     box-shadow: 0 1px 3px #0b1b2507;
@@ -224,14 +228,21 @@
     font-variant-numeric: tabular-nums;
   }
   .mp-materials input[type=checkbox] { display: inline-block; width: 18px; height: 18px; accent-color: #12644f; vertical-align: middle; }
-  .mp-materials :is(.panel, #mpiManager, #calcModal .mpi46-roof-panel .mpi45-field) input:is([readonly], :disabled) {
+  .mp-materials .panel input:is([readonly], :disabled),
+  .mp-materials #mpiManager input:is([readonly], :disabled),
+  .mp-materials #calcModal .mpi46-roof-panel .mpi45-field input:is([readonly], :disabled) {
     background: var(--surface2);
     color: var(--text-muted);
-    border-color: var(--border);
+    border-style: dashed;
     box-shadow: none;
   }
-  .mp-materials :is(input, select, button, summary, a):focus-visible {
-    outline: 3px solid #aa7217;
+  .mp-materials #calcModal .mpi47-table :is(input[type=number], select),
+  .mp-materials #calcModal #mpi46RoofPanel input:disabled {
+    border-color: #677e89;
+  }
+  .mp-materials :is(input, select, textarea, button, summary, a):focus-visible,
+  .mp-materials #calcModal .mpi46-roof-panel .mpi45-field :is(input, select, textarea):focus {
+    outline: 3px solid #09604f;
     outline-offset: 2px;
   }
   .mp-materials :is(.v-btn, .print-btn, .calc-btn), .mp-materials #mpiManager button,

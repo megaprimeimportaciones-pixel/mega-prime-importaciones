@@ -6,6 +6,7 @@ html.pa-ready {
   --pa-deep:#173442;
   --pa-green:#08674f;
   --pa-dim:#526570;
+  --pa-field-edge:#71838a;
   --pa-nav:246px;
   --pa-top:76px;
   --pa-pad:clamp(22px,2.6vw,46px);
@@ -39,11 +40,24 @@ html.pa-ready #message:not(:empty){position:sticky;top:var(--pa-top);z-index:20;
 html.pa-ready #login,html.pa-ready #recovery,html.pa-ready #supabaseConnection{background:white;max-width:490px;border:1px solid var(--pa-edge);border-radius:20px;box-shadow:0 12px 40px #0b1b250a;margin:clamp(20px,7vh,100px) auto;padding:clamp(19px,3vw,36px)}
 html.pa-ready #login h1,html.pa-ready #recovery h2 {margin:0 0 10px;font:700 clamp(24px,2.45vw,31px)/1.25 var(--mp-display);letter-spacing:-.04em;color:var(--mp-ink)}
 html.pa-ready #login label,html.pa-ready #recovery label {margin:6px 0;font-size:14px;color:var(--mp-ink)}
-html.pa-ready #login input,html.pa-ready #login select,html.pa-ready #recovery input,html.pa-ready #supabaseConnection input {display:block;background:white;border-color:#bdcacc;color:var(--mp-ink);margin-top:5px;font-size:16px}
+html.pa-ready #login form {grid-template-columns:minmax(0,1fr)}
+html.pa-ready #login input,html.pa-ready #login select,html.pa-ready #recovery input,html.pa-ready #supabaseConnection input {display:block;background:white;border-color:var(--pa-field-edge);color:var(--mp-ink);margin-top:5px;font-size:16px;caret-color:var(--mp-ink)}
+/* Chrome y Safari conservaban el fondo oscuro del formulario anterior. El acceso
+   sigue ocultando cualquier contraseña que el usuario no haya autorizado. */
+html.pa-ready #login input:-webkit-autofill,
+html.pa-ready #recovery input:-webkit-autofill,
+html.pa-ready #workspace .tab input:-webkit-autofill {
+  box-shadow:0 0 0 1000px #eef6ff inset!important;
+  -webkit-text-fill-color:var(--mp-ink)!important;
+  caret-color:var(--mp-ink);
+}
 html.pa-ready #login #password:not(.mp-password-manual){color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:var(--mp-ink)}
-html.pa-ready #login #allowBrowserAutofill {display:inline-block;margin:0 6px 0 0;width:17px;min-height:17px;vertical-align:middle;accent-color:var(--pa-green)}
-html.pa-ready #login button,html.pa-ready #recovery button {margin:4px 0 0;width:100%;font-size:15px;background:var(--mp-gold);color:var(--mp-navy)}
-html.pa-ready #login #recover,html.pa-ready #recovery #cancelPassword{background:white;color:var(--pa-green);border:1px solid var(--pa-edge)}
+html.pa-ready #login label:has(input[type="checkbox"]) {gap:0;cursor:pointer}
+html.pa-ready #login #allowBrowserAutofill {display:inline-block;margin:1px 9px 0 0;width:18px;height:18px;min-height:18px;padding:0;vertical-align:middle;accent-color:var(--pa-green)}
+html.pa-ready #login button,html.pa-ready #recovery button {margin:4px 0 0;width:100%;font-size:15px;background:var(--mp-gold);color:var(--mp-navy);white-space:normal;overflow-wrap:anywhere}
+html.pa-ready #login #recover,html.pa-ready #recovery #cancelPassword{background:white;color:var(--pa-green);border:1px solid var(--pa-field-edge)}
+html.pa-ready #login details summary {cursor:pointer;font-weight:600;color:var(--pa-green);padding:12px 0 6px;overflow-wrap:anywhere}
+html.pa-ready #login details > div {max-width:100%;overflow-x:auto}
 html.pa-ready .pa-icon {display:inline-block;width:21px;height:21px;flex:none;vertical-align:middle}
 html.pa-ready svg.pa-icon {fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 html.pa-ready .pa-icon[data-mp-prime-icon]{width:26px;height:26px}
@@ -211,10 +225,11 @@ html.pa-ready #workspace .tab :is(fieldset,details) {border:1px solid var(--pa-e
 html.pa-ready #workspace .tab details > summary {font-weight:700;cursor:pointer;border-color:var(--pa-edge);color:var(--mp-ink)}
 html.pa-ready #workspace .tab :is(button,input,textarea,select) {min-width:0;max-width:100%;border-radius:9px;font-family:var(--mp-font)}
 html.pa-ready #workspace .tab :is(input,textarea,select):not([type=checkbox]):not([type=radio]) {
-  display:block;color:var(--mp-ink);border:1px solid #bfcdce;background:white;padding:10px 12px;
+  display:block;color:var(--mp-ink);border:1px solid var(--pa-field-edge);background:white;padding:10px 12px;
   min-height:44px;line-height:1.5;box-shadow:none
 }
-html.pa-ready #workspace .tab :is(input,textarea)::placeholder {color:#687a81;opacity:1}
+html.pa-ready #workspace .tab :is(input,textarea)::placeholder,
+html.pa-ready #login input::placeholder,html.pa-ready #recovery input::placeholder {color:var(--pa-dim);opacity:1}
 html.pa-ready #workspace .tab :is(input[type=checkbox],input[type=radio]){width:18px;min-height:18px;height:18px;flex:none;vertical-align:middle;accent-color:var(--pa-green)}
 html.pa-ready #workspace .tab input[type=color]{padding:4px!important;min-height:42px;width:70px}
 html.pa-ready #workspace .tab input[type=file]{font-size:13px!important;color:var(--pa-dim);padding:8px}
@@ -224,7 +239,24 @@ html.pa-ready #workspace .tab:not(#paHome) button {
   border:1px solid #c9d5d6;border-radius:9px;font-weight:700;overflow-wrap:anywhere;
 }
 html.pa-ready #workspace .tab:not(#paHome) button:not(:disabled):hover {background:#edf4f2;color:var(--mp-navy);border-color:#93ada9}
-html.pa-ready #workspace .tab button:disabled {color:#61757b;opacity:.7}
+html.pa-ready #workspace .tab :is(input,textarea,select):focus,
+html.pa-ready #login :is(input,select):focus,html.pa-ready #recovery input:focus {
+  outline:2px solid var(--pa-green)!important;outline-offset:2px
+}
+html.pa-ready #workspace .tab :is(button,a,summary):focus-visible,
+html.pa-ready #login :is(button,a,summary):focus-visible,html.pa-ready #recovery button:focus-visible {
+  outline:3px solid var(--pa-green)!important;outline-offset:2px
+}
+html.pa-ready #workspace .tab :is(button,input,select,textarea):disabled,
+html.pa-ready #login button:disabled,html.pa-ready #recovery button:disabled {
+  opacity:1!important;color:#475862!important;-webkit-text-fill-color:#475862!important;
+  border:1px dashed #7b8b8e!important;background:#edf1f2!important;cursor:not-allowed
+}
+html.pa-ready #workspace #usersTab > label:not(:has(input)) {display:none}
+html.pa-ready #workspace #usersTab input[autocomplete="new-password"] {font-size:16px;min-height:46px}
+html.pa-ready #workspace #usersTab input[autocomplete="new-password"] + button {
+  background:#edf6f2;color:var(--pa-green);border-color:var(--pa-green);min-height:46px;min-width:min(100%,174px);margin:0
+}
 html.pa-ready #workspace .tab .danger,html.pa-ready #workspace .tab .error,html.pa-ready #workspace .tab :is(.mp-contact-error,.mp-social-error,.is-pending) {color:#983419}
 html.pa-ready #workspace .tab :is([role=status],.is-ready,.mp-social-status,.mp-catalog-action-status) {color:var(--pa-green);overflow-wrap:anywhere}
 html.pa-ready #workspace .tab :is(#publish,#savePost,#roofPublish,#invite,#mp-save-order,#mpMobileEnable,#upload,#mpLocationSave,#mpSocialSave,#mpContactSave),html.pa-ready #workspace #contentForms>div>button:last-child {border-color:#e8c673;background:var(--mp-gold);color:var(--mp-navy);font-weight:700;box-shadow:none}
@@ -247,7 +279,12 @@ html.pa-ready #workspace #contentForms .mp-content-shortcuts {grid-template-colu
 html.pa-ready #workspace #contentForms .mp-content-shortcuts button {margin:0;min-height:47px}
 html.pa-ready #workspace #contentForms .mp-content-shortcuts p {margin-top:0}
 html.pa-ready #workspace #contentForms .mpi-brand-preview {color:white;background:var(--mp-navy)}
+html.pa-ready #workspace #contentForms .mpi-brand-preview-kicker {color:#bfd4e1;font-size:12px}
+html.pa-ready #workspace #contentForms .mpi-brand-preview-name {color:var(--mp-gold)}
 html.pa-ready #workspace #contentForms .mpi-brand-preview-tagline {color:#fff}
+/* La galería se construye con un fondo oscuro y tres columnas en línea. */
+html.pa-ready #workspace #videoManagementTab .mp-video-management-item {background:white!important;border-color:var(--pa-edge)!important}
+html.pa-ready #workspace #videoManagementTab .mp-video-management-list {grid-template-columns:repeat(auto-fill,minmax(min(100%,max(260px,31%)),1fr))!important}
 html.pa-ready #workspace #contentForms .pa-preview,html.pa-ready #workspace .editor .pa-edit {display:inline-flex;align-items:center;margin:0 0 12px}
 html.pa-ready #workspace .tab .pa-preview svg,html.pa-ready #workspace .tab .pa-edit svg {margin-right:8px}
 html.pa-ready #workspace #contentForms > select {display:inline-block;width:calc(100% - 176px);margin:0 0 12px 14px}
@@ -260,7 +297,6 @@ html.pa-ready #workspace #mp-section-order li:focus-within {background:#fffaef;b
 html.pa-ready #workspace #mp-section-order li>small {display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#e8efed;color:var(--mp-ink)}
 html.pa-ready #workspace #mp-section-order li > * {grid-column:auto}
 html.pa-ready #workspace #mp-section-order li button {margin:0;min-height:44px;padding:9px 12px}
-html.pa-ready #workspace #mp-section-order li button:disabled {opacity:.5}
 html.pa-ready #workspace #mp-section-order #mp-save-order {margin:12px 0 0}
 html.pa-ready #workspace #roofingTab .rt-tools {top:var(--pa-top);background:white}
 html.pa-ready #workspace #roofingTab #roofStatus {color:var(--pa-green)}
@@ -276,6 +312,8 @@ html.pa-ready #workspace #inquiriesTab > .pa-inbox~details {background:white}
 html.pa-ready #workspace #inquiriesTab .mp-template-message{color:white}
 html.pa-ready #workspace #inquiriesTab .mp-notice-template a{color:var(--pa-green)}
 html.pa-ready #workspace #inquiriesTab #mpMobileAlerts {background:white;border-color:var(--pa-edge);color:var(--mp-ink)}
+html.pa-ready #workspace #mpMobileAlerts #mpMobileDisableAll {background:#fff7f4;color:#922d1e;border-color:#ab5345}
+html.pa-ready #workspace #mpMobileAlerts #mpMobileDisableAll:not(:disabled):hover {background:#ffebe5}
 html.pa-ready #workspace #inquiriesTab .pa-inbox {display:grid;grid-template-columns:minmax(270px,33%) minmax(0,1fr);gap:18px;align-items:start;margin-bottom:20px}
 html.pa-ready #workspace #inquiriesTab .pa-thread-list {padding:10px 15px;min-width:0;position:sticky;top:calc(var(--pa-top) + 8px)}
 html.pa-ready #workspace #inquiriesTab .pa-thread-list :is(select,input) {margin-bottom:10px}
@@ -302,7 +340,7 @@ html.pa-ready #workspace #paHome .pa-cover:focus-visible,html.pa-ready #workspac
 html.pa-ready #workspace .tab article strong {color:var(--mp-ink)}
 html.pa-ready #workspace .tab .mp-chat-wa,html.pa-ready #workspace .tab .mp-chat-wa:visited {text-decoration:none!important;color:#fff!important}
 html.pa-ready #workspace .tab button[hidden],html.pa-ready #workspace .tab input[hidden],html.pa-ready #workspace > nav .mpi-admin-nav-group button[hidden]{display:none!important}
-html.pa-ready #workspace #contentForms .mp-content-field input:not([type=checkbox]),html.pa-ready #workspace #contentForms .mp-content-field textarea,html.pa-ready #workspace #contentForms .mp-content-field select {background:white;color:var(--mp-ink);border-color:#bfcdce}
+html.pa-ready #workspace #contentForms .mp-content-field input:not([type=checkbox]),html.pa-ready #workspace #contentForms .mp-content-field textarea,html.pa-ready #workspace #contentForms .mp-content-field select {background:white;color:var(--mp-ink);border-color:var(--pa-field-edge)}
 html.pa-ready #workspace #contentForms .mp-content-field label {color:var(--mp-ink)}
 html.pa-ready #workspace #contentForms .mp-content-field p {color:var(--pa-dim)}
 html.pa-ready #workspace #paHome .pa-card[hidden],html.pa-ready #workspace #paHome .pa-revision[hidden],html.pa-ready #workspace #inquiriesTab article[hidden]{display:none!important}
@@ -407,7 +445,8 @@ html.pa-ready #workspace #paHome .pa-card[hidden],html.pa-ready #workspace #paHo
  html.pa-ready #workspace #paHome .pa-column > .pa-store {order:-1}
  html.pa-ready #workspace .pa-live {padding:12px;gap:11px}
  html.pa-ready #workspace .pa-live strong {font-size:18px}
- html.pa-ready #workspace #historyTab .pa-live .pa-store {padding:8px;font-size:14px!important}
+ html.pa-ready #workspace #historyTab .pa-live .pa-store {padding:8px;font-size:14px!important;white-space:normal;text-align:center}
+ html.pa-ready #workspace #mpMobileAlerts .mp-mobile-actions {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
  html.pa-ready #workspace #mpDraftBar {padding:9px 10px;gap:0;align-items:center;justify-content:flex-start}
  html.pa-ready #workspace #mpDraftBar button {font-size:12px!important;padding:7px 9px;margin:4px 5px 1px 0}
  html.pa-ready #workspace #mpDraftStatus {flex-basis:100%;font-size:13px;margin-bottom:3px}
@@ -439,6 +478,7 @@ html.pa-ready #workspace #paHome .pa-card[hidden],html.pa-ready #workspace #paHo
  html.pa-ready #workspace #paHome .pa-list-head {font-size:16px}
  html.pa-ready #workspace #paHome .pa-list-head button{font-size:12px!important}
  html.pa-ready #workspace > section.tab{padding:13px}
+ html.pa-ready #workspace #historyTab .pa-live {grid-template-columns:minmax(0,1fr) minmax(120px,1fr)}
  html.pa-ready #workspace #paHome .pa-stat+.pa-stat{margin-left:5px}
  html.pa-ready #workspace #paHome .pa-gold {font-size:14px!important}
  html.pa-ready #workspace #paHome .pa-feature strong {font-size:19px}
@@ -453,7 +493,7 @@ html.pa-ready #workspace .tab label,html.pa-ready #workspace .tab legend,html.pa
 html.pa-ready #workspace #roofInputs {border:0;background:none;padding:0;margin:0}
 html.pa-ready #workspace #roofInputs details {border-color:var(--pa-edge);background:#f7f9f8;color:var(--mp-ink);margin:0}
 html.pa-ready #workspace #roofInputs details[open] summary {border-color:var(--pa-edge)}
-html.pa-ready #workspace #roofInputs input:not([type=checkbox]),html.pa-ready #workspace #roofInputs textarea {background:white;color:var(--mp-ink);border-color:#bfcdce}
+html.pa-ready #workspace #roofInputs input:not([type=checkbox]),html.pa-ready #workspace #roofInputs textarea {background:white;color:var(--mp-ink);border-color:var(--pa-field-edge)}
 html.pa-ready #workspace #roofingTab h1,html.pa-ready #workspace #roofingTab h2 {color:var(--mp-ink)}
 html.pa-ready #workspace #roofStatus.rt-error {color:#983419}
 html.pa-ready #workspace #contentForms .mp-content-branding-grid>.mp-content-field,html.pa-ready #workspace #contentForms .mp-content-color-group>.mp-content-field {background:white;border-color:var(--pa-edge);box-shadow:none}

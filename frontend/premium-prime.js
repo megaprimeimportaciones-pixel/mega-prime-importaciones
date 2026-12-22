@@ -666,14 +666,15 @@
       if (target) size?.observe(target);
     }
     const rect = target?.getBoundingClientRect();
-    // En la portada compacta, reservar la esquina de la foto para Destacados.
-    const compact = !!id('mp-home-feature');
-    const welcome = rect && rect.height > 160 && rect.bottom > 265 && rect.top < innerHeight - 180 &&
-      (!compact || innerHeight - rect.bottom > 200) && !dock.style.left;
+    // En la tienda el carril lateral deja libres las flechas y las tarjetas.
+    const compact = document.documentElement.classList.contains('mp-store');
+    const welcome = !compact && rect && rect.height > 160 && rect.bottom > 265 &&
+      rect.top < innerHeight - 180 && !dock.style.left;
+    dock.classList.toggle('mp-prime-rail', compact);
     dock.classList.toggle('mp-prime-welcome', !!welcome);
     if (welcome) {
       const height = dock.offsetHeight;
-      const bottom = compact ? innerHeight - 26 : Math.min(innerHeight - 20, rect.bottom - 24);
+      const bottom = Math.min(innerHeight - 20, rect.bottom - 24);
       dock.style.setProperty('--prime-y', Math.round(Math.max(8, bottom - height)) + 'px');
       dock.style.setProperty('--prime-x', Math.max(24, Math.round(innerWidth - rect.right + 30)) + 'px');
     }

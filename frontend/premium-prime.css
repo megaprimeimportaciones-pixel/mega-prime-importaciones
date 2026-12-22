@@ -68,6 +68,18 @@ html.mp-premium #mp-assistant-dock #mp-chat-toggle.mp-avatar-button {
 html.mp-premium #mp-assistant-dock.mp-prime-welcome #mp-chat-toggle.mp-avatar-button {
   width:90px; height:90px; border-width:5px;
 }
+@media screen and (min-width:821px) {
+  html.mp-store.mp-premium #mp-assistant-dock.mp-prime-rail {right:10px;bottom:18px}
+  html.mp-store.mp-premium #mp-assistant-dock.mp-prime-rail #mp-chat-toggle.mp-avatar-button {
+    width:56px;height:56px;border-width:3px;
+  }
+  /* El saludo se muestra al acercarse a Prime, nunca de forma permanente sobre el catálogo. */
+  html.mp-store.mp-premium #mp-assistant-dock.mp-prime-rail:is(:hover,:focus-within) .mp-assistant-greeting {
+    display:block!important;position:absolute;top:0;right:100%;width:max-content;max-width:225px;
+    background:white;color:var(--prime-ink);font:inherit;font-size:14px;line-height:1.35;
+    border-radius:14px;box-shadow:0 4px 18px #0b1b2526;
+  }
+}
 html.mp-premium #mp-assistant-dock #mp-chat-toggle.mp-avatar-button img {border-radius:50%}
 html.mp-premium #mp-assistant-dock #mp-chat-toggle.mp-avatar-button :is(svg,img) {
   display:block; width:100%!important; height:100%!important; margin:0; padding:0;
@@ -245,11 +257,15 @@ html.mp-premium #mp-chat .mp-chat-search {
 }
 html.mp-premium #mp-chat .mp-chat-search input[type],
 html.mp-premium #mp-chat .mp-chat-contact-form :is(input:not([type=checkbox]),textarea) {
-  background:white; color:var(--prime-ink); margin:0; border:1px solid #b7c5c8; border-radius:10px;
+  background:white; color:var(--prime-ink); margin:0; border:1px solid #73858d; border-radius:10px;
   padding:11px 13px; font-size:16px; line-height:1.35; min-height:47px;
 }
 html.mp-premium #mp-chat .mp-chat-search input[type] {
-  min-height:48px; background:#f1f3f1; border-color:transparent; border-radius:28px; padding-inline:17px;
+  min-height:48px; background:#f1f3f1; border-radius:28px; padding-inline:17px;
+}
+html.mp-premium #mp-chat .mp-chat-layout .mp-chat-contact-form button[type=submit]:disabled,
+html.mp-premium #mp-chat .mp-chat-search button[type=button]:disabled {
+  background:#e4ebe9; color:#394f53; border-color:#728481; opacity:1; cursor:wait;
 }
 html.mp-premium #mp-chat :is(.mp-chat-search,.mp-chat-contact-form) :is(input,textarea)::placeholder {
   color:#52636b; opacity:1;
