@@ -285,13 +285,13 @@ assert.equal(get(wpc('mecanica',2.19,2.9),50),10);
 const independent=wpc('16_mecanica',4,2.5);
 assert.equal(get(independent,48),get(independent,47),'La cantidad de clips debe coincidir con tacos Fisher.');
 assert.doesNotMatch(independent.items[0].desglose,/omega|soporte/i);
-ctx.params.wpcIntScrews=2;ctx.params.wpcIntAnchors=4;
+ctx.params.wpcIntFixings=4;
 const customInterior=wpc('16_mecanica',4,2.9);
-assert.equal(get(customInterior,13),50);assert.equal(get(customInterior,47),100,'Tacos Fisher deben calcularse con las tiras efectivas.');assert.equal(get(customInterior,48),100,'Clips interiores deben igualar tacos Fisher.');
-ctx.params.wpcExtScrews=5;ctx.params.wpcExtAnchors=1;
+assert.equal(get(customInterior,13),100);assert.equal(get(customInterior,47),100,'Tacos Fisher deben igualar los puntos de fijación interiores.');assert.equal(get(customInterior,48),100,'Clips interiores deben igualar tacos Fisher.');
+ctx.params.wpcExtFixings=1;
 const customExterior=wpc('mecanica',4,2.9);
-assert.equal(get(customExterior,13),95);assert.equal(get(customExterior,47),19,'WPC exterior debe usar sus propios valores de fijación.');assert.equal(get(customExterior,48),19,'Clips exteriores deben igualar tacos Fisher.');
-ctx.params.wpcIntScrews=3;ctx.params.wpcIntAnchors=3;ctx.params.wpcExtScrews=3;ctx.params.wpcExtAnchors=3;
+assert.equal(get(customExterior,13),19);assert.equal(get(customExterior,47),19,'WPC exterior debe usar su propio parámetro entero de fijación.');assert.equal(get(customExterior,48),19,'Clips exteriores deben igualar tacos Fisher.');
+ctx.params.wpcIntFixings=3;ctx.params.wpcExtFixings=3;
 for(const [v,c,l] of [['2.44',51,2.44],['2.9',52,2.9]]){
   elem.marmolMerma=0;
   assert.equal(get(run('marmoleado',v,{area:1.22*l}),c),1);
