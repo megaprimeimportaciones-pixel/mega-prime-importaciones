@@ -583,4 +583,13 @@ assert(footerLayout.includes('grid-column:1/-1!important'),'La columna de ubicac
 assert(footerLayout.includes('height:116px!important;')&&footerLayout.includes('height:108px!important;'),'El mapa móvil debe conservar altura visible sin invadir otros bloques.');
 assert(footerLayout.includes('position:static!important'),'Los bloques legales y de ubicación deben permanecer en el flujo normal del documento.');
 assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-stack-1'),'La tienda debe descargar la corrección de solapamiento móvil.');
+
+assert(footerLayout.includes('MPI-FOOTER-MOBILE-FINAL-v2'),'El pie debe utilizar la corrección móvil final y unificada.');
+assert(footerLayout.includes('flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important'),'La ubicación móvil debe apilar mapa y dirección a ancho completo.');
+assert(footerLayout.includes('width:100%!important;max-width:100%!important;height:145px!important'),'El mapa móvil debe ocupar el ancho del bloque sin estrechar la dirección.');
+assert(footerLayout.includes('grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important'),'Los cuatro bloques deben apilarse sin columnas laterales en móvil.');
+assert(footerLayout.includes('padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))!important'),'La navegación fija debe dejar espacio para el final del pie.');
+assert(footerLayout.includes('font-size:14px!important;line-height:1.4!important'),'La dirección debe conservar una lectura cómoda en celular.');
+assert(footerLayout.includes('footer.corp-footer .corp-footnote{display:flex!important;flex-direction:column!important;'),'La información legal y el enlace de calculadora deben apilarse sin cortarse.');
+assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-final-2'),'La tienda debe descargar la corrección móvil final.');
 console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
