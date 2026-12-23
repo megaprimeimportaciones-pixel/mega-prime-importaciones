@@ -697,7 +697,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
   // ── Estado global ────────────────────────────────────────────────
 const MPI_FIELDS={
  pvcL:['Cielo PVC · largo de plancha (m)',5.95], pvcA:['Cielo PVC · ancho útil A (m)',0.25],pvcB:['Cielo PVC · ancho útil B (m)',0.30],pvcE:['Cielo PVC · espesor (mm)',8],pvcOmegaSep:['Cielo PVC · separación entre omegas de estructura (m)',0.60],pvcClipSep:['Cielo PVC · separación entre clips de fijación (m)',0.60],remate:['PVC · largo del remate (m)',5.95],union:['Cielo PVC · largo comercial del perfil H (m)',5.95],
- caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],wpcIntScrews:['WPC interior · tornillos por tira/panel (unidades)',3],wpcIntAnchors:['WPC interior · tacos Fisher por tira/panel (unidades)',3],wpcExtScrews:['WPC exterior · tornillos por tira/panel (unidades)',3],wpcExtAnchors:['WPC exterior · tacos Fisher por tira/panel (unidades)',3],merma:['SPC · reserva (%)',0,0],
+ caja:['SPC · cobertura por caja (m²)',2.20],barra:['SPC · largo de barredera (m)',2.40],pasoMetros:['SPC · separación de clavos (m)',0.40],wpcIntFixings:['WPC interior · puntos de fijación por tira/panel (unidades)',3],wpcExtFixings:['WPC exterior · puntos de fijación por tira/panel (unidades)',3],merma:['SPC · reserva (%)',0,0],
  marmA:['Marmoleado · ancho (m)',1.22],marmL1:['Marmoleado · largo A (m)',2.44],marmL2:['Marmoleado · largo B (m)',2.90],marmE:['Marmoleado · espesor (mm)',4.8],marmReserva:['Marmoleado · reserva (%)',22,0],
  wpcA:['WPC interior · ancho A (m)',0.16],wpcB:['WPC interior · ancho B (m)',0.195],wpcL:['WPC interior · largo (m)',2.95],extA:['WPC exterior · ancho (m)',0.219],extL:['WPC exterior · largo (m)',2.90],extReserva:['WPC exterior · reserva para cortes (%)',5,0],
  yesoA:['Gypsum · ancho de plancha (m)',1.22],yesoL:['Gypsum · largo de plancha (m)',2.44],yesoReserva:['Gypsum · reserva de planchas (%)',5,0],fibraA:['Fibrocemento · ancho de plancha (m)',1.22],fibraL:['Fibrocemento · largo de plancha (m)',2.44],fibraReserva:['Fibrocemento · reserva de planchas (%)',5,0],vistaA:['Estructura vista · ancho de plancha (m)',0.60],vistaL:['Estructura vista · largo de plancha (m)',1.20],vistaReserva:['Estructura vista · reserva de planchas (%)',2,0],
@@ -1280,12 +1280,12 @@ const mpiText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
   }
   function calcWPCInterior(a, v, altura=2.90) {
     const is16=v.startsWith('16');
-    const ancho=mp(is16?'wpcA':'wpcB'),largo=mp('wpcL'),reserva=mp('wpcReserva'),tornillosPorTira=mp('wpcIntScrews'),tacosPorTira=mp('wpcIntAnchors');
+    const ancho=mp(is16?'wpcA':'wpcB'),largo=mp('wpcL'),reserva=mp('wpcReserva'),tornillosPorTira=mp('wpcIntFixings'),tacosPorTira=mp('wpcIntFixings');
     return calcPanelWPC(a,altura,{ancho,largo,reserva,tornillosPorTira,tacosPorTira,mecanica:v.endsWith('mecanica'),nombre:'PANEL WPC',
       clave:is16?'PARED WPC 16CMX2,95M':'PARED WPC 19.5CMX2,95M'});
   }
   function calcWPCExterior(a, v, altura=2.90) {
-    const tornillosPorTira=mp('wpcExtScrews'),tacosPorTira=mp('wpcExtAnchors');
+    const tornillosPorTira=mp('wpcExtFixings'),tacosPorTira=mp('wpcExtFixings');
     return calcPanelWPC(a,altura,{ancho:mp('extA'),largo:mp('extL'),reserva:mp('extReserva'),tornillosPorTira,tacosPorTira,
       mecanica:v==='mecanica',nombre:'PANEL WPC EXTERIOR',clave:'ACWPC0012'});
   }
@@ -2734,6 +2734,13 @@ function validate(raw){
  if(c.params?.pasoMetros===undefined && c.params?.paso!==undefined)c.params.pasoMetros=c.params.paso/100;
  c.params={...mpiDefaults,...c.params};
  delete c.params.wpcIntOmegaSep;delete c.params.wpcExtOmegaSep;delete c.params.wpcIntSep;delete c.params.wpcExtSep;
+ // Migrar cuatro campos antiguos a un único número entero de puntos por panel y familia.
+ for(const [newKey,screwKey,anchorKey] of [['wpcIntFixings','wpcIntScrews','wpcIntAnchors'],['wpcExtFixings','wpcExtScrews','wpcExtAnchors']]){
+   const oldS=c.params[screwKey],oldA=c.params[anchorKey],current=c.params[newKey];
+   const legacy=Number.isSafeInteger(oldS)&&oldS>=0&&oldS===oldA?oldS:3;
+   c.params[newKey]=Number.isSafeInteger(current)&&current>=0?current:legacy;
+   delete c.params[screwKey];delete c.params[anchorKey];
+ }
  delete c.params.paso;
  c.accessories=(Array.isArray(c.accessories)?c.accessories:structuredClone(window.MPI_CAT_ACCESSORIES||[])).map(a=>({...a,active:a.active!==false}));
  c.familyAccessories=(Array.isArray(c.familyAccessories)?c.familyAccessories:[]).filter(a=>{
@@ -2753,7 +2760,7 @@ function validate(raw){
  const defaults=defaultProductNames();
  c.productNames={...defaults,...(c.productNames&&typeof c.productNames==='object'&&!Array.isArray(c.productNames)?c.productNames:{})};
  for(const [code,name] of Object.entries(c.outputNames)){if(typeof name==='string'&&name.trim()&&c.productNames[code]===defaults[code])c.productNames[code]=name.trim();}
- const validNameCodes=new Set([...catalogCodes(c),...Object.keys(c.outputNames),...Object.keys(c.productNames).filter(code=>/^MPI\\d{5,9}$/.test(code))]);
+ const validNameCodes=new Set([...catalogCodes(c),...Object.keys(c.outputNames),...Object.keys(c.productNames).filter(code=>/^MPI\d{5,9}$/.test(code))]);
  for(const [code,name] of Object.entries(c.productNames))check(validNameCodes.has(code)&&typeof name==='string'&&name.trim().length>0&&name.length<=180,'Nombre comercial inválido para '+code+'.');
  c.pricing={enabled:false,vatRate:15,items:{},...(c.pricing&&typeof c.pricing==='object'?c.pricing:{})};
  check(typeof c.pricing.enabled==='boolean','La opción de mostrar precios debe ser válida.');
@@ -2763,7 +2770,7 @@ function validate(raw){
  check(positive(c.params.adicionalGeneral,0,100),'El adicional general debe estar entre 0 y 100 %.');
  check(positive(c.params.roofReserve,0,50),'La reserva de cubiertas debe estar entre 0 y 50 %.');
  check(Number.isSafeInteger(c.params.tornillos),'La cantidad de tornillos por caja debe ser entera.');
- for(const key of ['wpcIntScrews','wpcIntAnchors','wpcExtScrews','wpcExtAnchors'])check(Number.isSafeInteger(c.params[key])&&c.params[key]>=0,'Las cantidades de tornillos y tacos Fisher WPC deben ser números enteros iguales o mayores que cero.');
+ for(const key of ['wpcIntFixings','wpcExtFixings'])check(Number.isSafeInteger(c.params[key])&&c.params[key]>=0,'Los puntos de fijación WPC deben ser un número entero igual o mayor que cero.');
  ensureRoofProfiles(c);
  for(const k of ['formats','recipes','rules','profiles']){
    c[k]??=[];check(Array.isArray(c[k])&&c[k].length<=250,'Revisa la sección '+k+'.');
@@ -2981,13 +2988,13 @@ function render(changed=true){
    fields.append(node('h3','Tornillos y tacos Fisher para WPC interior'));
    fields.append(node('p','Configura cuántos tornillos y tacos Fisher se utilizan por tira/panel instalado. Estos valores se aplican solo a WPC interior mecánico.'));
    const wpcIntFixGrid=node('div');wpcIntFixGrid.className='fields';fields.append(wpcIntFixGrid);
-   input(wpcIntFixGrid,MPI_FIELDS.wpcIntScrews[0],draft.params,'wpcIntScrews','number');
-   input(wpcIntFixGrid,MPI_FIELDS.wpcIntAnchors[0],draft.params,'wpcIntAnchors','number');
+   const intFix=input(wpcIntFixGrid,MPI_FIELDS.wpcIntFixings[0],draft.params,'wpcIntFixings','number');intFix.step='1';intFix.min='0';
+   fields.append(node('p','Cada punto genera un tornillo, un taco Fisher y un clip en la misma cantidad.'));
    fields.append(node('h3','Tornillos y tacos Fisher para WPC exterior'));
    fields.append(node('p','Configuración independiente para WPC exterior mecánico. No modifica las cantidades de WPC interior.'));
    const wpcExtFixGrid=node('div');wpcExtFixGrid.className='fields';fields.append(wpcExtFixGrid);
-   input(wpcExtFixGrid,MPI_FIELDS.wpcExtScrews[0],draft.params,'wpcExtScrews','number');
-   input(wpcExtFixGrid,MPI_FIELDS.wpcExtAnchors[0],draft.params,'wpcExtAnchors','number');
+   const extFix=input(wpcExtFixGrid,MPI_FIELDS.wpcExtFixings[0],draft.params,'wpcExtFixings','number');extFix.step='1';extFix.min='0';
+   fields.append(node('p','Cada punto genera un tornillo, un taco Fisher y un clip en la misma cantidad.'));
    fields.append(node('h3','Otras fijaciones'));
    const otherSpacingGrid=node('div');otherSpacingGrid.className='fields';fields.append(otherSpacingGrid);
    input(otherSpacingGrid,MPI_FIELDS.pasoMetros[0],draft.params,'pasoMetros','number');
