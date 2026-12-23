@@ -31,3 +31,10 @@ assert((footer.match(/<h3 class="corp-heading">/g)||[]).length===4,'El pie debe 
 assert(footer.includes('ASESORÍA Y COTIZACIONES')&&!footer.includes('<span class="corp-address">Asesoría y cotizaciones</span>'),'Asesoría debe ser un bloque independiente.');
 assert(home.includes('max-width:1480px')&&home.includes("setProperty('--mpi-admin-footer-columns','5')"),'El pie debe limitar ancho y mantener cinco columnas en escritorio.');
 assert(home.includes('grid-template-columns:repeat(2,minmax(0,1fr))')&&home.includes('grid-template-columns:1fr'),'El pie debe adaptarse a tabletas y móviles.');
+
+const renderer=home.slice(home.indexOf('function applyFooter(c){'),home.indexOf('function applySocial(c)',home.indexOf('function applyFooter(c){')));
+assert(renderer.includes("const keys=['brand','imports','location','consult','support']"),'El renderizador CMS debe administrar exactamente los cinco bloques.');
+assert(renderer.includes("consult:host.children[3],support:host.children[4]"),'Asesoría y soporte deben usar nodos separados y correctos.');
+assert(renderer.includes("mk(f.coverageTitle,[f.coverage])")&&!renderer.includes("mk(f.consultTitle"),'La asesoría no debe duplicarse dentro de ubicación.');
+assert(home.includes("setProperty('--mpi-admin-footer-columns','5')"),'La configuración CMS antigua no debe sobrescribir la cuadrícula de cinco columnas.');
+assert(home.includes("footerColumns:5")&&home.includes("['footerColumns',1,5]"),'El administrador y sus valores por defecto deben admitir cinco columnas.');
