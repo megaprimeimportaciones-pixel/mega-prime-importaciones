@@ -550,61 +550,21 @@ assert(materialCalcHtml.includes("intFix.step='1';intFix.min='0'")&&materialCalc
 assert(materialCalcHtml.includes('filter(code=>/^MPI\\d{5,9}$/.test(code))'),'Los códigos MPI provisionales deben reconocerse correctamente en la validación.');
 
 
-
 const footerHtml=readFileSync(new URL('index.html',base),'utf8');
 const footerLayout=readFileSync(new URL('public-home-layout.js',base),'utf8');
 const footerCms=readFileSync(new URL('cms_shared.js',base),'utf8');
 const footerStart=footerHtml.indexOf('<div class="corp-columns">');
 const footerEnd=footerHtml.indexOf('<div class="corp-footnote"',footerStart);
+const footerMarkup=footerHtml.slice(footerStart,footerEnd);
+assert(footerHtml.includes('grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr)'),'El pie restaurado debe usar la distribución original de cuatro paneles.');
 assert(footerHtml.includes("['footerColumns',1,4]"),'El CMS público debe limitar el pie a cuatro paneles.');
-assert(footerHtml.includes('"footerColumns":4'),'La configuración predeterminada debe ser cuatro paneles.');
-assert(footerHtml.includes("const keys=['brand','imports','location','support']"),'El renderizador debe conservar los cuatro paneles.');
-assert(footerCms.includes("const footerKeys=['brand','imports','location','support']"),'El CMS compartido debe conservar cuatro paneles.');
-assert(footerHtml.includes('"columnOrder":["brand","imports","location","support"]'),'El orden debe ser marca, productos, ubicación y soporte.');
-assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-two-columns-4'),'La tienda debe descargar el renderizador actualizado.');
-assert(footerLayout.includes('const [brand,imports,location,support]=[...cols.children]'),'El renderizador debe mantener los cuatro paneles.');
-assert(footerLayout.includes('MPI-MAP-WIDE-CENTER-v1'),'El mapa debe usar la composición ancha y centrada.');
-assert(footerLayout.includes('grid-template-columns:132px minmax(0,1fr)!important'),'El mapa debe ampliarse hacia el texto.');
-assert(footerLayout.includes('height:82px!important;min-height:82px!important;max-height:82px!important'),'El mapa debe conservar una altura proporcionada.');
-assert(footerLayout.includes('grid-row:1 / span 2!important'),'El texto debe empezar arriba y ocupar la altura disponible.');
-assert(footerLayout.includes('align-items:center!important;justify-content:center!important'),'El mapa debe centrarse verticalmente en su bloque.');
-assert(footerLayout.includes('grid-template-columns:116px minmax(0,1fr)!important'),'En pantallas medianas el mapa debe adaptarse al ancho.');
-assert(footerHtml.includes('class="social-map" id="ubicacion"'),'La sección original de ubicación debe conservarse.');
-assert(!footerHtml.includes('footer-layout.css'),'No se debe cargar la hoja experimental de cinco paneles.');
-assert(footerLayout.includes('MPI-SOCIAL-GLYPH-SIZE-v2'),'Los iconos sociales deben usar tamaños proporcionados por red.');
-assert(footerLayout.includes('a[aria-label*="Instagram" i] svg'),'Instagram debe tener un tamaño específico para no verse desproporcionado.');
-assert(footerLayout.includes('width: 18px !important;')&&footerLayout.includes('width: 24px !important;'),'Los símbolos deben escalarse dentro del mismo botón sin modificarlo.');
-assert(!footerLayout.includes('a svg * {'),'No se deben dimensionar los elementos internos de los SVG.');
-
-assert(footerLayout.includes('MPI-FOOTER-MOBILE-STACK-v1'),'El pie debe aplicar una composición móvil independiente.');
-assert(footerLayout.includes('grid-template-rows:auto auto auto!important'),'En móvil, título, mapa y datos deben ocupar filas separadas.');
-assert(footerLayout.includes('grid-row:3!important'),'La dirección, cómo llegar y horarios deben quedar debajo del mapa.');
-assert(footerLayout.includes('grid-column:1/-1!important'),'La columna de ubicación debe ocupar el ancho disponible en móvil.');
-assert(footerLayout.includes('height:116px!important;')&&footerLayout.includes('height:108px!important;'),'El mapa móvil debe conservar altura visible sin invadir otros bloques.');
-assert(footerLayout.includes('position:static!important'),'Los bloques legales y de ubicación deben permanecer en el flujo normal del documento.');
-assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-two-columns-4'),'La tienda debe descargar la corrección de solapamiento móvil.');
-
-assert(footerLayout.includes('MPI-FOOTER-WIDTH-CASCADE-FIX-v3'),'El pie debe corregir las reglas premium de mayor especificidad.');
-assert(footerLayout.includes('flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important'),'La ubicación móvil debe apilar mapa y dirección a ancho completo.');
-assert(footerLayout.includes('width:100%!important;max-width:100%!important;height:145px!important'),'El mapa móvil debe ocupar el ancho del bloque sin estrechar la dirección.');
-assert(footerLayout.includes('grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important'),'Los cuatro bloques deben apilarse sin columnas laterales en móvil.');
-assert(footerLayout.includes('padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))!important'),'La navegación fija debe dejar espacio para el final del pie.');
-assert(footerLayout.includes('font-size:14px!important;line-height:1.4!important'),'La dirección debe conservar una lectura cómoda en celular.');
-assert(footerLayout.includes('footer.corp-footer .corp-footnote{display:flex!important;flex-direction:column!important;'),'La información legal y el enlace de calculadora deben apilarse sin cortarse.');
-assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-two-columns-4'),'La tienda debe descargar la corrección móvil final.');
-assert(footerLayout.includes('html.mp-store #pieCorporativo.corp-footer .corp-columns{display:grid!important;width:100%!important'),'El contenedor móvil debe ocupar todo el ancho real.');
-assert(footerLayout.includes('grid-template-columns:minmax(0,1fr)!important;grid-auto-columns:minmax(0,1fr)!important;grid-auto-flow:row!important'),'Los cuatro paneles deben apilarse a ancho completo en móvil.');
-assert(footerLayout.includes('width:100vw!important;max-width:100vw!important'),'El pie no debe quedar limitado a media pantalla.');
-assert(footerLayout.includes('grid-template-columns:minmax(0,1.08fr) minmax(0,1fr) minmax(0,1.18fr) minmax(0,1.08fr)!important'),'En escritorio deben mantenerse cuatro columnas.');
-
-assert(footerLayout.includes('MPI-FOOTER-MOBILE-TWO-COLUMNS-v4'),'El pie móvil debe usar dos columnas equilibradas.');
-assert(footerLayout.includes('grid-template-columns:repeat(2,minmax(0,1fr))!important;'),'En móvil deben existir dos columnas reales.');
-assert(footerLayout.includes('grid-column:1/-1!important;grid-row:1!important;'),'La marca y las redes deben ocupar la primera fila completa.');
-assert(footerLayout.includes('grid-column:1!important;grid-row:2!important'),'Líneas de productos debe ocupar la primera columna.');
-assert(footerLayout.includes('grid-column:2!important;grid-row:2!important'),'Calidad y soporte debe ocupar la segunda columna.');
-assert(footerLayout.includes('grid-column:1/-1!important;grid-row:3!important'),'Ubicación debe ocupar una fila completa debajo de las dos columnas.');
-assert(footerLayout.includes('width:100vw!important;max-width:100vw!important;min-width:0!important;'),'El pie móvil debe usar todo el ancho del viewport.');
-assert(footerLayout.includes('grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;'),'El mapa y los datos de ubicación deben estar en filas independientes.');
-assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-two-columns-4'),'La tienda debe descargar el nuevo diseño móvil.');
+assert(footerHtml.includes('"footerColumns":4'),'La configuración predeterminada de la tienda debe ser cuatro paneles.');
+assert(footerHtml.includes("const keys=['brand','imports','location','support']"),'El renderizador público debe conservar los cuatro paneles originales.');
+assert(footerCms.includes("const footerKeys=['brand','imports','location','support']"),'El CMS compartido del administrador debe conservar los cuatro paneles.');
+assert(footerHtml.indexOf('<section class="social-zone"')<footerStart,'Las redes sociales deben quedar en la sección independiente anterior a los cuatro paneles.');
+assert(footerHtml.includes('class="social-map" id="ubicacion"'),'El mapa debe permanecer en la sección social/ubicación original.');
+assert(!footerHtml.includes('footer-layout.css'),'La hoja experimental de cinco paneles no debe cargarse en la tienda restaurada.');
+assert(footerLayout.includes('const [brand,imports,location,support]=[...cols.children]')&&!footerLayout.includes('grid-template-columns:repeat(5,minmax(0,1fr))'),'El renderizador debe conservar los cuatro paneles originales y no inyectar cinco columnas.');
+assert(footerHtml.includes('"columnOrder":["brand","imports","location","support"]'),'El orden del pie debe ser marca, productos, ubicación y soporte.');
+assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-four-restore-2'),'La tienda debe forzar la descarga del renderizador restaurado de cuatro paneles.');
 console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
-
