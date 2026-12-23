@@ -95,8 +95,14 @@
  </div>
  <div class="mp-business-identity-card">
   <h2>Visibilidad pública temporal</h2>
-  <label class="mp-business-toggle"><input id="bizPublicVisible" type="checkbox"> Mostrar «Información legal» discretamente en el pie de página.</label>
-  <p>Solo se mostrarán el nombre legal, nombre comercial, tipo de actividad y dominio. Nunca se publicará el RUC, domicilio ni los documentos.</p>
+  <label for="bizVisibilityMode">Modo de visibilidad pública
+   <select id="bizVisibilityMode">
+    <option value="discreet">Discreta · recomendada para Meta</option>
+    <option value="full">Completa · información legal desplegable</option>
+    <option value="hidden">Oculta · solo visible en el administrador</option>
+   </select>
+  </label>
+  <p><strong>Discreta:</strong> muestra una identificación breve y el enlace «Información legal». <strong>Completa:</strong> muestra la identificación y los datos legales desplegados. <strong>Oculta:</strong> no muestra información legal en la web. El RUC, domicilio y documentos nunca se publican.</p>
  </div>
  <div class="mp-business-identity-actions"><button type="button" id="bizSave">Guardar identidad legal</button><span id="bizStatus" role="status" aria-live="polite"></span></div>
 </section></div></main><script src="config.js?v=2026.12.17-integral-2"></script><script src="connection.js?v=95"></script><script src="client.js?v=127.1&draft=2"></script><script src="calc-rules.js"></script><script src="cms_shared.js?v=20261220-orden-2&destacados=1&portada=20261221"></script><script src="integrations-defaults.js?v=20261220-rutas-1"></script><script src="session-guard.js?v=105"></script><script src="panel-draft-files.js?v=20261221-2"></script><script src="panel-draft-sync.js?v=20261221-2"></script><script src="panel-drafts.js?v=20261221-2"></script><script src="panel.js?v=20261221-edicion-1&draft=2"></script><script src="module-registry.js?v=20261221-edicion-1&draft=2"></script><script src="member-permissions.js?v=20261221-edicion-1&draft=2"></script><script src="login-controls.js?v=105"></script><script src="contact-import.js?v=2"></script><script src="campaigns.js?v=20261221-edicion-1&draft=2"></script><script src="recovery.js?v=109"></script><script src="vendor/qrcodegen.js"></script><script src="share-qr.js?v=101"></script><script src="contact-settings.js?v=20261221-edicion-1&draft=2&mensajes=20261221-1"></script><script src="social-settings.js?v=20261221-edicion-1&draft=2"></script><script src="story-playback.js?v=99"></script><script src="stories.js?v=20261221-edicion-1&draft=2&premium=20261221-1"></script><script src="connection-panel.js?v=116"></script><link rel="stylesheet" href="workspace-features.css?v=129"><script src="media-gallery.js?v=20261221-edicion-1&draft=2"></script><script src="video-optimizer.js?v=1"></script><script src="video-library.js?v=20261221-edicion-1&draft=2&premium=20261221-1&prime=2"></script><script src="video-management.js?v=20261221-edicion-1&draft=2&premium=20261221-1"></script><script src="chat-workspace.js?v=20261221-edicion-1&draft=2&prime=2&mensajes=20261221-1"></script><script src="mobile-alerts.js?v=20261220-avisos-1"></script><script src="location-settings.js?v=20261221-edicion-1&draft=2"></script><script src="section-order.js?v=20261220-orden-2"></script><script src="content-forms.js?v=20261221-edicion-1&draft=2&destacados=1"></script><script src="story-reactions.js?v=99"></script><script src="state-editor.js?v=20261221-edicion-1&draft=2&premium=20261221-1"></script><script src="story-comments.js?v=99"></script><script src="admin-calculator.js?v=20261221-variantes-1&draft=2&materials=1&premium=20261221-1&medidas=20261221-1&vista=20261222-1"></script><script src="admin-trade-agreements.js?v=20261221-edicion-1&draft=2"></script><script src="visibility-controls.js?v=20261221-edicion-1&draft=2"></script><link rel="stylesheet" href="media-editor-preview.css?v=130"><script src="media-editor-preview.js?v=126"></script><script src="catalog-manager.js?v=20261221-edicion-1&draft=2&premium=20261221-1"></script><script src="admin-panel-polish.js?v=20261221-edicion-1&draft=2"></script><script src="customer-reviews-admin.js?v=3"></script><!-- Mega Prime admin layout: compact three-column branding editor and global contrast pass · 2026-12-09 --><link rel="stylesheet" href="tejas-editor.css?v=1">
@@ -108,5 +114,5 @@
 <script defer src="prime-control.js?v=20261221-prime-2"></script>
 <script defer src="prime-insights.js?v=20261221-prime-2"></script>
 <script defer src="premium-calc.js?v=20261221-visual-1"></script>
-<script src="business-identity-admin.js?v=2"></script>
+<script src="business-identity-admin.js?v=3"></script>
 </html>
