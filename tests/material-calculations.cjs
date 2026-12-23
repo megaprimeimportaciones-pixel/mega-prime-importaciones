@@ -262,8 +262,9 @@ ctx.formats.push({system:'cielo_pvc',id:'fmt_cielo',code:'MPI10001',name:'Prueba
 assert.equal(get(pvc(4,4,'fmt_cielo'),10001),20);
 assert.equal(ctx.params.wpcIntSep,undefined,'WPC interior no debe usar separación independiente de clips.');
 assert.equal(ctx.params.wpcExtSep,undefined,'WPC exterior no debe usar separación independiente de clips.');
-assert.equal(ctx.params.wpcIntScrews,3);assert.equal(ctx.params.wpcIntAnchors,3);
-assert.equal(ctx.params.wpcExtScrews,3);assert.equal(ctx.params.wpcExtAnchors,3);
+assert.equal(ctx.params.wpcIntFixings,3);assert.equal(ctx.params.wpcExtFixings,3);
+assert.equal(ctx.params.wpcIntScrews,undefined);assert.equal(ctx.params.wpcIntAnchors,undefined);
+assert.equal(ctx.params.wpcExtScrews,undefined);assert.equal(ctx.params.wpcExtAnchors,undefined);
 assert.equal(ctx.params.wpcIntOmegaSep,undefined,'WPC interior no debe configurar omegas.');
 assert.equal(ctx.params.wpcExtOmegaSep,undefined,'WPC exterior no debe configurar omegas.');
 for(const [variant,code,qty] of [['16_mecanica',45,27],['195_mecanica',46,22],['mecanica',50,20]]){
