@@ -2764,7 +2764,7 @@ function applyFooter(c){
  const refs={brand:host.children[0],imports:host.children[1],location:host.children[2],consult:host.children[3],support:host.children[4]};
  const keys=['brand','imports','location','consult','support'];
  if(Object.values(refs).some(node=>!node))return;
- const order=Array.isArray(f.columnOrder)?f.columnOrder:keys;
+ const order=keys;
  for(const key of [...new Set([...order,...keys])])if(refs[key])host.append(refs[key]);
  for(const key of keys){const node=refs[key];node.hidden=f.columnVisible?.[key]===false;node.style.display=node.hidden?'none':''}
  document.querySelector('.corp-footer')?.classList.toggle('mpi-cms-hidden',f.visible===false);
