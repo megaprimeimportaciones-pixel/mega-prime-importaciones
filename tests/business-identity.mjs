@@ -18,3 +18,9 @@ assert(migration.includes('security invoker')&&migration.includes('revoke all on
 assert(publicJs.includes('visible=eq.true')&&publicJs.includes('mpBusinessLegalInfo'),'La tienda solo debe mostrar la información si el propietario activa la visibilidad.');
 assert(home.includes('business-identity-public.js?v=1'),'La tienda debe cargar el componente opcional de información legal.');
 console.log('PASS: módulo legal, RLS propietario, documentos privados y visibilidad pública opcional.');
+
+assert(panel.includes('id="bizVisibilityMode"'),'El administrador debe permitir seleccionar el modo de visibilidad.');
+assert(admin.includes("row.visibility_mode||")&&admin.includes("p_visibility_mode:visibilityMode"),'El administrador debe cargar y guardar el modo de visibilidad.');
+assert(admin.includes('/rpc/save_mp_business_identity_v2'),'El administrador debe usar la función segura v2.');
+assert(publicJs.includes("data.visibility_mode==='full'")&&publicJs.includes("data.visibility_mode!=='full'"),'La tienda debe distinguir entre modo discreto y completo.');
+assert(migration.includes("p_visibility_mode not in ('discreet','full','hidden')"),'La base debe validar los tres modos de visibilidad.');
