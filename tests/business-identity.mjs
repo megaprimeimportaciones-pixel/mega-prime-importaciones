@@ -16,7 +16,7 @@ assert(migration.includes('public_visible')&&migration.includes('mp_business_ide
 assert(migration.includes("values ('business-verification-docs','business-verification-docs',false"),'Los documentos acreditativos deben estar en un bucket privado.');
 assert(migration.includes('security invoker')&&migration.includes('revoke all on function public.save_mp_business_identity'),'El guardado debe respetar RLS y no ser ejecutable por visitantes anónimos.');
 assert(publicJs.includes('visible=eq.true')&&publicJs.includes('mpBusinessLegalInfo'),'La tienda solo debe mostrar la información si el propietario activa la visibilidad.');
-assert(home.includes('business-identity-public.js?v=3'),'La tienda debe cargar el componente opcional de información legal.');
+assert(home.includes('business-identity-public.js?v=4'),'La tienda debe cargar el componente opcional de información legal.');
 console.log('PASS: módulo legal, RLS propietario, documentos privados y visibilidad pública opcional.');
 
 assert(panel.includes('id="bizVisibilityMode"'),'El administrador debe permitir seleccionar el modo de visibilidad.');
