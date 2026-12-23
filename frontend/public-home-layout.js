@@ -308,6 +308,42 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
   footer.corp-footer .mpi-footer-social-links a{width:30px!important;height:30px!important}
  }
 `;
+ locationMapStyle.textContent+=`
+ /* MPI-LOCATION-ALIGN-COMPACT-v2: título y dirección al ras; mapa debajo del título. */
+ @media(min-width:901px){
+  footer.corp-footer .corp-columns{padding:3px 0 2px!important}
+  footer.corp-footer .corp-columns>div{padding:0 7px!important}
+  footer.corp-footer .corp-heading{font-size:8px!important;line-height:1.05!important;margin:0 0 2px!important;letter-spacing:.15px!important}
+  footer.corp-footer .corp-body,footer.corp-footer .corp-list{font-size:7.8px!important;line-height:1.08!important}
+  footer.corp-footer .corp-list{gap:1px!important}
+  footer.corp-footer .corp-list li{line-height:1.08!important}
+  footer.corp-footer .corp-tag{font-size:6.5px!important;line-height:1.05!important;padding:2px 4px!important;margin:2px auto!important}
+  footer.corp-footer .mpi-footer-lockup{margin:0 0 1px!important;gap:3px!important}
+  footer.corp-footer .mpi-footer-emblem{width:23px!important;height:23px!important}
+  footer.corp-footer .mp-footer-name{font-size:10.5px!important;line-height:1.02!important}
+  footer.corp-footer .mpi-footer-social-heading{font-size:7px!important;line-height:1!important;margin:3px auto 2px!important;letter-spacing:.25px!important}
+  footer.corp-footer .mpi-footer-social-links{gap:4px!important}
+  footer.corp-footer .mpi-footer-social-links a{width:19px!important;height:19px!important;min-width:19px!important;border-radius:5px!important}
+  footer.corp-footer .mpi-footer-social-links svg{width:10px!important;height:10px!important}
+  footer.corp-footer .mpi-location-reference{display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;grid-template-rows:56px!important;column-gap:6px!important;row-gap:0!important;align-items:start!important}
+  footer.corp-footer .mpi-location-reference>.mpi-location-heading{grid-column:1!important;grid-row:1!important;align-self:start!important;justify-self:start!important;margin:0 0 2px!important;font-size:8px!important;line-height:1.05!important}
+  footer.corp-footer .mpi-location-reference>.mpi-location-left{grid-column:1!important;grid-row:1!important;align-self:start!important;margin-top:12px!important}
+  footer.corp-footer .mpi-location-reference>.mpi-location-right{grid-column:2!important;grid-row:1!important;align-self:start!important;gap:2px!important;margin:0!important;padding:0!important}
+  footer.corp-footer .mpi-location-map-address{margin:0!important;padding:0!important}
+  footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map{width:76px!important;max-width:76px!important;height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;border-radius:4px!important}
+  footer.corp-footer .mpi-location-address{font-size:7.6px!important;line-height:1.06!important;margin:0 0 2px!important;padding:0!important}
+  footer.corp-footer .mpi-location-subtitle{font-size:7.5px!important;line-height:1.03!important;margin:0 0 1px!important;gap:2px!important}
+  footer.corp-footer .mpi-location-subtitle svg{width:8px!important;height:8px!important}
+  footer.corp-footer .mpi-location-hours,footer.corp-footer .mpi-location-arrival{font-size:7.4px!important;line-height:1.05!important}
+  footer.corp-footer .corp-footnote{padding:2px 0!important;font-size:6.5px!important;line-height:1.02!important}
+ }
+ @media(min-width:901px) and (max-width:1200px){
+  footer.corp-footer .mpi-location-reference{grid-template-columns:64px minmax(0,1fr)!important;grid-template-rows:52px!important;column-gap:4px!important}
+  footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map{width:64px!important;max-width:64px!important;height:40px!important;min-height:40px!important;max-height:40px!important}
+  footer.corp-footer .mpi-location-reference>.mpi-location-left{margin-top:11px!important}
+  footer.corp-footer .corp-body,footer.corp-footer .corp-list{font-size:7.2px!important}
+ }
+`;
  document.head.append(locationMapStyle);
  function applyExactFooterReference(){
   const footer=document.querySelector('footer.corp-footer');
