@@ -21,8 +21,8 @@ async function load(){
   await ownerCheck();
   const rows=await MP.table('mp_business_identity_private','?id=eq.1&select=id,legal_name,trade_name,entity_type,activity_type,public_visible,meta_status,document_paths,updated_at');
   const row=rows[0]||{};
-  $('bizLegalName').value=row.legal_name||'CHULCO CHULCO GUIDO GONZALO';
-  $('bizTradeName').value=row.trade_name||'MEGA PRIME IMPORTACIONES';
+  $('bizLegalName').value=row.legal_name||'';
+  $('bizTradeName').value=row.trade_name||'';
   $('bizActivity').value=row.activity_type||'Actividad comercial de persona natural';
   $('bizPublicVisible').checked=!!row.public_visible;
   $('bizMetaStatus').value=row.meta_status||'pending';
