@@ -571,4 +571,5 @@ assert(footerLayout.includes('align-items:center!important;justify-content:cente
 assert(footerLayout.includes('grid-template-columns:116px minmax(0,1fr)!important'),'En pantallas medianas el mapa debe adaptarse al ancho.');
 assert(footerHtml.includes('class="social-map" id="ubicacion"'),'La sección original de ubicación debe conservarse.');
 assert(!footerHtml.includes('footer-layout.css'),'No se debe cargar la hoja experimental de cinco paneles.');
+assert(footerLayout.includes('MPI-SOCIAL-GLYPH-SIZE-v1'),'Los iconos de redes deben crecer sin cambiar el tamaño de sus botones.');
 console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
