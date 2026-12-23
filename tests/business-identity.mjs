@@ -7,7 +7,7 @@ const publicJs=read('frontend/business-identity-public.js');
 const home=read('frontend/index.html');
 const migration=read('supabase/migrations/20261222124500_mp_business_identity_meta_verification.sql');
 assert(panel.includes('data-tab="businessIdentityTab"')&&panel.includes('id="businessIdentityTab"'),'El panel debe incluir el módulo exclusivo del propietario.');
-for(const id of ['bizLegalName','bizTradeName','bizActivity','bizMetaStatus','bizPublicVisible','bizDocuments','bizUploadDocuments','bizSave'])assert(panel.includes('id="'+id+'"'),'Falta el control '+id);
+for(const id of ['bizLegalName','bizTradeName','bizActivity','bizMetaStatus','bizVisibilityMode','bizDocuments','bizUploadDocuments','bizSave'])assert(panel.includes('id="'+id+'"'),'Falta el control '+id);
 assert(admin.includes("role!=='owner'"),'La interfaz debe verificar el rol del propietario en el servidor.');
 assert(admin.includes('business-verification-docs')&&admin.includes('10485760'),'Los documentos deben usar un bucket privado con límite de 10 MB.');
 assert(!admin.includes('CHULCO CHULCO GUIDO GONZALO'),'El nombre legal no debe quedar expuesto como dato fijo en archivos públicos.');
@@ -16,5 +16,5 @@ assert(migration.includes('public_visible')&&migration.includes('mp_business_ide
 assert(migration.includes("values ('business-verification-docs','business-verification-docs',false"),'Los documentos acreditativos deben estar en un bucket privado.');
 assert(migration.includes('security invoker')&&migration.includes('revoke all on function public.save_mp_business_identity'),'El guardado debe respetar RLS y no ser ejecutable por visitantes anónimos.');
 assert(publicJs.includes('visible=eq.true')&&publicJs.includes('mpBusinessLegalInfo'),'La tienda solo debe mostrar la información si el propietario activa la visibilidad.');
-assert(home.includes('business-identity-public.js?v=1'),'La tienda debe cargar el componente opcional de información legal.');
+assert(home.includes('business-identity-public.js?v=2'),'La tienda debe cargar el componente opcional de información legal.');
 console.log('PASS: módulo legal, RLS propietario, documentos privados y visibilidad pública opcional.');
