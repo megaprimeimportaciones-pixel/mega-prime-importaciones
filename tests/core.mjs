@@ -505,6 +505,9 @@ assert(materialCalcHtml.includes('window.MPI_CAT_ACCESSORIES=structuredClone(c.a
 assert(materialCalcHtml.includes("section==='Accesorios por familia'"),'Debe existir el editor de accesorios por familia.');
 assert(materialCalcHtml.includes('draft.familyAccessories'),'Los accesorios por familia deben guardarse en el borrador de publicación.');
 assert(materialCalcHtml.includes('const untouched=blank(a.name)&&blank(a.description)&&blank(a.formula)&&blank(a.commercialLength)&&blank(a.useful)&&blank(a.thickness);'),'Las fichas provisionales completamente vacías deben omitirse al publicar y no bloquear otros cambios.');
+assert(materialCalcHtml.includes('const validNameCodes=catalogCodes(c);'),'Los nombres comerciales deben aceptar códigos MPI del catálogo ampliado.');
+assert(materialCalcHtml.includes("name.length<=180,'Nombre comercial inválido para '+code"),'La validación de nombres debe aceptar los 180 caracteres permitidos por el campo del administrador.');
+assert(materialCalcHtml.includes("name.length<=180,'Nombre de resultado inválido para '+code"),'La validación de textos de resultados debe coincidir con el límite del campo editable.');
 assert(materialCalcHtml.includes("reserva=mp('wpcReserva')"),'La reserva WPC interior debe provenir de la configuración.');
 assert(materialCalcHtml.includes("reserva=mp('wpcReserva')") && materialCalcHtml.includes("mp('extReserva')"),'Las reservas de WPC interior y exterior deben ser configurables.');
 assert(materialCalcHtml.includes("mp('yesoReserva')") && materialCalcHtml.includes("mp('fibraReserva')"),'Gypsum y fibrocemento deben usar reservas configurables.');
