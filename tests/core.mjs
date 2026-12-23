@@ -564,7 +564,7 @@ assert(footerCms.includes("const footerKeys=['brand','imports','location','suppo
 assert(footerHtml.indexOf('<section class="social-zone"')<footerStart,'Las redes sociales deben quedar en la sección independiente anterior a los cuatro paneles.');
 assert(footerHtml.includes('class="social-map" id="ubicacion"'),'El mapa debe permanecer en la sección social/ubicación original.');
 assert(!footerHtml.includes('footer-layout.css'),'La hoja experimental de cinco paneles no debe cargarse en la tienda restaurada.');
-assert(!footerLayout.includes('applyExactFooterReference')&&!footerLayout.includes('grid-template-columns:repeat(5,minmax(0,1fr))'),'El renderizador no debe inyectar el diseño experimental de cinco paneles.');
+assert(footerLayout.includes('const [brand,imports,location,support]=[...cols.children]')&&!footerLayout.includes('grid-template-columns:repeat(5,minmax(0,1fr))'),'El renderizador debe conservar los cuatro paneles originales y no inyectar cinco columnas.');
 assert(footerHtml.includes('"columnOrder":["brand","imports","location","support"]'),'El orden del pie debe ser marca, productos, ubicación y soporte.');
 assert(footerHtml.includes('public-home-layout.js?v=20261220-orden-1'),'La tienda debe utilizar la versión del renderizador vigente cuando funcionaban los cuatro paneles.');
 console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
