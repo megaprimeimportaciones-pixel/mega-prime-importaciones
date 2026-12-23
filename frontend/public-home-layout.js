@@ -386,17 +386,33 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
 }
 `;
  locationMapStyle.textContent+=`
-/* MPI-SOCIAL-GLYPH-SIZE-v1: ampliar solo los símbolos, no los botones. */
-footer.corp-footer .mpi-footer-social-links a svg,
-footer.corp-footer .mpi-footer-social-links a svg * {
-  width: 27px !important;
-  height: 27px !important;
-  max-width: 27px !important;
-  max-height: 27px !important;
+/* MPI-SOCIAL-GLYPH-SIZE-v2: iconos proporcionados por red; botones intactos. */
+footer.corp-footer .mpi-footer-social-links a svg {
+  display: block !important;
+  width: 22px !important;
+  height: 22px !important;
+  max-width: 22px !important;
+  max-height: 22px !important;
+  flex: 0 0 auto !important;
+  object-fit: contain !important;
 }
-footer.corp-footer .mpi-footer-social-links a {
-  /* Mantener exactamente las dimensiones definidas por el diseño actual. */
-  box-sizing: border-box !important;
+/* Instagram tiene un trazo más ancho: se ajusta para no tocar los bordes. */
+footer.corp-footer .mpi-footer-social-links a[aria-label*="Instagram" i] svg,
+footer.corp-footer .mpi-footer-social-links a[href*="instagram" i] svg {
+  width: 18px !important;
+  height: 18px !important;
+  max-width: 18px !important;
+  max-height: 18px !important;
+}
+/* Facebook y TikTok conservan una presencia visual algo mayor. */
+footer.corp-footer .mpi-footer-social-links a[aria-label*="Facebook" i] svg,
+footer.corp-footer .mpi-footer-social-links a[href*="facebook" i] svg,
+footer.corp-footer .mpi-footer-social-links a[aria-label*="TikTok" i] svg,
+footer.corp-footer .mpi-footer-social-links a[href*="tiktok" i] svg {
+  width: 24px !important;
+  height: 24px !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
 }
 `;
  document.head.append(locationMapStyle);
