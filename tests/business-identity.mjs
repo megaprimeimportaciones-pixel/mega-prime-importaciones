@@ -5,7 +5,7 @@ const panel=read('frontend/panel.html');
 const admin=read('frontend/business-identity-admin.js');
 const publicJs=read('frontend/business-identity-public.js');
 const home=read('frontend/index.html');
-const migration=read('supabase/migrations/20261222124500_mp_business_identity_meta_verification.sql');
+const migration=read('supabase/migrations/20261223130000_mp_business_identity_visibility_modes.sql');
 assert(panel.includes('data-tab="businessIdentityTab"')&&panel.includes('id="businessIdentityTab"'),'El panel debe incluir el módulo exclusivo del propietario.');
 for(const id of ['bizLegalName','bizTradeName','bizActivity','bizMetaStatus','bizVisibilityMode','bizDocuments','bizUploadDocuments','bizSave'])assert(panel.includes('id="'+id+'"'),'Falta el control '+id);
 assert(admin.includes("role!=='owner'"),'La interfaz debe verificar el rol del propietario en el servidor.');
@@ -16,7 +16,7 @@ assert(migration.includes('public_visible')&&migration.includes('mp_business_ide
 assert(migration.includes("values ('business-verification-docs','business-verification-docs',false"),'Los documentos acreditativos deben estar en un bucket privado.');
 assert(migration.includes('security invoker')&&migration.includes('revoke all on function public.save_mp_business_identity'),'El guardado debe respetar RLS y no ser ejecutable por visitantes anónimos.');
 assert(publicJs.includes('visible=eq.true')&&publicJs.includes('mpBusinessLegalInfo'),'La tienda solo debe mostrar la información si el propietario activa la visibilidad.');
-assert(home.includes('business-identity-public.js?v=1'),'La tienda debe cargar el componente opcional de información legal.');
+assert(home.includes('business-identity-public.js?v=3'),'La tienda debe cargar el componente opcional de información legal.');
 console.log('PASS: módulo legal, RLS propietario, documentos privados y visibilidad pública opcional.');
 
 assert(panel.includes('id="bizVisibilityMode"'),'El administrador debe permitir seleccionar el modo de visibilidad.');
@@ -24,3 +24,10 @@ assert(admin.includes("row.visibility_mode||")&&admin.includes("p_visibility_mod
 assert(admin.includes('/rpc/save_mp_business_identity_v2'),'El administrador debe usar la función segura v2.');
 assert(publicJs.includes("data.visibility_mode==='full'")&&publicJs.includes("data.visibility_mode!=='full'"),'La tienda debe distinguir entre modo discreto y completo.');
 assert(migration.includes("p_visibility_mode not in ('discreet','full','hidden')"),'La base debe validar los tres modos de visibilidad.');
+
+assert((home.match(/<div class="corp-columns">/g)||[]).length===1,'El pie corporativo debe mantener una sola cuadrícula principal.');
+const footer=home.slice(home.indexOf('<div class="corp-columns">'),home.indexOf('</div>\\n<div class="corp-footnote"',home.indexOf('<div class="corp-columns">')));
+assert((footer.match(/<h3 class="corp-heading">/g)||[]).length===4,'El pie debe contener cuatro secciones informativas más la marca: cinco bloques totales.');
+assert(footer.includes('ASESORÍA Y COTIZACIONES')&&!footer.includes('<span class="corp-address">Asesoría y cotizaciones</span>'),'Asesoría debe ser un bloque independiente.');
+assert(home.includes('max-width:1480px')&&home.includes("setProperty('--mpi-admin-footer-columns','5')"),'El pie debe limitar ancho y mantener cinco columnas en escritorio.');
+assert(home.includes('grid-template-columns:repeat(2,minmax(0,1fr))')&&home.includes('grid-template-columns:1fr'),'El pie debe adaptarse a tabletas y móviles.');
