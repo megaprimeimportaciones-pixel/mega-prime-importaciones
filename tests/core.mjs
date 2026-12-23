@@ -584,7 +584,7 @@ assert(footerLayout.includes('height:116px!important;')&&footerLayout.includes('
 assert(footerLayout.includes('position:static!important'),'Los bloques legales y de ubicación deben permanecer en el flujo normal del documento.');
 assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-final-2'),'La tienda debe descargar la corrección de solapamiento móvil.');
 
-assert(footerLayout.includes('MPI-FOOTER-MOBILE-FINAL-v2'),'El pie debe utilizar la corrección móvil final y unificada.');
+assert(footerLayout.includes('MPI-FOOTER-WIDTH-CASCADE-FIX-v3'),'El pie debe corregir las reglas premium de mayor especificidad.');
 assert(footerLayout.includes('flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important'),'La ubicación móvil debe apilar mapa y dirección a ancho completo.');
 assert(footerLayout.includes('width:100%!important;max-width:100%!important;height:145px!important'),'El mapa móvil debe ocupar el ancho del bloque sin estrechar la dirección.');
 assert(footerLayout.includes('grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important'),'Los cuatro bloques deben apilarse sin columnas laterales en móvil.');
@@ -592,4 +592,9 @@ assert(footerLayout.includes('padding-bottom:calc(118px + env(safe-area-inset-bo
 assert(footerLayout.includes('font-size:14px!important;line-height:1.4!important'),'La dirección debe conservar una lectura cómoda en celular.');
 assert(footerLayout.includes('footer.corp-footer .corp-footnote{display:flex!important;flex-direction:column!important;'),'La información legal y el enlace de calculadora deben apilarse sin cortarse.');
 assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-final-2'),'La tienda debe descargar la corrección móvil final.');
+assert(footerLayout.includes('html.mp-store #pieCorporativo.corp-footer .corp-columns{display:grid!important;width:100%!important'),'El contenedor móvil debe ocupar todo el ancho real.');
+assert(footerLayout.includes('grid-template-columns:minmax(0,1fr)!important;grid-auto-columns:minmax(0,1fr)!important;grid-auto-flow:row!important'),'Los cuatro paneles deben apilarse a ancho completo en móvil.');
+assert(footerLayout.includes('width:100vw!important;max-width:100vw!important'),'El pie no debe quedar limitado a media pantalla.');
+assert(footerLayout.includes('grid-template-columns:minmax(0,1.08fr) minmax(0,1fr) minmax(0,1.18fr) minmax(0,1.08fr)!important'),'En escritorio deben mantenerse cuatro columnas.');
 console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
+
