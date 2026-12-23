@@ -520,9 +520,9 @@ assert(materialCalcHtml.includes("CLIPS DE INSTALACIÓN CIELO PVC",'CLIPS DE INS
 assert(materialCalcHtml.includes("clipsInstalacion=cielo*clipsPorPanel"),'Los clips deben multiplicarse por cada panel PVC calculado.');
 assert(!materialCalcHtml.includes("wpcIntSep:")&&!materialCalcHtml.includes("wpcExtSep:"),'WPC no debe configurar separación de clips; estos igualan la cantidad de tacos Fisher.');
 assert(materialCalcHtml.includes("clips=tacos"),'Los clips WPC deben ser exactamente uno por cada taco Fisher.');
-assert(materialCalcHtml.includes("wpcIntScrews:['WPC interior · tornillos por tira/panel (unidades)',3]")&&materialCalcHtml.includes("wpcIntAnchors:['WPC interior · tacos Fisher por tira/panel (unidades)',3]"),'WPC interior debe permitir configurar tornillos y tacos Fisher desde el administrador.');
-assert(materialCalcHtml.includes("wpcExtScrews:['WPC exterior · tornillos por tira/panel (unidades)',3]")&&materialCalcHtml.includes("wpcExtAnchors:['WPC exterior · tacos Fisher por tira/panel (unidades)',3]"),'WPC exterior debe permitir configurar tornillos y tacos Fisher desde el administrador.');
-assert(materialCalcHtml.includes("tornillosPorTira=mp('wpcIntScrews'),tacosPorTira=mp('wpcIntAnchors')")&&materialCalcHtml.includes("tornillosPorTira=mp('wpcExtScrews'),tacosPorTira=mp('wpcExtAnchors')"),'Los cálculos mecánicos WPC deben utilizar los parámetros de fijación por familia.');
+assert(materialCalcHtml.includes("wpcIntFixings:['WPC interior · puntos de fijación por tira/panel (unidades)',3]"),'WPC interior debe tener un único campo entero de puntos de fijación por panel.');
+assert(materialCalcHtml.includes("wpcExtFixings:['WPC exterior · puntos de fijación por tira/panel (unidades)',3]"),'WPC exterior debe tener un único campo entero de puntos de fijación por panel.');
+assert(materialCalcHtml.includes("tornillosPorTira=mp('wpcIntFixings'),tacosPorTira=mp('wpcIntFixings')")&&materialCalcHtml.includes("tornillosPorTira=mp('wpcExtFixings'),tacosPorTira=mp('wpcExtFixings')"),'Los cálculos WPC deben igualar tornillos, tacos y clips mediante un único parámetro por familia.');
 assert(!materialCalcHtml.includes("wpcIntOmegaSep:['")&&!materialCalcHtml.includes("wpcExtOmegaSep:['")&&!materialCalcHtml.includes("input(omegaGrid,MPI_FIELDS.wpcIntOmegaSep")&&!materialCalcHtml.includes("input(omegaGrid,MPI_FIELDS.wpcExtOmegaSep"),'WPC interior y exterior no deben ofrecer parámetros de omegas en configuración ni administrador.');
 assert(!materialCalcHtml.includes("separacionClips=mp('wpcIntSep')")&&!materialCalcHtml.includes("separacionClips=mp('wpcExtSep')")&&materialCalcHtml.includes('clips=tacos'),'WPC interior y exterior deben calcular un clip por cada taco Fisher, sin separación independiente.');
 assert(materialCalcHtml.includes('La cantidad de clips coincide con la cantidad de tacos Fisher')&&!materialCalcHtml.includes('líneas de omega/soporte'),'La fórmula WPC debe excluir omegas y calcular clips 1:1 con tacos Fisher.');
@@ -544,3 +544,7 @@ console.log('PASS: sintaxis JS e inline, configuración ampliada, sesión REST, 
 await import('./panel-draft-files.mjs');
 await import('./panel-draft-cleanup.mjs');
 await import('./store-premium.mjs');
+
+assert(materialCalcHtml.includes('c.params[newKey]=Number.isSafeInteger(current)&&current>=0?current:legacy;'),'La migración debe corregir valores decimales heredados sin perder cantidades enteras válidas.');
+assert(materialCalcHtml.includes("intFix.step='1';intFix.min='0'")&&materialCalcHtml.includes("extFix.step='1';extFix.min='0'"),'Los campos de fijación WPC deben impedir decimales y negativos desde el administrador.');
+assert(materialCalcHtml.includes('filter(code=>/^MPI\\d{5,9}$/.test(code))'),'Los códigos MPI provisionales deben reconocerse correctamente en la validación.');
