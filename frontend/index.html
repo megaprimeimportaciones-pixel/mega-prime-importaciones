@@ -2658,7 +2658,7 @@ window.MPI_cleanConfig=function(input){
  d.hero.featuredIds=Array.isArray(d.hero?.featuredIds)?d.hero.featuredIds.slice(0,24):[];
  d.header.nav=Array.isArray(d.header?.nav)?d.header.nav.slice(0,30):[];
  d.social.items=Array.isArray(d.social?.items)?d.social.items.slice(0,24):[];
- const footerKeys=['brand','imports','location','support'];
+ const footerKeys=['brand','social','imports','location','support'];
  const footerObj=d.footer&&typeof d.footer==='object'?d.footer:{};
  const order=Array.isArray(footerObj.columnOrder)?footerObj.columnOrder:footerKeys;
  footerObj.columnOrder=[...new Set(order.filter(x=>footerKeys.includes(x))),...footerKeys.filter(k=>!order.includes(k))];
