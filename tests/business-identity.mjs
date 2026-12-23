@@ -28,20 +28,21 @@ assert(migration.includes("p_visibility_mode not in ('discreet','full','hidden')
 
 assert((home.match(/<div class="corp-columns">/g)||[]).length===1,'El pie corporativo debe mantener una sola cuadrícula principal.');
 const footer=home.slice(home.indexOf('<div class="corp-columns">'),home.indexOf('</div>\\n<div class="corp-footnote"',home.indexOf('<div class="corp-columns">')));
-assert((footer.match(/<h3 class="corp-heading">/g)||[]).length===4,'El pie debe contener cuatro secciones informativas más la marca: cinco bloques totales.');
-assert(footer.includes('ASESORÍA Y COTIZACIONES')&&!footer.includes('<span class="corp-address">Asesoría y cotizaciones</span>'),'Asesoría debe ser un bloque independiente.');
+assert((footer.match(/data-footer-slot=/g)||[]).length===5,'El pie debe tener cinco bloques independientes en la misma cuadrícula.');
+assert(footer.includes('data-footer-slot="brand"')&&footer.includes('data-footer-slot="social"')&&footer.includes('data-footer-slot="imports"')&&footer.includes('data-footer-slot="location"')&&footer.includes('data-footer-slot="support"'),'El pie debe tener marca, redes, líneas de productos, ubicación y soporte como cinco bloques separados.');
+assert(!footer.includes('data-footer-slot="consult"')&&footer.includes('data-footer-contact'),'Los datos de contacto deben integrarse dentro de calidad y soporte, sin crear una sexta columna.');
 assert(home.includes('max-width:1480px')&&home.includes("setProperty('--mpi-admin-footer-columns','5')"),'El pie debe limitar ancho y mantener cinco columnas en escritorio.');
 assert(home.includes('grid-template-columns:repeat(2,minmax(0,1fr))')&&home.includes('grid-template-columns:1fr'),'El pie debe adaptarse a tabletas y móviles.');
 
 const renderer=home.slice(home.indexOf('function applyFooter(c){'),home.indexOf('function applySocial(c)',home.indexOf('function applyFooter(c){')));
-assert(renderer.includes("const keys=['brand','imports','location','consult','support']"),'El renderizador CMS debe administrar exactamente los cinco bloques.');
+assert(renderer.includes("const keys=['brand','social','imports','location','support']"),'El renderizador CMS debe administrar exactamente los cinco bloques.');
 assert(renderer.includes("host.querySelector('[data-footer-slot=\"'+key+'\"]')"),'Asesoría y soporte deben usar nodos separados y correctos.');
 assert(renderer.includes("mk(f.coverageTitle,[f.coverage])")&&!renderer.includes("mk(f.consultTitle"),'La asesoría no debe duplicarse dentro de ubicación.');
 assert(home.includes("setProperty('--mpi-admin-footer-columns','5')"),'La configuración CMS antigua no debe sobrescribir la cuadrícula de cinco columnas.');
 assert(home.includes('"footerColumns":5')&&home.includes("['footerColumns',1,5]"),'El administrador y sus valores por defecto deben admitir cinco columnas.');
 
-assert(cms.includes("const footerKeys=['brand','imports','location','consult','support']"),'El normalizador del administrador debe conservar los cinco bloques del pie.');
+assert(cms.includes("const footerKeys=['brand','social','imports','location','support']"),'El normalizador del administrador debe conservar los cinco bloques del pie.');
 assert(cms.includes('d.layout.footerColumns=5'),'El administrador debe permitir cinco columnas y no limitar el diseño a cuatro.');
 
 assert(cms.includes('"footerColumns":5'),'Los valores predeterminados del administrador deben iniciar con cinco columnas.');
-assert(cms.includes('footerObj.columnOrder=footerKeys.slice()'),'El normalizador debe imponer el orden estable marca, productos, ubicación, asesoría y soporte.');
+assert(cms.includes('footerObj.columnOrder=footerKeys.slice()'),'El normalizador debe imponer el orden estable marca, redes, productos, ubicación y soporte.');
