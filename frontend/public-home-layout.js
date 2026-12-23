@@ -116,8 +116,8 @@ footer.corp-footer .corp-tag{font-size:9px!important;line-height:1.2!important;p
 footer.corp-footer .corp-muted,footer.corp-footer .corp-pending{font-size:10px!important;line-height:1.3!important;margin:4px 0!important}
 footer.corp-footer .corp-pending{color:#e8b431!important;font-weight:700!important}
 footer.corp-footer .mpi-footer-lockup{display:flex!important;align-items:center!important;gap:0!important;text-decoration:none!important;margin:0 0 7px!important}
-footer.corp-footer .mpi-footer-emblem,footer.corp-footer .mpi-footer-wordmark{display:none!important}
-footer.corp-footer .mp-footer-name{display:inline-block!important;color:#f6f7f7!important;font-size:16px!important;font-weight:850!important;line-height:1.15!important;white-space:normal!important;letter-spacing:0!important}
+footer.corp-footer .mpi-footer-emblem{display:block!important;width:42px!important;height:42px!important;object-fit:contain!important}footer.corp-footer .mpi-footer-wordmark{display:none!important}
+footer.corp-footer .mp-footer-name{display:inline-block!important;color:#f6f7f7!important;font-size:clamp(13px,1.15vw,17px)!important;font-weight:850!important;line-height:1.15!important;white-space:normal!important;letter-spacing:0!important}
 footer.corp-footer .corp-columns>[data-footer-slot="brand"] .corp-muted{display:none!important}
 footer.corp-footer .mpi-footer-social-links{display:flex;align-items:center;gap:13px;margin-top:9px}
 footer.corp-footer .mpi-footer-social-links a{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:#dca62a;color:#061019;text-decoration:none}
@@ -239,7 +239,7 @@ footer.corp-footer .corp-footnote{font-size:9px!important;line-height:1.25!impor
   const keys=['brand','social','imports','location','support'];
   const slots=Object.fromEntries(keys.map(key=>[key,cols.querySelector('[data-footer-slot="'+key+'"]')]));
   if(keys.some(key=>!slots[key]))return;
-  keys.forEach(key=>cols.append(slots[key]));
+  keys.forEach((key,index)=>{if(cols.children[index]!==slots[key])cols.append(slots[key])});
   const location=slots.location;
   window.MPI_BRAND?.renderFooter(config());
   const reviewCards=document.querySelectorAll('#reviewsGrid .review-placeholder');
