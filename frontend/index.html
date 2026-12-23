@@ -222,8 +222,8 @@
 <style id="v22-footer-full-width">
 /* V22: usar el ancho completo disponible y compactar el pie corporativo. */
 .corp-footer{padding-top:22px}
-.corp-footer > .wrap{max-width:none;width:100%;padding-left:clamp(18px,2.2vw,42px);padding-right:clamp(18px,2.2vw,42px)}
-.corp-footer .corp-columns{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,2.2vw,42px);padding-top:22px;padding-bottom:20px}
+.corp-footer > .wrap{max-width:1480px;width:calc(100% - 48px);margin-inline:auto;padding-left:0;padding-right:0}
+.corp-footer .corp-columns{grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.05fr);gap:clamp(14px,1.5vw,24px);padding-top:18px;padding-bottom:16px}
 .corp-footer .corp-heading{margin-top:2px;margin-bottom:12px;line-height:1.3}
 .corp-footer .corp-brand{margin-bottom:11px}
 .corp-footer .corp-body{line-height:1.55;margin-bottom:9px}
@@ -480,8 +480,8 @@
 <style id="v28-footer-horizontal-compact">
 /* V28 · Más ancho útil por bloque de texto, menos saltos de línea y menor altura */
 .corp-footer .corp-columns{
-  grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr) minmax(0,1.23fr) minmax(0,1.05fr);
-  gap:clamp(12px,1.35vw,24px);
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr) minmax(0,.95fr) minmax(0,1fr);
+  gap:clamp(12px,1.25vw,20px);
   padding-top:15px;
   padding-bottom:13px;
 }
@@ -1541,8 +1541,12 @@ html,body{max-width:100%;overflow-x:clip}
   <ul class="corp-list">
    <li><span class="corp-address">Ubicación comercial</span><div>Ecuador</div><div class="corp-pending">Dirección exacta por confirmar</div></li>
    <li><span class="corp-address">Cobertura y envíos</span><div class="corp-muted">Se confirmarán destinos, cobertura y condiciones logísticas al publicar la tienda.</div></li>
-   <li><span class="corp-address">Asesoría y cotizaciones</span><div>Consulta los materiales y prepara tu solicitud en línea. Nuestro equipo te atenderá por el canal comercial.</div></li>
   </ul>
+ </div>
+ <div>
+  <h3 class="corp-heading">ASESORÍA Y COTIZACIONES</h3>
+  <p class="corp-body">Consulta los materiales y prepara tu solicitud en línea. Nuestro equipo te atenderá por el canal comercial.</p>
+  <p class="corp-body"><a href="#catalogo">Explorar productos y solicitar cotización</a></p>
  </div>
  <div>
   <h3 class="corp-heading">CALIDAD Y SOPORTE</h3>
@@ -4732,5 +4736,5 @@ document.addEventListener('keydown',event=>{
 <script defer src="prime-product.js?v=20261221-prime-2"></script>
 <script defer src="premium-prime.js?v=20261221-portada-casa-1&mensajes=20261221-1&pie=20261221-1&vista=20261222-1"></script>
 <script defer src="premium-calc.js?v=20261221-visual-1"></script>
-<script defer src="business-identity-public.js?v=2"></script>
+<script defer src="business-identity-public.js?v=3"></script>
 </body></html>
