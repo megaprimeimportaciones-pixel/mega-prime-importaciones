@@ -596,5 +596,15 @@ assert(footerLayout.includes('html.mp-store #pieCorporativo.corp-footer .corp-co
 assert(footerLayout.includes('grid-template-columns:minmax(0,1fr)!important;grid-auto-columns:minmax(0,1fr)!important;grid-auto-flow:row!important'),'Los cuatro paneles deben apilarse a ancho completo en móvil.');
 assert(footerLayout.includes('width:100vw!important;max-width:100vw!important'),'El pie no debe quedar limitado a media pantalla.');
 assert(footerLayout.includes('grid-template-columns:minmax(0,1.08fr) minmax(0,1fr) minmax(0,1.18fr) minmax(0,1.08fr)!important'),'En escritorio deben mantenerse cuatro columnas.');
+
+assert(footerLayout.includes('MPI-FOOTER-MOBILE-TWO-COLUMNS-v4'),'El pie móvil debe usar dos columnas equilibradas.');
+assert(footerLayout.includes('grid-template-columns:repeat(2,minmax(0,1fr))!important;'),'En móvil deben existir dos columnas reales.');
+assert(footerLayout.includes('grid-column:1/-1!important;grid-row:1!important;'),'La marca y las redes deben ocupar la primera fila completa.');
+assert(footerLayout.includes('grid-column:1!important;grid-row:2!important'),'Líneas de productos debe ocupar la primera columna.');
+assert(footerLayout.includes('grid-column:2!important;grid-row:2!important'),'Calidad y soporte debe ocupar la segunda columna.');
+assert(footerLayout.includes('grid-column:1/-1!important;grid-row:3!important'),'Ubicación debe ocupar una fila completa debajo de las dos columnas.');
+assert(footerLayout.includes('width:100vw!important;max-width:100vw!important;min-width:0!important;'),'El pie móvil debe usar todo el ancho del viewport.');
+assert(footerLayout.includes('grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;'),'El mapa y los datos de ubicación deben estar en filas independientes.');
+assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-two-columns-4'),'La tienda debe descargar el nuevo diseño móvil.');
 console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
 
