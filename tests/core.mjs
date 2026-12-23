@@ -103,7 +103,7 @@ for(const file of ['index.html','catalogo-digital.html']){
  for(const [i,s]of scripts.entries())new vm.Script(s[2],{filename:file+' inline '+i});
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
-assert(panel.includes('cms_shared.js?v=20261223-footer-five-integral-3'),'El administrador debe cargar el CMS compartido actualizado.');
+assert(panel.includes('cms_shared.js?v=20261223-footer-reference-4'),'El administrador debe cargar el CMS compartido actualizado.');
 assert(panel.includes('content-forms.js?v=20261221-edicion-1'),'El administrador debe cargar el editor de marca actualizado.');
 assert(panel.includes('video-management.js?v=20261221-edicion-1'),'El administrador debe cargar el módulo central de administración de videos.');
 const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
@@ -555,12 +555,12 @@ const footerCms=readFileSync(new URL('cms_shared.js',base),'utf8');
 const footerStart=footerHtml.indexOf('<div class="corp-columns">');
 const footerEnd=footerHtml.indexOf('<div class="corp-footnote"',footerStart);
 const footerMarkup=footerHtml.slice(footerStart,footerEnd);
-assert.deepEqual([...footerMarkup.matchAll(/data-footer-slot="([^"]+)"/g)].map(m=>m[1]),['brand','social','imports','location','support'],'El pie debe tener cinco slots únicos en el orden acordado.');
-assert(footerLayout.includes("const keys=['brand','social','imports','location','support']")&&!footerLayout.includes('const [brand,imports,location,support]=[...cols.children]'),'El renderizador debe seleccionar columnas por identidad, nunca por posición.');
+assert.deepEqual([...footerMarkup.matchAll(/data-footer-slot="([^"]+)"/g)].map(m=>m[1]),['brand','imports','social','support','location'],'El pie debe tener cinco slots únicos en el orden acordado.');
+assert(footerLayout.includes("const keys=['brand','imports','social','support','location']")&&!footerLayout.includes('const [brand,imports,location,support]=[...cols.children]'),'El renderizador debe seleccionar columnas por identidad, nunca por posición.');
 assert(!footerLayout.includes('.social-zone{display:none!important')&&!footerLayout.includes('if(zone&&!zone.hidden)zone.hidden=true'),'Las redes deben permanecer en su propio bloque.');
 assert(footerLayout.includes("cols.querySelector('[data-footer-slot=\"'+key+'\"]')"),'El orden del pie debe reconstruirse con selectores estables.');
 assert(footerHtml.includes('grid-template-columns:minmax(0,1.08fr) minmax(0,.78fr) minmax(0,1.08fr) minmax(0,1.08fr) minmax(0,1.18fr)!important'),'El escritorio debe tener cinco columnas en una sola fila.');
-assert(footerCms.includes("const footerKeys=['brand','social','imports','location','support'];"),'El CMS debe conservar los cinco bloques.');
+assert(footerCms.includes("const footerKeys=['brand','imports','social','support','location'];"),'El CMS debe conservar los cinco bloques.');
 
 assert(!footerLayout.includes('.corp-columns>div:nth-child(3)')&&!footerLayout.includes('.corp-columns>div:nth-child(4)'),'Los estilos del pie no deben depender de posiciones antiguas de cuatro columnas.');
 
@@ -571,7 +571,12 @@ const socialRenderer=footerHtml.slice(footerHtml.indexOf('function applySocial(c
 assert(socialRenderer.includes("mapWrap.hidden=true")&&!socialRenderer.includes('mapWrap.hidden=!showMap'),'El mapa no debe duplicarse en la columna de redes.');
 assert(footerHtml.includes("(f.supportItems||[]).forEach(t=>list3.append(el('li','',t)))"),'La lista de soporte no debe duplicar los iconos de verificación.');
 
-assert(footerHtml.includes("const footerKeys=['brand','social','imports','location','support'];"),'El normalizador embebido debe conservar la columna social de forma independiente.');
+assert(footerHtml.includes("const footerKeys=['brand','imports','social','support','location'];"),'El normalizador embebido debe conservar la columna social de forma independiente.');
 
 assert(footerHtml.includes('@media(max-width:900px){.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}}'),'El diseño de cinco columnas debe mantenerse en pantallas de escritorio compactas.');
 assert(footerLayout.includes('@media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:16px!important}'),'El pie solo debe cambiar a dos columnas en tabletas, no en escritorios medianos.');
+
+assert(footerHtml.includes("const footerKeys=['brand','imports','social','support','location'];"),'El CMS embebido debe mantener el orden visual de referencia.');
+assert(footerLayout.includes("const keys=['brand','imports','social','support','location']"),'El renderizador debe mantener el orden de referencia.');
+assert(footerLayout.includes('MPI canonical footer reference'),'El diseño canónico debe ser la última regla de estilo aplicada.');
+assert(!footerLayout.includes('@media(max-width:1100px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2'),'No debe colapsar a dos columnas en portátiles.');
