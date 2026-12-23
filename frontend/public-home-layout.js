@@ -344,6 +344,47 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
   footer.corp-footer .corp-body,footer.corp-footer .corp-list{font-size:7.2px!important}
  }
 `;
+ locationMapStyle.textContent+=`
+/* MPI-MAP-WIDE-CENTER-v1: mapa más ancho y centrado verticalmente junto al texto. */
+@media(min-width:901px){
+ footer.corp-footer .mpi-location-reference{
+  display:grid!important;
+  grid-template-columns:132px minmax(0,1fr)!important;
+  grid-template-rows:auto minmax(82px,1fr)!important;
+  column-gap:8px!important;
+  row-gap:0!important;
+  align-items:stretch!important;
+  min-height:104px!important;
+ }
+ footer.corp-footer .mpi-location-reference>.mpi-location-heading{
+  grid-column:1!important;grid-row:1!important;
+  align-self:start!important;justify-self:start!important;
+  margin:0 0 3px!important;
+ }
+ footer.corp-footer .mpi-location-reference>.mpi-location-left{
+  grid-column:1!important;grid-row:2!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  align-self:stretch!important;min-width:0!important;margin:0!important;padding:0!important;
+ }
+ footer.corp-footer .mpi-location-reference>.mpi-location-right{
+  grid-column:2!important;grid-row:1 / span 2!important;
+  align-self:start!important;min-width:0!important;
+  display:flex!important;flex-direction:column!important;gap:4px!important;
+  margin:0!important;padding:0!important;
+ }
+ footer.corp-footer .mpi-location-map-address{width:100%!important;margin:0!important;padding:0!important}
+ footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map{
+  width:132px!important;max-width:132px!important;
+  height:82px!important;min-height:82px!important;max-height:82px!important;
+  margin:0!important;border-radius:6px!important;
+ }
+ footer.corp-footer .mpi-location-address{margin-top:0!important}
+}
+@media(min-width:901px) and (max-width:1200px){
+ footer.corp-footer .mpi-location-reference{grid-template-columns:116px minmax(0,1fr)!important;min-height:96px!important;grid-template-rows:auto minmax(72px,1fr)!important}
+ footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map{width:116px!important;max-width:116px!important;height:72px!important;min-height:72px!important;max-height:72px!important}
+}
+`;
  document.head.append(locationMapStyle);
  function applyExactFooterReference(){
   const footer=document.querySelector('footer.corp-footer');
