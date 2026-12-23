@@ -41,7 +41,7 @@ assert(home.includes("setProperty('--mpi-admin-footer-columns','5')"),'La config
 assert(home.includes('"footerColumns":5')&&home.includes("['footerColumns',1,5]"),'El administrador y sus valores por defecto deben admitir cinco columnas.');
 
 assert(cms.includes("const footerKeys=['brand','imports','location','consult','support']"),'El normalizador del administrador debe conservar los cinco bloques del pie.');
-assert(cms.includes("['footerColumns',1,5]"),'El administrador debe permitir cinco columnas y no limitar el diseño a cuatro.');
+assert(cms.includes('d.layout.footerColumns=5'),'El administrador debe permitir cinco columnas y no limitar el diseño a cuatro.');
 
 assert(cms.includes('"footerColumns":5'),'Los valores predeterminados del administrador deben iniciar con cinco columnas.');
 assert(cms.includes('footerObj.columnOrder=footerKeys.slice()'),'El normalizador debe imponer el orden estable marca, productos, ubicación, asesoría y soporte.');
