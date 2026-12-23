@@ -570,6 +570,11 @@ assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-four-locatio
 assert(footerLayout.includes('MPI-FOOTER-COMPACT-DESKTOP-v2'),'El renderizador debe aplicar la segunda optimización de altura del pie.');
 assert(footerLayout.includes('height:56px!important;min-height:56px!important;max-height:56px!important'),'El mapa debe mantener su altura compacta visible.');
 assert(footerLayout.includes('MPI-LOCATION-HEADING-RESTORE-v1'),'El título UBICACIÓN debe recuperarse encima del mapa.');
+assert(footerLayout.includes('MPI-LOCATION-ALIGN-COMPACT-v2'),'La dirección debe alinearse con el título y el pie debe reducir su altura.');
+assert(footerLayout.includes('grid-template-columns:76px minmax(0,1fr)!important;grid-template-rows:56px!important'),'El título, mapa y dirección deben compartir la composición compacta de dos columnas.');
+assert(footerLayout.includes('font-size:7.8px!important;line-height:1.08!important'),'Los textos generales deben usar la escala compacta final.');
+assert(footerLayout.includes('height:44px!important;min-height:44px!important;max-height:44px!important'),'El mapa debe reducir su altura sin desaparecer.');
+
 assert(footerLayout.includes('grid-template-rows:auto 56px!important'),'El mapa debe desplazarse debajo del título UBICACIÓN.');
 assert(footerLayout.includes('MPI-LOCATION-HEADING-RESTORE-v1')&&footerLayout.includes('grid-template-rows:auto 56px!important'),'El título UBICACIÓN debe ocupar la fila superior y el mapa quedar debajo.');
 
