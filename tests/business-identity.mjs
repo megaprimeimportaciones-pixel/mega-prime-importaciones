@@ -5,6 +5,7 @@ const panel=read('frontend/panel.html');
 const admin=read('frontend/business-identity-admin.js');
 const publicJs=read('frontend/business-identity-public.js');
 const home=read('frontend/index.html');
+const cms=read('frontend/cms_shared.js');
 const migration=read('supabase/migrations/20261222124500_mp_business_identity_meta_verification.sql')+'\\n'+read('supabase/migrations/20261223130000_mp_business_identity_visibility_modes.sql');
 assert(panel.includes('data-tab="businessIdentityTab"')&&panel.includes('id="businessIdentityTab"'),'El panel debe incluir el módulo exclusivo del propietario.');
 for(const id of ['bizLegalName','bizTradeName','bizActivity','bizMetaStatus','bizVisibilityMode','bizDocuments','bizUploadDocuments','bizSave'])assert(panel.includes('id="'+id+'"'),'Falta el control '+id);
@@ -38,3 +39,6 @@ assert(renderer.includes("host.querySelector('[data-footer-slot=\"'+key+'\"]')")
 assert(renderer.includes("mk(f.coverageTitle,[f.coverage])")&&!renderer.includes("mk(f.consultTitle"),'La asesoría no debe duplicarse dentro de ubicación.');
 assert(home.includes("setProperty('--mpi-admin-footer-columns','5')"),'La configuración CMS antigua no debe sobrescribir la cuadrícula de cinco columnas.');
 assert(home.includes('"footerColumns":5')&&home.includes("['footerColumns',1,5]"),'El administrador y sus valores por defecto deben admitir cinco columnas.');
+
+assert(cms.includes("const footerKeys=['brand','imports','location','consult','support']"),'El normalizador del administrador debe conservar los cinco bloques del pie.');
+assert(cms.includes("['footerColumns',1,5]"),'El administrador debe permitir cinco columnas y no limitar el diseño a cuatro.');
