@@ -2742,7 +2742,7 @@ function validate(raw){
    return !untouched;
  });
  c.outputNames=c.outputNames&&typeof c.outputNames==='object'&&!Array.isArray(c.outputNames)?c.outputNames:{};
- for(const [code,name] of Object.entries(c.outputNames))check(/^MPI\d{5,9}$/.test(code)&&labelOk(name),'Nombre de resultado inválido para '+code+'.');
+ for(const [code,name] of Object.entries(c.outputNames))check(/^MPI\d{5,9}$/.test(code)&&typeof name==='string'&&name.trim().length>0&&name.length<=180,'Nombre de resultado inválido para '+code+'.');
  check(c.familyAccessories.length<=250,'Máximo 250 accesorios adicionales por familia.');
  const familyIds=new Set(),familyCodes=new Set(c.accessories.map(a=>a.code));
  for(const a of c.familyAccessories){check(safeID(a.id)&&Object.hasOwn(builtins,a.system)&&labelOk(a.name)&&/^MPI\d{5,9}$/.test(a.code),'Revisa el accesorio adicional de familia '+(a.name||a.code||a.id||'sin identificar')+'. Verifica familia, nombre y código MPI.');check(typeof a.description==='string'&&a.description.length<=180,'Descripción de accesorio inválida.');check(['unidad','pieza','tira','barra','metro_lineal','metro_cuadrado','caja','cartucho'].includes(a.unit),'Unidad comercial inválida.');for(const k of ['commercialLength','useful','thickness'])if(a[k]!==undefined&&a[k]!=='' )check(positive(a[k],0,10000),'Medida inválida en '+a.name+'.');check(!familyIds.has(a.id),'Identificador duplicado en accesorios por familia.');familyIds.add(a.id);check(!familyCodes.has(a.code),'Código repetido entre accesorios.');familyCodes.add(a.code);checkFormula(a,['area','height','stud','original','length','width','waste'],variablesAccesorio(a,{area:20,height:2.4,stud:.61,original:0,waste:reservaFamilia(a.system,c.params)}));}
@@ -2753,7 +2753,8 @@ function validate(raw){
  const defaults=defaultProductNames();
  c.productNames={...defaults,...(c.productNames&&typeof c.productNames==='object'&&!Array.isArray(c.productNames)?c.productNames:{})};
  for(const [code,name] of Object.entries(c.outputNames)){if(typeof name==='string'&&name.trim()&&c.productNames[code]===defaults[code])c.productNames[code]=name.trim();}
- for(const [code,name] of Object.entries(c.productNames))check([...codigosMPI.values()].includes(code)&&labelOk(name),'Nombre comercial inválido para '+code+'.');
+ const validNameCodes=catalogCodes(c);
+ for(const [code,name] of Object.entries(c.productNames))check(validNameCodes.has(code)&&typeof name==='string'&&name.trim().length>0&&name.length<=180,'Nombre comercial inválido para '+code+'.');
  c.pricing={enabled:false,vatRate:15,items:{},...(c.pricing&&typeof c.pricing==='object'?c.pricing:{})};
  check(typeof c.pricing.enabled==='boolean','La opción de mostrar precios debe ser válida.');
  check(positive(c.pricing.vatRate,0,100),'El IVA debe estar entre 0 y 100 %.');
