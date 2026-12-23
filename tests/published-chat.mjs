@@ -59,7 +59,7 @@ async function checkPage(file, scripts) {
       assert.ok(html.includes('Solicitud de cotización web') && html.includes('function buildWhatsAppQuoteText('));
       assets.push('cart-layout.css','cart-layout.js','quote-messages.js','contact-settings.js',
         'public-integrations.js','animated-chatbot.js','chat-workspace.js','public-home-layout.js',
-        'technical-library.js','technical-library.css');
+        'technical-library.js','technical-library.css','store-footer.css','public-integrations.css','effects.js');
     }
     await Promise.all(assets.map(async name => {
       const tag = name.endsWith('.css') ? 'href' : 'src';

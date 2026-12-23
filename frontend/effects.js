@@ -3,7 +3,8 @@
  if(!('IntersectionObserver'in window)||motion.matches)return;
  document.documentElement.classList.add('mp-effects-enabled');
  const observer=new IntersectionObserver(entries=>{for(const e of entries){if(!e.isIntersecting)continue;e.target.classList.add('mp-is-visible');observer.unobserve(e.target)}},{threshold:.08,rootMargin:'0px 0px -18px 0px'});
- const sections=[['#inicio','hero'],['.benefits','benefits'],['#categorias','categories'],['#calculadora','calculator'],['#catalogo','catalog'],['#experiencia','experience'],['#distribuidores','distributors'],['#resenas','reviews'],['#empresa','company'],['#indicadores','indicators'],['#proveedor','supplier'],['#informacion-tecnica','technical'],['#ubicacion','location'],['#contacto','contact'],['#novedades','updates'],['.social-zone','social'],['.corp-footer','footer']];
+ // El pie se anima como una sola unidad, sin desplazar sus paneles internos.
+ const sections=[['#inicio','hero'],['.benefits','benefits'],['#categorias','categories'],['#calculadora','calculator'],['#catalogo','catalog'],['#experiencia','experience'],['#distribuidores','distributors'],['#resenas','reviews'],['#empresa','company'],['#indicadores','indicators'],['#proveedor','supplier'],['#informacion-tecnica','technical'],['#contacto','contact'],['#novedades','updates'],['.corp-footer','footer']];
  function attach(){
   const config=window.MPI_CMS_ACTIVE||window.MPI_CMS_DEFAULTS;
   if(config?.design?.effectsEnabled===false){document.documentElement.classList.remove('mp-effects-enabled');return}

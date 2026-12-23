@@ -182,7 +182,7 @@ assert.equal((publicHTML.match(/id="cartModal"/g)||[]).length,1,'La tienda debe 
 assert(experienceHTML.includes('02 · Calcula tus materiales')&&experienceHTML.includes('03 · Prepara tu cotización'),'La experiencia debe mostrar los tres pasos sin botones duplicados.');
 const distributorHTML=publicHTML.slice(publicHTML.indexOf('id="distribuidores"'),publicHTML.indexOf('id="resenas"'));
 assert(!distributorHTML.includes('openCart('),'Distribuidores no debe duplicar el botón Cotizar del encabezado.');
-const footerContact=publicHTML.slice(publicHTML.indexOf('Asesoría y cotizaciones'),publicHTML.indexOf('CALIDAD Y SOPORTE'));
+const footerContact=publicHTML.slice(publicHTML.indexOf('<footer class="corp-footer"'),publicHTML.indexOf('</footer>',publicHTML.indexOf('<footer class="corp-footer"')));
 assert(!footerContact.includes('openCart('),'El pie de página no debe repetir la ventana de cotización.');
 const featureRenderer=publicHTML.slice(publicHTML.indexOf('function applyFeatures(c)'),publicHTML.indexOf('function applyBenefits(c)'));
 assert(featureRenderer.includes('(s.cards||[]).forEach(item=>'),'El CMS debe renderizar los tres pasos de experiencia.');
@@ -269,11 +269,6 @@ assert(publicHome.includes('window.MPI_RENDER_HEADER_BRAND(config())'),'El módu
 assert(!publicHome.includes("tagline.textContent='CALIDAD · CONFIANZA · DURABILIDAD'"),'El módulo de portada no debe sobrescribir el eslogan con un valor fijo.');
 assert(publicHome.includes('#experiencia #contacto,#mp-integrations #contacto{display:none!important}'),'El contacto con QR no debe duplicar el botón global de WhatsApp.');
 assert(publicHome.includes('#experiencia .feature-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important'),'La experiencia debe mostrar tres columnas en escritorio.');
-assert(publicHome.includes("locationMapStyle.id='mpi-location-map-space-v1'"),'El mapa de ubicación debe tener un ajuste visual independiente.');
-assert(publicHome.includes('height:82px!important;min-height:82px!important;max-height:82px!important'),'El mapa debe conservar su altura compacta.');
-assert(publicHome.includes('grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr)!important'),'La columna del mapa debe ampliarse sin aumentar la altura del pie.');
-assert(publicHome.includes('footer.corp-footer .mpi-location-left{grid-column:1!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;min-width:0!important}'),'El mapa y la dirección deben quedar debajo del título UBICACIÓN.');
-assert(publicHome.includes('footer.corp-footer .mpi-location-right{grid-column:2!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;min-width:0!important}'),'Llegada y horarios deben permanecer en la segunda columna.');
 
 assert(publicHome.includes('@media(max-width:820px){#experiencia .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}'),'La experiencia debe adaptarse a tabletas.');
 
@@ -549,22 +544,67 @@ assert(materialCalcHtml.includes('c.params[newKey]=Number.isSafeInteger(current)
 assert(materialCalcHtml.includes("intFix.step='1';intFix.min='0'")&&materialCalcHtml.includes("extFix.step='1';extFix.min='0'"),'Los campos de fijación WPC deben impedir decimales y negativos desde el administrador.');
 assert(materialCalcHtml.includes('filter(code=>/^MPI\\d{5,9}$/.test(code))'),'Los códigos MPI provisionales deben reconocerse correctamente en la validación.');
 
-
-const footerHtml=readFileSync(new URL('index.html',base),'utf8');
-const footerLayout=readFileSync(new URL('public-home-layout.js',base),'utf8');
-const footerCms=readFileSync(new URL('cms_shared.js',base),'utf8');
-const footerStart=footerHtml.indexOf('<div class="corp-columns">');
-const footerEnd=footerHtml.indexOf('<div class="corp-footnote"',footerStart);
-const footerMarkup=footerHtml.slice(footerStart,footerEnd);
-assert(footerHtml.includes('grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr)'),'El pie restaurado debe usar la distribución original de cuatro paneles.');
-assert(footerHtml.includes("['footerColumns',1,4]"),'El CMS público debe limitar el pie a cuatro paneles.');
-assert(footerHtml.includes('"footerColumns":4'),'La configuración predeterminada de la tienda debe ser cuatro paneles.');
-assert(footerHtml.includes("const keys=['brand','imports','location','support']"),'El renderizador público debe conservar los cuatro paneles originales.');
-assert(footerCms.includes("const footerKeys=['brand','imports','location','support']"),'El CMS compartido del administrador debe conservar los cuatro paneles.');
-assert(footerHtml.indexOf('<section class="social-zone"')<footerStart,'Las redes sociales deben quedar en la sección independiente anterior a los cuatro paneles.');
-assert(footerHtml.includes('class="social-map" id="ubicacion"'),'El mapa debe permanecer en la sección social/ubicación original.');
-assert(!footerHtml.includes('footer-layout.css'),'La hoja experimental de cinco paneles no debe cargarse en la tienda restaurada.');
-assert(footerLayout.includes('const [brand,imports,location,support]=[...cols.children]')&&!footerLayout.includes('grid-template-columns:repeat(5,minmax(0,1fr))'),'El renderizador debe conservar los cuatro paneles originales y no inyectar cinco columnas.');
-assert(footerHtml.includes('"columnOrder":["brand","imports","location","support"]'),'El orden del pie debe ser marca, productos, ubicación y soporte.');
-assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-four-restore-2'),'La tienda debe forzar la descarga del renderizador restaurado de cuatro paneles.');
-console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
+// Las pruebas se ejecutan con el mismo orden y los mismos nodos que recibe la tienda.
+{
+ const html=publicHomeHtml;
+ const css=readFileSync(new URL('store-footer.css',base),'utf8');
+ const footer=html.slice(html.indexOf('<footer class="corp-footer"'),html.indexOf('</footer>',html.indexOf('<footer class="corp-footer"')));
+ const keys=[...footer.matchAll(/data-footer-slot="([a-z]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(keys,['brand','imports','location','support']);
+ assert(html.includes("['footerColumns',1,4]")&&html.includes('"footerColumns":4'));
+ const shared=readFileSync(new URL('cms_shared.js',base),'utf8');
+ for(const source of [shared,html])assert(source.includes('"columnOrder":'+JSON.stringify(keys)));
+ assert(shared.includes("const footerKeys=['brand','imports','location','support']"));
+ assert.equal(footer.split('<iframe').length-1,1);
+ for(const field of ['social-grid','social-map-address','social-map-hours','social-map-open','corp-footnote']){
+  assert.equal(footer.split('class="'+field+'"').length-1,1,'Debe existir una sola instancia de '+field);
+ }
+ assert.match(footer,/data-footer-slot="brand"[\s\S]*class="social-grid"[\s\S]*data-footer-slot="imports"/);
+ assert.match(footer,/data-footer-slot="location" id="ubicacion"[\s\S]*class="social-map-frame"[\s\S]*data-footer-slot="support"/);
+ assert(footer.indexOf('class="corp-footnote"')>footer.indexOf('data-footer-slot="support"'));
+ assert.match(footer,/https:\/\/preliquidacion\.megaprimeimportaciones\.com\//);
+ assert(!footer.includes('openCart('));
+ for(const name of ['store-footer.css','public-integrations.css','premium-home.css','effects.js','public-home-layout.js']){
+  assert(html.includes('"'+name+'?v=20261223-integral"'),'Falta actualizar el recurso '+name);
+ }
+ for(const source of [publicHome,html,...['public-integrations.css','premium-home.css'].map(file=>readFileSync(new URL(file,base),'utf8'))]){
+  assert.doesNotMatch(source,/\.corp-columns[^{}]*\{[^{}]*grid-template-columns|footerObserver|applyExactFooterReference/,'El pie tiene un solo diseño y un solo renderizador.');
+ }
+ assert(!html.includes('footer-layout.css'));
+ assert.match(css,/@container footer \(min-width:850px\)[\s\S]*repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(css,/@container footer \(min-width:280px\)[\s\S]*repeat\(2,minmax\(0,1fr\)\)[\s\S]*grid-column:1\/-1/);
+ assert.match(css,/@container location [^{]+\{[\s\S]*\.social-map-frame/);
+ assert.doesNotMatch(css,/position:\s*(fixed|absolute)|100vw/);
+ for(const network of ['facebook','instagram','tiktok'])assert(css.includes('data-network="'+network+'"')&&footer.includes('data-network="'+network+'"'));
+ const arrange=vm.runInNewContext('('+html.slice(html.indexOf('function arrangeFooter('),html.indexOf('function applyFooter('))+')');
+ const nodes=Object.fromEntries(keys.map(footerSlot=>[footerSlot,{dataset:{footerSlot}}]));
+ const host={children:Object.values(nodes),dataset:{},insertBefore(node,anchor){
+  this.children.splice(this.children.indexOf(node),1);
+  this.children.splice(this.children.indexOf(anchor),0,node);
+ }};
+ function permutations(ks){
+  return ks.length?ks.flatMap(k=>permutations(ks.filter(x=>x!==k)).map(rest=>[k,...rest])):[[]];
+ }
+ for(const columnOrder of permutations(keys)){
+  for(let mask=0;mask<16;mask++){
+   const columnVisible=Object.fromEntries(keys.map((k,i)=>[k,!!(mask&(1<<i))]));
+   const result=arrange(host,{footer:{columnOrder,columnVisible}});
+   const expected=columnOrder.filter(k=>columnVisible[k]);
+   assert.deepEqual(host.children.map(n=>n.dataset.footerSlot),columnOrder);
+   assert.deepEqual(host.children.filter(n=>!n.hidden).map(n=>n.dataset.footerSlot),expected);
+   assert.equal(host.dataset.order,expected.join(' '));
+   assert.equal(host.dataset.columns,String(Math.max(1,expected.length)));
+   assert.equal(host.hidden,!expected.length);
+   for(const k of keys)assert.equal(result[k],nodes[k]);
+  }
+ }
+ arrange(host,{footer:{columnOrder:['location','location','social']},layout:{footerColumns:2},visibility:{sections:{ubicacion:false}}});
+ assert.equal(host.dataset.order,'brand imports support');
+ assert.equal(host.dataset.columns,'2');
+ arrange(host,{location:{visible:false}});
+ assert(nodes.location.hidden);
+ arrange(host,{});
+ assert.equal(host.dataset.order,keys.join(' '));
+ assert.equal(host.dataset.columns,'4');
+ console.log('PASS pie de tienda: cuatro paneles, 384 combinaciones de orden y visibilidad, mapa único y recursos sincronizados.');
+}
