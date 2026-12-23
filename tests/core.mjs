@@ -561,3 +561,5 @@ assert(!footerLayout.includes('.social-zone{display:none!important')&&!footerLay
 assert(footerLayout.includes("cols.querySelector('[data-footer-slot=\"'+key+'\"]')"),'El orden del pie debe reconstruirse con selectores estables.');
 assert(footerHtml.includes('grid-template-columns:minmax(0,1.08fr) minmax(0,.78fr) minmax(0,1.08fr) minmax(0,1.08fr) minmax(0,1.18fr)!important'),'El escritorio debe tener cinco columnas en una sola fila.');
 assert(footerCms.includes("const footerKeys=['brand','social','imports','location','support'];"),'El CMS debe conservar los cinco bloques.');
+
+assert(!footerLayout.includes('.corp-columns>div:nth-child(3)')&&!footerLayout.includes('.corp-columns>div:nth-child(4)'),'Los estilos del pie no deben depender de posiciones antiguas de cuatro columnas.');
