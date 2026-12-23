@@ -17,7 +17,7 @@ assert(migration.includes('public_visible')&&migration.includes('mp_business_ide
 assert(migration.includes("values ('business-verification-docs','business-verification-docs',false"),'Los documentos acreditativos deben estar en un bucket privado.');
 assert(migration.includes('security invoker')&&migration.includes('revoke all on function public.save_mp_business_identity'),'El guardado debe respetar RLS y no ser ejecutable por visitantes anónimos.');
 assert(publicJs.includes('visible=eq.true')&&publicJs.includes('mpBusinessLegalInfo'),'La tienda solo debe mostrar la información si el propietario activa la visibilidad.');
-assert(home.includes('business-identity-public.js?v=5'),'La tienda debe cargar el componente opcional de información legal.');
+assert(home.includes('business-identity-public.js?v=6'),'La tienda debe cargar el componente opcional de información legal.');
 console.log('PASS: módulo legal, RLS propietario, documentos privados y visibilidad pública opcional.');
 
 assert(panel.includes('id="bizVisibilityMode"'),'El administrador debe permitir seleccionar el modo de visibilidad.');
@@ -46,3 +46,14 @@ assert(cms.includes('d.layout.footerColumns=5'),'El administrador debe permitir 
 
 assert(cms.includes('"footerColumns":5'),'Los valores predeterminados del administrador deben iniciar con cinco columnas.');
 assert(cms.includes('footerObj.columnOrder=footerKeys.slice()'),'El normalizador debe imponer el orden estable marca, redes, productos, ubicación y soporte.');
+
+const socialStart=home.indexOf('<div class="social-zone" data-footer-slot="social"');
+const brandStart=home.indexOf('<div data-footer-slot="brand">',socialStart);
+const locationStart=home.indexOf('<div data-footer-slot="location">');
+const supportStart=home.indexOf('<div data-footer-slot="support">',locationStart);
+const socialBlock=home.slice(socialStart,brandStart);
+const locationBlock=home.slice(locationStart,supportStart);
+assert(!socialBlock.includes('class="social-map"'),'El bloque de redes no debe contener el mapa.');
+assert(locationBlock.includes('class="social-map"'),'El mapa debe pertenecer exclusivamente al bloque de ubicación.');
+assert(home.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important'),'La cuadrícula de escritorio debe forzar cinco columnas en una sola fila.');
+assert(home.includes('const mapWrap=document.querySelector('.social-map')'),'El renderizador del mapa debe localizarlo fuera del bloque social.');
