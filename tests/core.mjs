@@ -561,7 +561,7 @@ assert(footerHtml.includes('"footerColumns":4'),'La configuración predeterminad
 assert(footerHtml.includes("const keys=['brand','imports','location','support']"),'El renderizador debe conservar los cuatro paneles.');
 assert(footerCms.includes("const footerKeys=['brand','imports','location','support']"),'El CMS compartido debe conservar cuatro paneles.');
 assert(footerHtml.includes('"columnOrder":["brand","imports","location","support"]'),'El orden debe ser marca, productos, ubicación y soporte.');
-assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-social-proportions-2'),'La tienda debe descargar el renderizador actualizado.');
+assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-stack-1'),'La tienda debe descargar el renderizador actualizado.');
 assert(footerLayout.includes('const [brand,imports,location,support]=[...cols.children]'),'El renderizador debe mantener los cuatro paneles.');
 assert(footerLayout.includes('MPI-MAP-WIDE-CENTER-v1'),'El mapa debe usar la composición ancha y centrada.');
 assert(footerLayout.includes('grid-template-columns:132px minmax(0,1fr)!important'),'El mapa debe ampliarse hacia el texto.');
