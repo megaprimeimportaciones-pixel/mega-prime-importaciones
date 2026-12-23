@@ -19,28 +19,28 @@ async function load(){
  if(busy)return;busy=true;
  try{
   await ownerCheck();
-  const rows=await MP.table('mp_business_identity_private','?id=eq.1&select=id,legal_name,trade_name,entity_type,activity_type,public_visible,meta_status,document_paths,updated_at');
+  const rows=await MP.table('mp_business_identity_private','?id=eq.1&select=id,legal_name,trade_name,entity_type,activity_type,public_visible,visibility_mode,meta_status,document_paths,updated_at');
   const row=rows[0]||{};
   $('bizLegalName').value=row.legal_name||'';
   $('bizTradeName').value=row.trade_name||'';
   $('bizActivity').value=row.activity_type||'Actividad comercial de persona natural';
-  $('bizPublicVisible').checked=!!row.public_visible;
+  $('bizVisibilityMode').value=row.visibility_mode|| (row.public_visible?'discreet':'hidden');
   $('bizMetaStatus').value=row.meta_status||'pending';
   docs=Array.isArray(row.document_paths)?row.document_paths:[];
-  renderDocs();loaded=true;status('Datos privados cargados. Visibilidad pública: '+(row.public_visible?'activada':'desactivada')+'.');
+  renderDocs();loaded=true;status('Datos privados cargados. Modo de visibilidad: '+$('bizVisibilityMode').selectedOptions[0].text+'.');
  }catch(e){status(e.message)}finally{busy=false}
 }
 async function save(){
  await ownerCheck();
  const legal=$('bizLegalName').value.trim(),trade=$('bizTradeName').value.trim(),activity=$('bizActivity').value.trim();
  if(!legal||!trade||!activity)throw Error('Completa el nombre legal, el nombre comercial y la actividad.');
- const visible=$('bizPublicVisible').checked;
+ const visibilityMode=$('bizVisibilityMode').value;const visible=visibilityMode!=='hidden';
  const result=await MP.request('/rest/v1/rpc/save_mp_business_identity',{method:'POST',body:{
-  p_legal_name:legal,p_trade_name:trade,p_activity_type:activity,p_public_visible:visible,
+  p_legal_name:legal,p_trade_name:trade,p_activity_type:activity,p_public_visible:visible,p_visibility_mode:visibilityMode,
   p_meta_status:$('bizMetaStatus').value,p_document_paths:docs
  }});
  if(!result)throw Error('Supabase no confirmó el guardado.');
- status('Identidad legal guardada. Visibilidad pública '+(visible?'activada':'desactivada')+'.');
+ status('Identidad legal guardada. Modo de visibilidad: '+$('bizVisibilityMode').selectedOptions[0].text+'.');
  window.dispatchEvent(new Event('mp:business-identity-saved'));
 }
 $('bizSave').addEventListener('click',async()=>{
