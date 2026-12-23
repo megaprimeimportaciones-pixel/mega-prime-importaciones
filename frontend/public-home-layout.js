@@ -213,6 +213,18 @@ footer.corp-footer .corp-footnote{padding:5px 0 6px!important;font-size:8px!impo
   footer.corp-footer .corp-list,footer.corp-footer .corp-body{font-size:8px!important}
  }
 `;
+ style.textContent+=`
+/* MPI-LOCATION-HEADING-RESTORE-v1: recuperar UBICACIÓN arriba del mapa. */
+footer.corp-footer .mpi-location-reference{display:grid!important;grid-template-columns:82px minmax(0,1fr)!important;grid-template-rows:auto 56px!important;column-gap:6px!important;row-gap:4px!important;align-items:start!important}
+footer.corp-footer .mpi-location-reference>.mpi-location-heading{grid-column:1/-1!important;grid-row:1!important;display:flex!important;align-items:center!important;gap:4px!important;margin:0 0 2px!important;padding:0!important;font-size:8.5px!important;line-height:1.1!important;color:#e5b64b!important;font-weight:800!important;letter-spacing:.3px!important}
+footer.corp-footer .mpi-location-reference>.mpi-location-heading svg{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important}
+footer.corp-footer .mpi-location-reference>.mpi-location-left{grid-column:1!important;grid-row:2!important;align-self:start!important;margin-top:2px!important}
+footer.corp-footer .mpi-location-reference>.mpi-location-right{grid-column:2!important;grid-row:2!important;align-self:start!important}
+footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map{margin-top:0!important}
+@media(min-width:901px) and (max-width:1200px){
+ footer.corp-footer .mpi-location-reference{grid-template-columns:68px minmax(0,1fr)!important;grid-template-rows:auto 52px!important}
+}
+`;
  document.head.append(style);
 
 
