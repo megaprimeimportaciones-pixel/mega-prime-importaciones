@@ -2567,7 +2567,7 @@ window.MPI_cleanConfig=function(input){
  d.quoteUI.showInfoNotes=d.quoteUI.showInfoNotes===true;
  delete d.quoteUI.savedTitle;
  d.layout={...window.MPI_CMS_DEFAULTS.layout,...(input.layout&&typeof input.layout==='object'?input.layout:{})};
- for(const [k,lo,hi] of [['headerPadding',8,40],['heroMinHeight',300,800],['productImageHeight',110,330],['mapHeight',150,450],['footerTopPadding',10,90],['headerLogoHeight',28,110],['headerNavGap',0,22],['footerColumns',1,4],['footerGap',8,70]])d.layout[k]=Math.max(lo,Math.min(hi,Number(d.layout[k])||lo));
+ for(const [k,lo,hi] of [['headerPadding',8,40],['heroMinHeight',300,800],['productImageHeight',110,330],['mapHeight',150,450],['footerTopPadding',10,90],['headerLogoHeight',28,110],['headerNavGap',0,22],['footerColumns',1,5],['footerGap',8,70]])d.layout[k]=Math.max(lo,Math.min(hi,Number(d.layout[k])||lo));
  d.catalogPrint={...window.MPI_CMS_DEFAULTS.catalogPrint,...(input.catalogPrint&&typeof input.catalogPrint==='object'?input.catalogPrint:{})};
  for(const key of ['company','coverKicker','coverTitle','coverAccent','coverEnd','coverSubtitle','coverFooter','pageFooter','disclaimer','coverDisclaimer'])d.catalogPrint[key]=String(d.catalogPrint[key]??'').slice(0,500);
  for(const key of ['showThumbs','showBenefits','showTechnicalSpecs','showColors','showCoverIndex','showDescription','showSequence'])d.catalogPrint[key]=d.catalogPrint[key]!==false;
@@ -2757,20 +2757,41 @@ function applyProductsCms(c){
  if(typeof applyManagedCatalog==='function')applyManagedCatalog(mapped);
  window.mpiSetHeroFeatured?.(c.hero?.featuredIds?.length?c.hero.featuredIds:active.filter(p=>p.featured).map(p=>p.id));window.MPI_SET_CAROUSEL?.(c.catalog.autoCarousel!==false,c.catalog.autoSeconds);
 }
-function applyFooter(c){window.MPI_BRAND?.renderFooter(c);const f=c.footer||{},host=document.querySelector('.corp-columns');if(!host)return;
- const keys=['brand','imports','location','support'];
- if(!window.MPI_footerNodes){window.MPI_footerNodes=Object.fromEntries(keys.map((k,i)=>[k,host.children[i]]))}
- const refs=window.MPI_footerNodes;const columns=keys.map(k=>refs[k]);if(columns.some(c=>!c))return;
+function applyFooter(c){
+ window.MPI_BRAND?.renderFooter(c);
+ const f=c.footer||{},host=document.querySelector('.corp-columns');if(!host)return;
+ // El HTML contiene cinco bloques fijos: marca, líneas, ubicación, asesoría y soporte.
+ const refs={brand:host.children[0],imports:host.children[1],location:host.children[2],consult:host.children[3],support:host.children[4]};
+ const keys=['brand','imports','location','consult','support'];
+ if(Object.values(refs).some(node=>!node))return;
  const order=Array.isArray(f.columnOrder)?f.columnOrder:keys;
- for(const k of [...new Set([...order,...keys])])if(refs[k])host.append(refs[k]);
- for(const k of keys){refs[k].hidden=f.columnVisible?.[k]===false;refs[k].style.display=refs[k].hidden?'none':''}
+ for(const key of [...new Set([...order,...keys])])if(refs[key])host.append(refs[key]);
+ for(const key of keys){const node=refs[key];node.hidden=f.columnVisible?.[key]===false;node.style.display=node.hidden?'none':''}
  document.querySelector('.corp-footer')?.classList.toggle('mpi-cms-hidden',f.visible===false);
- text('.corp-body',f.description,columns[0]);const body=columns[0].querySelectorAll('.corp-body');if(body[1])body[1].textContent='Empresa: '+(f.company||'');text('.corp-tag',f.tag,columns[0]);text('.corp-muted',f.disclaimer,columns[0]);
- text('.corp-heading',f.importsTitle,columns[1]);const list1=$('.corp-list',columns[1]);if(list1){list1.replaceChildren();(f.imports||[]).forEach(item=>{const li=el('li'),a=el('a','',item.text||'');a.href='#catalogo';a.onclick=(e)=>{e.preventDefault();invoke('category',item.category||'Todos')};li.append(a);list1.append(li)})}
- text('.corp-heading',f.locationTitle,columns[2]);const list2=$('.corp-list',columns[2]);if(list2){list2.replaceChildren();const mk=(title,lines,button)=>{const li=el('li');li.append(el('span','corp-address',title));(lines||[]).forEach((v,i)=>li.append(el('div',i===lines.length-1?'corp-muted':'',v)));if(button){const div=el('div','corp-contact'),btn=el('button','',button);btn.type='button';btn.onclick=openCart;div.append(btn);li.append(div)}list2.append(li)};mk(f.locationName,[window.MP_LOCATION?.resolve(c.location).address||f.location,f.address]);mk(f.coverageTitle,[f.coverage]);mk(f.consultTitle,[f.consult,...(f.email?['Correo: '+f.email]:[]),...(f.phone?['Teléfono: '+f.phone]:[]),...(f.hours?['Horario: '+f.hours]:[])],f.consultButton)}
- text('.corp-heading',f.supportTitle,columns[3]);const list3=$('.corp-list',columns[3]);if(list3){list3.replaceChildren();(f.supportItems||[]).forEach(t=>list3.append(el('li','','✓ '+t)))}text('.corp-pending',f.warning,columns[3]);
+ text('.corp-body',f.description,refs.brand);
+ const body=refs.brand.querySelectorAll('.corp-body');if(body[1])body[1].textContent='Empresa: '+(f.company||'');
+ text('.corp-tag',f.tag,refs.brand);text('.corp-muted',f.disclaimer,refs.brand);
+ text('.corp-heading',f.importsTitle,refs.imports);
+ const list1=$('.corp-list',refs.imports);if(list1){list1.replaceChildren();(f.imports||[]).forEach(item=>{const li=el('li'),a=el('a','',item.text||'');a.href='#catalogo';a.onclick=e=>{e.preventDefault();invoke('category',item.category||'Todos')};li.append(a);list1.append(li)})}
+ text('.corp-heading',f.locationTitle,refs.location);
+ const list2=$('.corp-list',refs.location);
+ if(list2){
+  list2.replaceChildren();
+  const mk=(title,lines)=>{const li=el('li');li.append(el('span','corp-address',title));(lines||[]).filter(Boolean).forEach((value,i)=>li.append(el('div',i===(lines.filter(Boolean).length-1)?'corp-muted':'',value)));list2.append(li)};
+  mk(f.locationName,[window.MP_LOCATION?.resolve(c.location).address||f.location,f.address]);
+  mk(f.coverageTitle,[f.coverage]);
+ }
+ text('.corp-heading',f.consultTitle||'ASESORÍA Y COTIZACIONES',refs.consult);
+ const consultBody=refs.consult.querySelectorAll('.corp-body');
+ if(consultBody[0])consultBody[0].textContent=f.consult||'Consulta los materiales y prepara tu solicitud en línea. Nuestro equipo te atenderá por el canal comercial.';
+ if(consultBody[1])consultBody[1].textContent='Correo: '+(f.email||'')+(f.phone?' · Teléfono: '+f.phone:'')+(f.hours?' · Horario: '+f.hours:'');
+ const consultLink=refs.consult.querySelector('a');if(consultLink){consultLink.textContent=f.consultButton||'Explorar productos y solicitar cotización';consultLink.href='#catalogo'}
+ text('.corp-heading',f.supportTitle,refs.support);
+ const list3=$('.corp-list',refs.support);if(list3){list3.replaceChildren();(f.supportItems||[]).forEach(item=>list3.append(el('li','','✓ '+item)))}
+ text('.corp-pending',f.warning,refs.support);
  const legal=$('.corp-footnote');if(legal){const spans=legal.querySelectorAll('span');if(spans[0])spans[0].textContent=f.legalLeft||'';if(spans[1])spans[1].textContent=f.legalRight||''}
- const logoPairs=[['.mpi-footer-emblem',c.branding.footerLogoEmblem||c.branding.logoEmblem],['.mpi-footer-wordmark',c.branding.footerLogoWordmark||c.branding.logoWordmark]];logoPairs.forEach(([sel,url])=>{const img=$(sel);if(img&&safeImg(url))img.src=photo(safeImg(url))});
+ const logoPairs=[['.mpi-footer-emblem',c.branding.footerLogoEmblem||c.branding.logoEmblem],['.mpi-footer-wordmark',c.branding.footerLogoWordmark||c.branding.logoWordmark]];
+ logoPairs.forEach(([selector,url])=>{const img=$(selector);if(img&&safeImg(url))img.src=photo(safeImg(url))});
 }
 function applySocial(c){const s=c.social||{};text('.social-profiles h3',s.title&&s.title!==root.social.title?s.title:'Síguenos');text('.social-profiles > p',s.description);const zone=$('.social-zone'),grid=zone?.querySelector('.social-grid');if(!grid)return;
  // Reutilizar los SVG de redes existentes como referencia visual.
@@ -4736,5 +4757,5 @@ document.addEventListener('keydown',event=>{
 <script defer src="prime-product.js?v=20261221-prime-2"></script>
 <script defer src="premium-prime.js?v=20261221-portada-casa-1&mensajes=20261221-1&pie=20261221-1&vista=20261222-1"></script>
 <script defer src="premium-calc.js?v=20261221-visual-1"></script>
-<script defer src="business-identity-public.js?v=3"></script>
+<script defer src="business-identity-public.js?v=4"></script>
 </body></html>
