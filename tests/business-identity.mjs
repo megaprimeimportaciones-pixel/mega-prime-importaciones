@@ -7,7 +7,7 @@ const publicJs=read('frontend/business-identity-public.js');
 const home=read('frontend/index.html');
 const migration=read('supabase/migrations/20261222124500_mp_business_identity_meta_verification.sql');
 assert(panel.includes('data-tab="businessIdentityTab"')&&panel.includes('id="businessIdentityTab"'),'El panel debe incluir el módulo exclusivo del propietario.');
-for(const id of ['bizLegalName','bizTradeName','bizActivity','bizMetaStatus','bizPublicVisible','bizDocuments','bizUploadDocuments','bizSave'])assert(panel.includes('id="'+id+'"'),'Falta el control '+id);
+for(const id of ['bizLegalName','bizTradeName','bizActivity','bizMetaStatus','bizVisibilityMode','bizDocuments','bizUploadDocuments','bizSave'])assert(panel.includes('id="'+id+'"'),'Falta el control '+id);
 assert(admin.includes("role!=='owner'"),'La interfaz debe verificar el rol del propietario en el servidor.');
 assert(admin.includes('business-verification-docs')&&admin.includes('10485760'),'Los documentos deben usar un bucket privado con límite de 10 MB.');
 assert(!admin.includes('CHULCO CHULCO GUIDO GONZALO'),'El nombre legal no debe quedar expuesto como dato fijo en archivos públicos.');
