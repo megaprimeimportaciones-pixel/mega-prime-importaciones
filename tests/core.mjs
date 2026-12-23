@@ -505,7 +505,7 @@ assert(materialCalcHtml.includes('window.MPI_CAT_ACCESSORIES=structuredClone(c.a
 assert(materialCalcHtml.includes("section==='Accesorios por familia'"),'Debe existir el editor de accesorios por familia.');
 assert(materialCalcHtml.includes('draft.familyAccessories'),'Los accesorios por familia deben guardarse en el borrador de publicación.');
 assert(materialCalcHtml.includes('const untouched=blank(a.name)&&blank(a.description)&&blank(a.formula)&&blank(a.commercialLength)&&blank(a.useful)&&blank(a.thickness);'),'Las fichas provisionales completamente vacías deben omitirse al publicar y no bloquear otros cambios.');
-assert(materialCalcHtml.includes('...Object.keys(c.productNames).filter(code=>/^MPI\\\\d{5,9}$/.test(code))'),'Los nombres MPI heredados o provisionales deben poder validarse aunque el accesorio provisional haya sido omitido.');
+assert(materialCalcHtml.includes('const validNameCodes=new Set([...catalogCodes(c),...Object.keys(c.outputNames),...Object.keys(c.productNames).filter(code=>'),'Los nombres MPI heredados o provisionales deben poder validarse aunque el accesorio provisional haya sido omitido.');
 assert(materialCalcHtml.includes("name.length<=180,'Nombre comercial inválido para '+code"),'La validación de nombres debe aceptar los 180 caracteres permitidos por el campo del administrador.');
 assert(materialCalcHtml.includes("name.length<=180,'Nombre de resultado inválido para '+code"),'La validación de textos de resultados debe coincidir con el límite del campo editable.');
 assert(materialCalcHtml.includes("reserva=mp('wpcReserva')"),'La reserva WPC interior debe provenir de la configuración.');
