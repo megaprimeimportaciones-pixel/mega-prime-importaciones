@@ -56,4 +56,4 @@ const locationBlock=home.slice(locationStart,supportStart);
 assert(!socialBlock.includes('class="social-map"'),'El bloque de redes no debe contener el mapa.');
 assert(locationBlock.includes('class="social-map"'),'El mapa debe pertenecer exclusivamente al bloque de ubicación.');
 assert(home.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important'),'La cuadrícula de escritorio debe forzar cinco columnas en una sola fila.');
-assert(home.includes('const mapWrap=document.querySelector('.social-map')'),'El renderizador del mapa debe localizarlo fuera del bloque social.');
+assert(home.includes("const mapWrap=document.querySelector('.social-map')"),'El renderizador del mapa debe localizarlo fuera del bloque social.');
