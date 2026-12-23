@@ -566,7 +566,7 @@ assert(footerHtml.includes('class="social-map" id="ubicacion"'),'El mapa debe pe
 assert(!footerHtml.includes('footer-layout.css'),'La hoja experimental de cinco paneles no debe cargarse en la tienda restaurada.');
 assert(footerLayout.includes('const [brand,imports,location,support]=[...cols.children]')&&!footerLayout.includes('grid-template-columns:repeat(5,minmax(0,1fr))'),'El renderizador debe conservar los cuatro paneles originales y no inyectar cinco columnas.');
 assert(footerHtml.includes('"columnOrder":["brand","imports","location","support"]'),'El orden del pie debe ser marca, productos, ubicación y soporte.');
-assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-four-location-heading-1'),'La tienda debe descargar el renderizador compacto de cuatro paneles.');
+assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-four-align-compact-2'),'La tienda debe descargar el renderizador compacto de cuatro paneles.');
 assert(footerLayout.includes('MPI-FOOTER-COMPACT-DESKTOP-v2'),'El renderizador debe aplicar la segunda optimización de altura del pie.');
 assert(footerLayout.includes('height:56px!important;min-height:56px!important;max-height:56px!important'),'El mapa debe mantener su altura compacta visible.');
 assert(footerLayout.includes('MPI-LOCATION-HEADING-RESTORE-v1'),'El título UBICACIÓN debe recuperarse encima del mapa.');
