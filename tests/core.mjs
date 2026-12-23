@@ -579,4 +579,11 @@ assert(footerLayout.includes('@media(max-width:900px){footer.corp-footer .corp-c
 assert(footerHtml.includes("const footerKeys=['brand','imports','social','support','location'];"),'El CMS embebido debe mantener el orden visual de referencia.');
 assert(footerLayout.includes("const keys=['brand','imports','social','support','location']"),'El renderizador debe mantener el orden de referencia.');
 assert(footerLayout.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important'),'El diseño canónico debe ser la última regla de estilo aplicada.');
+assert(footerHtml.includes('footer-layout.css?v=20261223-final-2'),'La tienda debe cargar la hoja final del pie después de los estilos generales.');
+const footerCss=readFileSync(new URL('footer-layout.css',base),'utf8');
+assert(footerCss.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important'),'La hoja final debe fijar cinco columnas iguales.');
+assert(footerCss.includes('.corp-list a:before{content:none!important;display:none!important}'),'La hoja final debe impedir las marcas dobles en las líneas de productos.');
+assert(footerCss.includes('grid-template-columns:repeat(3,minmax(0,48px))!important'),'Los tres iconos sociales deben ocupar una sola fila.');
+assert(footerLayout.includes("maps.google.com/maps?q='+encodeURIComponent(mapQuery)")&&footerLayout.includes("frame.src=embedUrl"),'El mapa debe disponer de una URL de inserción generada desde coordenadas o dirección.');
+
 assert(!footerLayout.includes('@media(max-width:1100px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2'),'No debe colapsar a dos columnas en portátiles.');
