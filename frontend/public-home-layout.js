@@ -560,6 +560,36 @@ footer.corp-footer .mpi-footer-social-links a[href*="tiktok" i] svg {
  footer.corp-footer .mpi-location-reference .mpi-location-mini-map{height:108px!important;min-height:108px!important;max-height:108px!important}
 }
 `;
+ locationMapStyle.textContent+=`
+ /* MPI-FOOTER-MOBILE-FINAL-v2: una sola columna real, sin anchos residuales ni solapamientos. */
+ @media screen and (max-width:760px){
+  body{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))!important}
+  footer.corp-footer,footer.corp-footer>.wrap{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+  footer.corp-footer>.wrap{padding-left:16px!important;padding-right:16px!important}
+  footer.corp-footer .corp-columns{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;row-gap:13px!important;column-gap:0!important;width:100%!important;min-width:0!important;height:auto!important;overflow:visible!important}
+  footer.corp-footer .corp-columns>div,
+  footer.corp-footer .corp-columns>div:nth-child(3){display:block!important;grid-column:1!important;grid-row:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;padding:10px 0!important}
+  footer.corp-footer .mpi-location-reference{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:10px!important;grid-template-columns:none!important;grid-template-rows:none!important;grid-auto-flow:row!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;box-sizing:border-box!important}
+  footer.corp-footer .mpi-location-reference>.mpi-location-heading{display:flex!important;position:static!important;order:0!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;font-size:15px!important;line-height:1.25!important;white-space:normal!important}
+  footer.corp-footer .mpi-location-reference>.mpi-location-left{display:block!important;position:static!important;order:1!important;grid-column:auto!important;grid-row:auto!important;align-self:stretch!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important}
+  footer.corp-footer .mpi-location-reference>.mpi-location-left .mpi-location-map-address{display:block!important;position:static!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important}
+  footer.corp-footer .mpi-location-reference>.mpi-location-left .mpi-location-mini-map{display:block!important;position:relative!important;width:100%!important;max-width:100%!important;height:145px!important;min-height:145px!important;max-height:145px!important;aspect-ratio:16/9!important;margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important}
+  footer.corp-footer .mpi-location-reference>.mpi-location-left .mpi-location-mini-map iframe{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;border:0!important}
+  footer.corp-footer .mpi-location-reference>.mpi-location-right{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;position:static!important;order:2!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;gap:9px!important;margin:0!important;padding:0!important;overflow:visible!important;box-sizing:border-box!important}
+  footer.corp-footer .mpi-location-reference .mpi-location-address{display:block!important;position:static!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;font-size:14px!important;line-height:1.4!important;white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important}
+  footer.corp-footer .mpi-location-reference .mpi-location-subtitle{display:flex!important;position:static!important;align-items:center!important;gap:6px!important;width:100%!important;margin:0 0 2px!important;font-size:13px!important;line-height:1.25!important;white-space:normal!important}
+  footer.corp-footer .mpi-location-reference .mpi-location-subtitle svg{display:block!important;position:static!important;flex:0 0 15px!important;width:15px!important;height:15px!important}
+  footer.corp-footer .mpi-location-reference .mpi-location-hours,
+  footer.corp-footer .mpi-location-reference .mpi-location-arrival{display:block!important;position:static!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;font-size:13px!important;line-height:1.4!important;white-space:pre-line!important;overflow-wrap:break-word!important}
+  footer.corp-footer .corp-footnote{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:7px!important;position:static!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:12px 0 0!important;padding:12px 0!important;overflow:visible!important;box-sizing:border-box!important}
+  footer.corp-footer .corp-footnote *{position:static!important;display:inline!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important}
+  footer.corp-footer .corp-footnote a{display:inline!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+ }
+ @media screen and (max-width:380px){
+  footer.corp-footer .mpi-location-reference>.mpi-location-left .mpi-location-mini-map{height:128px!important;min-height:128px!important;max-height:128px!important}
+  footer.corp-footer .mpi-location-reference .mpi-location-address{font-size:13px!important}
+ }
+`;
  document.head.append(locationMapStyle);
  function applyExactFooterReference(){
   const footer=document.querySelector('footer.corp-footer');
