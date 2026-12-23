@@ -573,6 +573,6 @@ assert(footerHtml.includes('class="social-map" id="ubicacion"'),'La sección ori
 assert(!footerHtml.includes('footer-layout.css'),'No se debe cargar la hoja experimental de cinco paneles.');
 assert(footerLayout.includes('MPI-SOCIAL-GLYPH-SIZE-v2'),'Los iconos sociales deben usar tamaños proporcionados por red.');
 assert(footerLayout.includes('a[aria-label*="Instagram" i] svg'),'Instagram debe tener un tamaño específico para no verse desproporcionado.');
-assert(footerLayout.includes('width:18px !important;')&&footerLayout.includes('width:24px !important;'),'Los símbolos deben escalarse dentro del mismo botón sin modificarlo.');
+assert(footerLayout.includes('width: 18px !important;')&&footerLayout.includes('width: 24px !important;'),'Los símbolos deben escalarse dentro del mismo botón sin modificarlo.');
 assert(!footerLayout.includes('a svg * {'),'No se deben dimensionar los elementos internos de los SVG.');
 console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
