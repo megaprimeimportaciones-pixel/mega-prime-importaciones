@@ -35,7 +35,7 @@ async function save(){
  const legal=$('bizLegalName').value.trim(),trade=$('bizTradeName').value.trim(),activity=$('bizActivity').value.trim();
  if(!legal||!trade||!activity)throw Error('Completa el nombre legal, el nombre comercial y la actividad.');
  const visibilityMode=$('bizVisibilityMode').value;const visible=visibilityMode!=='hidden';
- const result=await MP.request('/rest/v1/rpc/save_mp_business_identity',{method:'POST',body:{
+ const result=await MP.request('/rest/v1/rpc/save_mp_business_identity_v2',{method:'POST',body:{
   p_legal_name:legal,p_trade_name:trade,p_activity_type:activity,p_public_visible:visible,p_visibility_mode:visibilityMode,
   p_meta_status:$('bizMetaStatus').value,p_document_paths:docs
  }});
