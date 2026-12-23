@@ -38,6 +38,7 @@ jobs:
       - name: Validar regresiones antes de publicar
         run: |
           node tests/core.mjs
+          node tests/business-identity.mjs
           node tests/estimator.mjs
           node tests/trade-agreement.mjs
           node tests/preliquidation-calculator.mjs
