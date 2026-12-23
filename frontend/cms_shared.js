@@ -55,7 +55,7 @@ window.MPI_cleanConfig=function(input){
  d.quoteUI.showInfoNotes=d.quoteUI.showInfoNotes===true;
  d.quoteUI.savedTitle=String(d.quoteUI.savedTitle||'Mis cotizaciones guardadas').slice(0,80);
 d.layout={...window.MPI_CMS_DEFAULTS.layout,...(input.layout&&typeof input.layout==='object'?input.layout:{})};
- for(const [k,lo,hi] of [['headerPadding',8,40],['heroMinHeight',300,800],['productImageHeight',110,330],['mapHeight',150,450],['footerTopPadding',10,90],['headerLogoHeight',28,110],['headerNavGap',0,22],['footerColumns',1,4],['footerGap',8,70]])d.layout[k]=Math.max(lo,Math.min(hi,Number(d.layout[k])||lo));
+ for(const [k,lo,hi] of [['headerPadding',8,40],['heroMinHeight',300,800],['productImageHeight',110,330],['mapHeight',150,450],['footerTopPadding',10,90],['headerLogoHeight',28,110],['headerNavGap',0,22],['footerColumns',1,5],['footerGap',8,70]])d.layout[k]=Math.max(lo,Math.min(hi,Number(d.layout[k])||lo));
  d.catalogPrint={...window.MPI_CMS_DEFAULTS.catalogPrint,...(input.catalogPrint&&typeof input.catalogPrint==='object'?input.catalogPrint:{})};
  for(const key of ['company','coverKicker','coverTitle','coverAccent','coverEnd','coverSubtitle','coverFooter','pageFooter','disclaimer','coverDisclaimer'])d.catalogPrint[key]=String(d.catalogPrint[key]??'').slice(0,500);
  for(const key of ['showThumbs','showBenefits','showTechnicalSpecs','showColors','showCoverIndex','showDescription','showSequence'])d.catalogPrint[key]=d.catalogPrint[key]!==false;
@@ -80,7 +80,7 @@ d.layout={...window.MPI_CMS_DEFAULTS.layout,...(input.layout&&typeof input.layou
  d.hero.featuredIds=Array.isArray(d.hero?.featuredIds)?d.hero.featuredIds.slice(0,24):[];
  d.header.nav=Array.isArray(d.header?.nav)?d.header.nav.slice(0,30):[];
  d.social.items=Array.isArray(d.social?.items)?d.social.items.slice(0,24):[];
- const footerKeys=['brand','imports','location','support'];
+ const footerKeys=['brand','imports','location','consult','support'];
  const footerObj=d.footer&&typeof d.footer==='object'?d.footer:{};
  const order=Array.isArray(footerObj.columnOrder)?footerObj.columnOrder:footerKeys;
  footerObj.columnOrder=[...new Set(order.filter(x=>footerKeys.includes(x))),...footerKeys.filter(k=>!order.includes(k))];
