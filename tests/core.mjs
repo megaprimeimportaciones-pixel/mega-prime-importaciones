@@ -103,7 +103,7 @@ for(const file of ['index.html','catalogo-digital.html']){
  for(const [i,s]of scripts.entries())new vm.Script(s[2],{filename:file+' inline '+i});
 }
 const panel=readFileSync(new URL('panel.html',base),'utf8');for(const f of ['integrations-defaults.js','contact-import.js','campaigns.js'])assert(panel.includes(f));
-assert(panel.includes('cms_shared.js?v=20261220-orden-2'),'El administrador debe cargar el CMS compartido actualizado.');
+assert(panel.includes('cms_shared.js?v=20261223-footer-five-integral-2'),'El administrador debe cargar el CMS compartido actualizado.');
 assert(panel.includes('content-forms.js?v=20261221-edicion-1'),'El administrador debe cargar el editor de marca actualizado.');
 assert(panel.includes('video-management.js?v=20261221-edicion-1'),'El administrador debe cargar el módulo central de administración de videos.');
 const cmsShared=readFileSync(new URL('cms_shared.js',base),'utf8');
@@ -548,3 +548,16 @@ await import('./store-premium.mjs');
 assert(materialCalcHtml.includes('c.params[newKey]=Number.isSafeInteger(current)&&current>=0?current:legacy;'),'La migración debe corregir valores decimales heredados sin perder cantidades enteras válidas.');
 assert(materialCalcHtml.includes("intFix.step='1';intFix.min='0'")&&materialCalcHtml.includes("extFix.step='1';extFix.min='0'"),'Los campos de fijación WPC deben impedir decimales y negativos desde el administrador.');
 assert(materialCalcHtml.includes('filter(code=>/^MPI\\d{5,9}$/.test(code))'),'Los códigos MPI provisionales deben reconocerse correctamente en la validación.');
+
+const footerHtml=readFileSync(new URL('index.html',base),'utf8');
+const footerLayout=readFileSync(new URL('public-home-layout.js',base),'utf8');
+const footerCms=readFileSync(new URL('cms_shared.js',base),'utf8');
+const footerStart=footerHtml.indexOf('<div class="corp-columns">');
+const footerEnd=footerHtml.indexOf('<div class="corp-footnote"',footerStart);
+const footerMarkup=footerHtml.slice(footerStart,footerEnd);
+assert.deepEqual([...footerMarkup.matchAll(/data-footer-slot="([^"]+)"/g)].map(m=>m[1]),['brand','social','imports','location','support'],'El pie debe tener cinco slots únicos en el orden acordado.');
+assert(footerLayout.includes("const keys=['brand','social','imports','location','support']")&&!footerLayout.includes('const [brand,imports,location,support]=[...cols.children]'),'El renderizador debe seleccionar columnas por identidad, nunca por posición.');
+assert(!footerLayout.includes('.social-zone{display:none!important')&&!footerLayout.includes('if(zone&&!zone.hidden)zone.hidden=true'),'Las redes deben permanecer en su propio bloque.');
+assert(footerLayout.includes("cols.querySelector('[data-footer-slot=\"'+key+'\"]')"),'El orden del pie debe reconstruirse con selectores estables.');
+assert(footerHtml.includes('grid-template-columns:minmax(0,1.08fr) minmax(0,.78fr) minmax(0,1.08fr) minmax(0,1.08fr) minmax(0,1.18fr)!important'),'El escritorio debe tener cinco columnas en una sola fila.');
+assert(footerCms.includes("const footerKeys=['brand','social','imports','location','support'];"),'El CMS debe conservar los cinco bloques.');
