@@ -10,6 +10,7 @@ create table if not exists public.mp_business_identity_private (
  updated_by uuid references auth.users(id),
  updated_at timestamptz not null default now()
 );
+create index if not exists mp_business_identity_private_updated_by_idx on public.mp_business_identity_private(updated_by) where updated_by is not null;
 create table if not exists public.mp_business_identity_public (
  id smallint primary key default 1 check (id = 1),
  legal_name text not null, trade_name text not null, activity_type text not null,
