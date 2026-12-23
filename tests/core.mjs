@@ -572,3 +572,6 @@ assert(socialRenderer.includes("mapWrap.hidden=true")&&!socialRenderer.includes(
 assert(footerHtml.includes("(f.supportItems||[]).forEach(t=>list3.append(el('li','',t)))"),'La lista de soporte no debe duplicar los iconos de verificación.');
 
 assert(footerHtml.includes("const footerKeys=['brand','social','imports','location','support'];"),'El normalizador embebido debe conservar la columna social de forma independiente.');
+
+assert(footerHtml.includes('@media(max-width:900px){.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}}'),'El diseño de cinco columnas debe mantenerse en pantallas de escritorio compactas.');
+assert(footerLayout.includes('@media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:16px!important}'),'El pie solo debe cambiar a dos columnas en tabletas, no en escritorios medianos.');
