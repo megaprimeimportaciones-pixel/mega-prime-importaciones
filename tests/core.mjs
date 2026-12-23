@@ -549,43 +549,22 @@ assert(materialCalcHtml.includes('c.params[newKey]=Number.isSafeInteger(current)
 assert(materialCalcHtml.includes("intFix.step='1';intFix.min='0'")&&materialCalcHtml.includes("extFix.step='1';extFix.min='0'"),'Los campos de fijación WPC deben impedir decimales y negativos desde el administrador.');
 assert(materialCalcHtml.includes('filter(code=>/^MPI\\d{5,9}$/.test(code))'),'Los códigos MPI provisionales deben reconocerse correctamente en la validación.');
 
+
 const footerHtml=readFileSync(new URL('index.html',base),'utf8');
 const footerLayout=readFileSync(new URL('public-home-layout.js',base),'utf8');
 const footerCms=readFileSync(new URL('cms_shared.js',base),'utf8');
 const footerStart=footerHtml.indexOf('<div class="corp-columns">');
 const footerEnd=footerHtml.indexOf('<div class="corp-footnote"',footerStart);
 const footerMarkup=footerHtml.slice(footerStart,footerEnd);
-assert.deepEqual([...footerMarkup.matchAll(/data-footer-slot="([^"]+)"/g)].map(m=>m[1]),['brand','imports','social','support','location'],'El pie debe tener cinco slots únicos en el orden acordado.');
-assert(footerLayout.includes("const keys=['brand','imports','social','support','location']")&&!footerLayout.includes('const [brand,imports,location,support]=[...cols.children]'),'El renderizador debe seleccionar columnas por identidad, nunca por posición.');
-assert(!footerLayout.includes('.social-zone{display:none!important')&&!footerLayout.includes('if(zone&&!zone.hidden)zone.hidden=true'),'Las redes deben permanecer en su propio bloque.');
-assert(footerLayout.includes("cols.querySelector('[data-footer-slot=\"'+key+'\"]')"),'El orden del pie debe reconstruirse con selectores estables.');
-assert(footerHtml.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important'),'El escritorio debe tener cinco columnas en una sola fila.');
-assert(footerCms.includes("const footerKeys=['brand','imports','social','support','location'];"),'El CMS debe conservar los cinco bloques.');
-
-assert(!footerLayout.includes('.corp-columns>div:nth-child(3)')&&!footerLayout.includes('.corp-columns>div:nth-child(4)'),'Los estilos del pie no deben depender de posiciones antiguas de cuatro columnas.');
-
-assert(footerHtml.includes("['footerColumns',1,5]"),'El normalizador embebido no debe limitar el pie a cuatro columnas.');
-assert(footerHtml.includes('"footerColumns":5')&&!footerHtml.includes('"footerColumns":4'),'La configuración predeterminada pública debe definir cinco columnas.');
-assert(footerHtml.includes('"columnOrder":["brand","imports","social","support","location"]'),'La configuración predeterminada debe incluir redes como columna independiente.');
-const socialRenderer=footerHtml.slice(footerHtml.indexOf('function applySocial(c)'),footerHtml.indexOf('function applyReviews(c)'));
-assert(socialRenderer.includes("mapWrap.hidden=true")&&!socialRenderer.includes('mapWrap.hidden=!showMap'),'El mapa no debe duplicarse en la columna de redes.');
-assert(footerHtml.includes("(f.supportItems||[]).forEach(item=>supportList.append(el('li','',item)))"),'La lista de soporte no debe duplicar los iconos de verificación.');
-
-assert(footerHtml.includes("const footerKeys=['brand','imports','social','support','location'];"),'El normalizador embebido debe conservar la columna social de forma independiente.');
-
-assert(footerHtml.includes('@media(max-width:900px){.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}}'),'El diseño de cinco columnas debe mantenerse en pantallas de escritorio compactas.');
-assert(footerLayout.includes('@media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:16px!important}'),'El pie solo debe cambiar a dos columnas en tabletas, no en escritorios medianos.');
-
-assert(footerHtml.includes("const footerKeys=['brand','imports','social','support','location'];"),'El CMS embebido debe mantener el orden visual de referencia.');
-assert(footerLayout.includes("const keys=['brand','imports','social','support','location']"),'El renderizador debe mantener el orden de referencia.');
-assert(footerLayout.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important'),'El diseño canónico debe ser la última regla de estilo aplicada.');
-assert(footerHtml.includes('footer-layout.css?v=20261223-reference-7'),'La tienda debe cargar la hoja final del pie desde el documento principal.');
-assert(footerHtml.lastIndexOf('footer-layout.css?v=20261223-reference-7')>footerHtml.lastIndexOf('</head>'),'La hoja del pie debe cargarse al final del documento principal, no dentro de una plantilla de impresión.');
-assert(!footerHtml.includes('Estimación V42')||!footerHtml.slice(footerHtml.indexOf('Estimación V42'),footerHtml.indexOf('Estimación V42')+1800).includes('footer-layout.css'),'La plantilla PDF de la calculadora no debe cargar el CSS del pie.');
-const footerCss=readFileSync(new URL('footer-layout.css',base),'utf8');
-assert(footerCss.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important'),'La hoja final debe fijar cinco columnas iguales.');
-assert(footerCss.includes('.corp-list a:before{content:none!important;display:none!important}'),'La hoja final debe impedir las marcas dobles en las líneas de productos.');
-assert(footerCss.includes('grid-template-columns:repeat(3,minmax(0,48px))!important'),'Los tres iconos sociales deben ocupar una sola fila.');
-assert(footerLayout.includes("maps.google.com/maps?q='+encodeURIComponent(mapQuery)")&&footerLayout.includes("frame.src=embedUrl"),'El mapa debe disponer de una URL de inserción generada desde coordenadas o dirección.');
-
-assert(!footerLayout.includes('@media(max-width:1100px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2'),'No debe colapsar a dos columnas en portátiles.');
+assert(footerHtml.includes('grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr)'),'El pie restaurado debe usar la distribución original de cuatro paneles.');
+assert(footerHtml.includes("['footerColumns',1,4]"),'El CMS público debe limitar el pie a cuatro paneles.');
+assert(footerHtml.includes('"footerColumns":4'),'La configuración predeterminada de la tienda debe ser cuatro paneles.');
+assert(footerHtml.includes("const keys=['brand','imports','location','support']"),'El renderizador público debe conservar los cuatro paneles originales.');
+assert(footerCms.includes("const footerKeys=['brand','imports','location','support']"),'El CMS compartido del administrador debe conservar los cuatro paneles.');
+assert(footerHtml.indexOf('<section class="social-zone"')<footerStart,'Las redes sociales deben quedar en la sección independiente anterior a los cuatro paneles.');
+assert(footerHtml.includes('class="social-map" id="ubicacion"'),'El mapa debe permanecer en la sección social/ubicación original.');
+assert(!footerHtml.includes('footer-layout.css'),'La hoja experimental de cinco paneles no debe cargarse en la tienda restaurada.');
+assert(!footerLayout.includes('applyExactFooterReference')&&!footerLayout.includes('grid-template-columns:repeat(5,minmax(0,1fr))'),'El renderizador no debe inyectar el diseño experimental de cinco paneles.');
+assert(footerHtml.includes('"columnOrder":["brand","imports","location","support"]'),'El orden del pie debe ser marca, productos, ubicación y soporte.');
+assert(footerHtml.includes('public-home-layout.js?v=20261220-orden-1'),'La tienda debe utilizar la versión del renderizador vigente cuando funcionaban los cuatro paneles.');
+console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
