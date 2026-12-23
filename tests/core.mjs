@@ -567,7 +567,10 @@ assert(!footerHtml.includes('footer-layout.css'),'La hoja experimental de cinco 
 assert(footerLayout.includes('const [brand,imports,location,support]=[...cols.children]')&&!footerLayout.includes('grid-template-columns:repeat(5,minmax(0,1fr))'),'El renderizador debe conservar los cuatro paneles originales y no inyectar cinco columnas.');
 assert(footerHtml.includes('"columnOrder":["brand","imports","location","support"]'),'El orden del pie debe ser marca, productos, ubicación y soporte.');
 assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-four-compact-1'),'La tienda debe descargar el renderizador compacto de cuatro paneles.');
-assert(footerLayout.includes('MPI-FOOTER-COMPACT-DESKTOP-v1'),'El renderizador debe aplicar la optimización de altura del pie en escritorio.');
+assert(footerLayout.includes('MPI-FOOTER-COMPACT-DESKTOP-v2'),'El renderizador debe aplicar la segunda optimización de altura del pie.');
+assert(footerLayout.includes('height:56px!important;min-height:56px!important;max-height:56px!important'),'El mapa debe mantener su altura compacta visible.');
+assert(footerLayout.includes('font-size:8.5px!important;line-height:1.1!important'),'Los textos del pie deben usar la escala compacta de escritorio.');
+assert(footerLayout.includes('width:23px!important;height:23px!important'),'Los iconos sociales deben reducirse sin desaparecer.');
 assert(footerLayout.includes('grid-template-columns:108px minmax(0,1fr)!important'),'El mapa debe compartir una fila con la dirección para reducir altura sin ocultarlos.');
 assert(footerLayout.includes('mpi-footer-social-links a{width:29px!important;height:29px!important'),'Los iconos sociales deben conservarse visibles en una fila compacta.');
 console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
