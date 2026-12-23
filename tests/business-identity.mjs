@@ -5,7 +5,7 @@ const panel=read('frontend/panel.html');
 const admin=read('frontend/business-identity-admin.js');
 const publicJs=read('frontend/business-identity-public.js');
 const home=read('frontend/index.html');
-const migration=read('supabase/migrations/20261223130000_mp_business_identity_visibility_modes.sql');
+const migration=read('supabase/migrations/20261222124500_mp_business_identity_meta_verification.sql')+'\\n'+read('supabase/migrations/20261223130000_mp_business_identity_visibility_modes.sql');
 assert(panel.includes('data-tab="businessIdentityTab"')&&panel.includes('id="businessIdentityTab"'),'El panel debe incluir el módulo exclusivo del propietario.');
 for(const id of ['bizLegalName','bizTradeName','bizActivity','bizMetaStatus','bizVisibilityMode','bizDocuments','bizUploadDocuments','bizSave'])assert(panel.includes('id="'+id+'"'),'Falta el control '+id);
 assert(admin.includes("role!=='owner'"),'La interfaz debe verificar el rol del propietario en el servidor.');
