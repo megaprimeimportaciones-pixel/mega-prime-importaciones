@@ -561,7 +561,7 @@ assert(footerHtml.includes('"footerColumns":4'),'La configuración predeterminad
 assert(footerHtml.includes("const keys=['brand','imports','location','support']"),'El renderizador debe conservar los cuatro paneles.');
 assert(footerCms.includes("const footerKeys=['brand','imports','location','support']"),'El CMS compartido debe conservar cuatro paneles.');
 assert(footerHtml.includes('"columnOrder":["brand","imports","location","support"]'),'El orden debe ser marca, productos, ubicación y soporte.');
-assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-final-2'),'La tienda debe descargar el renderizador actualizado.');
+assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-two-columns-4'),'La tienda debe descargar el renderizador actualizado.');
 assert(footerLayout.includes('const [brand,imports,location,support]=[...cols.children]'),'El renderizador debe mantener los cuatro paneles.');
 assert(footerLayout.includes('MPI-MAP-WIDE-CENTER-v1'),'El mapa debe usar la composición ancha y centrada.');
 assert(footerLayout.includes('grid-template-columns:132px minmax(0,1fr)!important'),'El mapa debe ampliarse hacia el texto.');
@@ -582,7 +582,7 @@ assert(footerLayout.includes('grid-row:3!important'),'La dirección, cómo llega
 assert(footerLayout.includes('grid-column:1/-1!important'),'La columna de ubicación debe ocupar el ancho disponible en móvil.');
 assert(footerLayout.includes('height:116px!important;')&&footerLayout.includes('height:108px!important;'),'El mapa móvil debe conservar altura visible sin invadir otros bloques.');
 assert(footerLayout.includes('position:static!important'),'Los bloques legales y de ubicación deben permanecer en el flujo normal del documento.');
-assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-final-2'),'La tienda debe descargar la corrección de solapamiento móvil.');
+assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-two-columns-4'),'La tienda debe descargar la corrección de solapamiento móvil.');
 
 assert(footerLayout.includes('MPI-FOOTER-WIDTH-CASCADE-FIX-v3'),'El pie debe corregir las reglas premium de mayor especificidad.');
 assert(footerLayout.includes('flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important'),'La ubicación móvil debe apilar mapa y dirección a ancho completo.');
@@ -591,7 +591,7 @@ assert(footerLayout.includes('grid-template-columns:minmax(0,1fr)!important;grid
 assert(footerLayout.includes('padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))!important'),'La navegación fija debe dejar espacio para el final del pie.');
 assert(footerLayout.includes('font-size:14px!important;line-height:1.4!important'),'La dirección debe conservar una lectura cómoda en celular.');
 assert(footerLayout.includes('footer.corp-footer .corp-footnote{display:flex!important;flex-direction:column!important;'),'La información legal y el enlace de calculadora deben apilarse sin cortarse.');
-assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-final-2'),'La tienda debe descargar la corrección móvil final.');
+assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-two-columns-4'),'La tienda debe descargar la corrección móvil final.');
 assert(footerLayout.includes('html.mp-store #pieCorporativo.corp-footer .corp-columns{display:grid!important;width:100%!important'),'El contenedor móvil debe ocupar todo el ancho real.');
 assert(footerLayout.includes('grid-template-columns:minmax(0,1fr)!important;grid-auto-columns:minmax(0,1fr)!important;grid-auto-flow:row!important'),'Los cuatro paneles deben apilarse a ancho completo en móvil.');
 assert(footerLayout.includes('width:100vw!important;max-width:100vw!important'),'El pie no debe quedar limitado a media pantalla.');
