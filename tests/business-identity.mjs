@@ -27,7 +27,7 @@ assert(publicJs.includes("data.visibility_mode==='full'")&&publicJs.includes("da
 assert(migration.includes("p_visibility_mode not in ('discreet','full','hidden')"),'La base debe validar los tres modos de visibilidad.');
 
 assert((home.match(/<div class="corp-columns">/g)||[]).length===1,'El pie corporativo debe mantener una sola cuadrícula principal.');
-const footer=home.slice(home.indexOf('<div class="corp-columns">'),home.indexOf('</div>\\n<div class="corp-footnote"',home.indexOf('<div class="corp-columns">')));
+const footer=home.slice(home.indexOf('<div class="corp-columns">'),home.indexOf('<div class="corp-footnote"',home.indexOf('<div class="corp-columns">')));
 assert((footer.match(/data-footer-slot=/g)||[]).length===5,'El pie debe tener cinco bloques independientes en la misma cuadrícula.');
 assert(footer.includes('data-footer-slot="brand"')&&footer.includes('data-footer-slot="social"')&&footer.includes('data-footer-slot="imports"')&&footer.includes('data-footer-slot="location"')&&footer.includes('data-footer-slot="support"'),'El pie debe tener marca, redes, líneas de productos, ubicación y soporte como cinco bloques separados.');
 assert(!footer.includes('data-footer-slot="consult"')&&footer.includes('data-footer-contact'),'Los datos de contacto deben integrarse dentro de calidad y soporte, sin crear una sexta columna.');
