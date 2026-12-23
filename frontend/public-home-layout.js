@@ -202,7 +202,7 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
 
 /* Layout definitivo: cinco columnas independientes, con redes como slot 2. */
 style.textContent+=`
-footer.corp-footer .corp-columns{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.78fr) minmax(0,1.08fr) minmax(0,1.08fr) minmax(0,1.18fr)!important;gap:clamp(12px,1.15vw,18px)!important;align-items:start!important;width:100%!important}
+footer.corp-footer .corp-columns{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;align-items:start!important;width:100%!important}
 footer.corp-footer .corp-columns>[data-footer-slot]{display:block;min-width:0!important;width:auto!important;max-width:none!important;box-sizing:border-box!important;padding:0 clamp(7px,.8vw,12px)!important;border-left:1px solid rgba(220,174,52,.4)!important}
 footer.corp-footer .corp-columns>[data-footer-slot="brand"]{border-left:0!important;padding-left:0!important}
 footer.corp-footer .social-zone{display:block!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}
@@ -250,58 +250,69 @@ footer.corp-footer .corp-footnote{font-size:9px!important;line-height:1.25!impor
  }
  `;
  document.head.append(locationMapStyle);
+ style.textContent+=`
+ footer.corp-footer .corp-columns{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:0!important;width:100%!important;align-items:start!important}
+ footer.corp-footer .corp-columns>[data-footer-slot]{grid-row:1!important;grid-column:auto!important;min-width:0!important;max-width:none!important;width:auto!important;float:none!important;clear:none!important;box-sizing:border-box!important;padding:8px clamp(10px,1.2vw,18px)!important;border:0!important;border-left:1px solid rgba(220,174,52,.38)!important;overflow:visible!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="brand"]{border-left:0!important;padding-left:0!important;text-align:center!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-lockup{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-emblem{width:43px!important;height:43px!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-name{font-size:clamp(17px,1.45vw,23px)!important;text-align:center!important;line-height:1.08!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-tagline{justify-content:center!important;font-size:10px!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="brand"] .corp-body{text-align:center!important;font-size:12px!important;line-height:1.4!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="social"]{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;min-height:170px!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-profiles{display:flex!important;flex-direction:column!important;align-items:center!important;width:100%!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-profiles h3{color:#e8b94e!important;font-size:12px!important;line-height:1.25!important;margin:0 0 18px!important;text-align:center!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-profiles p{display:none!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-grid{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;gap:10px!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-item{display:inline-flex!important;flex:0 0 62px!important;width:62px!important;height:62px!important;min-width:62px!important;align-items:center!important;justify-content:center!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-item>span:not(.social-icon){position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-icon{width:62px!important;height:62px!important;border-radius:15px!important;background:linear-gradient(145deg,#f3c957,#d39a26)!important;color:#101a20!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-icon svg{width:31px!important;height:31px!important}
+ footer.corp-footer .corp-heading{font-size:12px!important;line-height:1.25!important;color:#e8b94e!important;margin:0 0 9px!important}
+ footer.corp-footer .corp-list{font-size:12px!important;line-height:1.32!important;gap:6px!important}
+ footer.corp-footer .corp-list li{padding-left:14px!important;line-height:1.32!important}
+ footer.corp-footer .corp-columns>[data-footer-slot="support"] .corp-list li:before{content:'✓'!important;position:absolute!important;left:0!important;top:0!important;color:#e8b94e!important}
+ footer.corp-footer .mpi-location-reference{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;width:100%!important}
+ footer.corp-footer .mpi-location-mini-map{position:relative!important;display:block!important;width:100%!important;height:132px!important;min-height:132px!important;max-height:132px!important;overflow:hidden!important;border-radius:9px!important}
+ footer.corp-footer .mpi-location-mini-map iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important}
+ footer.corp-footer .mpi-location-address{font-size:11px!important;line-height:1.32!important;overflow-wrap:anywhere!important}
+ footer.corp-footer .mpi-location-subtitle{display:flex!important;align-items:center!important;gap:6px!important;color:#e8b94e!important;font-size:11px!important;font-weight:850!important;margin:2px 0 3px!important}
+ footer.corp-footer .mpi-location-hours,footer.corp-footer .mpi-location-arrival{font-size:10px!important;line-height:1.32!important;white-space:pre-line!important}
+ @media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:16px!important}footer.corp-footer .corp-columns>[data-footer-slot]{grid-row:auto!important;padding:12px!important}footer.corp-footer .corp-columns>[data-footer-slot="brand"],footer.corp-footer .corp-columns>[data-footer-slot="imports"],footer.corp-footer .corp-columns>[data-footer-slot="social"]{border-left:0!important}}
+ @media(max-width:620px){footer.corp-footer>.wrap{padding:0 16px!important}footer.corp-footer .corp-columns{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}footer.corp-footer .corp-columns>[data-footer-slot]{grid-row:auto!important;border-left:0!important;border-top:1px solid rgba(220,174,52,.3)!important;padding:12px 0!important}footer.corp-footer .corp-columns>[data-footer-slot="brand"]{border-top:0!important}footer.corp-footer .corp-columns>[data-footer-slot="social"]{min-height:0!important}footer.corp-footer .mpi-location-mini-map{height:150px!important;min-height:150px!important;max-height:150px!important}}
+ `;
+
  function applyExactFooterReference(){
-  const footer=document.querySelector('footer.corp-footer');
-  const cols=footer?.querySelector('.corp-columns');
+  const footer=document.querySelector('footer.corp-footer'),cols=footer?.querySelector('.corp-columns');
   if(!footer||!cols)return;
   const keys=['brand','imports','social','support','location'];
   const slots=Object.fromEntries(keys.map(key=>[key,cols.querySelector('[data-footer-slot="'+key+'"]')]));
   if(keys.some(key=>!slots[key]))return;
   keys.forEach((key,index)=>{if(cols.children[index]!==slots[key])cols.append(slots[key])});
-  const location=slots.location;
   window.MPI_BRAND?.renderFooter(config());
   const reviewCards=document.querySelectorAll('#reviewsGrid .review-placeholder');
   const reviewTitles=['Ejemplo de reseña','Ejemplo de experiencia','Ejemplo de proyecto'];
-  reviewCards.forEach((card,index)=>{
-   const title=card.querySelector('h3'),paragraph=card.querySelector('p');
-   if(title)title.textContent=reviewTitles[index]||'Ejemplo de experiencia';
-   if(paragraph)paragraph.textContent='Reseña pendiente de autorización y publicación.';
-   if(!card.querySelector('.mpi-review-bubble'))card.insertAdjacentHTML('afterbegin','<span class="mpi-review-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9.3 9.3 0 0 1-4-.9L3 21l1.7-4.2A8.4 8.4 0 1 1 20.5 11.5Z"/><circle cx="8.5" cy="11.5" r=".7" fill="#d99e16"/><circle cx="12" cy="11.5" r=".7" fill="#d99e16"/><circle cx="15.5" cy="11.5" r=".7" fill="#d99e16"/></svg></span>');
-  });
-  const locationTitle=location.querySelector('.corp-heading');
-  if(locationTitle&&!locationTitle.querySelector('svg')){
-   locationTitle.classList.add('mpi-location-heading');
-   locationTitle.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8a7.2 7.2 0 0 0-7.2 7.2c0 5.2 7.2 13.2 7.2 13.2S19.2 14.2 19.2 9A7.2 7.2 0 0 0 12 1.8Zm0 10.1a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8Z"/></svg>');
-  }
-  const footerData=config().footer||{};
-  const loc=window.MP_LOCATION?.resolve(config().location||{})||{};
-  const address=loc.address||footerData.location||footerData.address||'Dirección por confirmar';
-  const hours=loc.hours&&loc.hours!=='Horario por confirmar'?loc.hours:(footerData.hours||'Horario por confirmar');
-  const arrival=loc.arrival||'Consulta cómo llegar con nuestro equipo';
-  let locationBlock=location.querySelector('.mpi-location-reference');
-  if(!locationBlock){locationBlock=make('div',undefined,'mpi-location-reference');location.append(locationBlock)}
-  const signature=JSON.stringify([address,hours,arrival,loc.openUrl,loc.embedUrl]);
-  if(locationBlock.dataset.signature!==signature){
-   locationBlock.dataset.signature=signature;
-   locationBlock.replaceChildren();
+  reviewCards.forEach((card,index)=>{const title=card.querySelector('h3'),p=card.querySelector('p');if(title)title.textContent=reviewTitles[index]||'Ejemplo de experiencia';if(p)p.textContent='Reseña pendiente de autorización y publicación.';if(!card.querySelector('.mpi-review-bubble'))card.insertAdjacentHTML('afterbegin','<span class="mpi-review-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9.3 9.3 0 0 1-4-.9L3 21l1.7-4.2A8.4 8.4 0 1 1 20.5 11.5Z"/><circle cx="8.5" cy="11.5" r=".7" fill="#d99e16"/><circle cx="12" cy="11.5" r=".7" fill="#d99e16"/><circle cx="15.5" cy="11.5" r=".7" fill="#d99e16"/></svg></span>')});
+  const location=slots.location,title=location.querySelector('.corp-heading');
+  if(title&&!title.querySelector('svg'))title.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8a7.2 7.2 0 0 0-7.2 7.2c0 5.2 7.2 13.2 7.2 13.2S19.2 14.2 19.2 9A7.2 7.2 0 0 0 12 1.8Zm0 10.1a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8Z"/></svg>');
+  const f=config().footer||{},loc=window.MP_LOCATION?.resolve(config().location||{})||{};
+  const address=loc.address||f.location||f.address||'Dirección por confirmar';
+  const hours=loc.hours&&loc.hours!=='Horario por confirmar'?loc.hours:(f.hours||'Horario por confirmar');
+  const arrival=loc.arrival||'Estacionamiento disponible';
+  let block=location.querySelector('.mpi-location-reference');
+  if(!block){block=make('div',undefined,'mpi-location-reference');location.append(block)}
+  const sig=JSON.stringify([address,hours,arrival,loc.openUrl,loc.embedUrl]);
+  if(block.dataset.signature!==sig){
+   block.dataset.signature=sig;block.replaceChildren();
+   const map=make('div',undefined,'mpi-location-mini-map');
+   if(loc.embedUrl){const frame=make('iframe');frame.src=loc.embedUrl;frame.title='Mapa de ubicación de Mega Prime Importaciones';frame.loading='lazy';frame.referrerPolicy='no-referrer-when-downgrade';frame.setAttribute('aria-label','Mapa de ubicación');map.append(frame)}else map.textContent='Mapa de ubicación';
    const addressNode=make('p',address,'mpi-location-address');
-   const miniMap=make('div',undefined,'mpi-location-mini-map');
-   if(loc.embedUrl){
-    const frame=make('iframe');frame.src=loc.embedUrl;frame.title='Mapa de ubicación de Mega Prime Importaciones';frame.loading='lazy';frame.referrerPolicy='no-referrer-when-downgrade';frame.setAttribute('aria-label','Mapa de ubicación');miniMap.append(frame);
-   }else{miniMap.textContent='Mapa de ubicación';miniMap.style.cssText='display:flex;align-items:center;justify-content:center;color:#b88718;font-size:10px;font-weight:700'}
-   const hoursBox=make('div'),arrivalBox=make('div');
-   const clock='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-   hoursBox.append(make('div','HORARIOS','mpi-location-subtitle'));
-   hoursBox.querySelector('.mpi-location-subtitle').insertAdjacentHTML('afterbegin',clock);
-   hoursBox.append(make('div',hours,'mpi-location-hours'));
-   const directions=make(loc.openUrl?'a':'div','Cómo llegar','mpi-location-subtitle');
+   const directions=make(loc.openUrl?'a':'div','CÓMO LLEGAR','mpi-location-subtitle');
    if(loc.openUrl){directions.href=loc.openUrl;directions.target='_blank';directions.rel='noopener noreferrer';directions.setAttribute('aria-label','Cómo llegar a Mega Prime Importaciones en Google Maps')}
-   directions.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 21 3l-7 18-3-8z"/></svg>');
-   arrivalBox.append(directions,make('div',arrival,'mpi-location-arrival'));
-   const mapBox=make('div',undefined,'mpi-location-map-address');mapBox.append(miniMap);
-   const leftColumn=make('div',undefined,'mpi-location-left');leftColumn.append(mapBox);
-   const rightColumn=make('div',undefined,'mpi-location-right');rightColumn.append(addressNode,arrivalBox,hoursBox);
-   locationBlock.append(locationTitle,leftColumn,rightColumn);
+   directions.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 21 3l-7 18-3-8z"/></svg>');
+   const arrivalNode=make('div',arrival,'mpi-location-arrival'),hoursTitle=make('div','HORARIOS','mpi-location-subtitle');
+   hoursTitle.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>');
+   block.append(map,addressNode,directions,arrivalNode,hoursTitle,make('div',hours,'mpi-location-hours'));
   }
  }
 
