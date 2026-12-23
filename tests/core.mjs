@@ -563,3 +563,10 @@ assert(footerHtml.includes('grid-template-columns:minmax(0,1.08fr) minmax(0,.78f
 assert(footerCms.includes("const footerKeys=['brand','social','imports','location','support'];"),'El CMS debe conservar los cinco bloques.');
 
 assert(!footerLayout.includes('.corp-columns>div:nth-child(3)')&&!footerLayout.includes('.corp-columns>div:nth-child(4)'),'Los estilos del pie no deben depender de posiciones antiguas de cuatro columnas.');
+
+assert(footerHtml.includes("['footerColumns',1,5]"),'El normalizador embebido no debe limitar el pie a cuatro columnas.');
+assert(footerHtml.includes('"footerColumns":5')&&!footerHtml.includes('"footerColumns":4'),'La configuración predeterminada pública debe definir cinco columnas.');
+assert(footerHtml.includes('"columnOrder":["brand","social","imports","location","support"]'),'La configuración predeterminada debe incluir redes como columna independiente.');
+const socialRenderer=footerHtml.slice(footerHtml.indexOf('function applySocial(c)'),footerHtml.indexOf('function applyReviews(c)'));
+assert(socialRenderer.includes("mapWrap.hidden=true")&&!socialRenderer.includes('mapWrap.hidden=!showMap'),'El mapa no debe duplicarse en la columna de redes.');
+assert(footerHtml.includes("(f.supportItems||[]).forEach(t=>list3.append(el('li','',t)))"),'La lista de soporte no debe duplicar los iconos de verificación.');
