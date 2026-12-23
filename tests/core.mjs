@@ -569,7 +569,7 @@ assert(footerHtml.includes('"footerColumns":5')&&!footerHtml.includes('"footerCo
 assert(footerHtml.includes('"columnOrder":["brand","imports","social","support","location"]'),'La configuración predeterminada debe incluir redes como columna independiente.');
 const socialRenderer=footerHtml.slice(footerHtml.indexOf('function applySocial(c)'),footerHtml.indexOf('function applyReviews(c)'));
 assert(socialRenderer.includes("mapWrap.hidden=true")&&!socialRenderer.includes('mapWrap.hidden=!showMap'),'El mapa no debe duplicarse en la columna de redes.');
-assert(footerHtml.includes("(f.supportItems||[]).forEach(t=>list3.append(el('li','',t)))"),'La lista de soporte no debe duplicar los iconos de verificación.');
+assert(footerHtml.includes("(f.supportItems||[]).forEach(item=>supportList.append(el('li','',item)))"),'La lista de soporte no debe duplicar los iconos de verificación.');
 
 assert(footerHtml.includes("const footerKeys=['brand','imports','social','support','location'];"),'El normalizador embebido debe conservar la columna social de forma independiente.');
 
