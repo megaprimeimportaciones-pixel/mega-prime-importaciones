@@ -569,6 +569,10 @@ assert(footerHtml.includes('"columnOrder":["brand","imports","location","support
 assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-four-compact-2'),'La tienda debe descargar el renderizador compacto de cuatro paneles.');
 assert(footerLayout.includes('MPI-FOOTER-COMPACT-DESKTOP-v2'),'El renderizador debe aplicar la segunda optimización de altura del pie.');
 assert(footerLayout.includes('height:56px!important;min-height:56px!important;max-height:56px!important'),'El mapa debe mantener su altura compacta visible.');
+assert(footerLayout.includes('MPI-LOCATION-HEADING-RESTORE-v1'),'El título UBICACIÓN debe recuperarse encima del mapa.');
+assert(footerLayout.includes('grid-template-rows:auto 56px!important'),'El mapa debe desplazarse debajo del título UBICACIÓN.');
+assert(footerLayout.includes('.mpi-location-reference>.mpi-location-heading{grid-column:1/-1!important;grid-row:1!important}'),'El título debe ocupar toda la fila superior de la columna de ubicación.');
+
 assert(footerLayout.includes('font-size:8.5px!important;line-height:1.1!important'),'Los textos del pie deben usar la escala compacta de escritorio.');
 assert(footerLayout.includes('width:23px!important;height:23px!important'),'Los iconos sociales deben reducirse sin desaparecer.');
 assert(footerLayout.includes('grid-template-columns:108px minmax(0,1fr)!important'),'El mapa debe compartir una fila con la dirección para reducir altura sin ocultarlos.');
