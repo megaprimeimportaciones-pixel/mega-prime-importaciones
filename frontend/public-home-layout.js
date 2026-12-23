@@ -649,6 +649,90 @@ footer.corp-footer .mpi-footer-social-links a[href*="tiktok" i] svg {
  `;
  document.head.append(footerFinalStyle);
 
+
+ /* MPI-FOOTER-MOBILE-TWO-COLUMNS-v4: distribución móvil equilibrada y ancho real de viewport. */
+ const footerMobileTwoCols=document.createElement('style');
+ footerMobileTwoCols.id='mpi-footer-mobile-two-columns-v4';
+ footerMobileTwoCols.textContent=`
+ @media screen and (max-width:600px){
+  #pieCorporativo.corp-footer{
+   position:relative!important;left:50%!important;transform:translateX(-50%)!important;
+   display:block!important;width:100vw!important;max-width:100vw!important;min-width:0!important;
+   margin:0!important;padding:16px 0 12px!important;overflow:visible!important;box-sizing:border-box!important;
+  }
+  #pieCorporativo.corp-footer>.wrap{
+   display:block!important;width:100%!important;max-width:none!important;min-width:0!important;
+   margin:0!important;padding:0 16px!important;box-sizing:border-box!important;
+  }
+  #pieCorporativo.corp-footer .corp-columns{
+   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+   grid-template-rows:auto auto auto!important;grid-auto-flow:row!important;
+   width:100%!important;max-width:none!important;min-width:0!important;
+   gap:12px 16px!important;margin:0!important;padding:0!important;align-items:start!important;
+   box-sizing:border-box!important;
+  }
+  #pieCorporativo.corp-footer .corp-columns>div,
+  #pieCorporativo.corp-footer .corp-columns>div:first-child,
+  #pieCorporativo.corp-footer .corp-columns>div:nth-child(2),
+  #pieCorporativo.corp-footer .corp-columns>div:nth-child(3),
+  #pieCorporativo.corp-footer .corp-columns>div:nth-child(4){
+   display:block!important;position:static!important;order:0!important;
+   width:100%!important;max-width:none!important;min-width:0!important;
+   height:auto!important;min-height:0!important;max-height:none!important;
+   margin:0!important;padding:12px 0!important;border:0!important;
+   border-top:1px solid rgba(220,174,52,.35)!important;
+   overflow:visible!important;box-sizing:border-box!important;
+  }
+  /* 1. Marca y redes: fila completa. */
+  #pieCorporativo.corp-footer .corp-columns>div:first-child{
+   grid-column:1/-1!important;grid-row:1!important;
+   border-top:0!important;padding-top:2px!important;
+   text-align:center!important;
+  }
+  #pieCorporativo.corp-footer .corp-columns>div:first-child .mpi-footer-lockup{justify-content:center!important}
+  #pieCorporativo.corp-footer .corp-columns>div:first-child .corp-body,
+  #pieCorporativo.corp-footer .corp-columns>div:first-child .corp-tag{text-align:center!important}
+  #pieCorporativo.corp-footer .mpi-footer-social-heading{text-align:center!important}
+  #pieCorporativo.corp-footer .mpi-footer-social-links{display:flex!important;justify-content:center!important;flex-wrap:wrap!important;gap:10px!important}
+  /* 2 y 3. Dos paneles legibles que aprovechan el ancho del teléfono. */
+  #pieCorporativo.corp-footer .corp-columns>div:nth-child(2){grid-column:1!important;grid-row:2!important}
+  #pieCorporativo.corp-footer .corp-columns>div:nth-child(4){grid-column:2!important;grid-row:2!important}
+  #pieCorporativo.corp-footer .corp-columns>div:nth-child(2),
+  #pieCorporativo.corp-footer .corp-columns>div:nth-child(4){padding:12px 8px 12px 0!important}
+  #pieCorporativo.corp-footer .corp-columns .corp-heading{font-size:12px!important;line-height:1.25!important;letter-spacing:.025em!important;margin:0 0 8px!important;text-align:left!important}
+  #pieCorporativo.corp-footer .corp-columns .corp-list{display:flex!important;flex-direction:column!important;gap:6px!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;font-size:12px!important;line-height:1.32!important}
+  #pieCorporativo.corp-footer .corp-columns .corp-list li{display:block!important;width:100%!important;min-width:0!important;padding:0!important;margin:0!important;font-size:12px!important;line-height:1.32!important;overflow-wrap:anywhere!important;word-break:normal!important}
+  #pieCorporativo.corp-footer .corp-columns .corp-list a{display:inline!important;min-height:0!important;white-space:normal!important}
+  #pieCorporativo.corp-footer .corp-columns>div:nth-child(4) .corp-list li:before{display:none!important}
+  #pieCorporativo.corp-footer .corp-columns>div:nth-child(4) .corp-list li{padding-left:0!important}
+  #pieCorporativo.corp-footer .corp-pending{font-size:11.5px!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+  /* 4. Ubicación ocupa toda la fila: mapa ancho y datos debajo, sin columnas estrechas. */
+  #pieCorporativo.corp-footer .corp-columns>div:nth-child(3){grid-column:1/-1!important;grid-row:3!important;padding:12px 0!important}
+  #pieCorporativo.corp-footer .mpi-location-reference{
+   display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;
+   grid-auto-flow:row!important;gap:9px!important;width:100%!important;max-width:none!important;min-width:0!important;
+   height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;
+  }
+  #pieCorporativo.corp-footer .mpi-location-reference>.mpi-location-heading{grid-column:1!important;grid-row:1!important;position:static!important;width:100%!important;margin:0 0 2px!important;text-align:left!important}
+  #pieCorporativo.corp-footer .mpi-location-reference>.mpi-location-left{grid-column:1!important;grid-row:2!important;position:static!important;display:block!important;width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important}
+  #pieCorporativo.corp-footer .mpi-location-reference>.mpi-location-left .mpi-location-map-address,
+  #pieCorporativo.corp-footer .mpi-location-reference>.mpi-location-left .mpi-location-mini-map{display:block!important;position:relative!important;width:100%!important;max-width:none!important;height:clamp(125px,38vw,165px)!important;min-height:125px!important;max-height:165px!important;margin:0!important;overflow:hidden!important;box-sizing:border-box!important}
+  #pieCorporativo.corp-footer .mpi-location-reference>.mpi-location-left .mpi-location-mini-map iframe{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;border:0!important}
+  #pieCorporativo.corp-footer .mpi-location-reference>.mpi-location-right{grid-column:1!important;grid-row:3!important;position:static!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important;overflow:visible!important}
+  #pieCorporativo.corp-footer .mpi-location-reference .mpi-location-address,
+  #pieCorporativo.corp-footer .mpi-location-reference .mpi-location-hours,
+  #pieCorporativo.corp-footer .mpi-location-reference .mpi-location-arrival{display:block!important;position:static!important;width:100%!important;max-width:none!important;min-width:0!important;font-size:13px!important;line-height:1.38!important;overflow-wrap:anywhere!important}
+  #pieCorporativo.corp-footer .corp-footnote{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;gap:7px!important;width:100%!important;margin:10px 0 0!important;padding:12px 0!important;box-sizing:border-box!important}
+ }
+ @media screen and (max-width:360px){
+  #pieCorporativo.corp-footer .corp-columns{gap:10px 10px!important}
+  #pieCorporativo.corp-footer .corp-columns .corp-heading{font-size:11px!important}
+  #pieCorporativo.corp-footer .corp-columns .corp-list,
+  #pieCorporativo.corp-footer .corp-columns .corp-list li{font-size:11px!important}
+ }
+ `;
+ document.head.append(footerMobileTwoCols);
+
  document.head.append(locationMapStyle);
  function applyExactFooterReference(){
   const footer=document.querySelector('footer.corp-footer');
