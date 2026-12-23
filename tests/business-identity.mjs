@@ -16,7 +16,7 @@ assert(migration.includes('public_visible')&&migration.includes('mp_business_ide
 assert(migration.includes("values ('business-verification-docs','business-verification-docs',false"),'Los documentos acreditativos deben estar en un bucket privado.');
 assert(migration.includes('security invoker')&&migration.includes('revoke all on function public.save_mp_business_identity'),'El guardado debe respetar RLS y no ser ejecutable por visitantes anónimos.');
 assert(publicJs.includes('visible=eq.true')&&publicJs.includes('mpBusinessLegalInfo'),'La tienda solo debe mostrar la información si el propietario activa la visibilidad.');
-assert(home.includes('business-identity-public.js?v=4'),'La tienda debe cargar el componente opcional de información legal.');
+assert(home.includes('business-identity-public.js?v=5'),'La tienda debe cargar el componente opcional de información legal.');
 console.log('PASS: módulo legal, RLS propietario, documentos privados y visibilidad pública opcional.');
 
 assert(panel.includes('id="bizVisibilityMode"'),'El administrador debe permitir seleccionar el modo de visibilidad.');
@@ -34,7 +34,7 @@ assert(home.includes('grid-template-columns:repeat(2,minmax(0,1fr))')&&home.incl
 
 const renderer=home.slice(home.indexOf('function applyFooter(c){'),home.indexOf('function applySocial(c)',home.indexOf('function applyFooter(c){')));
 assert(renderer.includes("const keys=['brand','imports','location','consult','support']"),'El renderizador CMS debe administrar exactamente los cinco bloques.');
-assert(renderer.includes("consult:host.children[3],support:host.children[4]"),'Asesoría y soporte deben usar nodos separados y correctos.');
+assert(renderer.includes("host.querySelector('[data-footer-slot=\"'+key+'\"]')"),'Asesoría y soporte deben usar nodos separados y correctos.');
 assert(renderer.includes("mk(f.coverageTitle,[f.coverage])")&&!renderer.includes("mk(f.consultTitle"),'La asesoría no debe duplicarse dentro de ubicación.');
 assert(home.includes("setProperty('--mpi-admin-footer-columns','5')"),'La configuración CMS antigua no debe sobrescribir la cuadrícula de cinco columnas.');
-assert(home.includes("footerColumns:5")&&home.includes("['footerColumns',1,5]"),'El administrador y sus valores por defecto deben admitir cinco columnas.');
+assert(home.includes('"footerColumns":5')&&home.includes("['footerColumns',1,5]"),'El administrador y sus valores por defecto deben admitir cinco columnas.');
