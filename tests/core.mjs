@@ -564,7 +564,8 @@ assert(materialCalcHtml.includes('filter(code=>/^MPI\\d{5,9}$/.test(code))'),'Lo
  assert(footer.indexOf('class="corp-footnote"')>footer.indexOf('data-footer-slot="support"'));
  assert.match(footer,/https:\/\/preliquidacion\.megaprimeimportaciones\.com\//);
  assert(!footer.includes('openCart('));
- for(const name of ['store-footer.css','public-integrations.css','premium-home.css','effects.js','public-home-layout.js']){
+ assert(html.includes('"store-footer.css?v=20261223-mapa-compacto-1"'),'La tienda debe cargar el mapa compacto.');
+ for(const name of ['public-integrations.css','premium-home.css','effects.js','public-home-layout.js']){
   assert(html.includes('"'+name+'?v=20261223-integral"'),'Falta actualizar el recurso '+name);
  }
  for(const source of [publicHome,html,...['public-integrations.css','premium-home.css'].map(file=>readFileSync(new URL(file,base),'utf8'))]){
@@ -574,6 +575,10 @@ assert(materialCalcHtml.includes('filter(code=>/^MPI\\d{5,9}$/.test(code))'),'Lo
  assert.match(css,/@container footer \(min-width:850px\)[\s\S]*repeat\(4,minmax\(0,1fr\)\)/);
  assert.match(css,/@container footer \(min-width:280px\)[\s\S]*repeat\(2,minmax\(0,1fr\)\)[\s\S]*grid-column:1\/-1/);
  assert.match(css,/@container location [^{]+\{[\s\S]*\.social-map-frame/);
+ const locationPanel=footer.slice(footer.indexOf('id="ubicacion"'),footer.indexOf('data-footer-slot="support"'));
+ assert.match(locationPanel,/<div class="social-map-visual">\s*<h3 class="corp-heading">UBICACIÓN<\/h3>\s*<iframe class="social-map-frame"[^>]*><\/iframe>\s*<\/div>\s*<div class="social-map-info">/);
+ assert.match(css,/\.social-map-frame\s*\{[^}]*width:min\(100%,120px\)[^}]*aspect-ratio:120\s*\/\s*117/);
+ assert.match(css,/\.social-map:has\(\.social-map-frame:not\(\[hidden\]\)\)\s*\{[^}]*grid-template-columns:clamp\(96px,30\.4%,120px\)/);
  assert.doesNotMatch(css,/position:\s*(fixed|absolute)|100vw/);
  for(const network of ['facebook','instagram','tiktok'])assert(css.includes('data-network="'+network+'"')&&footer.includes('data-network="'+network+'"'));
  const arrange=vm.runInNewContext('('+html.slice(html.indexOf('function arrangeFooter('),html.indexOf('function applyFooter('))+')');

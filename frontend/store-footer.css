@@ -63,14 +63,21 @@
 #pieCorporativo .corp-contact-lines {display:grid; grid-template-columns:minmax(0,1fr); gap:5px; margin-top:4px; font-size:.8125rem}
 #pieCorporativo .corp-contact-lines a {color:var(--accent)}
 
-/* Un solo mapa. Su orientación depende del espacio de su panel, incluso tras reordenar el CMS. */
+/* El título y el mapa comparten columna. La dirección empieza a la altura del título. */
 #pieCorporativo #ubicacion {container:location / inline-size}
-#pieCorporativo .social-map {display:grid; gap:10px; align-items:center; grid-template-columns:minmax(0,1fr)}
+#pieCorporativo .social-map {display:grid; gap:10px; grid-template-columns:minmax(0,1fr); text-align:center}
+#pieCorporativo .social-map-visual {
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto;
+  grid-auto-rows:1fr; gap:8px; justify-items:center; align-items:center;
+}
+#pieCorporativo .social-map-visual .corp-heading {margin:0; padding-top:1px}
 #pieCorporativo .social-map-frame {
-  display:block; width:100%; min-width:0; height:clamp(106px,40cqi,145px);
+  display:block; box-sizing:border-box; width:min(100%,120px); min-width:0;
+  height:auto; aspect-ratio:120 / 117;
   border:1px solid #55717f; border-radius:9px; background:#213948;
 }
 #pieCorporativo .social-map-info {min-width:0; font-size:.84375rem; line-height:1.38}
+#pieCorporativo .social-map-address {text-wrap:balance}
 #pieCorporativo :is(.social-map-hours,.social-map-arrival,.social-map-address) {white-space:pre-line}
 #pieCorporativo .social-map-open {
   display:inline-flex; gap:6px; align-items:center; min-height:30px; font-weight:700; color:var(--accent);
@@ -78,11 +85,10 @@
 #pieCorporativo .social-map-open svg {width:16px; height:16px; flex:none}
 #pieCorporativo .corp-hours {margin-top:7px}
 #pieCorporativo .corp-hours strong {margin-bottom:3px; font-size:.75rem; color:white}
-@container location (min-width:305px) {
+@container location (min-width:260px) {
   #pieCorporativo .social-map:has(.social-map-frame:not([hidden])) {
-    grid-template-columns:clamp(112px,38%,190px) minmax(0,1fr);
+    grid-template-columns:clamp(96px,30.4%,120px) minmax(0,1fr);
   }
-  #pieCorporativo .social-map-frame {height:clamp(116px,37cqi,156px)}
 }
 
 #pieCorporativo .corp-footnote {
