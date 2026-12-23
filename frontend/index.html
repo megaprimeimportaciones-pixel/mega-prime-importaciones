@@ -1499,7 +1499,7 @@ html,body{max-width:100%;overflow-x:clip}
 .corp-footer .social-map-details div:first-child{grid-column:auto!important}
 .corp-footer .social-map-details dt{font-size:9px!important}
 .corp-footer .social-map-details dd{font-size:10px!important;overflow-wrap:anywhere!important}
-@media(max-width:1100px){.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:18px!important}.corp-footer .corp-columns>[data-footer-slot]{padding-left:12px!important}.corp-footer .corp-columns>[data-footer-slot="brand"],.corp-footer .corp-columns>[data-footer-slot="imports"]{border-left:0!important;padding-left:0!important}}
+@media(max-width:900px){.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:18px!important}.corp-footer .corp-columns>[data-footer-slot]{padding-left:12px!important}.corp-footer .corp-columns>[data-footer-slot="brand"],.corp-footer .corp-columns>[data-footer-slot="imports"]{border-left:0!important;padding-left:0!important}}
 @media(max-width:620px){.corp-footer .corp-columns{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}.corp-footer .corp-columns>[data-footer-slot]{border-left:0!important;border-top:1px solid rgba(220,174,52,.35)!important;padding:12px 0 0!important}.corp-footer .corp-columns>[data-footer-slot="brand"]{border-top:0!important;padding-top:0!important}.corp-footer .social-icon{width:44px!important;height:44px!important}.corp-footer .social-map-card{grid-template-columns:110px minmax(0,1fr)!important}}
 </style>
 
@@ -1530,8 +1530,55 @@ footer.corp-footer .mpi-location-address{font-size:10px!important;line-height:1.
 footer.corp-footer .mpi-location-subtitle{font-size:10px!important;line-height:1.2!important}
 footer.corp-footer .mpi-location-hours,footer.corp-footer .mpi-location-arrival{font-size:9px!important;line-height:1.3!important;white-space:pre-line!important}
 footer.corp-footer .corp-footnote{font-size:9px!important;line-height:1.25!important}
-@media(max-width:1100px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:16px!important}footer.corp-footer .corp-columns>[data-footer-slot]{padding:0 12px!important}footer.corp-footer .corp-columns>[data-footer-slot="brand"],footer.corp-footer .corp-columns>[data-footer-slot="imports"],footer.corp-footer .corp-columns>[data-footer-slot="location"]{border-left:0!important;padding-left:0!important}}
+@media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:16px!important}footer.corp-footer .corp-columns>[data-footer-slot]{padding:0 12px!important}footer.corp-footer .corp-columns>[data-footer-slot="brand"],footer.corp-footer .corp-columns>[data-footer-slot="imports"],footer.corp-footer .corp-columns>[data-footer-slot="location"]{border-left:0!important;padding-left:0!important}}
 @media(max-width:620px){footer.corp-footer>.wrap{padding:0 18px!important}footer.corp-footer .corp-columns{grid-template-columns:minmax(0,1fr)!important;gap:13px!important;padding:15px 0 10px!important}footer.corp-footer .corp-columns>[data-footer-slot]{border-left:0!important;border-top:1px solid rgba(220,174,52,.38)!important;padding:11px 0 0!important}footer.corp-footer .corp-columns>[data-footer-slot="brand"]{border-top:0!important;padding-top:0!important}footer.corp-footer .mpi-location-mini-map{height:110px!important;min-height:110px!important}footer.corp-footer .social-icon{width:42px!important;height:42px!important}}
+</style>
+
+<style id="mpi-footer-reference-exact-final">
+footer.corp-footer{width:100%!important;background:#07131a!important;color:#e7ecee!important;border-top:3px solid #dcae39!important;padding:0!important}
+footer.corp-footer>.wrap{width:100%!important;max-width:none!important;margin:0!important;padding:0 clamp(18px,2vw,32px)!important}
+footer.corp-footer .corp-columns{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;align-items:start!important;gap:0!important;width:100%!important;padding:18px 0 14px!important;border:0!important}
+footer.corp-footer .corp-columns>[data-footer-slot]{display:block!important;position:relative!important;float:none!important;clear:none!important;grid-column:auto!important;grid-row:1!important;min-width:0!important;width:auto!important;max-width:none!important;min-height:0!important;height:auto!important;box-sizing:border-box!important;margin:0!important;padding:8px clamp(12px,1.35vw,20px)!important;border:0!important;border-left:1px solid rgba(220,174,52,.38)!important;overflow:visible!important}
+footer.corp-footer .corp-columns>[data-footer-slot="brand"]{border-left:0!important;padding-left:0!important;text-align:center!important}
+footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-brand{display:flex!important;justify-content:center!important;margin:0 0 7px!important}
+footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-lockup{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;margin:0 0 7px!important}
+footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-emblem{display:block!important;width:43px!important;height:43px!important;object-fit:contain!important}
+footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-wordmark{display:none!important}
+footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-name{display:block!important;font-size:clamp(17px,1.45vw,23px)!important;line-height:1.08!important;white-space:normal!important;text-align:center!important;font-weight:900!important}
+footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-tagline{display:flex!important;justify-content:center!important;flex-wrap:wrap!important;font-size:10px!important;line-height:1.25!important;letter-spacing:.35px!important;text-align:center!important}
+footer.corp-footer .corp-columns>[data-footer-slot="brand"] .corp-body{font-size:12px!important;line-height:1.4!important;text-align:center!important;margin:7px 0!important}
+footer.corp-footer .corp-columns>[data-footer-slot="brand"] .corp-tag{display:inline-flex!important;justify-content:center!important;max-width:100%!important;font-size:9px!important;line-height:1.2!important;padding:6px 9px!important;margin:7px auto 0!important;text-align:center!important}
+footer.corp-footer .corp-columns>[data-footer-slot="brand"] .corp-muted{display:none!important}
+footer.corp-footer .corp-heading{display:block!important;color:#e8b94e!important;font-size:12px!important;line-height:1.25!important;font-weight:850!important;letter-spacing:.55px!important;margin:0 0 9px!important;text-transform:uppercase!important}
+footer.corp-footer .corp-list{display:grid!important;gap:6px!important;margin:0!important;padding:0!important;list-style:none!important;color:#e1e7e9!important;font-size:12px!important;line-height:1.32!important}
+footer.corp-footer .corp-list li{position:relative!important;min-width:0!important;margin:0!important;padding:0 0 0 14px!important;line-height:1.32!important;overflow-wrap:anywhere!important;list-style:none!important}
+footer.corp-footer .corp-list li:before{content:'✓'!important;position:absolute!important;left:0!important;top:0!important;color:#e8b94e!important;font-weight:900!important}
+footer.corp-footer .corp-list a{color:#e1e7e9!important;text-decoration:none!important}
+footer.corp-footer .corp-columns>[data-footer-slot="social"]{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;min-height:170px!important}
+footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-profiles{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:none!important;text-align:center!important}
+footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-profiles h3{display:block!important;width:100%!important;color:#e8b94e!important;font-size:12px!important;line-height:1.25!important;font-weight:850!important;letter-spacing:.45px!important;text-transform:uppercase!important;margin:0 0 18px!important;text-align:center!important}
+footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-profiles p{display:none!important}
+footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-grid{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;gap:10px!important;width:100%!important}
+footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-item{display:inline-flex!important;flex:0 0 62px!important;width:62px!important;min-width:62px!important;height:62px!important;align-items:center!important;justify-content:center!important;position:relative!important;text-decoration:none!important}
+footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-item>span:not(.social-icon){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-icon{display:flex!important;width:62px!important;height:62px!important;align-items:center!important;justify-content:center!important;border-radius:15px!important;background:linear-gradient(145deg,#f3c957,#d39a26)!important;color:#101a20!important;border:1px solid rgba(255,225,142,.6)!important;box-shadow:0 3px 8px rgba(0,0,0,.22)!important}
+footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-icon svg{display:block!important;width:31px!important;height:31px!important;max-width:31px!important;max-height:31px!important}
+footer.corp-footer .corp-support-contact{margin-top:9px!important;padding-top:7px!important;border-top:1px solid rgba(220,174,52,.22)!important}
+footer.corp-footer .corp-support-line{font-size:10px!important;line-height:1.3!important;margin:3px 0!important;color:#d5dfe2!important;overflow-wrap:anywhere!important}
+footer.corp-footer .corp-support-line strong{color:#e8b94e!important}
+footer.corp-footer .corp-support-promise,footer.corp-footer .corp-pending{font-size:10px!important;line-height:1.32!important;margin:7px 0 0!important;color:#e8b94e!important}
+footer.corp-footer .corp-columns>[data-footer-slot="location"] .corp-heading{display:flex!important;align-items:center!important;gap:6px!important}
+footer.corp-footer .mpi-location-reference{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;width:100%!important;margin:0!important}
+footer.corp-footer .mpi-location-heading{display:none!important}
+footer.corp-footer .mpi-location-mini-map{display:block!important;position:relative!important;width:100%!important;max-width:none!important;height:132px!important;min-height:132px!important;max-height:132px!important;overflow:hidden!important;border-radius:9px!important;background:#e9e5d9!important;border:1px solid rgba(220,174,52,.38)!important}
+footer.corp-footer .mpi-location-mini-map iframe{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;border:0!important}
+footer.corp-footer .mpi-location-address{display:block!important;margin:2px 0 0!important;color:#dbe3e6!important;font-size:11px!important;line-height:1.32!important;overflow-wrap:anywhere!important}
+footer.corp-footer .mpi-location-subtitle{display:flex!important;align-items:center!important;gap:6px!important;margin:2px 0 3px!important;color:#e8b94e!important;font-size:11px!important;line-height:1.2!important;font-weight:850!important;text-transform:uppercase!important}
+footer.corp-footer .mpi-location-subtitle svg{width:14px!important;height:14px!important;flex:none!important;stroke:#e8b94e!important;fill:none!important;stroke-width:2!important}
+footer.corp-footer .mpi-location-hours,footer.corp-footer .mpi-location-arrival{display:block!important;color:#dbe3e6!important;font-size:10px!important;line-height:1.32!important;white-space:pre-line!important;overflow-wrap:anywhere!important}
+footer.corp-footer .corp-footnote{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important;border-top:1px solid rgba(220,174,52,.2)!important;padding:8px 0 9px!important;margin:0!important;color:#aebbc0!important;font-size:10px!important;line-height:1.25!important}
+@media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:18px!important}footer.corp-footer .corp-columns>[data-footer-slot]{grid-row:auto!important;padding:12px!important}footer.corp-footer .corp-columns>[data-footer-slot="brand"],footer.corp-footer .corp-columns>[data-footer-slot="social"],footer.corp-footer .corp-columns>[data-footer-slot="imports"]{border-left:0!important}}
+@media(max-width:620px){footer.corp-footer>.wrap{padding:0 16px!important}footer.corp-footer .corp-columns{grid-template-columns:minmax(0,1fr)!important;gap:13px!important;padding:14px 0 10px!important}footer.corp-footer .corp-columns>[data-footer-slot]{grid-row:auto!important;border-left:0!important;border-top:1px solid rgba(220,174,52,.3)!important;padding:12px 0!important}footer.corp-footer .corp-columns>[data-footer-slot="brand"]{border-top:0!important;padding-top:0!important}footer.corp-footer .corp-columns>[data-footer-slot="brand"] .mpi-footer-lockup{flex-direction:row!important;justify-content:center!important}footer.corp-footer .corp-columns>[data-footer-slot="social"]{min-height:0!important}footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-item,footer.corp-footer .corp-columns>[data-footer-slot="social"] .social-icon{width:52px!important;height:52px!important;min-width:52px!important;flex-basis:52px!important}footer.corp-footer .mpi-location-mini-map{height:150px!important;min-height:150px!important;max-height:150px!important}}
 </style>
 </head><body>
 <div id="mpi81-publication-gate" role="status" aria-live="polite" hidden><div class="mpi81-gate-card"><h2>Mega Prime Importaciones</h2><p id="mpi81-gate-message">Cargando catálogo publicado…</p></div></div>
@@ -1566,18 +1613,14 @@ footer.corp-footer .corp-footnote{font-size:9px!important;line-height:1.25!impor
 <div class="wrap">
 
 <div class="corp-columns">
- <div data-footer-slot="brand">
+<div data-footer-slot="brand">
   <div class="corp-brand mpi-footer-brand"><a class="mpi-footer-lockup" href="#inicio" aria-label="Mega Prime Importaciones — Volver al inicio"><img class="mpi-footer-emblem" data-mpi-fallback="assets/mpi-emblem.webp" src="assets/mpi-emblem.webp" alt="" width="68" height="62" loading="lazy" onerror="if(this.src!==this.dataset.mpiFallback){this.src=this.dataset.mpiFallback}"><img class="mpi-footer-wordmark" data-mpi-fallback="assets/mpi-wordmark.webp" src="assets/mpi-wordmark.webp" alt="Mega Prime Importaciones — Cubiertas, acabados y herramientas" width="230" height="40" loading="lazy" onerror="if(this.src!==this.dataset.mpiFallback){this.src=this.dataset.mpiFallback}"></a></div>
   <p class="corp-body">Soluciones para construcción y remodelación: cubiertas, policarbonato, cielos rasos PVC, revestimientos, pisos, herramientas y maquinarias.</p>
   <p class="corp-body"><strong style="color:#fff">Empresa:</strong> Mega Prime Importaciones · Ecuador</p>
   <span class="corp-tag">Catálogo de productos y cotizaciones</span>
   <p class="corp-muted">Las fichas, precios y disponibilidad deben validarse antes de publicar la tienda para ventas reales.</p>
  </div>
- <section class="social-zone" data-footer-slot="social" aria-label="Síguenos en nuestras redes">
-<div class="social-profiles"><h3>Síguenos y descubre más</h3><p>Novedades, proyectos, promociones y consejos de instalación.</p><div class="social-grid"><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12Z"/></svg></span><span>Facebook</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="17.5" cy="6.5" r="1.3"/></svg></span><span>Instagram</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.65 15.02L2 22l5.12-1.32A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.13l-.29-.18-3.05.79.82-2.97-.19-.3A8 8 0 1 1 12 20Zm4.39-5.92c-.24-.12-1.42-.7-1.64-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.01-.37-1.92-1.18-.71-.63-1.19-1.41-1.33-1.65-.14-.24-.02-.37.1-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.19-.46-.39-.4-.54-.4h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.18 1.1.15 1.51.09.46-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z"/></svg></span><span>WhatsApp</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 6 3-6 3Z" fill="#e8b94e"/></svg></span><span>YouTube</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2h-3v13.1a3.1 3.1 0 1 1-2.7-3.07V9a6.1 6.1 0 1 0 5.7 6.1V8.2A8.3 8.3 0 0 0 21 9V6a5.1 5.1 0 0 1-5-4Z"/></svg></span><span>TikTok</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM2.5 9h3V21h-3ZM9 9h2.9v1.65h.04A3.18 3.18 0 0 1 14.8 8.8c3.06 0 3.62 2 3.62 4.61V21h-3v-6.74c0-1.61-.03-3.68-2.24-3.68-2.24 0-2.58 1.75-2.58 3.56V21H9Z"/></svg></span><span>LinkedIn</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.65 19.31c-.03-.78 0-1.72.2-2.57l1.29-5.48s-.32-.64-.32-1.59c0-1.49.86-2.61 1.94-2.61.92 0 1.36.69 1.36 1.52 0 .93-.59 2.32-.9 3.61-.26 1.08.54 1.96 1.6 1.96 1.92 0 3.4-2.03 3.4-4.96 0-2.59-1.86-4.4-4.51-4.4-3.08 0-4.89 2.31-4.89 4.7 0 .93.36 1.93.81 2.47.09.11.1.21.07.33l-.3 1.23c-.05.2-.16.25-.37.15-1.38-.64-2.24-2.64-2.24-4.25 0-3.46 2.51-6.64 7.24-6.64 3.8 0 6.75 2.71 6.75 6.33 0 3.78-2.38 6.82-5.68 6.82-1.11 0-2.16-.58-2.52-1.27l-.69 2.64c-.25.96-.92 2.16-1.37 2.98A10 10 0 1 0 12 2Z"/></svg></span><span>Pinterest</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.78 7.75L23.2 22h-6.25l-4.9-7.43L5.55 22H2.4l7.25-8.3L1.8 2h6.41l4.43 6.78L18.9 2Zm-1.1 18h1.73L7.25 3.9H5.4Z"/></svg></span><span>X</span></div></div></div>
-
-</section>
- <div data-footer-slot="imports">
+<div data-footer-slot="imports">
   <h3 class="corp-heading">LÍNEAS DE PRODUCTOS</h3>
   <ul class="corp-list">
    <li><a href="#catalogo" onclick="setCategory('Cubiertas')">Cubiertas PVC / ASA y metálicas</a></li>
@@ -1588,7 +1631,23 @@ footer.corp-footer .corp-footnote{font-size:9px!important;line-height:1.25!impor
    <li><a href="#catalogo" onclick="setCategory('Maquinarias')">Maquinarias para construcción</a></li>
   </ul>
  </div>
- <div data-footer-slot="location">
+<section class="social-zone" data-footer-slot="social" aria-label="Síguenos en nuestras redes">
+<div class="social-profiles"><h3>Síguenos y descubre más</h3><p>Novedades, proyectos, promociones y consejos de instalación.</p><div class="social-grid"><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12Z"/></svg></span><span>Facebook</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="17.5" cy="6.5" r="1.3"/></svg></span><span>Instagram</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.65 15.02L2 22l5.12-1.32A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.13l-.29-.18-3.05.79.82-2.97-.19-.3A8 8 0 1 1 12 20Zm4.39-5.92c-.24-.12-1.42-.7-1.64-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.01-.37-1.92-1.18-.71-.63-1.19-1.41-1.33-1.65-.14-.24-.02-.37.1-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.19-.46-.39-.4-.54-.4h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.18 1.1.15 1.51.09.46-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z"/></svg></span><span>WhatsApp</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 6 3-6 3Z" fill="#e8b94e"/></svg></span><span>YouTube</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2h-3v13.1a3.1 3.1 0 1 1-2.7-3.07V9a6.1 6.1 0 1 0 5.7 6.1V8.2A8.3 8.3 0 0 0 21 9V6a5.1 5.1 0 0 1-5-4Z"/></svg></span><span>TikTok</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM2.5 9h3V21h-3ZM9 9h2.9v1.65h.04A3.18 3.18 0 0 1 14.8 8.8c3.06 0 3.62 2 3.62 4.61V21h-3v-6.74c0-1.61-.03-3.68-2.24-3.68-2.24 0-2.58 1.75-2.58 3.56V21H9Z"/></svg></span><span>LinkedIn</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.65 19.31c-.03-.78 0-1.72.2-2.57l1.29-5.48s-.32-.64-.32-1.59c0-1.49.86-2.61 1.94-2.61.92 0 1.36.69 1.36 1.52 0 .93-.59 2.32-.9 3.61-.26 1.08.54 1.96 1.6 1.96 1.92 0 3.4-2.03 3.4-4.96 0-2.59-1.86-4.4-4.51-4.4-3.08 0-4.89 2.31-4.89 4.7 0 .93.36 1.93.81 2.47.09.11.1.21.07.33l-.3 1.23c-.05.2-.16.25-.37.15-1.38-.64-2.24-2.64-2.24-4.25 0-3.46 2.51-6.64 7.24-6.64 3.8 0 6.75 2.71 6.75 6.33 0 3.78-2.38 6.82-5.68 6.82-1.11 0-2.16-.58-2.52-1.27l-.69 2.64c-.25.96-.92 2.16-1.37 2.98A10 10 0 1 0 12 2Z"/></svg></span><span>Pinterest</span></div><div class="social-item" title="Enlace oficial pendiente de configurar"><span class="social-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.78 7.75L23.2 22h-6.25l-4.9-7.43L5.55 22H2.4l7.25-8.3L1.8 2h6.41l4.43 6.78L18.9 2Zm-1.1 18h1.73L7.25 3.9H5.4Z"/></svg></span><span>X</span></div></div></div>
+
+</section>
+<div data-footer-slot="support">
+  <h3 class="corp-heading">CALIDAD Y SOPORTE</h3>
+  <ul class="corp-list">
+   <li>✓ Fichas técnicas de productos disponibles según fabricante</li>
+   <li>✓ Información de medidas y colores por variante</li>
+   <li>✓ Calculadora referencial de materiales</li>
+   <li>✓ Solicitud de cotizaciones</li>
+  </ul>
+  <div class="corp-support-contact"></div>
+  <p class="corp-support-promise">Asesoría y acompañamiento en tu proyecto.</p>
+  <p class="corp-pending">Certificaciones, garantías y normas aplicables: publicar solo después de verificar el producto y sus documentos.</p>
+ </div>
+<div data-footer-slot="location">
   <h3 class="corp-heading">UBICACIÓN</h3>
   <ul class="corp-list">
    <li><span class="corp-address">Ubicación comercial</span><div>Ecuador</div><div class="corp-pending">Dirección exacta por confirmar</div></li>
@@ -1612,19 +1671,6 @@ footer.corp-footer .corp-footnote{font-size:9px!important;line-height:1.25!impor
  </div>
 </div>
  </div>
- <div data-footer-slot="support">
-  <h3 class="corp-heading">CALIDAD Y SOPORTE</h3>
-  <ul class="corp-list">
-   <li>✓ Fichas técnicas de productos disponibles según fabricante</li>
-   <li>✓ Información de medidas y colores por variante</li>
-   <li>✓ Calculadora referencial de materiales</li>
-   <li>✓ Solicitud de cotizaciones</li>
-  </ul>
-  <div class="corp-support-contact"></div>
-  <p class="corp-support-promise">Asesoría y acompañamiento en tu proyecto.</p>
-  <p class="corp-pending">Certificaciones, garantías y normas aplicables: publicar solo después de verificar el producto y sus documentos.</p>
- </div>
-</div>
 <div class="corp-footnote"><span>© 2026 Mega Prime Importaciones · Catálogo comercial</span><span>Catálogo y cotizaciones · Datos sujetos a confirmación</span><!-- Enlace interno SEO hacia la página pública de preliquidación Premium. -->
 <span><a href="https://preliquidacion.megaprimeimportaciones.com/calculadora-de-preliquidacion/" title="Calculadora de preliquidación de importaciones en Ecuador">Calculadora de preliquidación de importaciones</a></span></div>
 
