@@ -295,20 +295,24 @@ footer.corp-footer .corp-footnote{font-size:9px!important;line-height:1.25!impor
   reviewCards.forEach((card,index)=>{const title=card.querySelector('h3'),p=card.querySelector('p');if(title)title.textContent=reviewTitles[index]||'Ejemplo de experiencia';if(p)p.textContent='Reseña pendiente de autorización y publicación.';if(!card.querySelector('.mpi-review-bubble'))card.insertAdjacentHTML('afterbegin','<span class="mpi-review-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9.3 9.3 0 0 1-4-.9L3 21l1.7-4.2A8.4 8.4 0 1 1 20.5 11.5Z"/><circle cx="8.5" cy="11.5" r=".7" fill="#d99e16"/><circle cx="12" cy="11.5" r=".7" fill="#d99e16"/><circle cx="15.5" cy="11.5" r=".7" fill="#d99e16"/></svg></span>')});
   const location=slots.location,title=location.querySelector('.corp-heading');
   if(title&&!title.querySelector('svg'))title.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8a7.2 7.2 0 0 0-7.2 7.2c0 5.2 7.2 13.2 7.2 13.2S19.2 14.2 19.2 9A7.2 7.2 0 0 0 12 1.8Zm0 10.1a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8Z"/></svg>');
-  const f=config().footer||{},loc=window.MP_LOCATION?.resolve(config().location||{})||{};
-  const address=loc.address||f.location||f.address||'Dirección por confirmar';
+  const f=config().footer||{},rawLocation=config().location||{};
+  const loc=window.MP_LOCATION?.resolve(rawLocation)||rawLocation;
+  const address=loc.address||f.location||f.address||'Calle Pio Baroja Nessi, Ambato, Ecuador';
   const hours=loc.hours&&loc.hours!=='Horario por confirmar'?loc.hours:(f.hours||'Horario por confirmar');
   const arrival=loc.arrival||'Estacionamiento disponible';
+  const lat=Number(loc.latitude),lng=Number(loc.longitude);
+  const mapQuery=Number.isFinite(lat)&&Number.isFinite(lng)?lat+','+lng:address;
+  const embedUrl=loc.embedUrl||('https://maps.google.com/maps?q='+encodeURIComponent(mapQuery)+'&z='+(Number(loc.zoom)||15)+'&output=embed');
+  const openUrl=loc.openUrl||loc.mapsUrl||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapQuery));
   let block=location.querySelector('.mpi-location-reference');
   if(!block){block=make('div',undefined,'mpi-location-reference');location.append(block)}
-  const sig=JSON.stringify([address,hours,arrival,loc.openUrl,loc.embedUrl]);
+  const sig=JSON.stringify([address,hours,arrival,openUrl,embedUrl]);
   if(block.dataset.signature!==sig){
    block.dataset.signature=sig;block.replaceChildren();
    const map=make('div',undefined,'mpi-location-mini-map');
-   if(loc.embedUrl){const frame=make('iframe');frame.src=loc.embedUrl;frame.title='Mapa de ubicación de Mega Prime Importaciones';frame.loading='lazy';frame.referrerPolicy='no-referrer-when-downgrade';frame.setAttribute('aria-label','Mapa de ubicación');map.append(frame)}else map.textContent='Mapa de ubicación';
+   const frame=make('iframe');frame.src=embedUrl;frame.title='Mapa de ubicación de Mega Prime Importaciones';frame.loading='lazy';frame.referrerPolicy='no-referrer-when-downgrade';frame.setAttribute('aria-label','Mapa de ubicación');frame.allowFullscreen=true;map.append(frame);
    const addressNode=make('p',address,'mpi-location-address');
-   const directions=make(loc.openUrl?'a':'div','CÓMO LLEGAR','mpi-location-subtitle');
-   if(loc.openUrl){directions.href=loc.openUrl;directions.target='_blank';directions.rel='noopener noreferrer';directions.setAttribute('aria-label','Cómo llegar a Mega Prime Importaciones en Google Maps')}
+   const directions=make('a','CÓMO LLEGAR','mpi-location-subtitle');directions.href=openUrl;directions.target='_blank';directions.rel='noopener noreferrer';directions.setAttribute('aria-label','Cómo llegar a Mega Prime Importaciones en Google Maps');
    directions.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 21 3l-7 18-3-8z"/></svg>');
    const arrivalNode=make('div',arrival,'mpi-location-arrival'),hoursTitle=make('div','HORARIOS','mpi-location-subtitle');
    hoursTitle.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>');
