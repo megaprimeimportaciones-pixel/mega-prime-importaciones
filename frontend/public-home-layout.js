@@ -385,6 +385,20 @@ footer.corp-footer .corp-brand-title,footer.corp-footer .corp-brand-sub{display:
  footer.corp-footer .mpi-location-map-address>.mpi-location-mini-map{width:116px!important;max-width:116px!important;height:72px!important;min-height:72px!important;max-height:72px!important}
 }
 `;
+ locationMapStyle.textContent+=`
+/* MPI-SOCIAL-GLYPH-SIZE-v1: ampliar solo los símbolos, no los botones. */
+footer.corp-footer .mpi-footer-social-links a svg,
+footer.corp-footer .mpi-footer-social-links a svg * {
+  width: 27px !important;
+  height: 27px !important;
+  max-width: 27px !important;
+  max-height: 27px !important;
+}
+footer.corp-footer .mpi-footer-social-links a {
+  /* Mantener exactamente las dimensiones definidas por el diseño actual. */
+  box-sizing: border-box !important;
+}
+`;
  document.head.append(locationMapStyle);
  function applyExactFooterReference(){
   const footer=document.querySelector('footer.corp-footer');
