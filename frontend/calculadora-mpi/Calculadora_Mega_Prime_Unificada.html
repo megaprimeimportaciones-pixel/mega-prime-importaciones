@@ -2753,7 +2753,7 @@ function validate(raw){
  const defaults=defaultProductNames();
  c.productNames={...defaults,...(c.productNames&&typeof c.productNames==='object'&&!Array.isArray(c.productNames)?c.productNames:{})};
  for(const [code,name] of Object.entries(c.outputNames)){if(typeof name==='string'&&name.trim()&&c.productNames[code]===defaults[code])c.productNames[code]=name.trim();}
- const validNameCodes=catalogCodes(c);
+ const validNameCodes=new Set([...catalogCodes(c),...Object.keys(c.outputNames),...Object.keys(c.productNames).filter(code=>/^MPI\\d{5,9}$/.test(code))]);
  for(const [code,name] of Object.entries(c.productNames))check(validNameCodes.has(code)&&typeof name==='string'&&name.trim().length>0&&name.length<=180,'Nombre comercial inválido para '+code+'.');
  c.pricing={enabled:false,vatRate:15,items:{},...(c.pricing&&typeof c.pricing==='object'?c.pricing:{})};
  check(typeof c.pricing.enabled==='boolean','La opción de mostrar precios debe ser válida.');
