@@ -92,7 +92,7 @@ footer.corp-footer .mpi-footer-lockup{gap:9px!important;flex-wrap:wrap!important
 footer.corp-footer .mpi-footer-map-icon{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:7px 9px;border:1px solid rgba(226,184,83,.35);border-radius:8px;background:rgba(255,255,255,.035);max-width:230px}
 footer.corp-footer .mpi-footer-map-icon svg{width:48px;height:38px;flex:none}
 footer.corp-footer .mpi-footer-map-icon span{font-size:10px;line-height:1.25;color:#d8e0e4}
-@media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}footer.corp-footer .corp-columns>div:nth-child(3){border-left:0;padding-left:0}}
+@media(max-width:900px){footer.corp-footer .corp-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}footer.corp-footer .corp-columns>[data-footer-slot="location"]{border-left:0;padding-left:0}}
 @media(max-width:600px){#resenas.reviews-section{padding:23px 0 18px!important}#resenas .reviews-heading{align-items:flex-start;flex-direction:column}#resenas .reviews-grid{grid-template-columns:1fr!important;gap:9px!important}#resenas .review-card{min-height:72px!important}footer.corp-footer .corp-columns{grid-template-columns:1fr!important;gap:13px!important;padding:17px 0!important}footer.corp-footer .corp-columns>div+div{border-left:0;border-top:1px solid rgba(221,174,57,.45);padding:13px 0 0!important}footer.corp-footer .mpi-footer-map-icon{max-width:100%}}
 `;
 
