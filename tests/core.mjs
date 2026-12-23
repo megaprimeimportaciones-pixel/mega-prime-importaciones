@@ -575,4 +575,12 @@ assert(footerLayout.includes('MPI-SOCIAL-GLYPH-SIZE-v2'),'Los iconos sociales de
 assert(footerLayout.includes('a[aria-label*="Instagram" i] svg'),'Instagram debe tener un tamaño específico para no verse desproporcionado.');
 assert(footerLayout.includes('width: 18px !important;')&&footerLayout.includes('width: 24px !important;'),'Los símbolos deben escalarse dentro del mismo botón sin modificarlo.');
 assert(!footerLayout.includes('a svg * {'),'No se deben dimensionar los elementos internos de los SVG.');
+
+assert(footerLayout.includes('MPI-FOOTER-MOBILE-STACK-v1'),'El pie debe aplicar una composición móvil independiente.');
+assert(footerLayout.includes('grid-template-rows:auto auto auto!important'),'En móvil, título, mapa y datos deben ocupar filas separadas.');
+assert(footerLayout.includes('grid-row:3!important'),'La dirección, cómo llegar y horarios deben quedar debajo del mapa.');
+assert(footerLayout.includes('grid-column:1/-1!important'),'La columna de ubicación debe ocupar el ancho disponible en móvil.');
+assert(footerLayout.includes('height:116px!important;min-height:116px!important;max-height:116px!important'),'El mapa móvil debe conservar altura visible sin invadir otros bloques.');
+assert(footerLayout.includes('position:static!important'),'Los bloques legales y de ubicación deben permanecer en el flujo normal del documento.');
+assert(footerHtml.includes('public-home-layout.js?v=20261223-footer-mobile-stack-1'),'La tienda debe descargar la corrección de solapamiento móvil.');
 console.log('PASS: pie corporativo restaurado a cuatro paneles; redes independientes; CMS público y administrador sincronizados.');
