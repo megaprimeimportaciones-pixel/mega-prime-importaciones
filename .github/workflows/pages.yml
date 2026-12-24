@@ -9,6 +9,7 @@ on:
       - 'tests/**'
       - 'scripts/prepare-pages.py'
       - 'scripts/prepare-pdf.py'
+      - 'scripts/indexnow-calculadoras.mjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -98,3 +99,6 @@ jobs:
           persist-credentials: false
       - name: Verificar las páginas publicadas y la conexión del chat
         run: node tests/published-chat.mjs
+      - name: Verificar las dos páginas públicas y avisar a IndexNow
+        if: github.event_name == 'push' && github.run_attempt == 1 && contains(github.event.head_commit.message, '[indexnow-calculadoras]')
+        run: node scripts/indexnow-calculadoras.mjs --esperar --enviar

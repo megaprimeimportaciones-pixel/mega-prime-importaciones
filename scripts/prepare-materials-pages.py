@@ -23,7 +23,7 @@ def build(destination: Path) -> None:
     if destination == ROOT or destination == SHARED or ROOT not in destination.parents:
         raise ValueError("El destino debe ser una carpeta nueva dentro del repositorio, sin reemplazar frontend.")
     required = [SOURCE / "Calculadora_Mega_Prime_Unificada.html",
-                SOURCE / "conexion.json"] + [SHARED / name for name in FILES]
+                SOURCE / "conexion.json", SOURCE / "indexnow.txt"] + [SHARED / name for name in FILES]
     missing = [str(path.relative_to(ROOT)) for path in required if not path.is_file()]
     if missing:
         raise FileNotFoundError("Faltan dependencias: " + ", ".join(missing))
@@ -42,6 +42,7 @@ def build(destination: Path) -> None:
     destination.mkdir(parents=True)
     shutil.copy2(SOURCE / "Calculadora_Mega_Prime_Unificada.html", destination / "index.html")
     shutil.copy2(SOURCE / "conexion.json", destination / "conexion.json")
+    shutil.copy2(SOURCE / "indexnow.txt", destination / "indexnow.txt")
     for name in FILES:
         shutil.copy2(SHARED / name, destination / name)
     # Fuentes locales utilizadas por premium-base.css.
@@ -60,7 +61,7 @@ def build(destination: Path) -> None:
     (destination / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        '  <url><loc>https://calculadora.megaprimeimportaciones.com/</loc></url>\n'
+        '  <url><loc>https://calculadora.megaprimeimportaciones.com/</loc><lastmod>2026-12-24</lastmod></url>\n'
         '</urlset>\n', encoding="utf-8")
     (destination / "_headers").write_text(
         "/*\n"
