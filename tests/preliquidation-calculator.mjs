@@ -275,6 +275,12 @@ console.log('OK: regresión Premium preliquidación: importación, TLC, tarifa m
  +part('function fileStatus(','function syncModeUI(')
  +part("$('saveFromPayments').onclick","$('history').onclick");
  runInNewContext(handlers,ctx);
+ let printContent='',closed=false;
+ window.open=(url,target)=>{
+  assert.equal(url,'about:blank');
+  assert.equal(target,'_blank');
+  return {document:{open(){printContent='';},write(content){printContent+=content;},close(){closed=true;}}};
+ };
  $('payCapital').value='41.15,9';
  $('addPayment').click();
  assert.equal(payments.length,0);
@@ -294,6 +300,19 @@ console.log('OK: regresión Premium preliquidación: importación, TLC, tarifa m
  assert.equal($('payCapitalTotal').textContent,'$52.152,90');
  assert.equal($('payFeesTotal').textContent,'$2.125,55');
  assert.equal($('payDebitTotal').textContent,'$54.278,45');
+ const loader=ctx.loadTool;
+ ctx.loadTool=async()=>{throw Error('La impresión no debe requerir jsPDF');};
+ await $('printFromPayments').click();
+ assert.equal(closed,true);
+ assert.match(printContent,/REPORTE DE PAGOS INTERNACIONALES/);
+ assert.ok(printContent.includes('Débito total: $54.278,45'));
+ assert.ok(printContent.includes('window.print()'));
+ assert.doesNotMatch(printContent,/RENTABILIDAD POR PRODUCTO/);
+ ctx.loadTool=loader;
+ await $('savePdfFromPayments').click();
+ assert.deepEqual(logs.slice(-2),['pdf-local','cerrado']);
+ assert.ok(pdf.some(x=>String(x).includes('Débito total: $54.278,45')));
+ assert.equal(records.length,1,'Guardar un archivo o imprimir no debe modificar el historial.');
  const edit=()=>$('paymentRows').click({target:{dataset:{payedit:'0'}}});
  edit();
  assert.equal($('payCapital').value,'52.152,90');
@@ -324,5 +343,16 @@ console.log('OK: regresión Premium preliquidación: importación, TLC, tarifa m
  await $('downloadFromPayments').click();
  assert.equal(records.length,3);
  assert.equal(logs.filter(x=>x.endsWith('.pdf')).length,2);
- console.log('OK: capital, edición, borrador, guardado, PDF y cancelación sin duplicar transferencias.');
+ delete window.showSaveFilePicker;
+ await $('savePdfFromPayments').click();
+ assert.equal(logs.filter(x=>x.endsWith('.pdf')).length,3,'Sin selector se descarga una sola copia.');
+ await $('printReport').click();
+ assert.match(printContent,/RENTABILIDAD POR PRODUCTO/);
+ assert.ok(printContent.includes('Débito total: $54.278,45'));
+ assert.ok(printContent.includes('Ejemplo'));
+ window.open=()=>null;
+ await $('printFromPayments').click();
+ assert.match($('fileNotice').textContent,/bloqueó la impresión/);
+ assert.equal(records.length,3);
+ console.log('OK: pagos y liquidación, Historial, guardar PDF, descargas e impresión por separado.');
 }

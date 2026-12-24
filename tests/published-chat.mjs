@@ -243,7 +243,7 @@ async function checkEstimatePublication(){
       assert.equal(module.status,200,'Estado HTTP del módulo '+module.status);
       const [markup,code]=await Promise.all([home.text(),module.text()]);
       assert.ok(markup.includes(src) && markup.includes('Se guardó la versión anterior.'),'Falta la nueva versión en la página');
-      for (const control of ['saveFromPayments','downloadFromPayments','saveAndDownload','savePdfAs','paymentPreview']) {
+      for (const control of ['saveFromPayments','downloadFromPayments','saveAndDownload','savePdfAs','paymentPreview','savePdfFromPayments','printFromPayments']) {
         assert.ok(markup.includes('id="'+control+'"'),'Falta el control de pagos '+control);
       }
       assert.ok(markup.includes('id="payCapital" type="text" inputmode="decimal"'),'Verificar campo decimal de capital.');
