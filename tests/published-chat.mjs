@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 const site = 'https://megaprimeimportaciones.com';
+const materialsSite = 'https://calculadora.megaprimeimportaciones.com/';
 const backend = 'https://cwjzokilpccpaziaoktv.supabase.co';
 const read = name => readFileSync(new URL('../frontend/' + name, import.meta.url), 'utf8');
 const config = read('config.js');
@@ -28,6 +29,7 @@ async function checkDesign(file, local, html) {
     await checked.get(src);
   }
   if(file==='index.html'){
+    assert.ok(html.includes('class="corp-materials" href="'+materialsSite+'"'),'Revisar el enlace público de materiales en la tienda.');
     const engine=await request(new URL('prime-geometry.js',site),'GET');
     assert.equal(engine.status,200);
     assert.ok((await engine.text()).includes('MPPrimeGeometry'),'No se encontró el motor compartido de Prime.');
@@ -253,4 +255,42 @@ async function checkEstimatePublication(){
   }
   console.warn('::warning::Revisar publicación independiente de preliquidación. '+reason);
 }
-await checkEstimatePublication();
+// El dominio de materiales se publica por separado. Probar solo la ruta de clientes.
+async function checkMaterialsPublication(){
+  const local = read('calculadora-mpi/Calculadora_Mega_Prime_Unificada.html').trim();
+  const connection = JSON.parse(read('calculadora-mpi/conexion.json'));
+  assert.equal(new URL(connection.url).origin,backend);
+  assert.ok(connection.publishableKey.startsWith('sb_publishable_'));
+  const headers={apikey:connection.publishableKey,Origin:new URL(materialsSite).origin};
+  for (let attempt=1;attempt<=3;attempt++) {
+    try {
+      const get=async (path, label, options) => {
+        const reply=await request(path,'GET',options);
+        assert.equal(reply.status,200,label+' HTTP '+reply.status);
+        return reply;
+      };
+      const home=await get(materialsSite,'Calculadora de materiales');
+      assert.ok((await home.text()).trim()===local, 'La edición del subdominio no coincide con la publicada en la tienda.');
+      const asset=async (file) => {
+        const response=await get(new URL(file,materialsSite),file);
+        return response.text();
+      };
+      const config=JSON.parse(await asset('conexion.json'));
+      assert.ok(config.url===connection.url && config.publishableKey===connection.publishableKey,'Revisar la configuración pública de la calculadora.');
+      assert.ok((await asset('sitemap.xml')).includes('<loc>'+materialsSite+'</loc>'));
+      assert.ok((await asset('robots.txt')).includes('Sitemap: '+materialsSite+'sitemap.xml'));
+      for(const file of ['premium-calc.js','config.js','premium-base.css','premium-calc.css']){
+        assert.ok((await asset(file)).trim()===read(file).trim(),'Revisar '+file+' en el subdominio.');
+      }
+      const records=await (await get(backend+'/rest/v1/mpi_materiales_config?id=eq.1&select=config,revision','Configuración de materiales',headers)).json();
+      assert.ok(records.length===1 && records[0].config,'No se pudo cargar la configuración de materiales sin iniciar sesión.');
+      await get(backend+'/rest/v1/mpi_material_price_settings?id=eq.1&select=show_prices,vat_rate','Ajustes de precios',headers);
+      console.log('PASS calculadora de materiales en '+materialsSite+' HTTP 200, contenido, recursos, sitemap y configuración pública. Revisión',records[0].revision);
+      return;
+    } catch(err) {
+      if(attempt===3)throw err;
+      await new Promise(resolve=>setTimeout(resolve,6000));
+    }
+  }
+}
+await Promise.all([checkEstimatePublication(),checkMaterialsPublication()]);

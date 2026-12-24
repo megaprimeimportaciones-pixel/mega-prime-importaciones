@@ -564,7 +564,13 @@ assert(materialCalcHtml.includes('filter(code=>/^MPI\\d{5,9}$/.test(code))'),'Lo
  assert(footer.indexOf('class="corp-footnote"')>footer.indexOf('data-footer-slot="support"'));
  assert.match(footer,/https:\/\/preliquidacion\.megaprimeimportaciones\.com\//);
  assert(!footer.includes('openCart('));
- assert(html.includes('"store-footer.css?v=20261223-mapa-compacto-1"'),'La tienda debe cargar el mapa compacto.');
+ const materialsURL='https://calculadora.megaprimeimportaciones.com/';
+ assert(footer.includes('class="corp-materials" href="'+materialsURL+'"'));
+ assert(html.includes("link.href='"+materialsURL+"'"),'El pie configurado también debe enlazar a la calculadora.');
+ assert(materialCalcHtml.includes('rel="canonical" href="'+materialsURL+'"'));
+ assert(materialCalcHtml.includes('id="mpiPublicStore" href="https://megaprimeimportaciones.com/" hidden'));
+ assert(materialCalcHtml.includes('if(web&&!admin&&window.self===window.top)'),'El enlace a la tienda solo corresponde a la página independiente.');
+ assert(html.includes('"store-footer.css?v=20261224-materiales-1"'),'La tienda debe cargar el mapa compacto.');
  for(const name of ['public-integrations.css','premium-home.css','effects.js','public-home-layout.js']){
   assert(html.includes('"'+name+'?v=20261223-integral"'),'Falta actualizar el recurso '+name);
  }

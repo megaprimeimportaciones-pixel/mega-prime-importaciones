@@ -56,6 +56,7 @@
 #pieCorporativo .corp-list li {display:flex; gap:7px; align-items:baseline; min-width:0}
 #pieCorporativo .corp-list li::before {content:"✓"; color:var(--accent); flex:none; font-weight:bold}
 #pieCorporativo .corp-list a {text-decoration:none; min-width:0; flex:1}
+#pieCorporativo .corp-list a.corp-materials {color:var(--accent); font-weight:600; text-decoration:underline}
 #pieCorporativo .corp-list a:hover {text-decoration:underline}
 #pieCorporativo .corp-pending {margin-top:8px; color:#fff; font-weight:600}
 #pieCorporativo summary {cursor:pointer; padding:5px 0; color:var(--accent); font-weight:700}

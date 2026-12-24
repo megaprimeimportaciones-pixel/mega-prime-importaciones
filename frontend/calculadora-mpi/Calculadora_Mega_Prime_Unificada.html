@@ -435,7 +435,10 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 <body>
 <div class="container">
   <header>
-    <div class="brand-tag">Mega Prime Importaciones 2026</div>
+    <div class="brand-tag">
+      <span id="mpiEmbeddedBrand">Mega Prime Importaciones 2026</span>
+      <a id="mpiPublicStore" href="https://megaprimeimportaciones.com/" hidden style="color:inherit;text-underline-offset:3px">← Tienda de Mega Prime Importaciones</a>
+    </div>
     <h1>Calculadora de <span>materiales</span></h1>
     <p class="subtitle">Selecciona el tipo de instalación, la variante y el área para obtener los materiales necesarios.</p>
     <button class="print-btn" id="nuevoCalculo" type="button">Nuevo cálculo</button>
@@ -2622,6 +2625,10 @@ try{
 }catch{}
 const admin=url.searchParams.has('admin')&&(!hosted||typeof adminBridge==='function');
 const web=url.searchParams.has('web')||(hosted&&(admin||document.documentElement.dataset.mpiDeploy==='supabase'));
+if(web&&!admin&&window.self===window.top){
+ $('mpiEmbeddedBrand').hidden=true;
+ $('mpiPublicStore').hidden=false;
+}
 const localKey='mpi.materiales.config.v1';
 const builtins={...tipoLabels}, models=Object.entries(MPIRoof.MODELS).map(([id,m])=>({id,name:m.name,totalWidth:m.totalWidth,usefulWidth:m.width,lap:m.lap??'',lengths:m.lengths.join('; '),verified:!!m.lengths.length}));
 const builtInRoofIds=new Set(models.map(m=>m.id));
