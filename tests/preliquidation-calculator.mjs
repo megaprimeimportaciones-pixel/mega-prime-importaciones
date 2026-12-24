@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {calculateEstimate,resolveAppliedDuty,resolveInsuranceCost,formatMoney} from '../frontend/preliquidacion-site/calculator.mjs';
+import {calculateEstimate,resolveAppliedDuty,resolveInsuranceCost,formatMoney,parseTransferAmount} from '../frontend/preliquidacion-site/calculator.mjs';
 import {mapProductRows,parseImportNumber,createProductSku} from '../frontend/preliquidacion-site/product-importer.mjs';
 
 const near=(actual,expected,label='')=>assert.ok(Math.abs(actual-expected)<1e-8,(label?label+': ':'')+actual+' != '+expected);
@@ -46,7 +46,7 @@ assert.doesNotMatch(app,/\.(?:cost|profit)\s*\*\s*p\.qty/,'Los reportes deben us
 {
  // Simula una edición, un cambio de expediente o de modalidad mientras responde la red.
  const handler=app.slice(app.indexOf("$('save').onclick=async"),app.indexOf("$('history').onclick"));
- const controls={save:{textContent:'Guardar'},backupStatus:{},caseName:{value:'Prueba'}};
+ const controls={save:{textContent:'Guardar'},backupStatus:{},caseName:{value:'Prueba'},saveFromPayments:{},saveAndDownload:{},pdfReport:{disabled:false}};
  const records=[],messages=[];
  const table={
   insert(record){records.push(record);return this;},
@@ -56,7 +56,7 @@ assert.doesNotMatch(app,/\.(?:cost|profit)\s*\*\s*p\.qty/,'Los reportes deben us
   async single(){return this.target?{error:{message:'Fila no disponible'}}:{data:{id:'guardado'}};}
  };
  const draft={items:[{qty:2}]};
- const ctx={structuredClone,mode:'compra_local',currentId:null,modeDrafts:{},$:id=>controls[id],currentPayload:()=>draft,calculate:()=>({base:draft.items[0].qty}),db:{auth:{getUser:async()=>({data:{user:{id:'demo'}}})},from:()=>table},show:m=>messages.push(m)};
+ const ctx={structuredClone,finishPayment:()=>true,paymentPending:()=>false,paymentMessage:()=>{},mode:'compra_local',currentId:null,modeDrafts:{},$:id=>controls[id],currentPayload:()=>draft,calculate:()=>({base:draft.items[0].qty}),db:{auth:{getUser:async()=>({data:{user:{id:'demo'}}})},from:()=>table},show:m=>messages.push(m)};
  runInNewContext(handler,ctx);
  const first=controls.save.onclick();
  draft.items[0].qty=25;
@@ -90,7 +90,7 @@ assert.doesNotMatch(app,/\.(?:cost|profit)\s*\*\s*p\.qty/,'Los reportes deben us
  near(r.base,1110,'Costo económico excluye IVA recuperable.');
 }
 
-assert.equal(formatMoney(12.34585+28.80699),'$41,1528','El capital enviado debe sumar 12.34585 + 28.80699 y mostrarse como 41.1528, sin redondeo binario incorrecto.');
+assert.equal(formatMoney(12.34585+28.80699),'$41,1528','Las cantidades decimales antiguas conservan su magnitud y se muestran con hasta cuatro decimales.');
 assert.equal(formatMoney(2115.55),'$2.115,55','Los importes enteros y decimales deben conservar separadores ecuatorianos.');
 assert.equal(formatMoney(41.15),'$41,15','Los importes deben mostrar al menos dos decimales.');
 {
@@ -226,3 +226,103 @@ assert.equal(parseImportNumber('1,234.56'),1234.56);
 const sku=createProductSku(['MPI-20261218-000001'],new Date('2026-12-18T12:00:00Z'),()=>0.2);
 assert.match(sku,/^MPI-20261218-[A-Z0-9]{6}$/);
 console.log('OK: regresión Premium preliquidación: importación, TLC, tarifa mixta, compra local, IVA, prorrateo, validaciones, Excel y SKU.');
+
+{
+ for(const input of ['52152,90','52.152,90','52152.90','52,152.90','$52.152,90','USD 52152,9']){
+  assert.equal(parseTransferAmount(input),52152.90,input);
+  assert.equal(formatMoney(parseTransferAmount(input)),'$52.152,90');
+ }
+ for(const [input,n] of [['23.567',23567],['23,567',23.567],['12.345,6789',12345.6789],['0.125',.125],['',0],[',5',.5],['1.000.000',1000000]]){
+  assert.equal(parseTransferAmount(input),n,input);
+  assert.equal(parseTransferAmount(formatMoney(n)),n,'La presentación debe ser reversible.');
+ }
+ for(const value of ['1e6','-1','41.52,99','1,2,3','12,12345','--','1 23','NaN','4,','3.4.5','$'])assert.ok(Number.isNaN(parseTransferAmount(value)),value);
+}
+{
+ // Ejercitar los controles de la aplicación sin abrir expedientes reales ni escribir en la nube.
+ const part=(start,end)=>{
+  const i=app.indexOf(start),j=app.indexOf(end,i+1);
+  assert(i>=0&&j>i,start);
+  return app.slice(i,j);
+ };
+ const elements={};
+ const $=id=>elements[id]??={value:'',textContent:'',dataset:{},disabled:false,
+  addEventListener(name,fn){this[name]=fn;},removeAttribute(key){delete this[key];},
+  setAttribute(key,val){this[key]=val;},select(){},focus(){},click(){return this.onclick();}};
+ const payments=[],items=[],logs=[],pdf=[],records=[];
+ let allow=true,fail=false;
+ const table={
+  insert(rec){records.push(rec);return this;},update(rec){records.push(rec);return this;},
+  eq(){return this;},select(){return this;},async single(){return fail?{error:{message:'Sin conexión'}}:{data:{id:'test'}};}
+ };
+ const window={isSecureContext:true,showSaveFilePicker:async()=>({createWritable:async()=>({
+  async write(blob){logs.push(blob);},async close(){logs.push('cerrado');}
+ })})};
+ window.top=window.self=window;
+ const jsPDF=class{constructor(){return new Proxy({
+  internal:{pageSize:{getWidth:()=>297,getHeight:()=>210},getNumberOfPages:()=>1},
+  output:()=> 'pdf-local',save:name=>logs.push(name),splitTextToSize:text=>[text],text:line=>pdf.push(line)
+ },{get:(t,k)=>t[k]??(()=>{})});}};
+ const ctx={$,payments,items,parseTransferAmount,money:formatMoney,esc:String,structuredClone,window,
+  localISODate:()=> '2026-01-01',mode:'importacion',modeDrafts:{},currentId:null,logistics:[],
+  round4:v=>Math.round(v*10000)/10000,confirm:()=>allow,show:msg=>logs.push(msg),
+  currentPayload:()=>({items,payments}),calculate:()=>items.length?calculateEstimate({mode:'importacion',items}):null,
+  getBrandLogoPng:async()=>null,loadTool:async()=>({jsPDF}),
+  db:{auth:{getUser:async()=>({data:{user:{id:'test'}}})},from:()=>table}};
+ const handlers=part('function renderPayments()',"$('addSurcharge').onclick")
+ +part('const paymentAmounts=','const productTemplateColumns=')
+ +part('function hasExportableProducts','async function getBrandLogoPng')
+ +part('function fileStatus(','function syncModeUI(')
+ +part("$('saveFromPayments').onclick","$('history').onclick");
+ runInNewContext(handlers,ctx);
+ $('payCapital').value='41.15,9';
+ $('addPayment').click();
+ assert.equal(payments.length,0);
+ assert.equal($('payCapital')['aria-invalid'],'true');
+ $('payCapital').value='52152,90';$('payCapital').input();$('payCapital').blur();
+ assert.equal($('payCapital').value,'52.152,90');
+ $('payFee').value='125,55';$('payIsd').value='2.000,00';
+ allow=false;
+ await $('saveFromPayments').click();
+ assert.equal(records.length,0);
+ assert.equal(payments.length,0);
+ allow=true;
+ await $('saveFromPayments').click();
+ assert.equal(records.length,1);
+ assert.equal(records[0].totals.draft,true);
+ assert.equal(records[0].payload.payments[0].capital,52152.9);
+ assert.equal($('payCapitalTotal').textContent,'$52.152,90');
+ assert.equal($('payFeesTotal').textContent,'$2.125,55');
+ assert.equal($('payDebitTotal').textContent,'$54.278,45');
+ const edit=()=>$('paymentRows').click({target:{dataset:{payedit:'0'}}});
+ edit();
+ assert.equal($('payCapital').value,'52.152,90');
+ $('payCapital').value='15.000,90';
+ $('addPayment').click();
+ assert.equal(payments.length,1);
+ assert.equal(payments[0].capital,15000.90);
+ assert.equal(records[0].payload.payments[0].capital,52152.9);
+ $('payCapital').value='37.152,00';$('addPayment').click();
+ assert.equal($('payCapitalTotal').textContent,'$52.152,90');
+ items.push({name:'Ejemplo',qty:1,unit:90,vat:0,duty:0});
+ fail=true;
+ await $('saveAndDownload').click();
+ assert.ok(!logs.some(s=>s.endsWith('.pdf')));
+ fail=false;
+ await $('saveAndDownload').click();
+ assert.equal(records.length,3);
+ assert.equal(records[2].payload.payments.length,2);
+ assert.equal(records[2].totals.draft,undefined);
+ assert.match(logs.at(-1),/\.pdf$/);
+ assert.ok(pdf.some(x=>String(x).includes('Capital transferido: $52.152,90')));
+ await $('savePdfAs').click();
+ assert.deepEqual(logs.slice(-2),['pdf-local','cerrado']);
+ window.showSaveFilePicker=async()=>{throw {name:'AbortError'};};
+ await $('savePdfAs').click();
+ assert.match($('backupStatus').textContent,/cancelado/);
+ assert.equal($('pdfReport').disabled,false);
+ await $('downloadFromPayments').click();
+ assert.equal(records.length,3);
+ assert.equal(logs.filter(x=>x.endsWith('.pdf')).length,2);
+ console.log('OK: capital, edición, borrador, guardado, PDF y cancelación sin duplicar transferencias.');
+}

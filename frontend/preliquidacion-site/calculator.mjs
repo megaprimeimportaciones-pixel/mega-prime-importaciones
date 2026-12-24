@@ -21,6 +21,22 @@ export function resolveInsuranceCost({mode='presumptive',fobValue=0,value=0,rate
   throw new Error('El modo de seguro no es válido');
 }
 
+// Solo para entradas de transferencias. Los expedientes conservan números, nunca texto con separadores.
+export function parseTransferAmount(input){
+ const raw=String(input??'').trim().replace(/^(?:USD\s*|\$\s*)/i,'');
+ if(!raw)return String(input??'').trim()===''?0:NaN;
+ let decimal;
+ if(/^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{1,4})?$/.test(raw)){
+  decimal=raw.replaceAll('.','').replace(',','.');
+ }else if(/^[1-9]\d{0,2}(?:,\d{3})+\.\d{1,4}$/.test(raw)){
+  decimal=raw.replaceAll(',','');
+ }else if(/^(?:\d+|\d*[.,]\d{1,4})$/.test(raw)){
+  decimal=raw.replace(',','.');
+ }else return NaN;
+ const n=Number(decimal);
+ return Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*10000))?n:NaN;
+}
+
 const moneyInteger = new Intl.NumberFormat('es-EC',{maximumFractionDigits:0});
 export function formatMoney(value){
  const numeric=Number(value);

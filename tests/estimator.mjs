@@ -184,7 +184,7 @@ assert.ok(html.includes('.product-table thead th{')&&html.includes('white-space:
 assert.ok(html.includes('.product-table thead th:nth-child(15)')&&html.includes('.product-table thead th:nth-child(16)'),'Las columnas de certificado y origen/transporte deben tener anchos compactos específicos.');
 assert.ok(html.includes('.product-table tbody td{')&&html.includes('padding:4px 5px!important'),'Las filas de productos deben reducir espacios internos sin eliminar la legibilidad.');
 
-for(const paymentField of ['payCapital','payFee','payIsd','payOther'])assert.ok(html.includes('id="'+paymentField+'" type="number" min="0" step="any"'),'El campo '+paymentField+' debe admitir precisión decimal superior a dos posiciones.');
+for(const paymentField of ['payCapital','payFee','payIsd','payOther'])assert.ok(html.includes('id="'+paymentField+'" type="text" inputmode="decimal"'),'Los importes deben admitir números agrupados y teclado decimal.');
 assert.ok(html.includes("money(cap+fees)"),'Los totales de transferencias deben utilizar el formato monetario de precisión completa.');
 
 assert.ok(html.includes(":'<th>IVA compra %</th><th>ICE total línea USD</th><th title=\"Otros impuestos o recargos de compra local, si corresponden\">Otros tributos línea USD</th>'"),'La modalidad local debe dibujar columnas de IVA, ICE y otros tributos.');
@@ -362,7 +362,7 @@ assert.match(html,/!\['owner','editor'\]\.includes\(role\)/);
 const moduleStart=html.indexOf('<script type="module">')+'<script type="module">'.length;
 const moduleEnd=html.indexOf('</script>',moduleStart);
 const moduleSource=html.slice(moduleStart,moduleEnd);
-assert.match(moduleSource,/import \{calculateEstimate,resolveAppliedDuty,resolveInsuranceCost,formatMoney\} from '\.\/calculator\.mjs(?:\?[^']+)?'/);
+assert.match(moduleSource,/import \{calculateEstimate,resolveAppliedDuty,resolveInsuranceCost,formatMoney,parseTransferAmount\} from '\.\/calculator\.mjs(?:\?[^']+)?'/);
 assert.ok(moduleSource.includes("import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'"),'El cliente Supabase debe importarse como módulo ESM, sin depender de un global UMD que puede no cargar.');
 assert.doesNotMatch(moduleSource,/const \{createClient\}=window\.supabase/,'El inicio no debe depender del global window.supabase.');
 assert.ok(moduleSource.includes("storageKey:'mp_preliquidacion_auth_v2'"),'La calculadora debe iniciar con un espacio de sesión independiente para evitar tokens antiguos.');
@@ -402,7 +402,7 @@ assert.doesNotMatch(html,/id="senae"/,'La conciliación SENAE no debe estar visi
 assert.doesNotMatch(html,/localAutosave/,'No debe ofrecer autoguardado local sin cifrar.');
 assert.match(html,/id="pdfReport"[^>]*>Descargar PDF/);
 assert.match(html,/id="printReport" class="btn">Imprimir/);
-assert.match(html,/async function generatePdf\(printMode=false\)/);
+assert.match(html,/async function generatePdf\(printMode=false,chooseFile=false,afterSave=false\)/);
 assert.match(html,/window\.open\('about:blank','_blank'\)/);
 assert.ok(html.includes("$('pdfReport').onclick=()=>generatePdf(false)")&&html.includes("$('printReport').onclick=()=>generatePdf(true)"));
 assert.ok(html.includes('left=18,right=18,contentW=W-left-right'),'El PDF debe usar márgenes equilibrados y no ocupar el ancho completo de la hoja.');
