@@ -426,7 +426,7 @@ if(location.protocol==='file:')document.querySelector('.catalog-back').href='ind
 
 <section id="proyectos" class="wrap no-print" aria-labelledby="projectTitle" hidden>
   <div class="look-head">
-    <div><span class="look-kicker">Catálogo digital</span><h1 id="projectTitle">Ideas para tu proyecto</h1></div>
+    <div><span class="look-kicker">Catálogo digital</span><h2 id="projectTitle">Ideas para tu proyecto</h2></div>
     <div id="projectTabs" role="group" aria-label="Elegir ambiente"></div>
   </div>
   <div class="look-layout">
@@ -805,7 +805,7 @@ function mpiBookCover(count){
  const legacy=/(?:^|\/)uploads\/products\/949545785a0538573e753db1e832de95\.webp(?:[?#]|$)/i.test(configured);
  const coverImage=configured&&!legacy?configured:catalogCover;
  return `<section class="mpi-book-page mpi-book-cover"><div class="mpi-book-head"><div class="mpi-book-wordmark">${mpiSafe(mpiSetting('company','Mega Prime Importaciones'))}</div><div class="mpi-book-num">Página 1 de ${Math.ceil(count/(mpiBookPaper()==='A5'?1:2))+1}</div></div>
- <div class="mpi-book-cover-main"><div class="mpi-book-cover-kicker">${mpiSafe(mpiSetting('coverKicker','CATÁLOGO COMERCIAL · 2026'))}</div><h1 class="mpi-book-cover-title">${mpiSafe(mpiSetting('coverTitle','Nuestro catálogo'))}<br><em>${mpiSafe(mpiSetting('coverAccent','de productos'))}</em> ${mpiSafe(mpiSetting('coverEnd',''))}</h1><div class="mpi-book-cover-subtitle">${mpiSafe(mpiSetting('coverSubtitle','Explora nuestras líneas de cubiertas, acabados, herramientas, maquinarias y accesorios. Encuentra información visual y técnica para conocer nuestros productos y preparar tu cotización.'))}</div><span class="mpi-book-cover-pill">${count} productos publicados</span>${MPI_BOOK_SETTINGS.showCoverIndex===false?'':mpiBookCategoryIndex()}<img class="mpi-book-cover-photo" src="${mpiSafe(coverImage)}" alt="Portada de Mega Prime Importaciones"></div>
+ <div class="mpi-book-cover-main"><div class="mpi-book-cover-kicker">${mpiSafe(mpiSetting('coverKicker','CATÁLOGO COMERCIAL · 2026'))}</div><h2 class="mpi-book-cover-title">${mpiSafe(mpiSetting('coverTitle','Nuestro catálogo'))}<br><em>${mpiSafe(mpiSetting('coverAccent','de productos'))}</em> ${mpiSafe(mpiSetting('coverEnd',''))}</h2><div class="mpi-book-cover-subtitle">${mpiSafe(mpiSetting('coverSubtitle','Explora nuestras líneas de cubiertas, acabados, herramientas, maquinarias y accesorios. Encuentra información visual y técnica para conocer nuestros productos y preparar tu cotización.'))}</div><span class="mpi-book-cover-pill">${count} productos publicados</span>${MPI_BOOK_SETTINGS.showCoverIndex===false?'':mpiBookCategoryIndex()}<img class="mpi-book-cover-photo" src="${mpiSafe(coverImage)}" alt="Portada de Mega Prime Importaciones"></div>
  <div class="mpi-book-cover-footer"><strong>${mpiSafe(mpiSetting('coverFooter','CUBIERTAS · ACABADOS · HERRAMIENTAS · MAQUINARIAS · ECUADOR'))}</strong><span>${mpiSafe(mpiSetting('coverDisclaimer','Productos y especificaciones sujetos a disponibilidad y confirmación comercial.'))}</span></div></section>`;
 }
 function mpiPrintSummary(value,maxLength){
@@ -936,7 +936,7 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementBy
 // El catálogo descargado con file:// permanece disponible como demostración local.
 if(window.parent===window && location.protocol.startsWith('http')){
  const gate=document.createElement('section');gate.id='mpi90CatalogGate';gate.setAttribute('role','status');
- gate.innerHTML='<div><h1>Preparando catálogo digital</h1><p id="mpi90CatalogStatus">Consultando las categorías y productos publicados...</p><button type="button" onclick="location.reload()" hidden>Reintentar</button><a class="catalog-back no-print" href="./">← Volver a la tienda</a></div>';
+ gate.innerHTML='<div><h2>Preparando catálogo digital</h2><p id="mpi90CatalogStatus">Consultando las categorías y productos publicados...</p><button type="button" onclick="location.reload()" hidden>Reintentar</button><a class="catalog-back no-print" href="./">← Volver a la tienda</a></div>';
  document.body.append(gate);
  const unavailable=()=>{document.getElementById('mpi90CatalogStatus').textContent='No es posible confirmar el catálogo publicado. Intenta nuevamente más tarde.';gate.querySelector('button').hidden=false;};
  let revision,busy=false,publicationQueued=false;
