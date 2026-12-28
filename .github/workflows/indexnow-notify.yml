@@ -1,0 +1,47 @@
+name: Notificar cambios SEO a IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'scripts/prepare-materials-pages.py'
+  workflow_dispatch:
+    inputs:
+      notify_all:
+        description: 'Notificar todas las URL públicas de los tres sitemaps'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mega-prime-indexnow
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener repositorio e historial
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validar claves y sitemaps
+        run: |
+          test "$(cat frontend/c41dadcd66764474b140beb502b32777.txt)" = "c41dadcd66764474b140beb502b32777"
+          test "$(cat frontend/calculadora-mpi/ba3715f7537f4dceb794bd4930924238.txt)" = "ba3715f7537f4dceb794bd4930924238"
+          test "$(cat frontend/preliquidacion-site/06ec969078804119a28292264bc6cc6c.txt)" = "06ec969078804119a28292264bc6cc6c"
+          python3 -c "import xml.etree.ElementTree as E; [E.parse(p) for p in ['frontend/sitemap.xml','frontend/calculadora-mpi/sitemap.xml','frontend/preliquidacion-site/sitemap.xml']]"
+      - name: Enviar URL modificadas a IndexNow
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.notify_all }}" = "true" ]; then
+            python3 scripts/indexnow-notify.py --all
+          else
+            python3 scripts/indexnow-notify.py
+          fi
