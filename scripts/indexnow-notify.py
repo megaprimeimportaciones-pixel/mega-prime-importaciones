@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Notify IndexNow for public URLs affected by a production commit."""
+"""Notify IndexNow for public URLs affected by a production commit.
+
+Initial bootstrap: a change to this notifier submits the current public sitemap URLs.
+"""
 from __future__ import annotations
 import json, os, subprocess, sys, time, urllib.request, urllib.error
 from pathlib import Path
@@ -86,7 +89,7 @@ def submit(project: str, urls: list[str]) -> None:
         raise RuntimeError(f"{project}: IndexNow HTTP {exc.code}: {body}") from exc
 
 if __name__=="__main__":
-    all_urls="--all" in sys.argv
+    all_urls=("--all" in sys.argv) or ("scripts/indexnow-notify.py" in changed_paths())
     paths=changed_paths()
     print("Archivos modificados:", ", ".join(sorted(paths)) or "(ninguno)")
     batches=collect(paths,all_urls)
