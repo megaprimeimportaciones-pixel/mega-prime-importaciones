@@ -6,6 +6,7 @@ on:
     paths:
       - 'frontend/**'
       - 'scripts/prepare-materials-pages.py'
+      - 'scripts/indexnow-notify.py'
   workflow_dispatch:
     inputs:
       notify_all:
