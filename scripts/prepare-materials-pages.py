@@ -23,7 +23,7 @@ def build(destination: Path) -> None:
     if destination == ROOT or destination == SHARED or ROOT not in destination.parents:
         raise ValueError("El destino debe ser una carpeta nueva dentro del repositorio, sin reemplazar frontend.")
     required = [SOURCE / "Calculadora_Mega_Prime_Unificada.html",
-                SOURCE / "conexion.json", SOURCE / "indexnow.txt"] + [SHARED / name for name in FILES]
+                SOURCE / "conexion.json", SOURCE / "indexnow.txt", SOURCE / "ba3715f7537f4dceb794bd4930924238.txt"] + [SHARED / name for name in FILES]
     missing = [str(path.relative_to(ROOT)) for path in required if not path.is_file()]
     if missing:
         raise FileNotFoundError("Faltan dependencias: " + ", ".join(missing))
@@ -43,6 +43,8 @@ def build(destination: Path) -> None:
     shutil.copy2(SOURCE / "Calculadora_Mega_Prime_Unificada.html", destination / "index.html")
     shutil.copy2(SOURCE / "conexion.json", destination / "conexion.json")
     shutil.copy2(SOURCE / "indexnow.txt", destination / "indexnow.txt")
+    # Clave IndexNow asignada al subdominio de materiales.
+    shutil.copy2(SOURCE / "ba3715f7537f4dceb794bd4930924238.txt", destination / "ba3715f7537f4dceb794bd4930924238.txt")
     for name in FILES:
         shutil.copy2(SHARED / name, destination / name)
     # Fuentes locales utilizadas por premium-base.css.
