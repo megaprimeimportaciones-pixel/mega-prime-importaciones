@@ -2946,7 +2946,8 @@ function input(parent,title,obj,key,type='text',options){
  if(options){for(const [value,title] of options)e.append(new Option(title,value))}
  else{e.type=type;if(type==='number')e.step='any'}
  if(type==='checkbox')e.checked=!!obj[key];else e.value=obj[key]??'';
- e.oninput=()=>{obj[key]=type==='checkbox'?e.checked:type==='number'?(e.value===''?'':e.valueAsNumber):e.value};
+ const update=()=>{obj[key]=type==='checkbox'?e.checked:type==='number'?(e.value===''?'':e.valueAsNumber):e.value};
+ e.oninput=update;e.onchange=update;
  label.append(e);parent.append(label);return e;
 }
 function remove(parent,list,obj){button(parent,'Quitar',()=>{list.splice(list.indexOf(obj),1);render()})}

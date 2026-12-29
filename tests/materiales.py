@@ -432,6 +432,8 @@ def profiles(page, store):
     accessory.get_by_label("Cobertura útil por pieza (m)").fill("2")
     saved = save()
     assert saved[first_id]["accessories"][0]["id"] == "ridge"
+    assert saved[first_id]["accessories"][0]["method"] == "linear"
+    assert saved[first_id]["accessories"][0]["unit"] == "pieza"
     assert saved[first_id]["accessories"][0]["useful"] == 2
     assert saved[second_id]["accessories"] == []
 
