@@ -441,6 +441,7 @@ def profiles(page, store):
     find = page.locator
     choices = find("#roofVariants button").filter(has_text=name)
     choices.filter(has_text=re.compile(r"1[.,]60*\s*mm", re.I)).click()
+    find("#roofAccessories").evaluate("(el) => { el.open = true; }")
     row = find('#r47AccessoryRows tr[data-item="ridge"]')
     assert row.count() == 1 and row.locator('[data-c="useful"]').input_value() == "2"
     assert row.locator('[data-c="method"]').input_value() == "linear"

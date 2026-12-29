@@ -689,7 +689,7 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 <div id="r45Planes"></div>
 <div class="mpi45-actions"><button class="mpi45-btn" id="r45AddPlane" type="button">＋ Añadir agua</button></div>
 </section>
-<section class="mpi45-card mpi47-access-card"><details id="roofAccessories"><summary class="roof-toggle"><h3>03 · Accesorios compatibles para teja española y Roma</h3></summary>
+<section class="mpi45-card mpi47-access-card"><details id="roofAccessories"><summary class="roof-toggle"><h3>03 · Accesorios compatibles con el modelo seleccionado</h3></summary>
 <p>Selecciona solamente los accesorios del sistema de tejas que vas a instalar. Calcula por <b>cantidad manual</b>, <b>tramos medidos / largo útil confirmado</b> o <b>rendimiento por m² confirmado</b>. Las planchas se calculan por separado en el despiece principal y no debes agregarlas aquí. Las casillas determinan cuáles entran a la cotización.</p>
 <div class="mpi47-model-tag" id="r47Compatibility" role="status">Modelo actual: Teja española PVC / ASA. Verifica que cada accesorio coincida con el fabricante y perfil de la teja.</div>
 
@@ -2187,6 +2187,7 @@ function refreshModel(){
    }).filter(Boolean)
   :structuredClone(master).filter(a=>a.active!==false);
  buildAccessoryCatalog();
+ const accessoryPanel=el('roofAccessories');if(accessoryPanel)accessoryPanel.open=CAT_ACCESSORIES.length>0;
  const widthText=value=>value==null?'Pendiente':value.toLocaleString('es-EC',{minimumFractionDigits:3,maximumFractionDigits:8});
  el('r45Total').value=widthText(m.totalWidth);el('r45Width').value=widthText(m.width);
  el('r48Technical').hidden=!needsSetup(id);
