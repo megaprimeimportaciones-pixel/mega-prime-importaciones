@@ -2104,7 +2104,7 @@ function buildAccessoryCatalog(saved){
   <td data-label="Incluir"><input type="checkbox" data-c="include" aria-label="Incluir ${esc(item.name)}"></td>`;
   container.appendChild(tr);
   if(preset){for(const key of ['method','length','useful','qty','price']){const input=tr.querySelector('[data-c="'+key+'"]');if(input&&preset[key]!==undefined)input.value=preset[key];}tr.querySelector('[data-c="include"]').checked=!!preset.include;}
-  else tr.querySelector('[data-c="method"]').value='manual';
+  else tr.querySelector('[data-c="method"]').value=item.method||'manual';
  });
  container.oninput=()=>{invalidate();updateCatalogView();};
  container.onchange=()=>{invalidate();updateCatalogView();};

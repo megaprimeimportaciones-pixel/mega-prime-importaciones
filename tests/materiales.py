@@ -443,6 +443,7 @@ def profiles(page, store):
     choices.filter(has_text=re.compile(r"1[.,]60*\s*mm", re.I)).click()
     row = find('#r47AccessoryRows tr[data-item="ridge"]')
     assert row.count() == 1 and row.locator('[data-c="useful"]').input_value() == "2"
+    assert row.locator('[data-c="method"]').input_value() == "linear"
     row.locator('[data-c="length"]').fill("5")
     row.locator('[data-c="include"]').check()
     find("#r45Reviewed").check()
