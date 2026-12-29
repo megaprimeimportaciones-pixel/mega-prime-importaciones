@@ -12,9 +12,11 @@ on:
       - 'frontend/premium-DMSans_400Regular.woff2'
       - 'frontend/premium-DMSans_700Bold.woff2'
       - 'frontend/premium-Manrope_700Bold.woff2'
+      - 'frontend/mpi_emblema_leon_cubierta.webp'
       - 'scripts/prepare-materials-pages.py'
       - 'tests/store-premium.mjs'
       - 'tests/core.mjs'
+      - 'tests/materials-seo.mjs'
       - 'tests/material-calculations.cjs'
       - '.github/workflows/materiales-pages-build.yml'
   workflow_dispatch:
@@ -34,6 +36,7 @@ jobs:
       - name: Preparar sitio independiente
         run: |
           python3 -m py_compile scripts/prepare-materials-pages.py
+          node tests/materials-seo.mjs
           python3 scripts/prepare-materials-pages.py dist-materiales
       - name: Verificar contenido y SEO
         run: |
@@ -46,9 +49,13 @@ jobs:
           test -s dist-materiales/robots.txt
           test -s dist-materiales/sitemap.xml
           test -s dist-materiales/_headers
+          test -s dist-materiales/mpi_emblema_leon_cubierta.webp
           grep -q 'Calculadora de Materiales | MEGA PRIME IMPORTACIONES' dist-materiales/index.html
           grep -q 'https://calculadora.megaprimeimportaciones.com/' dist-materiales/index.html
           grep -q 'application/ld+json' dist-materiales/index.html
+          grep -q 'mpi-seo-title' dist-materiales/index.html
+          grep -q 'og:image' dist-materiales/index.html
+          grep -q 'X-Robots-Tag: noindex, nofollow' dist-materiales/_headers
           grep -q 'https://calculadora.megaprimeimportaciones.com/sitemap.xml' dist-materiales/robots.txt
           python3 - <<'PY'
           import json
