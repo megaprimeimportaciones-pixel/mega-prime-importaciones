@@ -32,6 +32,8 @@ for(const url of publicUrls){
 }
 assert.match(html,/<title>Calculadora de Materiales \| MEGA PRIME IMPORTACIONES<\/title>/);
 assert.match(html,/<meta name="robots" content="index,follow,max-image-preview:large">/);
+const calculatorDescription=html.match(/<meta name="description" content="([^"]*)">/i)?.[1]||'';
+assert.ok(calculatorDescription.length>0&&calculatorDescription.length<=150,'La descripción de la calculadora debe mantenerse dentro del límite de 150 caracteres.');
 assert.match(html,/<link rel="canonical" href="https:\/\/calculadora\.megaprimeimportaciones\.com\/">/);
 assert.match(html,/id="mpi-seo-title"/);
 assert.match(html,/Preguntas frecuentes sobre el cálculo de materiales/);
