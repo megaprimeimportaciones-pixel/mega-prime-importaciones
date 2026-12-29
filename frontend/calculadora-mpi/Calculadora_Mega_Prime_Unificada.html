@@ -2177,7 +2177,16 @@ function renderRoofVariants(){
  group.replaceChildren(...buttons);
 }
 function refreshModel(){
- const m=model(),id=el('r45Model').value;renderRoofVariants();updateCompatibility();buildAccessoryCatalog();
+ const m=model(),id=el('r45Model').value;renderRoofVariants();updateCompatibility();
+ const profile=window.MPI_CMS_ACTIVE?.technicalProfiles?.find(p=>p.id===id);
+ const master=window.MPI_CMS_ACTIVE?.accessoryCatalog||window.MPI_CAT_ACCESSORIES||[];
+ CAT_ACCESSORIES=Array.isArray(profile?.accessories)
+  ?profile.accessories.filter(a=>a.active!==false).map(setting=>{
+    const source=master.find(a=>a.id===setting.id);
+    return source?{...source,...setting,name:source.name,hint:source.hint}:null;
+   }).filter(Boolean)
+  :structuredClone(master).filter(a=>a.active!==false);
+ buildAccessoryCatalog();
  const widthText=value=>value==null?'Pendiente':value.toLocaleString('es-EC',{minimumFractionDigits:3,maximumFractionDigits:8});
  el('r45Total').value=widthText(m.totalWidth);el('r45Width').value=widthText(m.width);
  el('r48Technical').hidden=!needsSetup(id);
