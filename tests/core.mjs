@@ -153,7 +153,7 @@ assert(panel.includes('<option value="owner" selected>Ingreso de administrador</
 const contentForms=readFileSync(new URL('content-forms.js',base),'utf8');
 assert(contentForms.includes('Eslogan debajo del nombre comercial (los puntos separadores se muestran en blanco)'));
 assert(contentForms.includes('Imagen alternativa del nombre (no se usa en el encabezado principal)'));
-assert(panel.includes('catalog-manager.js?v=20261221-edicion-1'));
+assert(panel.includes('catalog-manager.js?v=20261229-catalog-sync-1'));
 const catalogManager=readFileSync(new URL('catalog-manager.js',base),'utf8');
 assert(catalogManager.includes('Auditoría de fotografías y fichas'));
 assert(catalogManager.includes('Modelos con texto DEMO / ficticio'));
