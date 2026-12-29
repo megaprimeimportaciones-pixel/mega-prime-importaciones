@@ -1,3 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /?admin
+Disallow: /rest/
+Disallow: /rpc/
+Disallow: /admin/
 Sitemap: https://calculadora.megaprimeimportaciones.com/sitemap.xml
