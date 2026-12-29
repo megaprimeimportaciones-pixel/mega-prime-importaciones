@@ -4688,29 +4688,5 @@ document.addEventListener('keydown',event=>{
 <script defer src="premium-prime.js?v=20261221-portada-casa-1&mensajes=20261221-1&pie=20261221-1&vista=20261222-1"></script>
 <script defer src="premium-calc.js?v=20261221-visual-1"></script>
 <script defer src="business-identity-public.js?v=2"></script>
-<script>
-/* SEO: completar ALT de imágenes insertadas dinámicamente sin descripción. */
-(function(){
- function ensureAlt(img){
-  if(!(img instanceof HTMLImageElement))return;
-  const current=(img.getAttribute('alt')||'').trim();
-  if(current)return;
-  const scope=img.closest('.product,.related-mini,.detail-media,.hero-media,.card,.mpi-book-page');
-  const label=scope?.querySelector('h2,h3,h4,strong')?.textContent?.trim();
-  const file=(img.getAttribute('src')||'').split('/').pop()?.split(/[?#]/)[0]?.replace(/[-_]+/g,' ').replace(/\.[a-z0-9]+$/i,'').trim();
-  img.alt=label ? label+' - Mega Prime Importaciones' : (file && file.length>2 ? file+' - Mega Prime Importaciones' : 'Imagen de Mega Prime Importaciones');
- }
- document.querySelectorAll('img').forEach(ensureAlt);
- const observer=new MutationObserver(records=>{
-  for(const record of records){
-   if(record.type==='attributes' && record.target instanceof HTMLImageElement)ensureAlt(record.target);
-   for(const node of record.addedNodes){
-    if(node instanceof HTMLImageElement)ensureAlt(node);
-    else if(node.querySelectorAll)node.querySelectorAll('img').forEach(ensureAlt);
-   }
-  }
- });
- observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['alt']});
-})();
-</script>
+
 </body></html>
