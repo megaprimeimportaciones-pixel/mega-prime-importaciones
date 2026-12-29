@@ -194,8 +194,8 @@ for(const args of [{},{embedded:true},{show:true},{admin:true}]) await openCalcu
  const base=[{id:'espanola',name:'Teja española'},{id:'roma1050',name:'Teja Roma'}];
  const master=[{id:'cumbrera',code:'MPI00061',name:'Cumbrera',active:true,method:'linear',unit:'tira',length:2.4,useful:0.2}];
  const catalog={accessoryCatalog:master,products:[
-  {id:100,name:'Teja española PVC',category:'Cubiertas',subcategory:'espanola',published:true,presets:[{label:'2,5 mm',width:'1,05',usefulWidth:'0,96',length:'3,00',thickness:'2,5',calculator:{enabled:true,verified:true,totalWidth:'1,05',lap:'0,219',lengths:'3,00; 3,50',accessoryCodes:['MPI00061']}}]},
-  {id:101,name:'Teja Roma',category:'Cubiertas',subcategory:'roma',published:true,presets:[{label:'Roma 2 mm',width:'1,05',usefulWidth:'0,96',length:'3,00',calculator:{enabled:true,verified:false,totalWidth:'1,05',lap:'0,2',lengths:'3',accessoryCodes:[]}}]},
+  {id:100,name:'Teja española PVC',category:'Cubiertas',subcategory:'espanola',published:true,presets:[{label:'2,5 mm',width:'1,05',usefulWidth:'0,96',length:'3,00',thickness:'2,5',calculator:{managed:true,enabled:true,verified:true,totalWidth:'1,05',lap:'0,219',lengths:'3,00; 3,50',accessoryCodes:['MPI00061']}}]},
+  {id:101,name:'Teja Roma',category:'Cubiertas',subcategory:'roma',published:true,presets:[{label:'Roma 2 mm',width:'1,05',usefulWidth:'0,96',length:'3,00',calculator:{managed:true,enabled:true,verified:false,totalWidth:'1,05',lap:'0,2',lengths:'3',accessoryCodes:[]}}]},
   {id:102,name:'Producto no publicado',category:'Cubiertas',subcategory:'roma',published:false,presets:[{calculator:{enabled:true,verified:true}}]}
  ]};
  const result=context.catalogRoofProfiles(base,catalog);
@@ -208,6 +208,8 @@ for(const args of [{},{embedded:true},{show:true},{admin:true}]) await openCalcu
  assert.deepEqual(spanish.accessories.map(x=>x.id),['cumbrera']);
  assert.equal(roma.verified,false);
  assert.equal(result.some(x=>String(x.id).includes('102')),false);
+ const disabled=context.catalogRoofProfiles(base,{products:[{id:100,name:'Teja española',category:'Cubiertas',subcategory:'espanola',published:true,presets:[{calculator:{managed:true,enabled:false}}]}]});
+ assert.equal(disabled.some(x=>x.id==='espanola'),false);
 }
 assert.match(cat,/Incluir este modelo en la calculadora de materiales/);
 assert.match(cat,/Accesorios compatibles de la calculadora/);
