@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync,readFileSync,rmSync,statSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
+const source=join(root,'frontend','calculadora-mpi','Calculadora_Mega_Prime_Unificada.html');
+const builder=join(root,'scripts','prepare-materials-pages.py');
+const html=readFileSync(source,'utf8');
+assert.match(html,/<title>Calculadora de Materiales \| MEGA PRIME IMPORTACIONES<\/title>/);
+assert.match(html,/<meta name="robots" content="index,follow,max-image-preview:large">/);
+assert.match(html,/<link rel="canonical" href="https:\/\/calculadora\.megaprimeimportaciones\.com\/">/);
+assert.match(html,/id="mpi-seo-title"/);
+assert.match(html,/Preguntas frecuentes sobre el cálculo de materiales/);
+assert.match(html,/og:image/);
+assert.match(html,/twitter:card" content="summary_large_image"/);
+assert.doesNotMatch(html,/<meta name="robots"[^>]*noindex/i);
+
+const output=mkdtempSync(join(root,'.tmp-materials-seo-'));
+try{
+  const build=spawnSync('python3',[builder,output],{cwd:root,encoding:'utf8'});
+  assert.equal(build.status,0,build.stderr||build.stdout||'La compilación SEO de materiales debe finalizar correctamente.');
+  const deployed=readFileSync(join(output,'index.html'),'utf8');
+  const robots=readFileSync(join(output,'robots.txt'),'utf8');
+  const sitemap=readFileSync(join(output,'sitemap.xml'),'utf8');
+  const headers=readFileSync(join(output,'_headers'),'utf8');
+  assert.ok(deployed.includes('mpi-seo-title'),'El HTML publicado debe conservar el contenido SEO.');
+  assert.ok(deployed.includes('mpi_emblema_leon_cubierta.webp'),'El HTML debe referenciar la imagen social.');
+  assert.ok(statSync(join(output,'mpi_emblema_leon_cubierta.webp')).size>0,'La imagen social debe incluirse en el artefacto.');
+  assert.match(robots,/Sitemap: https:\/\/calculadora\.megaprimeimportaciones\.com\/sitemap\.xml/);
+  assert.match(robots,/Disallow: \/rest\//);
+  assert.match(robots,/Disallow: \/rpc\//);
+  assert.match(sitemap,/<loc>https:\/\/calculadora\.megaprimeimportaciones\.com\/<\/loc>/);
+  assert.match(sitemap,/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+  assert.match(headers,/\/rest\/v1\/\*[\s\S]*?X-Robots-Tag: noindex, nofollow/);
+  assert.match(headers,/\/rpc\/\*[\s\S]*?X-Robots-Tag: noindex, nofollow/);
+  console.log('OK: calculadora de materiales: SEO, contenido rastreable, imagen social, robots, sitemap y artefacto Cloudflare.');
+}finally{
+  rmSync(output,{recursive:true,force:true});
+}
