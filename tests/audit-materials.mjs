@@ -202,11 +202,11 @@ for(const args of [{},{embedded:true},{show:true},{admin:true}]) await openCalcu
  const spanish=result.find(x=>x.id==='espanola');
  const roma=result.find(x=>x.id==='roma1050');
  assert.equal(spanish.verified,true);
- assert.equal(spanish.totalWidth,'1,05');
+ assert.equal(spanish.totalWidth,'1.05');
  const fallback=context.catalogRoofProfiles(base,{products:[{id:104,name:'Cubierta',category:'Cubiertas',subcategory:'otra',published:true,presets:[{width:'1,20',usefulWidth:'1,10',length:'3,00',calculator:{managed:true,enabled:true,verified:true,totalWidth:'',lap:'0,1',lengths:''}}]}]});
  assert.equal(fallback.find(x=>x.id==='catalog_104_0').totalWidth,'1.20');
  assert.equal(fallback.find(x=>x.id==='catalog_104_0').lengths,'3.00');
- assert.equal(spanish.usefulWidth,'0,96');
+ assert.equal(spanish.usefulWidth,'0.96');
  assert.equal(spanish.lengths,'3.00; 3.50');
  assert.deepEqual(spanish.accessories.map(x=>x.id),['cumbrera']);
  assert.equal(roma.verified,false);
