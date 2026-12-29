@@ -186,6 +186,32 @@ async function openCalculator({admin=false,show=false,embedded=false}={}) {
   }
 }
 for(const args of [{},{embedded:true},{show:true},{admin:true}]) await openCalculator(args);
+// Integración del catálogo público: solo perfiles explícitamente habilitados y confirmados calculan cantidades.
+{
+ const source=find('function catalogRoofProfiles(');
+ const context={structuredClone};
+ vm.runInNewContext(source+';this.catalogRoofProfiles=catalogRoofProfiles;',context);
+ const base=[{id:'espanola',name:'Teja española'},{id:'roma1050',name:'Teja Roma'}];
+ const master=[{id:'cumbrera',code:'MPI00061',name:'Cumbrera',active:true,method:'linear',unit:'tira',length:2.4,useful:0.2}];
+ const catalog={accessoryCatalog:master,products:[
+  {id:100,name:'Teja española PVC',category:'Cubiertas',subcategory:'espanola',published:true,presets:[{label:'2,5 mm',width:'1,05',usefulWidth:'0,96',length:'3,00',thickness:'2,5',calculator:{enabled:true,verified:true,totalWidth:'1,05',lap:'0,219',lengths:'3,00; 3,50',accessoryCodes:['MPI00061']}}]},
+  {id:101,name:'Teja Roma',category:'Cubiertas',subcategory:'roma',published:true,presets:[{label:'Roma 2 mm',width:'1,05',usefulWidth:'0,96',length:'3,00',calculator:{enabled:true,verified:false,totalWidth:'1,05',lap:'0,2',lengths:'3',accessoryCodes:[]}}]},
+  {id:102,name:'Producto no publicado',category:'Cubiertas',subcategory:'roma',published:false,presets:[{calculator:{enabled:true,verified:true}}]}
+ ]};
+ const result=context.catalogRoofProfiles(base,catalog);
+ const spanish=result.find(x=>x.id==='espanola');
+ const roma=result.find(x=>x.id==='roma1050');
+ assert.equal(spanish.verified,true);
+ assert.equal(spanish.totalWidth,'1,05');
+ assert.equal(spanish.usefulWidth,'0,96');
+ assert.equal(spanish.lengths,'3.00; 3.50');
+ assert.deepEqual(spanish.accessories.map(x=>x.id),['cumbrera']);
+ assert.equal(roma.verified,false);
+ assert.equal(result.some(x=>String(x.id).includes('102')),false);
+}
+assert.match(cat,/Incluir este modelo en la calculadora de materiales/);
+assert.match(cat,/Accesorios compatibles de la calculadora/);
+
 console.log('Materiales: configuración vacía, contenido compartido, precios ocultos, públicos y publicación simulada del propietario.');
 
 // Verificar que los cambios del borrador no generan solicitudes de rol por pulsación.

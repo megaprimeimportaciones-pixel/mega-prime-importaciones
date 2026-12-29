@@ -14,6 +14,14 @@
  let selected=null,type='product',dirty=false,busy=false,session=0;
  const pendingImages=new Map();
  const attachments=new Set();
+ window.MP_CALCULATOR_ACCESSORIES=window.MP_CALCULATOR_ACCESSORIES||[];
+ window.MP?.publicTable?.('mpi_materiales_config','?id=eq.1&select=config').then(rows=>{
+  const items=rows?.[0]?.config?.accessories;
+  if(Array.isArray(items)){
+   window.MP_CALCULATOR_ACCESSORIES=items.filter(a=>a&&a.active!==false&&/^MPI[0-9]{5,9}$/.test(a.code)).map(a=>({id:a.id,code:a.code,name:a.name}));
+   if(selected&&!dirty&&type==='product')drawEditor();
+  }
+ }).catch(()=>{});
  let olderRevision=null;
  window.MP_pendingContent?.add(()=>dirty||pendingImages.size>0||attachments.size>0);
  const pendingImage=(record,key='image')=>pendingImages.get(record)?.get(key);
@@ -229,6 +237,31 @@
    imageField(row,'Foto principal de este modelo',v.image||'',x=>v.image=x,v);field(row,'Descripción de este modelo',v.description||'',x=>v.description=x,true);field(row,'Características destacadas (una por línea)',(v.benefits||[]).join('\\n'),x=>v.benefits=x.split('\\n').map(s=>s.trim()).filter(Boolean),true);
    v.gallery||=[];collection(row,'Más fotos de este modelo',v.gallery);
    for(const [key,label]of [['label','Nombre del modelo / presentación'],['model','Código o modelo del fabricante'],['format','Formato / acabado'],['thickness','Espesor (con unidad)'],['width','Ancho comercial (m)'],['usefulWidth','Ancho útil instalado (m)'],['length','Longitud disponible para cotizar (m)'],['yield','Rendimiento'],['unit','Unidad de venta'],['source','Observaciones de la ficha']])field(row,label,v[key],x=>v[key]=x);
+   if(String(selected.category||'').toLocaleLowerCase('es')==='cubiertas'){
+    v.calculator||={enabled:false,verified:false,totalWidth:v.width||'',lap:'',lengths:v.length||'',accessoryCodes:[]};
+    const calcBox=make('section');calcBox.className='mp-model-calculator-settings';
+    calcBox.append(make('h3','Integración con la calculadora de materiales'),make('p','Activa este modelo para que sus medidas y accesorios compatibles se incorporen a la calculadora pública. El ancho útil, espesor y largo comercial se toman de esta ficha. El ancho total, traslape y accesorios se configuran aquí. Confirma la ficha técnica únicamente cuando el proveedor haya validado los datos.'));
+    check(calcBox,'Incluir este modelo en la calculadora de materiales',v.calculator.enabled===true,x=>v.calculator.enabled=x);
+    field(calcBox,'Ancho total de cubierta (m)',v.calculator.totalWidth??v.width,x=>v.calculator.totalWidth=x);
+    field(calcBox,'Traslape longitudinal confirmado (m)',v.calculator.lap,x=>v.calculator.lap=x);
+    field(calcBox,'Largos comerciales para cálculo (m; separar con punto y coma)',v.calculator.lengths??v.length,x=>v.calculator.lengths=x);
+    check(calcBox,'Ficha técnica y medidas confirmadas por el proveedor',v.calculator.verified===true,x=>v.calculator.verified=x);
+    const accessoryPanel=make('details');accessoryPanel.append(make('summary','Accesorios compatibles de la calculadora'));
+    const options=window.MP_CALCULATOR_ACCESSORIES||[];
+    if(options.length){
+     const selectedCodes=new Set(v.calculator.accessoryCodes||[]);
+     for(const item of options){
+      const label=make('label'),input=make('input');input.type='checkbox';input.checked=selectedCodes.has(item.code);
+      input.onchange=()=>{v.calculator.accessoryCodes=input.checked?[...new Set([...v.calculator.accessoryCodes,item.code])]:(v.calculator.accessoryCodes||[]).filter(code=>code!==item.code);dirty=true;updateCard()};
+      label.append(input,document.createTextNode(' '+item.name+' · '+item.code));accessoryPanel.append(label);
+     }
+    }else{
+     field(accessoryPanel,'Códigos MPI de accesorios compatibles (uno por línea)',(v.calculator.accessoryCodes||[]).join('\\n'),value=>v.calculator.accessoryCodes=value.split(/[\\n,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean),true);
+     accessoryPanel.append(make('p','No se pudo cargar la lista maestra de accesorios. Puedes indicar códigos MPI existentes en el administrador de la calculadora.'));
+    }
+    calcBox.append(accessoryPanel,row.querySelector?.('.mp-model-technical-sheet')||make('span'));
+    row.append(calcBox);
+   }
    field(row,'Colores disponibles en este modelo (uno por línea)',(v.colors||[]).join('\\n'),x=>v.colors=x.split('\\n').map(x=>x.trim()).filter(Boolean),true);v.imageSets||={};for(const color of v.colors?.length?v.colors:selected.colors||[]){v.imageSets[color]||=[];collection(row,'Fotografías '+color+' de este modelo',v.imageSets[color])}
    const sheet=make('section');sheet.className='mp-model-technical-sheet';sheet.append(make('h3','Ficha técnica PDF de este modelo'));
    if(v.technicalSheet?.url){const a=make('a','Abrir ficha técnica del modelo ↗');a.href=v.technicalSheet.url;a.target='_blank';a.rel='noopener noreferrer';sheet.append(a,make('p',v.technicalSheet.name||'PDF del fabricante'))}else sheet.append(make('p','Adjunta aquí el PDF si este modelo tiene especificaciones diferentes. Si comparte ficha con el grupo, no necesitas cargar otro.'));

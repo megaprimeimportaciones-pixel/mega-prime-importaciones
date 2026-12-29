@@ -2120,12 +2120,48 @@ function invalidate(){el('roofOutput').hidden=true;el('r45Print').disabled=true;
  result=computedState=prepared=null;el('r45Result').innerHTML='<div class="mpi45-empty">Los datos cambiaron. Revisa y vuelve a calcular para obtener un despiece actualizado.</div>';msg('');}
 const originalModels=Object.fromEntries(Object.entries(engine.MODELS).map(([k,v])=>[k,{...v,lengths:v.lengths.slice()}]));
 function needsSetup(id){return engine.MODELS[id]?.requiresSetup===true;}
+function catalogRoofProfiles(baseProfiles,catalog){
+ const profiles=Array.isArray(baseProfiles)?structuredClone(baseProfiles):[];
+ const products=Array.isArray(catalog?.products)?catalog.products:[];
+ const master=Array.isArray(catalog?.accessoryCatalog)?catalog.accessoryCatalog:[];
+ const used=new Set(profiles.filter(p=>!String(p.id||'').startsWith('catalog_')).map(p=>p.id));
+ for(const product of products){
+  if(!product||product.published===false||String(product.category||'').trim().toLocaleLowerCase('es')!=='cubiertas')continue;
+  const presets=Array.isArray(product.presets)&&product.presets.length?product.presets:[];
+  for(let index=0;index<presets.length;index++){
+   const preset=presets[index],cfg=preset?.calculator;
+   if(!cfg?.enabled)continue;
+   const sub=String(product.subcategory||'').toLowerCase();
+   const builtin=index===0&&(/^(espanola|española)$/.test(sub)?'espanola':/^roma(?:-|$|1050)/.test(sub)?'roma1050':'');
+   const id=builtin||('catalog_'+String(product.id).replace(/[^a-z0-9_]/gi,'_')+'_'+index);
+   const code='MPI9'+String(Number(product.id)||0).padStart(4,'0').slice(-4)+String(index).padStart(2,'0').slice(-2);
+   const accessoryCodes=[...new Set((Array.isArray(cfg.accessoryCodes)?cfg.accessoryCodes:String(cfg.accessoryCodes||'').split(/[\\n,;]+/)).map(x=>String(x).trim().toUpperCase()).filter(Boolean))];
+   const accessories=accessoryCodes.map(value=>master.find(a=>a.code===value)).filter(Boolean).filter(a=>a.active!==false).map(a=>({id:a.id,active:true,method:a.method,unit:a.unit,length:a.length??'',useful:a.useful??''}));
+   const missing=accessoryCodes.some(value=>!master.some(a=>a.code===value&&a.active!==false));
+   const totalWidth=String(cfg.totalWidth??preset.width??'').replace(',','.');
+   const usefulWidth=String(preset.usefulWidth??'').replace(',','.');
+   const lap=String(cfg.lap??'').replace(',','.');
+   const lengths=String(cfg.lengths||preset.length||'').replace(/,/g,'.').split(/[;\\n]+/).map(x=>x.trim()).filter(Boolean).join('; ');
+   const numeric=value=>value!==''&&Number.isFinite(Number(value))&&Number(value)>0;
+   const verified=cfg.verified===true&&!missing&&numeric(totalWidth)&&numeric(usefulWidth)&&numeric(lap)&&lengths.split(';').every(numeric);
+   const profile={id,code,name:[product.name,preset.label||preset.model||preset.format].filter(Boolean).join(' · ').slice(0,120),totalWidth,usefulWidth,thickness:String(preset.thickness||''),lap,lengths,verified,accessories};
+   const at=profiles.findIndex(p=>p.id===id);
+   if(at>=0)profiles[at]=profile;else if(!used.has(id)){profiles.push(profile);used.add(id)}
+  }
+ }
+ return profiles;
+}
+function activeRoofProfiles(){
+ const catalog=window.MPI_CMS_ACTIVE||{};
+ const base=Array.isArray(catalog.technicalProfiles)?catalog.technicalProfiles:Object.entries(originalModels).map(([id,m])=>({id,name:m.name,totalWidth:m.totalWidth,usefulWidth:m.width,lap:m.lap??'',lengths:m.lengths.join('; '),verified:!!m.lengths.length}));
+ return catalogRoofProfiles(base,catalog);
+}
 function syncModels(){
  for(const k of Object.keys(engine.MODELS))delete engine.MODELS[k];
  for(const [k,v] of Object.entries(originalModels))engine.MODELS[k]={...v,lengths:v.lengths.slice()};
  const anchor=el('r45Model'),chosen=anchor.value;
- const entries=window.MPI_CMS_ACTIVE?.technicalProfiles;
- if(!entries)return;
+ const entries=activeRoofProfiles();
+ if(!entries.length)return;
  const selectedProfile=entries.find(p=>p.id===chosen)||entries.find(p=>p.id==='espanola')||entries[0];
  const master=window.MPI_CMS_ACTIVE?.accessoryCatalog||window.MPI_CAT_ACCESSORIES||[];
  if(Array.isArray(selectedProfile?.accessories)){
@@ -2178,7 +2214,7 @@ function renderRoofVariants(){
 }
 function refreshModel(){
  const m=model(),id=el('r45Model').value;renderRoofVariants();updateCompatibility();
- const profile=window.MPI_CMS_ACTIVE?.technicalProfiles?.find(p=>p.id===id);
+ const profile=activeRoofProfiles().find(p=>p.id===id);
  const master=window.MPI_CMS_ACTIVE?.accessoryCatalog||window.MPI_CAT_ACCESSORIES||[];
  CAT_ACCESSORIES=Array.isArray(profile?.accessories)
   ?profile.accessories.filter(a=>a.active!==false).map(setting=>{
@@ -3212,7 +3248,7 @@ form.onsubmit=async ev=>{
        const auth=connection.publishableKey.startsWith('eyJ')?{Authorization:'Bearer '+connection.publishableKey}:{};
        const live=await api('/rest/v1/rpc/public_content',{method:'POST',body:'{}',headers:auth});
        const config=live?.config;
-       return {typography:config?.typography,phone:window.MP_getDepartmentPhone?.(config,'quote')||config?.whatsapp?.number||''};
+       return {typography:config?.typography,phone:window.MP_getDepartmentPhone?.(config,'quote')||config?.whatsapp?.number||'',catalog:config};
      })().catch(error=>{publicDetailsRequest=null;throw error});
    }
    return publicDetailsRequest;
@@ -3260,7 +3296,12 @@ form.onsubmit=async ev=>{
  async function loadQuotePhone(){
    if(quotePhone())return;
    try{
-     publishedPhone=(await publicDetails()).phone;
+     const details=await publicDetails();
+     publishedPhone=details.phone;
+     if(details.catalog){
+       window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,...details.catalog};
+       window.dispatchEvent(new Event('mpi:cms-updated'));
+     }
    }catch{}
    window.MP_materialWhatsAppSync();
  }
