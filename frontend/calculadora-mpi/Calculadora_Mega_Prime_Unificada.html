@@ -2138,7 +2138,7 @@ function catalogRoofProfiles(baseProfiles,catalog){
    const accessoryCodes=[...new Set((Array.isArray(cfg.accessoryCodes)?cfg.accessoryCodes:String(cfg.accessoryCodes||'').split(/[\n,;]+/)).map(x=>String(x).trim().toUpperCase()).filter(Boolean))];
    const accessories=accessoryCodes.map(value=>master.find(a=>a.code===value)).filter(Boolean).filter(a=>a.active!==false).map(a=>({id:a.id,active:true,method:a.method,unit:a.unit,length:a.length??'',useful:a.useful??''}));
    const missing=accessoryCodes.some(value=>!master.some(a=>a.code===value&&a.active!==false));
-   const totalWidth=String(cfg.totalWidth??preset.width??'').replace(',','.');
+   const totalWidth=String(cfg.totalWidth||preset.width||'').replace(',','.');
    const usefulWidth=String(preset.usefulWidth??'').replace(',','.');
    const lap=String(cfg.lap??'').replace(',','.');
    const lengths=String(cfg.lengths||preset.length||'').replace(/,/g,'.').split(/[;\n]+/).map(x=>x.trim()).filter(Boolean).join('; ');
