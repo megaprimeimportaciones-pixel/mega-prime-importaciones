@@ -32,6 +32,7 @@ try{
   assert.match(robots,/Sitemap: https:\/\/calculadora\.megaprimeimportaciones\.com\/sitemap\.xml/);
   assert.match(robots,/Disallow: \/rest\//);
   assert.match(robots,/Disallow: \/rpc\//);
+  assert.ok(robots.split(/\\r?\\n/).length >= 6,'robots.txt debe generarse con líneas reales, no secuencias de escape literales.');
   assert.match(sitemap,/<loc>https:\/\/calculadora\.megaprimeimportaciones\.com\/<\/loc>/);
   assert.match(sitemap,/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
   assert.match(headers,/\/rest\/v1\/\*[\s\S]*?X-Robots-Tag: noindex, nofollow/);
