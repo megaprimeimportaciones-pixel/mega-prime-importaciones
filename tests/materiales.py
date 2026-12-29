@@ -438,7 +438,7 @@ def profiles(page, store):
     open_store()
     find = page.locator
     choices = find("#roofVariants button").filter(has_text=name)
-    choices.filter(has_text=re.compile(r"1[.,]60\s*mm", re.I)).click()
+    choices.filter(has_text=re.compile(r"1[.,]60*\s*mm", re.I)).click()
     row = find('#r47AccessoryRows tr[data-item="ridge"]')
     assert row.count() == 1 and row.locator('[data-c="useful"]').input_value() == "2"
     row.locator('[data-c="length"]').fill("5")
@@ -450,7 +450,7 @@ def profiles(page, store):
     assert accessory_result.count() == 1
     assert accessory_result.locator("td").nth(2).inner_text() == "3"
 
-    choices.filter(has_text=re.compile(r"2[.,]40\s*mm", re.I)).click()
+    choices.filter(has_text=re.compile(r"2[.,]40*\s*mm", re.I)).click()
     assert find('#r47AccessoryRows tr[data-item="ridge"]').count() == 0
     assert find("#roofOutput").is_hidden() and find("#r45Print").is_disabled()
     print("PASS accesorios por modelo: asignación, medidas comerciales, cálculo lineal y aislamiento entre variantes.")
