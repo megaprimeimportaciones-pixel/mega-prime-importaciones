@@ -2771,6 +2771,10 @@ function ensureRoofProfiles(config){
        id:a.id,active:a.active!==false,method:a.method,unit:a.unit,
        length:a.length??'',useful:a.useful??''
      }));
+   }else{
+     // Al retirar un accesorio del catálogo maestro, se limpia su referencia por modelo.
+     const ids=new Set((config.accessories||[]).map(a=>a.id));
+     p.accessories=p.accessories.filter(a=>ids.has(a.id));
    }
    if(!customRoof(p)||p.code)continue;
    p.code=nextCode(config);
