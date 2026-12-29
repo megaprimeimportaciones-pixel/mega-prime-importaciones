@@ -243,6 +243,7 @@ def profiles(page, store):
         page.locator('[data-tipo="cubiertas"]').click()
         page.locator("#r45Project").fill("Prueba de empalmes")
         page.locator('[data-k="base"]').fill("2.08")
+        page.locator('[data-k="run"]').fill("4")
         page.locator('[data-k="slope"]').fill("0")
         page.locator("#r45Joints").check()
 
