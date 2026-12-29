@@ -56,6 +56,7 @@ jobs:
           node tests/core.mjs
           node tests/materials-seo.mjs
           node tests/estimator.mjs
+          node tests/audit-materials.mjs
           node tests/trade-agreement.mjs
           node tests/preliquidation-calculator.mjs
           node tests/preliquidation-seo.mjs
