@@ -467,7 +467,8 @@ assert.ok(brandIdentityCss.includes('.nav .mpi-nav-arrow{display:none!important}
 assert.ok(publicHomeHtml.includes('mpi-premium-mobile-final')&&publicHomeHtml.includes('mp-assistant-move-tools')&&publicHomeHtml.includes('hero-carousel'),'La portada móvil debe compactarse y ocultar controles flotantes de edición.');
 assert.ok(publicHomeHtml.includes('mobile.css?v=20261218-premium-mobile-1')&&publicHomeHtml.includes('brand-identity.css?v=20261218-premium-mobile-2'),'Los estilos móviles deben cargar con versión actualizada para evitar caché anterior.');
 const seoSitemap=readFileSync(new URL('sitemap.xml',base),'utf8');
-assert.equal((seoSitemap.match(/<url>/g)||[]).length,8,'El sitemap debe incluir las ocho páginas comerciales públicas.');
+assert.equal((seoSitemap.match(/<url>/g)||[]).length,9,'El sitemap debe incluir las ocho páginas comerciales públicas y la biblioteca pública de fichas técnicas.');
+assert(seoSitemap.includes('https://megaprimeimportaciones.com/fichas-tecnicas.html'),'El sitemap debe incluir la biblioteca pública de fichas técnicas.');
 for(const file of seoLandingFiles)assert(seoSitemap.includes('https://megaprimeimportaciones.com/'+file),'El sitemap debe incluir '+file);
 assert(!seoSitemap.includes('preliquidacion.html')&&!seoSitemap.includes('/estimador/'),'El sitemap no debe incluir calculadoras privadas o rutas antiguas.');
 const calculatorDomain='https://preliquidacion.megaprimeimportaciones.com/';
