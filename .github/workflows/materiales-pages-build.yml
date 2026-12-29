@@ -18,6 +18,7 @@ on:
       - 'tests/core.mjs'
       - 'tests/materials-seo.mjs'
       - 'tests/material-calculations.cjs'
+      - 'tests/materiales.py'
       - '.github/workflows/materiales-pages-build.yml'
   workflow_dispatch:
 
