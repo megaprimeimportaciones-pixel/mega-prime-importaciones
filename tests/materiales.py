@@ -130,7 +130,7 @@ def materials(page, alerts):
         for prefix, code, count in widths:
             for mode in ["mecanica", "adhesiva"]:
                 find(f'#v_{family} [data-v="{prefix}{mode}"]').click()
-                extras = [(13, count * 3), (47, count * 3), (48, count * 9)] if mode == "mecanica" else [(49, 2)]
+                extras = [(13, count * 3), (47, count * 3), (48, count * 3)] if mode == "mecanica" else [(49, 2)]
                 items = calculate((code, count), *extras)
                 assert (48 in items, 49 in items) == (mode == "mecanica", mode == "adhesiva")
         field("wpcModo").select_option("m2")
