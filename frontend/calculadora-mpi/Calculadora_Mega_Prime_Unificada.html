@@ -2126,6 +2126,14 @@ function syncModels(){
  const anchor=el('r45Model'),chosen=anchor.value;
  const entries=window.MPI_CMS_ACTIVE?.technicalProfiles;
  if(!entries)return;
+ const selectedProfile=entries.find(p=>p.id===chosen)||entries.find(p=>p.id==='espanola')||entries[0];
+ const master=window.MPI_CMS_ACTIVE?.accessoryCatalog||window.MPI_CAT_ACCESSORIES||[];
+ if(Array.isArray(selectedProfile?.accessories)){
+  CAT_ACCESSORIES=selectedProfile.accessories.filter(a=>a.active!==false).map(setting=>{
+   const source=master.find(a=>a.id===setting.id);
+   return source?{...source,...setting,name:source.name,hint:source.hint}:null;
+  }).filter(Boolean);
+ }else CAT_ACCESSORIES=structuredClone(master).filter(a=>a.active!==false);
  const options=[];
  for(const p of entries){
   const custom=!Object.hasOwn(originalModels,p.id);
@@ -2169,7 +2177,7 @@ function renderRoofVariants(){
  group.replaceChildren(...buttons);
 }
 function refreshModel(){
- const m=model(),id=el('r45Model').value;renderRoofVariants();updateCompatibility();
+ const m=model(),id=el('r45Model').value;renderRoofVariants();updateCompatibility();buildAccessoryCatalog();
  const widthText=value=>value==null?'Pendiente':value.toLocaleString('es-EC',{minimumFractionDigits:3,maximumFractionDigits:8});
  el('r45Total').value=widthText(m.totalWidth);el('r45Width').value=widthText(m.width);
  el('r48Technical').hidden=!needsSetup(id);
@@ -2361,9 +2369,8 @@ window.MPI45={open,close,calculate,model,engine,
    return true;
  }};
 function init(){
- buildAccessoryCatalog();
  el('r45Model').addEventListener('change',refreshModel);// Keep the calculator engine catalog synchronized with the admin global catalog.
-window.addEventListener('mpi:cms-updated',()=>{CAT_ACCESSORIES=structuredClone(window.MPI_CAT_ACCESSORIES||CAT_ACCESSORIES).filter(a=>a.active!==false);buildAccessoryCatalog();syncModels();refreshModel();});
+window.addEventListener('mpi:cms-updated',()=>{syncModels();refreshModel();});
  el('r45Templates').addEventListener('click',e=>{const b=e.target.closest('button[data-template]');if(b)requestTemplate(b.dataset.template)});
  el('r45Keep').onclick=()=>{el('r45Replace').hidden=true;};
  el('r45ReplaceOK').onclick=()=>setTemplate(el('r45Replace').dataset.template);
@@ -2758,8 +2765,14 @@ function ensureRoofProfiles(config){
    if(!config.profiles.some(p=>p.id===m.id))config.profiles.push(structuredClone(m));
  }
  for(const p of config.profiles){
+   if(!Array.isArray(p.accessories)){
+     // Los modelos existentes conservan su catálogo; los nuevos parten sin accesorios asignados.
+     p.accessories=customRoof(p)?[]:(config.accessories||[]).map(a=>({
+       id:a.id,active:a.active!==false,method:a.method,unit:a.unit,
+       length:a.length??'',useful:a.useful??''
+     }));
+   }
    if(!customRoof(p)||p.code)continue;
-   // Las fichas antiguas no tenían código ni espesor. No activar una ficha incompleta.
    p.code=nextCode(config);
    if(!p.thickness)p.verified=false;
  }
@@ -2841,9 +2854,20 @@ function validate(raw){
  }
  const unique=new Set();
  function once(k){check(!unique.has(k),'Registro duplicado: '+k);unique.add(k)}
+ const masterAccessoryIds=new Set(c.accessories.map(a=>a.id));
  for(const p of c.profiles){
    check(safeID(p.id),'Revisa el identificador de la cubierta.');once('perfil '+p.id);
    validateRoof(p);
+   check(Array.isArray(p.accessories)&&p.accessories.length<=100,'Revisa los accesorios asignados a '+p.name+'.');
+   const assigned=new Set();
+   for(const a of p.accessories){
+     check(a&&typeof a==='object'&&masterAccessoryIds.has(a.id),'El accesorio asignado a '+p.name+' ya no existe en el catálogo general.');
+     check(!assigned.has(a.id),'Hay un accesorio duplicado en '+p.name+'.');assigned.add(a.id);
+     check(typeof a.active==='boolean','Revisa la disponibilidad de un accesorio de '+p.name+'.');
+     check(['manual','linear','area'].includes(a.method),'Método de cálculo inválido en un accesorio de '+p.name+'.');
+     check(['unidad','pieza','tira','barra','metro_lineal','metro_cuadrado'].includes(a.unit),'Unidad comercial inválida en un accesorio de '+p.name+'.');
+     for(const k of ['length','useful'])if(a[k]!==undefined&&a[k]!=='' )check(positive(a[k],0,10000),'Medida inválida en un accesorio de '+p.name+'.');
+   }
  }
  const codes=new Set(codigosMPI.values());
  for(const v of c.formats){
@@ -2880,7 +2904,7 @@ function apply(c){
  mpiConfig=c;
  window.MPI_CAT_ACCESSORIES=structuredClone(c.accessories||window.MPI_CAT_ACCESSORIES||[]).filter(a=>a.active!==false);
  window.MPI_PRODUCT_NAMES={...defaultProductNames(),...(c.productNames||{})};
- window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,technicalProfiles:c.profiles};
+ window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,technicalProfiles:c.profiles,accessoryCatalog:c.accessories};
  for(const [id,key] of Object.entries({spcCaja:'caja',spcBarra:'barra',spcPaso:'pasoMetros',spcMerma:'merma',marmolMerma:'marmReserva'}))$(id).value=mp(key);
  if($('r45Reserve'))$('r45Reserve').value=String(mp('roofReserve'));
  function variant(system,key,text){document.querySelector('#v_'+system+' [data-v="'+key+'"]').textContent=text}
@@ -2980,7 +3004,8 @@ function render(changed=true){
    function addRoof(base){
      if(draft.profiles.length>=250){message('Se alcanzó el límite de 250 fichas de cubierta.');return}
      const id='teja_'+crypto.randomUUID().replaceAll('-','');
-     draft.profiles.push({id,code:nextCode(),name:base?.name||'',totalWidth:'',usefulWidth:'',thickness:'',lap:'',lengths:'',verified:false});
+     draft.profiles.push({id,code:nextCode(),name:base?.name||'',totalWidth:'',usefulWidth:'',thickness:'',lap:'',lengths:'',verified:false,
+       accessories:base?structuredClone(base.accessories||[]):[]});
      render();
      const box=fields.querySelector('[data-roof-profile="'+id+'"]');
      box.scrollIntoView({block:'nearest'});
@@ -3012,6 +3037,35 @@ function render(changed=true){
          :'Ficha pendiente. Puedes guardar los datos por separado. Confirma la ficha cuando el proveedor complete las medidas.';
      };
      box.addEventListener('input',update);update();
+     const accessorySection=group(box,'Accesorios compatibles con este modelo');
+     accessorySection.append(node('p','Selecciona los remates, tapas y fijaciones compatibles con esta cubierta. Las medidas y el método se guardan por modelo y se muestran cuando el cliente lo selecciona.'));
+     p.accessories??=[];
+     const available=draft.accessories.filter(a=>a.active!==false&&!p.accessories.some(x=>x.id===a.id));
+     if(available.length){
+       const addGrid=node('div');addGrid.className='fields';accessorySection.append(addGrid);
+       const chooser=node('select');
+       for(const a of available)chooser.append(new Option(a.name+' · '+a.code,a.id));
+       addGrid.append(chooser);
+       button(addGrid,'Añadir accesorio a este modelo',()=>{
+         const source=draft.accessories.find(a=>a.id===chooser.value);
+         if(!source)return;
+         p.accessories.push({id:source.id,active:true,method:source.method,unit:source.unit,
+           length:source.length??'',useful:source.useful??''});
+         render();
+       });
+     }else accessorySection.append(node('p','No hay más accesorios disponibles. Para crear uno nuevo, agrégalo primero en «Accesorios y reservas».'));
+     for(const setting of p.accessories){
+       const source=draft.accessories.find(a=>a.id===setting.id);
+       if(!source)continue;
+       const accessory=group(accessorySection,source.name+' · '+source.code);
+       input(accessory,'Disponible para este modelo',setting,'active','checkbox');
+       const detail=node('div');detail.className='fields';accessory.append(detail);
+       input(detail,'Método de cálculo',setting,'method','text',[['manual','Cantidad manual'],['linear','Por longitud'],['area','Por m²']]);
+       input(detail,'Unidad comercial',setting,'unit','text',[['unidad','Unidad'],['pieza','Pieza'],['tira','Tira'],['barra','Barra'],['metro_lineal','Metro lineal'],['metro_cuadrado','Metro cuadrado']]);
+       input(detail,'Largo comercial (m)',setting,'length','number');
+       input(detail,setting.method==='area'?'Rendimiento (unidades por m²)':'Cobertura útil por pieza (m)',setting,'useful','number');
+       button(accessory,'Quitar de este modelo',()=>{p.accessories.splice(p.accessories.indexOf(setting),1);render()});
+     }
      button(box,'Añadir variante',()=>addRoof(p));
      if(custom)button(box,'Quitar',()=>{
        if(!confirm('¿Quitar esta variante y su precio de la calculadora?'))return;
