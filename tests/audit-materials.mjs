@@ -209,7 +209,10 @@ for(const args of [{},{embedded:true},{show:true},{admin:true}]) await openCalcu
  assert.equal(roma.verified,false);
  assert.equal(result.some(x=>String(x.id).includes('102')),false);
  const disabled=context.catalogRoofProfiles(base,{products:[{id:100,name:'Teja española',category:'Cubiertas',subcategory:'espanola',published:true,presets:[{calculator:{managed:true,enabled:false}}]}]});
- assert.equal(disabled.some(x=>x.id==='espanola'),false);
+ assert.equal(disabled.some(x=>x.id==='espanola'),true);
+ const parsed=context.catalogRoofProfiles(base,{accessoryCatalog:master,products:[{id:103,name:'Cubierta',category:'Cubiertas',subcategory:'otra',published:true,presets:[{width:'1,2',usefulWidth:'1,1',length:'3,00',calculator:{managed:true,enabled:true,verified:true,totalWidth:'1,2',lap:'0,1',lengths:'3,00\\n4,00',accessoryCodes:'MPI00061'}}]}]});
+ assert.equal(parsed.find(x=>x.id==='catalog_103_0').accessories.length,1);
+ assert.equal(parsed.find(x=>x.id==='catalog_103_0').lengths,'3.00; 4.00');
 }
 assert.match(cat,/Incluir este modelo en la calculadora de materiales/);
 assert.match(cat,/Accesorios compatibles de la calculadora/);

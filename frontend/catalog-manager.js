@@ -242,7 +242,6 @@
    }
    for(const [key,label]of [['label','Nombre del modelo / presentación'],['model','Código o modelo del fabricante'],['format','Formato / acabado'],['thickness','Espesor (con unidad)'],['width','Ancho comercial (m)'],['usefulWidth','Ancho útil instalado (m)'],['length','Longitud disponible para cotizar (m)'],['yield','Rendimiento'],['unit','Unidad de venta'],['source','Observaciones de la ficha']])field(row,label,v[key],x=>{v[key]=x;if(['thickness','width','usefulWidth','length'].includes(key)&&v.calculator?.enabled)v.calculator.verified=false});
    if(String(selected.category||'').toLocaleLowerCase('es')==='cubiertas'){
-    v.calculator||={enabled:false,verified:false,totalWidth:v.width||'',lap:'',lengths:v.length||'',accessoryCodes:[]};
     const calcBox=make('section');calcBox.className='mp-model-calculator-settings';
     calcBox.append(make('h3','Integración con la calculadora de materiales'),make('p','Activa este modelo para que sus medidas y accesorios compatibles se incorporen a la calculadora pública. El ancho útil, espesor y largo comercial se toman de esta ficha. El ancho total, traslape y accesorios se configuran aquí. Confirma la ficha técnica únicamente cuando el proveedor haya validado los datos.'));
     check(calcBox,'Incluir este modelo en la calculadora de materiales',v.calculator.enabled===true,x=>{v.calculator.managed=true;v.calculator.enabled=x;if(x)v.calculator.verified=false});
@@ -260,7 +259,7 @@
       label.append(input,document.createTextNode(' '+item.name+' · '+item.code));accessoryPanel.append(label);
      }
     }else{
-     field(accessoryPanel,'Códigos MPI de accesorios compatibles (uno por línea)',(v.calculator.accessoryCodes||[]).join('\\n'),value=>v.calculator.accessoryCodes=value.split(/[\\n,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean),true);
+     field(accessoryPanel,'Códigos MPI de accesorios compatibles (uno por línea)',(v.calculator.accessoryCodes||[]).join('\n'),value=>v.calculator.accessoryCodes=value.split(/[\n,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean),true);
      accessoryPanel.append(make('p','No se pudo cargar la lista maestra de accesorios. Puedes indicar códigos MPI existentes en el administrador de la calculadora.'));
     }
     calcBox.append(accessoryPanel);

@@ -2125,7 +2125,6 @@ function catalogRoofProfiles(baseProfiles,catalog){
  const products=Array.isArray(catalog?.products)?catalog.products:[];
  const master=Array.isArray(catalog?.accessoryCatalog)?catalog.accessoryCatalog:[];
  const used=new Set(profiles.filter(p=>!String(p.id||'').startsWith('catalog_')).map(p=>p.id));
- const disabledBuiltins=new Set();
  for(const product of products){
   if(!product||product.published===false||String(product.category||'').trim().toLocaleLowerCase('es')!=='cubiertas')continue;
   const presets=Array.isArray(product.presets)&&product.presets.length?product.presets:[];
@@ -2133,17 +2132,16 @@ function catalogRoofProfiles(baseProfiles,catalog){
    const preset=presets[index],cfg=preset?.calculator;
    const sub=String(product.subcategory||'').toLowerCase();
    const builtin=index===0&&(/^(espanola|española)$/.test(sub)?'espanola':/^roma(?:-|$|1050)/.test(sub)?'roma1050':'');
-   if(cfg?.managed===true&&!cfg.enabled&&builtin)disabledBuiltins.add(builtin);
    if(cfg?.managed!==true||!cfg.enabled)continue;
    const id=builtin||('catalog_'+String(product.id).replace(/[^a-z0-9_]/gi,'_')+'_'+index);
    const code='MPI9'+String(Number(product.id)||0).padStart(4,'0').slice(-4)+String(index).padStart(2,'0').slice(-2);
-   const accessoryCodes=[...new Set((Array.isArray(cfg.accessoryCodes)?cfg.accessoryCodes:String(cfg.accessoryCodes||'').split(/[\\n,;]+/)).map(x=>String(x).trim().toUpperCase()).filter(Boolean))];
+   const accessoryCodes=[...new Set((Array.isArray(cfg.accessoryCodes)?cfg.accessoryCodes:String(cfg.accessoryCodes||'').split(/[\n,;]+/)).map(x=>String(x).trim().toUpperCase()).filter(Boolean))];
    const accessories=accessoryCodes.map(value=>master.find(a=>a.code===value)).filter(Boolean).filter(a=>a.active!==false).map(a=>({id:a.id,active:true,method:a.method,unit:a.unit,length:a.length??'',useful:a.useful??''}));
    const missing=accessoryCodes.some(value=>!master.some(a=>a.code===value&&a.active!==false));
    const totalWidth=String(cfg.totalWidth??preset.width??'').replace(',','.');
    const usefulWidth=String(preset.usefulWidth??'').replace(',','.');
    const lap=String(cfg.lap??'').replace(',','.');
-   const lengths=String(cfg.lengths||preset.length||'').replace(/,/g,'.').split(/[;\\n]+/).map(x=>x.trim()).filter(Boolean).join('; ');
+   const lengths=String(cfg.lengths||preset.length||'').replace(/,/g,'.').split(/[;\n]+/).map(x=>x.trim()).filter(Boolean).join('; ');
    const numeric=value=>value!==''&&Number.isFinite(Number(value))&&Number(value)>0;
    const verified=cfg.verified===true&&!missing&&numeric(totalWidth)&&numeric(usefulWidth)&&numeric(lap)&&lengths.split(';').every(numeric);
    const profile={id,code,name:[product.name,preset.label||preset.model||preset.format].filter(Boolean).join(' · ').slice(0,120),totalWidth,usefulWidth,thickness:String(preset.thickness||''),lap,lengths,verified,accessories};
@@ -2151,7 +2149,7 @@ function catalogRoofProfiles(baseProfiles,catalog){
    if(at>=0)profiles[at]=profile;else if(!used.has(id)){profiles.push(profile);used.add(id)}
   }
  }
- return profiles.filter(p=>!disabledBuiltins.has(p.id));
+ return profiles;
 }
 function activeRoofProfiles(){
  const catalog=window.MPI_CMS_ACTIVE||{};
