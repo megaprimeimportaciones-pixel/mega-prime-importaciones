@@ -965,7 +965,7 @@ body.mpi-digital-locked{overflow:hidden!important}
 @media(max-width:720px){.mpi-digital-viewer-head{padding:9px 12px;min-height:58px}.mpi-digital-viewer-head span{font-size:10px}.mpi-digital-viewer-head button{padding:9px 10px;font-size:12px}.nav .wrap a.mpi-digital-nav{border-left:0}}
 </style>
 
-<meta name="description" content="Mega Prime Importaciones en Ecuador: tejas PVC y ASA, cubiertas, policarbonato, cielo raso PVC, paneles WPC, pisos SPC, herramientas y maquinaria. Consulta el catálogo y cotiza.">
+<meta name="description" content="Mega Prime Importaciones Ecuador: cubiertas, policarbonato, tejas PVC, cielo raso, paneles WPC, pisos SPC, herramientas y maquinaria. Consulta y cotiza.">
 <style id="mpi-v59-styles">
 /* V59: jerarquia visual consistente */
 :root{--mpi-radius:12px;--mpi-focus:#f3c66b}body{line-height:1.48}button,a,input,select,textarea{touch-action:manipulation}button,a{transition:filter .15s ease,background-color .15s ease}button:hover{filter:brightness(1.07)}:is(input,select,textarea,button,a):focus-visible{outline:3px solid var(--mpi-focus)!important;outline-offset:2px}#calcModal .mpi49-fields{align-items:start}#calcModal .mpi49-field{min-width:0}#calcModal .mpi49-field input,#calcModal .mpi49-field select{font-size:14px}#calcModal .mpi49-card{border-radius:var(--mpi-radius)}@media(max-width:700px){#calcModal .mpi49-fields{grid-template-columns:1fr!important}#calcModal .mpi49-field{grid-column:1/-1!important}.wrap{padding-left:16px;padding-right:16px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
@@ -3256,7 +3256,32 @@ printCalculation=function(){
  const accessories=validateIncludedAccessories();if(accessories===null){toast('Revisa las cantidades de accesorios');return}
  const names=accessories.map(a=>`<tr><td>${safe(a.name)}</td><td>${safe(a.qty)} (${safe(a.originalUnit||a.unit)})</td><td>${a.price>0?priceFormat(a.qty*a.price):'A cotizar'}</td></tr>`).join('');
  const content=$('calcResult').innerHTML;
- const html='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Estimación V42 · Mega Prime Importaciones</title><style>body{font:14px Arial;color:#222;margin:30px;line-height:1.5}.mpi42-stat{display:inline-block;min-width:20%;padding:8px;border:1px solid #ccc}.mpi42-stat small{display:block}.mpi42-stat strong{font-size:18px}table{width:100%;border-collapse:collapse}td,th{padding:6px;text-align:left;border:1px solid #bbb}.mpi42-alert{background:#f4f1e6;padding:8px}h2{color:#937019}@media print{button{display:none}}</style></head><body>'+mpiPrintHeader()+'<h2>Estimación de materiales · V42</h2><p>Fecha: '+new Date().toLocaleDateString('es-EC')+'</p>'+content+(accessories.length?'<h3>Accesorios seleccionados</h3><table><tr><th>Accesorio</th><th>Cantidad</th><th>Importe</th></tr>'+names+'</table>':'')+'<p><small>Cantidades referenciales. Confirmar especificaciones, planos, accesorios, impuestos y precios con el vendedor e instalador antes de adquirir.</small></p><!-- Calculadora interna de materiales restaurada desde el commit anterior a su retiro · 2026-12-10 --></body></html>';
+ const html='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Estimación V42 · Mega Prime Importaciones</title><style>body{font:14px Arial;color:#222;margin:30px;line-height:1.5}.mpi42-stat{display:inline-block;min-width:20%;padding:8px;border:1px solid #ccc}.mpi42-stat small{display:block}.mpi42-stat strong{font-size:18px}table{width:100%;border-collapse:collapse}td,th{padding:6px;text-align:left;border:1px solid #bbb}.mpi42-alert{background:#f4f1e6;padding:8px}h2{color:#937019}@media print{button{display:none}}</style></head><body>'+mpiPrintHeader()+'<h2>Estimación de materiales · V42</h2><p>Fecha: '+new Date().toLocaleDateString('es-EC')+'</p>'+content+(accessories.length?'<h3>Accesorios seleccionados</h3><table><tr><th>Accesorio</th><th>Cantidad</th><th>Importe</th></tr>'+names+'</table>':'')+'<p><small>Cantidades referenciales. Confirmar especificaciones, planos, accesorios, impuestos y precios con el vendedor e instalador antes de adquirir.</small></p><!-- Calculadora interna de materiales restaurada desde el commit anterior a su retiro · 2026-12-10 --><script>
+/* SEO: completar ALT de imágenes insertadas dinámicamente sin descripción. */
+(function(){
+ function ensureAlt(img){
+  if(!(img instanceof HTMLImageElement))return;
+  const current=(img.getAttribute('alt')||'').trim();
+  if(current)return;
+  const scope=img.closest('.product,.related-mini,.detail-media,.hero-media,.card,.mpi-book-page');
+  const label=scope?.querySelector('h2,h3,h4,strong')?.textContent?.trim();
+  const file=(img.getAttribute('src')||'').split('/').pop()?.split(/[?#]/)[0]?.replace(/[-_]+/g,' ').replace(/\.[a-z0-9]+$/i,'').trim();
+  img.alt=label ? label+' - Mega Prime Importaciones' : (file && file.length>2 ? file+' - Mega Prime Importaciones' : 'Imagen de Mega Prime Importaciones');
+ }
+ document.querySelectorAll('img').forEach(ensureAlt);
+ const observer=new MutationObserver(records=>{
+  for(const record of records){
+   if(record.type==='attributes' && record.target instanceof HTMLImageElement)ensureAlt(record.target);
+   for(const node of record.addedNodes){
+    if(node instanceof HTMLImageElement)ensureAlt(node);
+    else if(node.querySelectorAll)node.querySelectorAll('img').forEach(ensureAlt);
+   }
+  }
+ });
+ observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['alt']});
+})();
+</script>
+</body></html>';
  const win=window.open('','_blank');if(!win){toast('Habilita ventanas emergentes para imprimir');return}win.document.open();win.document.write(html);win.document.close();win.focus();win.print();
 };
 window.mpi42SaveProject=function(){
