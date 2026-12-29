@@ -10,6 +10,7 @@ on:
       - 'migraciones/**'
       - 'supabase/**'
       - 'scripts/check-migrations.py'
+      - 'scripts/prepare-materials-pages.py'
       - 'tests/**'
       - 'tests/materials-seo.mjs'
       - 'panel.html'
