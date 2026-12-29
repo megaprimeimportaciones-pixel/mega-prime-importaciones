@@ -418,7 +418,42 @@ def profiles(page, store):
         assert name in title and pattern.search(title) and length in title, title
         expected_amount = "$37,02" if key == first_id else "$46,90"
         assert expected_amount in row.inner_text(), row.inner_text()
-    print("PASS alta y variantes de cubierta: ficha pendiente, espesor, códigos, precios y cantidades.")
+    # Accesorios asignados a una cubierta concreta: sus medidas no se comparten con otra variante.
+    edit()
+    model = frame.locator(f'fieldset[data-roof-profile="{first_id}"]')
+    chooser = model.locator("select").first
+    assert chooser.locator('option[value="ridge"]').count() == 1
+    chooser.select_option("ridge")
+    model.get_by_role("button", name="Añadir accesorio a este modelo").click()
+    accessory = model.locator("fieldset").filter(has_text="Cumbrera superior").last
+    accessory.get_by_label("Método de cálculo").select_option("linear")
+    accessory.get_by_label("Unidad comercial").select_option("pieza")
+    accessory.get_by_label("Largo comercial (m)").fill("3")
+    accessory.get_by_label("Cobertura útil por pieza (m)").fill("2")
+    saved = save()
+    assert saved[first_id]["accessories"][0]["id"] == "ridge"
+    assert saved[first_id]["accessories"][0]["useful"] == 2
+    assert saved[second_id]["accessories"] == []
+
+    open_store()
+    find = page.locator
+    choices = find("#roofVariants button").filter(has_text=name)
+    choices.filter(has_text=re.compile(r"1[.,]60\\s*mm", re.I)).click()
+    row = find('#r47AccessoryRows tr[data-item="ridge"]')
+    assert row.count() == 1 and row.locator('[data-c="useful"]').input_value() == "2"
+    row.locator('[data-c="length"]').fill("5")
+    row.locator('[data-c="include"]').check()
+    find("#r45Reviewed").check()
+    find("#r45Calculate").click()
+    assert find("#roofOutput").is_visible(), find("#r45Status").inner_text()
+    accessory_result = find("#r45Result tbody tr").filter(has_text="Cumbrera superior")
+    assert accessory_result.count() == 1
+    assert accessory_result.locator("td").nth(2).inner_text() == "3"
+
+    choices.filter(has_text=re.compile(r"2[.,]40\\s*mm", re.I)).click()
+    assert find('#r47AccessoryRows tr[data-item="ridge"]').count() == 0
+    assert find("#roofOutput").is_hidden() and find("#r45Print").is_disabled()
+    print("PASS accesorios por modelo: asignación, medidas comerciales, cálculo lineal y aislamiento entre variantes.")
 
 
 def check_materials(browser, web):
