@@ -380,6 +380,8 @@ try {
 }
 assert.match(html,/id="saleVat"[^>]*value="15"/);
 const materialsCalculator=await readFile(new URL('../frontend/calculadora-mpi/Calculadora_Mega_Prime_Unificada.html',import.meta.url),'utf8');
+assert.ok(materialsCalculator.includes('async function loadPublishedCatalog()'),'La calculadora pública debe cargar el catálogo CMS sin depender del teléfono de WhatsApp.');
+assert.match(materialsCalculator,/apply\(draft\);if\(web\)\{void loadPublishedCatalog\(\);void loadQuotePhone\(\)\}/,'La sincronización del catálogo debe ejecutarse en cada apertura pública.');
 assert.ok(materialsCalculator.includes('grid-template-columns:repeat(4,minmax(0,1fr))'),'La calculadora de materiales debe mostrar cuatro columnas de familias en escritorio.');
 assert.ok(materialsCalculator.includes('min-width:1100px')&&materialsCalculator.includes('max-width:1099px')&&materialsCalculator.includes('max-width:760px'),'La selección de familias debe adaptarse a escritorio, tablet y móvil.');
 assert.ok(materialsCalculator.includes('.tipo-card{min-height:104px')&&materialsCalculator.includes('header{padding:24px 0 18px;margin-bottom:14px}'),'La vista inicial debe compactar cabecera y tarjetas para aprovechar la pantalla.');

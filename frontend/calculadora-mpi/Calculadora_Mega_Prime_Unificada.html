@@ -3293,6 +3293,18 @@ form.onsubmit=async ev=>{
    const href=active&&shareHref(quote);
    if(href)quote.link.href=href;else event.preventDefault();
  });
+ async function loadPublishedCatalog(){
+   try{
+     const details=await publicDetails();
+     if(!details.catalog||typeof details.catalog!=='object')return;
+     // El catálogo comercial vive en el CMS y la configuración de materiales
+     // vive en su propia tabla. Se combinan sin sustituir los motores ni precios.
+     window.MPI_CMS_ACTIVE={...window.MPI_CMS_ACTIVE,...details.catalog};
+     window.dispatchEvent(new Event('mpi:cms-updated'));
+   }catch(error){
+     console.warn('No se pudo sincronizar el catálogo comercial; se conservan los modelos y accesorios locales.',error);
+   }
+ }
  async function loadQuotePhone(){
    if(quotePhone())return;
    try{
@@ -3353,7 +3365,7 @@ async function init(){
      $('mpiMode').textContent=web?'Configuración compartida de la web. Publica para aplicar los cambios.':'Modo local. Los cambios se guardan en este navegador.';
      if(web)restoreMaterials();
      $('mpiPublish').textContent=web?'Publicar en la web':'Guardar en este navegador';form.hidden=false;render(false);
-   }else{apply(draft);if(web)void loadQuotePhone()}
+   }else{apply(draft);if(web){void loadPublishedCatalog();void loadQuotePhone()}}
    calc.inert=false;$('mpiServiceStatus').hidden=true;
  }catch(e){$('mpiServiceStatus').hidden=false;$('mpiServiceStatus').textContent=e.message+' Revisa la configuración y vuelve a cargar la página.';calc.inert=true}
 }
