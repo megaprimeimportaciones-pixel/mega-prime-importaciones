@@ -37,6 +37,7 @@ jobs:
         run: |
           python3 -m py_compile scripts/prepare-materials-pages.py
           node tests/materials-seo.mjs
+          node tests/material-calculations.cjs
           python3 scripts/prepare-materials-pages.py dist-materiales
       - name: Verificar contenido y SEO
         run: |

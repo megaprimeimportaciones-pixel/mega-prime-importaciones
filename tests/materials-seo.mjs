@@ -41,6 +41,11 @@ assert.match(html,/og:image/);
 assert.match(html,/twitter:card" content="summary_large_image"/);
 assert.equal([...html.matchAll(/<meta name="twitter:card"/g)].length,1,'Debe existir una sola etiqueta de tarjeta de Twitter.');
 assert.doesNotMatch(html,/<meta name="robots"[^>]*noindex/i);
+assert.match(html,/Accesorios compatibles con este modelo/,'El administrador debe permitir asignar accesorios por modelo de cubierta.');
+assert.match(html,/selectedProfile\?\.accessories/,'La calculadora debe leer accesorios del modelo seleccionado.');
+assert.match(html,/accessoryCatalog:c\.accessories/,'La publicación debe entregar el catálogo maestro a la calculadora.');
+assert.match(html,/p\.accessories=p\.accessories\.filter/,'La migración debe limpiar referencias a accesorios retirados.');
+
 
 const output=mkdtempSync(join(root,'.tmp-materials-seo-'));
 try{
