@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Calculadora de Materiales | MEGA PRIME IMPORTACIONES</title>
-  <meta name="description" content="Calcula materiales de construcción en Ecuador según las medidas de tu obra. Estima cantidades de cielo raso PVC, paneles WPC, piso SPC, tejas y accesorios.">
+  <meta name="description" content="Calcula cantidades de cielo raso PVC, gypsum, WPC, pisos SPC y cubiertas en Ecuador. Ingresa las medidas y estima los materiales y accesorios de tu obra.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="author" content="MEGA PRIME IMPORTACIONES">
   <meta name="application-name" content="Calculadora de Materiales MEGA PRIME">
@@ -15,7 +15,15 @@
   <meta property="og:locale" content="es_EC">
   <meta property="og:site_name" content="MEGA PRIME IMPORTACIONES">
   <meta property="og:title" content="Calculadora de Materiales | MEGA PRIME IMPORTACIONES">
-  <meta property="og:description" content="Ingresa las medidas de tu obra y estima las cantidades de PVC, WPC, piso SPC, tejas y accesorios que necesitas.">
+  <meta property="og:description" content="Calcula cantidades de PVC, gypsum, WPC, pisos SPC y cubiertas en Ecuador. Ingresa medidas y estima materiales y accesorios para tu obra.">
+  <meta property="og:image" content="https://calculadora.megaprimeimportaciones.com/mpi_emblema_leon_cubierta.webp">
+  <meta property="og:image:alt" content="Emblema de MEGA PRIME IMPORTACIONES">
+  <meta property="og:image:type" content="image/webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Calculadora de Materiales | MEGA PRIME IMPORTACIONES">
+  <meta name="twitter:description" content="Calcula cantidades de PVC, gypsum, WPC, pisos SPC y cubiertas en Ecuador.">
+  <meta name="twitter:image" content="https://calculadora.megaprimeimportaciones.com/mpi_emblema_leon_cubierta.webp">
+  <meta name="twitter:image:alt" content="Emblema de MEGA PRIME IMPORTACIONES">
   <meta property="og:url" content="https://calculadora.megaprimeimportaciones.com/">
   <meta name="twitter:card" content="summary">
   <script type="application/ld+json">
@@ -24,7 +32,17 @@
     "@type": "WebApplication",
     "name": "Calculadora de Materiales MEGA PRIME IMPORTACIONES",
     "url": "https://calculadora.megaprimeimportaciones.com/",
-    "description": "Calculadora de materiales de construcción en Ecuador para cielo raso, paredes, paneles WPC, pisos SPC y cubiertas.",
+    "description": "Calcula cantidades estimadas de cielo raso PVC, gypsum, fibrocemento, WPC, pisos SPC y cubiertas a partir de las medidas de tu obra en Ecuador.",
+    "image": "https://calculadora.megaprimeimportaciones.com/mpi_emblema_leon_cubierta.webp",
+    "isAccessibleForFree": true,
+    "browserRequirements": "Requiere un navegador moderno con JavaScript habilitado.",
+    "featureList": [
+      "Cálculo de cielo raso PVC y accesorios",
+      "Estimación de gypsum y fibrocemento",
+      "Cálculo de paneles WPC interiores y exteriores",
+      "Estimación de pisos SPC y barrederas",
+      "Cálculo geométrico de tejas y cubiertas"
+    ],
     "applicationCategory": "BusinessApplication",
     "operatingSystem": "Any",
     "inLanguage": "es-EC",
@@ -431,6 +449,23 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
 @media print{#results .mpi-action-row{display:none!important}}
 </style><link rel="stylesheet" href="/premium-base.css?v=20261221-visual-1">
 <link rel="stylesheet" href="/premium-calc.css?v=20261221-visual-1&vista=20261222-1">
+<style id="mpi-seo-content-styles">
+  .mpi-seo-content{margin:28px 0 0;padding:clamp(20px,3vw,36px);border:1px solid #d8d2c5;border-radius:16px;background:#fff;color:#243c50;box-shadow:0 6px 24px #10243c09}
+  .mpi-seo-content h2{margin:0 0 12px;color:#142e45;font-size:clamp(22px,3vw,30px);line-height:1.2}
+  .mpi-seo-content h3{margin:0 0 7px;color:#795a1d;font-size:16px}
+  .mpi-seo-content p{margin:0 0 14px;color:#46566b;font-size:15px;line-height:1.7}
+  .mpi-seo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 22px}
+  .mpi-seo-card{padding:16px;border:1px solid #ded4bf;border-radius:10px;background:#faf8f2}
+  .mpi-seo-card a{color:#765511;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .mpi-seo-faq{border-top:1px solid #ded4bf;padding:12px 0}
+  .mpi-seo-faq summary{color:#142e45;font-weight:700;cursor:pointer;line-height:1.5}
+  .mpi-seo-faq p{margin:9px 0 0}
+  .mpi-seo-cta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
+  .mpi-seo-cta a{color:#765511;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+  @media(max-width:760px){.mpi-seo-grid{grid-template-columns:1fr 1fr}.mpi-seo-content p{font-size:14px}}
+  @media(max-width:480px){.mpi-seo-grid{grid-template-columns:1fr}.mpi-seo-content{padding:18px}}
+  @media print{.mpi-seo-content{display:none!important}}
+</style>
 </head>
 <body>
 <div class="container">
@@ -692,6 +727,28 @@ details[open]>.roof-toggle::after{transform:rotate(225deg)}
     </table>
     <div class="mpi-action-row"><button class="print-btn mpi-print-action" id="imprimir" disabled onclick="if(!this.disabled)window.print()"><svg class="mpi-print-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5h-2M7 14h10v7H7zM17 11h.01"/></svg><span>Imprimir / Guardar PDF</span></button><a id="materialWhatsApp" class="mpi-material-wa" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19.11 17.44c-.27-.14-1.6-.79-1.85-.88-.25-.09-.43-.14-.61.14-.18.27-.7.88-.86 1.06-.16.18-.32.2-.59.07-.27-.14-1.14-.42-2.16-1.35-.8-.71-1.34-1.59-1.5-1.86-.16-.27-.02-.41.12-.54.12-.12.27-.32.41-.48.14-.16.18-.27.27-.45.09-.18.05-.34-.02-.48-.07-.14-.61-1.47-.84-2.02-.22-.53-.44-.45-.61-.46h-.52c-.18 0-.48.07-.73.34-.25.27-.95.93-.95 2.27 0 1.34.98 2.64 1.11 2.82.14.18 1.92 2.93 4.65 4.11.65.28 1.16.45 1.56.58.66.21 1.26.18 1.74.11.53-.08 1.6-.65 1.83-1.28.23-.63.23-1.17.16-1.28-.07-.11-.25-.18-.52-.32Z"></path><path d="M26.67 5.28A13.14 13.14 0 0 0 16.02.67C8.81.67 2.96 6.52 2.96 13.73c0 2.31.6 4.57 1.76 6.56L2.67 27.5l7.39-1.94a13.01 13.01 0 0 0 5.96 1.45h.01c7.21 0 13.06-5.86 13.06-13.07 0-3.49-1.36-6.77-3.42-8.66Zm-10.64 19.5h-.01c-1.95 0-3.87-.52-5.56-1.51l-.4-.24-4.39 1.15 1.17-4.28-.26-.44a10.78 10.78 0 0 1-1.66-5.72c0-5.96 4.85-10.81 10.82-10.81 2.89 0 5.6 1.12 7.64 3.16a10.74 10.74 0 0 1 3.16 7.65c0 5.96-4.85 10.81-10.81 10.81Z"></path></svg><span>Enviar cotización por WhatsApp</span></a></div>
   </div>
+
+    <section class="mpi-seo-content" aria-labelledby="mpi-seo-title">
+    <h2 id="mpi-seo-title">Calculadora de materiales de construcción en Ecuador</h2>
+    <p>La calculadora de MEGA PRIME IMPORTACIONES permite estimar las cantidades de materiales necesarias para una obra a partir de sus medidas. Selecciona el tipo de instalación, el formato comercial y las dimensiones del ambiente para obtener una lista consolidada de productos y accesorios. Puedes calcular por metros cuadrados y, en los sistemas compatibles, por metros lineales.</p>
+    <p>Los resultados son estimaciones de compra. Las cantidades pueden variar según la geometría, los cortes, la modulación, las condiciones de instalación y las fichas técnicas vigentes de cada fabricante. Antes de comprar, verifica las medidas reales, los largos comerciales y los accesorios compatibles con el producto elegido.</p>
+    <h3>Materiales y sistemas que puedes calcular</h3>
+    <div class="mpi-seo-grid">
+      <article class="mpi-seo-card"><h3>Cielo raso PVC</h3><p>Estima paneles, perfiles, remates, uniones H y clips de instalación según el ancho útil y las medidas del ambiente.</p><a href="https://megaprimeimportaciones.com/cielo-raso-pvc-ecuador.html">Conocer cielo raso PVC</a></article>
+      <article class="mpi-seo-card"><h3>Gypsum y fibrocemento</h3><p>Calcula planchas, estructura, fijaciones y materiales complementarios para tumbados y paredes.</p><a href="https://megaprimeimportaciones.com/fichas-tecnicas.html">Consultar fichas técnicas</a></article>
+      <article class="mpi-seo-card"><h3>Paneles WPC</h3><p>Estima paneles ranurados para interiores y exteriores, considerando altura, ancho útil y tipo de fijación.</p><a href="https://megaprimeimportaciones.com/paneles-wpc-ecuador.html">Conocer paneles WPC</a></article>
+      <article class="mpi-seo-card"><h3>Pisos SPC</h3><p>Calcula cajas de piso, reserva para cortes, barrederas y clavos según el área y los tramos perimetrales.</p><a href="https://megaprimeimportaciones.com/pisos-spc-y-acabados.html">Consultar pisos y acabados</a></article>
+      <article class="mpi-seo-card"><h3>Tejas y cubiertas</h3><p>Estima planchas por faldón, pendiente y largos comerciales, además de los accesorios que selecciones.</p><a href="https://megaprimeimportaciones.com/tejas-y-cubiertas-ecuador.html">Conocer tejas y cubiertas</a></article>
+      <article class="mpi-seo-card"><h3>Policarbonato y acabados</h3><p>Consulta las presentaciones y especificaciones comerciales disponibles antes de definir tu compra.</p><a href="https://megaprimeimportaciones.com/policarbonato-ecuador.html">Consultar policarbonato</a></article>
+    </div>
+    <h3>Preguntas frecuentes sobre el cálculo de materiales</h3>
+    <details class="mpi-seo-faq"><summary>¿Cómo calculo materiales para una obra?</summary><p>Selecciona el sistema de instalación, el formato del producto e ingresa el área o las dimensiones de cada ambiente. La calculadora consolida las cantidades estimadas de los materiales asociados a esa configuración.</p></details>
+    <details class="mpi-seo-faq"><summary>¿Puedo calcular por metros cuadrados y metros lineales?</summary><p>Sí. La calculadora permite utilizar metros cuadrados en los sistemas por superficie y metros lineales en los sistemas que admiten esa modalidad, como determinados revestimientos WPC. La unidad disponible depende de la familia seleccionada.</p></details>
+    <details class="mpi-seo-faq"><summary>¿La calculadora incluye cortes y desperdicio?</summary><p>Algunas familias permiten configurar una reserva para cortes. En los cálculos geométricos se muestran los supuestos utilizados. La reserva no sustituye una revisión del plano, la modulación ni las condiciones de instalación.</p></details>
+    <details class="mpi-seo-faq"><summary>¿Las cantidades son una cotización definitiva?</summary><p>No. Son estimaciones de materiales y no constituyen una oferta comercial ni un diseño estructural. Los precios, existencias, medidas y compatibilidad de accesorios deben confirmarse con MEGA PRIME IMPORTACIONES antes de realizar el pedido.</p></details>
+    <details class="mpi-seo-faq"><summary>¿Cómo verifico las medidas y especificaciones de los productos?</summary><p>Revisa las fichas técnicas y las presentaciones comerciales del producto. Si existen diferencias entre las medidas de la obra y las longitudes disponibles, solicita una revisión antes de comprar.</p></details>
+    <div class="mpi-seo-cta"><a href="https://megaprimeimportaciones.com/">Visitar MEGA PRIME IMPORTACIONES</a><span>·</span><a href="https://megaprimeimportaciones.com/catalogo-digital.html">Consultar el catálogo digital</a></div>
+  </section>
 
   <footer>© 2026 Mega Prime Importaciones · Calculadora de materiales · Ecuador</footer>
 </div>
