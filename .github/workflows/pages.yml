@@ -46,6 +46,7 @@ jobs:
           node tests/estimator.mjs
           node tests/trade-agreement.mjs
           node tests/preliquidation-calculator.mjs
+          node tests/preliquidation-seo.mjs
           npm install --prefix "$RUNNER_TEMP/mpi-qa" --no-save --no-audit --no-fund @electric-sql/pglite@0.3.14
           PGLITE_MODULE="$RUNNER_TEMP/mpi-qa/node_modules/@electric-sql/pglite/dist/index.js" node tests/permissions.mjs
       - name: Instalar optimizador local de fichas PDF
