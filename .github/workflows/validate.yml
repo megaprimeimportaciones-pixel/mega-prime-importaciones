@@ -11,6 +11,7 @@ on:
       - 'supabase/**'
       - 'scripts/check-migrations.py'
       - 'tests/**'
+      - 'tests/materials-seo.mjs'
       - 'panel.html'
       - 'panel.js'
       - 'content-forms.js'
@@ -52,6 +53,7 @@ jobs:
       - name: Ejecutar pruebas de regresión
         run: |
           node tests/core.mjs
+          node tests/materials-seo.mjs
           node tests/estimator.mjs
           node tests/trade-agreement.mjs
           node tests/preliquidation-calculator.mjs
