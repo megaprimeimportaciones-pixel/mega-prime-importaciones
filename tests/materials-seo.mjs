@@ -16,6 +16,7 @@ assert.match(html,/id="mpi-seo-title"/);
 assert.match(html,/Preguntas frecuentes sobre el cálculo de materiales/);
 assert.match(html,/og:image/);
 assert.match(html,/twitter:card" content="summary_large_image"/);
+assert.equal([...html.matchAll(/<meta name="twitter:card"/g)].length,1,'Debe existir una sola etiqueta de tarjeta de Twitter.');
 assert.doesNotMatch(html,/<meta name="robots"[^>]*noindex/i);
 
 const output=mkdtempSync(join(root,'.tmp-materials-seo-'));
