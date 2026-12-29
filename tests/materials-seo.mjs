@@ -13,6 +13,23 @@ const home=readFileSync(join(root,'frontend','index.html'),'utf8');
 const homeDescription=home.match(/<meta name="description" content="([^"]*)">/i)?.[1]||'';
 assert.ok(homeDescription.length>0&&homeDescription.length<=150,'La descripción SEO de la tienda debe ser concisa y no superar 150 caracteres.');
 assert.doesNotMatch(home,/<img\b(?![^>]*\balt\s*=)[^>]*>/i,'Las imágenes estáticas de la tienda deben incluir texto alternativo.');
+const mainSitemap=readFileSync(join(root,'frontend','sitemap.xml'),'utf8');
+const publicUrls=[...mainSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+assert.equal(publicUrls.length,9,'El sitemap principal debe conservar las nueve páginas públicas aprobadas.');
+for(const url of publicUrls){
+  const pathname=new URL(url).pathname;
+  const file=join(root,'frontend',pathname==='/'?'index.html':pathname.slice(1));
+  const page=readFileSync(file,'utf8');
+  const description=page.match(/<meta name="description" content="([^"]*)">/i)?.[1]||'';
+  assert.ok(description.length>0&&description.length<=150,'Meta descripción fuera de rango: '+url);
+  assert.ok(page.includes('<link rel="canonical" href="'+url+'">'),'Canonical incorrecta: '+url);
+  assert.match(page,/<meta name="robots" content="index,follow(?:,[^"]*)?">/i,'Robots debe permitir indexación: '+url);
+  assert.match(page,/<meta property="og:title"/i,'Falta Open Graph title: '+url);
+  assert.match(page,/<meta property="og:image"/i,'Falta Open Graph image: '+url);
+  assert.match(page,/<meta name="twitter:card"/i,'Falta tarjeta social: '+url);
+  assert.match(page,/<script type="application\/ld\+json"/i,'Faltan datos estructurados: '+url);
+  assert.doesNotMatch(page,/<img\b(?![^>]*\balt\s*=)[^>]*>/i,'Imagen sin ALT: '+url);
+}
 assert.match(html,/<title>Calculadora de Materiales \| MEGA PRIME IMPORTACIONES<\/title>/);
 assert.match(html,/<meta name="robots" content="index,follow,max-image-preview:large">/);
 assert.match(html,/<link rel="canonical" href="https:\/\/calculadora\.megaprimeimportaciones\.com\/">/);
